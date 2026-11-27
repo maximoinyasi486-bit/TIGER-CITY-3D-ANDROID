@@ -3,7 +3,7 @@ name: Godot 4.4 Android build
 on:
   push:
     branches:
-      - feature/godot-4-4-production-city-game
+      - main
   workflow_dispatch:
 
 permissions:
