@@ -8,10 +8,36 @@ extends Node3D
 		if is_inside_tree():
 			_rebuild()
 
+var animated_rotor: Node3D
+var animated_fountain: Node3D
+var animated_crane_trolley: Node3D
+var animated_crane_hook: Node3D
+var animated_excavator_boom: Node3D
+var animation_clock := 0.0
+
 func _ready() -> void:
 	_rebuild()
 
+func _process(delta: float) -> void:
+	animation_clock += delta
+	if is_instance_valid(animated_rotor):
+		animated_rotor.rotation.z += delta * 1.45
+	if is_instance_valid(animated_fountain):
+		animated_fountain.position.y = 2.0 + sin(animation_clock * 3.2) * 0.16
+		animated_fountain.scale = Vector3.ONE * (0.82 + 0.18 * sin(animation_clock * 3.2))
+	if is_instance_valid(animated_crane_trolley):
+		animated_crane_trolley.position.x = sin(animation_clock * 0.32) * 2.6
+	if is_instance_valid(animated_crane_hook):
+		animated_crane_hook.position.y = -3.5 + sin(animation_clock * 0.7) * 0.65
+	if is_instance_valid(animated_excavator_boom):
+		animated_excavator_boom.rotation.z = -0.42 + sin(animation_clock * 0.55) * 0.12
+
 func _rebuild() -> void:
+	animated_rotor = null
+	animated_fountain = null
+	animated_crane_trolley = null
+	animated_crane_hook = null
+	animated_excavator_boom = null
 	for child in get_children():
 		remove_child(child)
 		child.queue_free()
@@ -29,11 +55,30 @@ func _rebuild() -> void:
 		"park_fountain": _build_fountain()
 		"power_transformer": _build_transformer()
 
+var texture_cache: Dictionary = {}
+
 func _mat(color: Color, metallic := 0.0, roughness := 0.8) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = color
 	m.metallic = metallic
 	m.roughness = roughness
+	m.uv1_triplanar = true
+	m.uv1_scale = Vector3(1.25, 1.25, 1.25)
+	if roughness > 0.62 and metallic < 0.2:
+		var key := color.to_html(false)
+		if not texture_cache.has(key):
+			var noise := FastNoiseLite.new()
+			noise.seed = absi(hash(key)) % 100000
+			noise.frequency = 0.12
+			noise.fractal_octaves = 3
+			var pixels := Image.create(96, 96, false, Image.FORMAT_RGBA8)
+			for y in 96:
+				for x in 96:
+					var n := noise.get_noise_2d(float(x), float(y))
+					var grain := clampf(0.88 + n * 0.16 + float((x * 13 + y * 7) % 11) * 0.003, 0.68, 1.08)
+					pixels.set_pixel(x, y, Color(grain, grain, grain, 1.0))
+			texture_cache[key] = ImageTexture.create_from_image(pixels)
+		m.albedo_texture = texture_cache[key]
 	return m
 
 func _box(label: String, pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
@@ -125,20 +170,37 @@ func _build_sewage() -> void:
 	_box("Pipe", Vector3(0,0.75,4.4), Vector3(8,0.35,0.35), Color(0.32,0.36,0.38))
 
 func _build_wind_turbine() -> void:
-	_cyl("Tower", Vector3(0,5,0), 0.28, 10, Color(0.82,0.84,0.85), 12)
-	_sphere("Hub", Vector3(0,9.8,0), 0.38, Color(0.78,0.8,0.82))
+	_cyl("Tower", Vector3(0,5,0), 0.28, 10, Color(0.82,0.84,0.85), 16)
+	_cyl("TowerBase", Vector3(0,0.35,0), 0.48, 0.7, Color(0.42,0.45,0.47), 16)
+	var rotor := Node3D.new()
+	rotor.name = "AnimatedRotor"
+	rotor.position = Vector3(0,9.8,0)
+	add_child(rotor)
+	_sphere("Hub", Vector3.ZERO, 0.42, Color(0.78,0.8,0.82))
 	for angle in [0.0,2.094,4.188]:
-		var blade := _box("RotorBlade", Vector3(sin(angle)*2.1,9.8,cos(angle)*2.1), Vector3(0.22,0.22,4.2), Color(0.92,0.93,0.91))
+		var blade := _box("RotorBlade", Vector3(sin(angle)*2.1,0,cos(angle)*2.1), Vector3(0.22,0.22,4.2), Color(0.92,0.93,0.91))
 		blade.rotation.y = angle
+		_sphere("BladeTip", Vector3(sin(angle)*4.05,0,cos(angle)*4.05), 0.12, Color(0.95,0.96,0.93))
+	animated_rotor = rotor
 
 func _build_crane() -> void:
 	for x in [-4.0,4.0]:
 		_box("CraneLeg", Vector3(x,4,0), Vector3(0.45,8,0.5), Color(0.92,0.58,0.08))
 	_box("TopBeam", Vector3(0,8,0), Vector3(9,0.55,0.6), Color(0.95,0.62,0.08))
 	_box("CrossBrace", Vector3(0,4.0,0), Vector3(7.5,0.22,0.25), Color(0.18,0.2,0.22))
-	_box("Trolley", Vector3(1.8,7.5,0), Vector3(1.0,0.7,0.8), Color(0.22,0.24,0.25))
-	_cyl("Cable", Vector3(1.8,5.7,0), 0.045, 3.0, Color(0.15,0.15,0.15), 8)
-	_box("Hook", Vector3(1.8,4.0,0), Vector3(0.35,0.45,0.35), Color(0.35,0.36,0.38))
+	var trolley := Node3D.new()
+	trolley.name = "AnimatedTrolley"
+	trolley.position = Vector3(1.8,7.5,0)
+	add_child(trolley)
+	_box(trolley, Vector3(1.0,0.7,0.8), Vector3.ZERO, Color(0.22,0.24,0.25))
+	_cyl("Cable", Vector3(0,-1.8,0), 0.045, 3.0, Color(0.15,0.15,0.15), 8)
+	var hook := Node3D.new()
+	hook.name = "AnimatedHook"
+	hook.position = Vector3(0,-3.5,0)
+	trolley.add_child(hook)
+	_box(hook, Vector3(0.35,0.45,0.35), Vector3.ZERO, Color(0.35,0.36,0.38))
+	animated_crane_trolley = trolley
+	animated_crane_hook = hook
 
 func _build_excavator() -> void:
 	_box("Tracks", Vector3(0,0.55,0), Vector3(4.2,0.7,2.0), Color(0.18,0.2,0.21))
@@ -146,9 +208,13 @@ func _build_excavator() -> void:
 	_box("TrackRight", Vector3(0,0.55,1.12), Vector3(4.3,0.55,0.25), Color(0.28,0.3,0.31))
 	_box("Cab", Vector3(-0.5,1.8,0), Vector3(1.5,1.8,1.5), Color(0.18,0.42,0.68))
 	_box("Engine", Vector3(1.1,1.35,0), Vector3(1.5,1.0,1.7), Color(0.92,0.62,0.06))
-	var arm := _box("Boom", Vector3(2.0,2.25,0), Vector3(2.5,0.28,0.35), Color(0.94,0.64,0.08))
-	arm.rotation.z = -0.55
-	_box("Bucket", Vector3(3.2,1.1,0), Vector3(0.8,0.55,0.75), Color(0.34,0.35,0.36))
+	var boom_pivot := Node3D.new()
+	boom_pivot.name = "AnimatedBoom"
+	boom_pivot.position = Vector3(1.1,1.8,0)
+	add_child(boom_pivot)
+	_box(boom_pivot, Vector3(2.5,0.28,0.35), Vector3(1.0,0.45,0), Color(0.94,0.64,0.08))
+	_box(boom_pivot, Vector3(0.8,0.55,0.75), Vector3(2.2,-0.75,0), Color(0.34,0.35,0.36))
+	animated_excavator_boom = boom_pivot
 
 func _build_bus_stop() -> void:
 	_box("Platform", Vector3(0,0.12,0), Vector3(5,0.24,2), Color(0.56,0.57,0.54))
@@ -162,7 +228,9 @@ func _build_fountain() -> void:
 	_cyl("Basin", Vector3(0,0.35,0), 3.0, 0.7, Color(0.55,0.59,0.6), 32)
 	_cyl("Water", Vector3(0,0.72,0), 2.65, 0.08, Color(0.12,0.48,0.72), 32)
 	_cyl("CenterColumn", Vector3(0,1.3,0), 0.28, 1.2, Color(0.75,0.77,0.78), 16)
-	_sphere("WaterJet", Vector3(0,2.0,0), 0.25, Color(0.35,0.72,0.9))
+	var jet := _sphere("WaterJet", Vector3(0,2.0,0), 0.25, Color(0.35,0.72,0.9))
+	jet.material_override = _mat(Color(0.35,0.72,0.9), 0.25, 0.16)
+	animated_fountain = jet
 
 func _build_transformer() -> void:
 	_box("ConcretePad", Vector3(0,0.15,0), Vector3(4.5,0.3,3.5), Color(0.48,0.49,0.48))
