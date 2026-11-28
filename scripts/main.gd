@@ -16,7 +16,7 @@ const BUILD_COSTS := {
 	"rail": 520, "drainage": 260, "harbor": 6500,
 	"bridge": 900, "station": 4200, "skyscraper": 12000,
 	"roundabout": 1400, "water_pipe": 220, "sewer": 240, "culvert": 480,
-	"hospital": 6200, "fire_station": 4800, "water_tower": 3600,
+	"hospital": 6200, "school_campus": 5200, "fire_station": 4800, "water_tower": 3600,
 	"sewage_plant": 5600, "wind_turbine": 5200, "container_crane": 4400,
 	"excavator": 2800, "bus_stop": 900, "park_fountain": 1800, "power_transformer": 2400
 }
@@ -62,6 +62,7 @@ var world_environment: WorldEnvironment
 const CITY_ASSET_SCENES := {
 	"hospital": preload("res://assets/scenes/hospital.tscn"),
 	"school": preload("res://assets/scenes/school.tscn"),
+	"school_campus": preload("res://assets/scenes/school.tscn"),
 	"police": preload("res://assets/scenes/police.tscn"),
 	"fire_station": preload("res://assets/scenes/fire_station.tscn"),
 	"water_tower": preload("res://assets/scenes/water_tower.tscn"),
@@ -248,7 +249,7 @@ func _setup_ui() -> void:
 	_add_tool(build_grid, "▤\nCulvert", "culvert")
 	_add_tool(build_grid, "🚉\nStation", "station")
 	_add_tool(build_grid, "🏥\nHospital", "hospital")
-	_add_tool(build_grid, "🏫\nSchool+", "school")
+	_add_tool(build_grid, "🏫\nSchool campus", "school_campus")
 	_add_tool(build_grid, "🚓\nPolice", "police")
 	_add_tool(build_grid, "🚒\nFire station", "fire_station")
 	_add_tool(build_grid, "🗼\nWater tower", "water_tower")
@@ -259,7 +260,6 @@ func _setup_ui() -> void:
 	_add_tool(build_grid, "🚏\nBus stop", "bus_stop")
 	_add_tool(build_grid, "⛲\nFountain", "park_fountain")
 	_add_tool(build_grid, "🔌\nTransformer", "power_transformer")
-	_add_tool(build_grid, "♜\nPolice legacy", "police")
 	_add_tool(build_grid, "🔥\nFire", "waste")
 	_add_tool(build_grid, "⌫\nRemove", "erase")
 	var selected := Label.new()
@@ -431,7 +431,7 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 			_build_culvert(root)
 		"station":
 			_build_station(root)
-		"hospital", "fire_station", "water_tower", "sewage_plant", "wind_turbine", "container_crane", "excavator", "bus_stop", "park_fountain", "power_transformer":
+		"hospital", "school_campus", "fire_station", "water_tower", "sewage_plant", "wind_turbine", "container_crane", "excavator", "bus_stop", "park_fountain", "power_transformer":
 			_build_city_asset(root, kind)
 		"residential":
 			_build_building(root, 3, Color(0.77, 0.67, 0.48), "home")
@@ -1150,6 +1150,8 @@ func _count_kind(kind: String) -> int:
 	var accepted: Array[String] = [kind]
 	match kind:
 		"clinic": accepted.append("hospital")
+		"school": accepted.append("school_campus")
+		"power": accepted.append("wind_turbine")
 		"water": accepted.append("water_tower")
 		"waste": accepted.append("sewage_plant")
 		"police": accepted.append("fire_station")
