@@ -31,6 +31,7 @@ var camera_pivot: Node3D
 var camera: Camera3D
 var traffic: Array[Node3D] = []
 var road_network: Dictionary = {}
+var road_nodes: Dictionary = {}
 var rail_network: Dictionary = {}
 var trains: Array[Node3D] = []
 var ships: Array[Node3D] = []
@@ -412,11 +413,29 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 			return
 	occupied[_cell_key(point)] = true
 	if kind in ["road", "road_2lane", "road_4lane", "dirt_road", "bridge", "roundabout"]:
-		road_network[_cell_key(point)] = Vector3(point.x, 0.18, point.z)
+		var road_key := _cell_key(point)
+		var road_height := 0.83 if kind == "bridge" else 0.18
+		road_network[road_key] = Vector3(point.x, road_height, point.z)
+		road_nodes[road_key] = root
+		_orient_road_neighborhood(point)
 	if kind in ["rail", "station"]:
 		rail_network[_cell_key(point)] = Vector3(point.x, 0.2, point.z)
 	if record:
 		placed_items.append({"kind": kind, "x": point.x, "z": point.z})
+
+func _orient_road_neighborhood(point: Vector3) -> void:
+	for offset in [Vector3.ZERO, Vector3(GRID, 0, 0), Vector3(-GRID, 0, 0), Vector3(0, 0, GRID), Vector3(0, 0, -GRID)]:
+		var tile_point := point + offset
+		var key := _cell_key(tile_point)
+		if not road_nodes.has(key):
+			continue
+		var has_x := road_network.has(_cell_key(tile_point + Vector3(GRID, 0, 0))) or road_network.has(_cell_key(tile_point + Vector3(-GRID, 0, 0)))
+		var has_z := road_network.has(_cell_key(tile_point + Vector3(0, 0, GRID))) or road_network.has(_cell_key(tile_point + Vector3(0, 0, -GRID)))
+		var road_node: Node3D = road_nodes[key]
+		if has_x and not has_z:
+			road_node.rotation.y = PI * 0.5
+		else:
+			road_node.rotation.y = 0.0
 
 func _build_road(root: Node3D) -> void:
 	_box(root, Vector3(GRID, 0.16, GRID), Vector3(0, 0.02, 0), Color(0.105, 0.12, 0.14), 0.0, 0.95)
@@ -732,6 +751,7 @@ func _rebuild_city() -> void:
 		child.queue_free()
 	occupied.clear()
 	road_network.clear()
+	road_nodes.clear()
 	rail_network.clear()
 	ships.clear()
 	_create_starting_roads()
@@ -906,7 +926,6 @@ func _update_traffic(delta: float) -> void:
 		var to_point: Vector3 = road_network[next_key] if road_network.has(next_key) else from_point
 		var direction := (to_point - from_point).normalized()
 		vehicle.position = from_point.lerp(to_point, progress / GRID)
-		vehicle.position.y = 0.18
 		if direction.length_squared() > 0.0:
 			vehicle.rotation.y = atan2(-direction.z, direction.x)
 
