@@ -121,8 +121,8 @@ func _setup_environment() -> void:
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	# Atmospheric depth tuned for the mobile GL Compatibility renderer.
 	environment.fog_enabled = true
-	environment.fog_light_color = Color(0.72, 0.73, 0.66)
-	environment.fog_density = 0.00085
+	environment.fog_light_color = Color(0.66, 0.72, 0.63)
+	environment.fog_density = 0.00028
 	environment.fog_sky_affect = 0.18
 	environment.tonemap_exposure = 1.18
 	world_environment = WorldEnvironment.new()
@@ -204,6 +204,11 @@ func _create_terrain_mesh() -> void:
 	terrain_ridge_noise.seed = 29481
 	terrain_ridge_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
 	terrain_ridge_noise.frequency = 0.042
+	terrain_biome_noise = FastNoiseLite.new()
+	terrain_biome_noise.seed = 518207
+	terrain_biome_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	terrain_biome_noise.frequency = 0.026
+	terrain_biome_noise.fractal_octaves = 3
 	const TERRAIN_HALF_SIZE := 210.0
 	const TERRAIN_STEPS := 168
 	var surface := SurfaceTool.new()
@@ -351,10 +356,10 @@ func _setup_camera() -> void:
 	camera.name = "Camera3D"
 	# Raise the camera above street level and aim it at the city origin.
 	# The previous y=0 camera intersected the ground immediately, hiding the city.
-	camera.position = Vector3(0, 61, 82)
+	camera.position = Vector3(0, 43, 64)
 	camera.rotation_degrees = Vector3(-38, 0, 0)
 	camera.current = true
-	camera.fov = 58.0
+	camera.fov = 52.0
 	camera.near = 0.1
 	camera.far = 500.0
 	camera_pivot.add_child(camera)
