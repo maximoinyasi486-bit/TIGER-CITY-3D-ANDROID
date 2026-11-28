@@ -443,7 +443,12 @@ func _create_starting_roads() -> void:
 func _build_rail_tunnel_gallery(center: Vector3, length: float) -> void:
 	var gallery := Node3D.new()
 	gallery.name = "MountainRailTunnel"
-	gallery.position = Vector3(center.x, _terrain_height(center.x, center.z), center.z)
+	var start_height := _terrain_height(center.x, center.z - length * 0.5)
+	var end_height := _terrain_height(center.x, center.z + length * 0.5)
+	gallery.position = Vector3(center.x, (start_height + end_height) * 0.5, center.z)
+	# Follow the mountain grade between both portals instead of leaving a flat
+	# concrete gallery floating above or buried through the rising terrain.
+	gallery.rotation.x = -atan2(end_height - start_height, length)
 	city_items.add_child(gallery)
 	var concrete := _material(Color(0.42, 0.44, 0.45), 0.12, 0.9)
 	var bore := _material(Color(0.025, 0.032, 0.038), 0.0, 1.0)
@@ -2298,9 +2303,9 @@ func _create_trains() -> void:
 				var train_model := train_scene.instantiate() as Node3D
 				if train_model:
 					_enhance_model_materials(train_model)
+					# All three imported locomotives use the same local forward axis.
+					# Do not reset the high-speed model's orientation after normalization.
 					_orient_asset_forward_x(train_model)
-					if index == 2:
-						train_model.rotation.y = 0.0
 					_normalize_train_model(train_model, 12.0)
 					train.add_child(train_model)
 		# Add exactly one full-size passenger coach behind each power unit.
