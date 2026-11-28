@@ -165,12 +165,12 @@ func _make_terrain_texture() -> Texture2D:
 
 func _terrain_height(world_x: float, world_z: float) -> float:
 	var radius := Vector2(world_x, world_z).length()
-	var transition := clampf((radius - 62.0) / 82.0, 0.0, 1.0)
+	var transition := clampf((radius - 44.0) / 76.0, 0.0, 1.0)
 	transition = transition * transition * (3.0 - 2.0 * transition)
 	var broad_value := terrain_broad_noise.get_noise_2d(world_x, world_z)
 	var ridge_value := 1.0 - absf(terrain_ridge_noise.get_noise_2d(world_x, world_z))
 	var distant_peak := maxf(0.0, broad_value + 0.18)
-	return -0.16 + transition * (2.0 + ridge_value * 15.0 + distant_peak * 20.0)
+	return -0.16 + transition * (2.8 + ridge_value * 19.0 + distant_peak * 25.0)
 
 func _terrain_color(height: float, world_x: float, world_z: float) -> Color:
 	# East-African highland palette: varied grass, red-brown earth, scrub and exposed stone.
@@ -228,6 +228,8 @@ func _create_terrain_mesh() -> void:
 	terrain.mesh = terrain_mesh
 	var terrain_material := StandardMaterial3D.new()
 	terrain_material.vertex_color_use_as_albedo = true
+	terrain_material.vertex_color_is_srgb = false
+	terrain_material.albedo_color = Color(0.82, 0.88, 0.76)
 	terrain_material.roughness = 0.98
 	terrain_material.metallic = 0.0
 	terrain_material.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -350,10 +352,10 @@ func _setup_camera() -> void:
 	camera.name = "Camera3D"
 	# Raise the camera above street level and aim it at the city origin.
 	# The previous y=0 camera intersected the ground immediately, hiding the city.
-	camera.position = Vector3(0, 34, 42)
-	camera.rotation_degrees = Vector3(-39, 0, 0)
+	camera.position = Vector3(0, 78, 100)
+	camera.rotation_degrees = Vector3(-38, 0, 0)
 	camera.current = true
-	camera.fov = 55.0
+	camera.fov = 62.0
 	camera.near = 0.1
 	camera.far = 500.0
 	camera_pivot.add_child(camera)
