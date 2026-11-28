@@ -1259,6 +1259,8 @@ func _build_building(root: Node3D, floors: int, paint: Color, style: String) -> 
 			_box(root, Vector3(3.65, 0.20, 3.65), Vector3(0, 0.10, 0), Color(0.38, 0.39, 0.37), 0.0, 0.9)
 			root.add_child(building_model)
 			_ground_model_on_foundation(root, building_model)
+			var finish_height := float(floors) * 2.35
+			_add_modern_building_finish(root, style, paint, finish_height)
 			_box(root, Vector3(1.35, 0.045, 0.72), Vector3(0, 0.225, -2.12), Color(0.58, 0.57, 0.52), 0.0, 0.9)
 			return
 	var height := float(floors) * 2.35
@@ -1521,6 +1523,97 @@ func _rebuild_city() -> void:
 	for entry in placed_items:
 		_add_city_item(str(entry.kind), Vector3(float(entry.x), 0, float(entry.z)), false)
 
+func _vehicle_wheel(root: Node3D, at: Vector3, radius: float = 0.34) -> void:
+	var tire := MeshInstance3D.new()
+	var tire_mesh := CylinderMesh.new()
+	tire_mesh.top_radius = radius
+	tire_mesh.bottom_radius = radius
+	tire_mesh.height = 0.20
+	tire.mesh = tire_mesh
+	tire.rotation.z = PI * 0.5
+	tire.position = at
+	tire.material_override = _material(Color(0.035, 0.04, 0.045), 0.0, 0.92)
+	root.add_child(tire)
+	var hub := MeshInstance3D.new()
+	var hub_mesh := CylinderMesh.new()
+	hub_mesh.top_radius = radius * 0.48
+	hub_mesh.bottom_radius = radius * 0.48
+	hub_mesh.height = 0.215
+	hub.mesh = hub_mesh
+	hub.rotation.z = PI * 0.5
+	hub.position = at
+	hub.material_override = _material(Color(0.62, 0.65, 0.68), 0.78, 0.26)
+	root.add_child(hub)
+
+func _build_modern_vehicle(root: Node3D, kind: String, paint: Color) -> void:
+	var glass := _material(Color(0.045, 0.12, 0.17), 0.32, 0.12)
+	var body := _material(paint, 0.28, 0.24)
+	var trim := _material(Color(0.10, 0.12, 0.14), 0.55, 0.32)
+	var chrome := _material(Color(0.72, 0.76, 0.78), 0.82, 0.22)
+	var lamp := _material(Color(0.92, 0.91, 0.78), 0.12, 0.18)
+	lamp.emission_enabled = true
+	lamp.emission = Color(0.8, 0.75, 0.55)
+	if kind == "bus":
+		_box_material(root, Vector3(7.0, 1.45, 1.72), Vector3(0, 1.12, 0), body)
+		_box_material(root, Vector3(6.65, 0.82, 1.64), Vector3(0.05, 2.18, 0), glass)
+		_box_material(root, Vector3(7.02, 0.16, 1.76), Vector3(0, 0.40, 0), trim)
+		for x in [-2.75, -1.85, -0.95, -0.05, 0.85, 1.75, 2.65]:
+			_box_material(root, Vector3(0.06, 0.78, 1.70), Vector3(x, 2.18, 0), chrome)
+		_box_material(root, Vector3(0.10, 1.20, 1.72), Vector3(2.75, 1.65, 0), trim)
+		for x in [-2.45, 2.25]:
+			for z in [-0.91, 0.91]:
+				_vehicle_wheel(root, Vector3(x, 0.43, z), 0.39)
+		_box_material(root, Vector3(0.12, 0.20, 0.08), Vector3(3.52, 0.90, -0.48), lamp)
+		_box_material(root, Vector3(0.12, 0.20, 0.08), Vector3(3.52, 0.90, 0.48), lamp)
+	else:
+		var is_truck := kind == "truck"
+		var length := 2.65 if is_truck else 2.15
+		_box_material(root, Vector3(length, 0.52, 1.32), Vector3(-0.05, 0.72, 0), body)
+		_box_material(root, Vector3(1.28, 0.74, 1.24), Vector3(0.48, 1.30, 0), body)
+		_box_material(root, Vector3(1.05, 0.56, 1.17), Vector3(0.52, 1.34, 0), glass)
+		_box_material(root, Vector3(0.12, 0.62, 1.28), Vector3(-0.30, 1.32, 0), trim)
+		_box_material(root, Vector3(0.18, 0.22, 1.35), Vector3(1.32, 0.60, 0), chrome)
+		for x in [-0.92, 0.92]:
+			for z in [-0.72, 0.72]:
+				_vehicle_wheel(root, Vector3(x, 0.39, z), 0.31)
+		for z in [-0.48, 0.48]:
+			_box_material(root, Vector3(0.10, 0.18, 0.12), Vector3(1.40, 0.84, z), lamp)
+			_box_material(root, Vector3(0.10, 0.16, 0.12), Vector3(-1.36, 0.78, z), _material(Color(0.72, 0.045, 0.025), 0.12, 0.22))
+		_box_material(root, Vector3(0.24, 0.20, 0.14), Vector3(0.35, 1.28, -0.78), trim)
+		_box_material(root, Vector3(0.24, 0.20, 0.14), Vector3(0.35, 1.28, 0.78), trim)
+		if is_truck:
+			_box_material(root, Vector3(3.45, 1.28, 1.42), Vector3(-3.02, 1.00, 0), _material(Color(0.12, 0.34, 0.52), 0.28, 0.38))
+			_box_material(root, Vector3(3.48, 0.10, 1.46), Vector3(-3.02, 0.34, 0), trim)
+			for x in [-4.10, -2.15]:
+				for z in [-0.80, 0.80]:
+					_vehicle_wheel(root, Vector3(x, 0.36, z), 0.29)
+
+func _add_modern_building_finish(root: Node3D, style: String, paint: Color, height: float) -> void:
+	var glass := _material(Color(0.08, 0.20, 0.27), 0.38, 0.12)
+	var metal := _material(Color(0.22, 0.25, 0.28), 0.72, 0.28)
+	var concrete := _material(Color(0.68, 0.68, 0.64), 0.0, 0.88)
+	# Finished podium, glazed entrance, facade fins and rooftop equipment.
+	_box_material(root, Vector3(3.82, 0.12, 3.82), Vector3(0, 0.23, 0), concrete)
+	_box_material(root, Vector3(1.18, 1.72, 0.08), Vector3(0, 1.02, -1.94), glass)
+	_box_material(root, Vector3(1.38, 0.10, 0.10), Vector3(0, 1.92, -1.94), metal)
+	if style == "tower":
+		for x in [-1.72, -0.88, 0.0, 0.88, 1.72]:
+			_box_material(root, Vector3(0.045, height * 0.92, 0.06), Vector3(x, height * 0.50 + 0.30, -1.88), metal)
+		_box_material(root, Vector3(3.92, 0.18, 3.92), Vector3(0, height + 0.34, 0), metal)
+		for x in [-1.15, 1.15]:
+			_box_material(root, Vector3(0.65, 0.22, 0.65), Vector3(x, height + 0.54, 0.65), concrete)
+	elif style == "factory":
+		for x in [-1.2, 1.2]:
+			_box_material(root, Vector3(0.18, 2.2, 0.18), Vector3(x, 1.35, -1.70), metal)
+		_box_material(root, Vector3(1.10, 0.28, 1.10), Vector3(0.9, height + 0.55, 0.8), metal)
+	else:
+		for floor_index in range(maxi(1, int(height / 2.35))):
+			var y := 0.70 + float(floor_index) * 2.35
+			for x in [-1.05, 1.05]:
+				_box_material(root, Vector3(0.72, 0.92, 0.07), Vector3(x, y, -1.90), glass)
+				_box_material(root, Vector3(0.80, 0.07, 0.18), Vector3(x, y - 0.52, -1.96), metal)
+		_box_material(root, Vector3(0.82, 0.22, 0.82), Vector3(1.28, height + 0.52, 1.18), concrete)
+
 func _create_traffic() -> void:
 	var vehicle_paths := [
 		"res://assets/models/vehicles/car.glb",
@@ -1543,31 +1636,11 @@ func _create_traffic() -> void:
 		vehicle.set_meta("road_progress", 0.0)
 		vehicle.set_meta("home_road_key", start_key)
 		add_child(vehicle)
-		var asset_path: String = vehicle_paths[index]
-		if ResourceLoader.exists(asset_path):
-			var vehicle_scene := load(asset_path) as PackedScene
-			if vehicle_scene:
-				var vehicle_model := vehicle_scene.instantiate()
-				_enhance_model_materials(vehicle_model)
-				vehicle.add_child(vehicle_model)
-		if vehicle.get_child_count() == 0:
-			_box(vehicle, Vector3(2.15, 0.48, 1.02), Vector3(0, 0.68, 0), Color(0.72, 0.12, 0.08))
-			_box(vehicle, Vector3(1.12, 0.48, 0.88), Vector3(-0.12, 1.12, 0), Color(0.10, 0.18, 0.23))
-		if index == 2:
-			_box(vehicle, Vector3(2.0, 0.12, 1.15), Vector3(-2.05, 0.48, 0), Color(0.10, 0.12, 0.14), 0.55, 0.45)
-			_box(vehicle, Vector3(2.55, 1.15, 1.18), Vector3(-2.25, 1.12, 0), Color(0.12, 0.34, 0.52), 0.25, 0.55)
-			for axle_x in [-3.05, -1.35]:
-				for wheel_z in [-0.62, 0.62]:
-					var trailer_wheel := MeshInstance3D.new()
-					var trailer_wheel_mesh := CylinderMesh.new()
-					trailer_wheel_mesh.top_radius = 0.27
-					trailer_wheel_mesh.bottom_radius = 0.27
-					trailer_wheel_mesh.height = 0.16
-					trailer_wheel.mesh = trailer_wheel_mesh
-					trailer_wheel.rotation.z = PI * 0.5
-					trailer_wheel.position = Vector3(axle_x, 0.35, wheel_z)
-					trailer_wheel.material_override = _material(Color(0.06, 0.06, 0.06))
-					vehicle.add_child(trailer_wheel)
+		# Traffic now uses the same detailed modern vehicle family shown in the build catalogue.
+		var vehicle_kind := "car" if index in [0, 3] else ("bus" if index in [1, 4] else "truck")
+		var vehicle_paints := [Color(0.72, 0.08, 0.045), Color(0.08, 0.30, 0.62), Color(0.84, 0.84, 0.80), Color(0.12, 0.42, 0.24), Color(0.90, 0.68, 0.12)]
+		_build_modern_vehicle(vehicle, vehicle_kind, vehicle_paints[index])
+
 		traffic.append(vehicle)
 	_update_traffic(0.0)
 
