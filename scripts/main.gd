@@ -402,13 +402,16 @@ func _create_starting_roads() -> void:
 	for z in range(-20, 21, 1):
 		_add_city_item("road", Vector3(0, 0, float(z) * GRID), false)
 	# Clearly visible laterite access road branches east from the starter avenue.
-	for x in range(1, 13):
+	for x in range(1, 17):
 		_add_city_item("dirt_road", Vector3(float(x) * GRID, 0, 6.0 * GRID), false)
 		var dirt_segment := city_items.get_child(city_items.get_child_count() - 1) as Node3D
 		if is_instance_valid(dirt_segment):
 			dirt_segment.rotation.y = PI * 0.5
 	# A starter mountain-pass tunnel is placed beside the visible dirt-road corridor.
 	_add_city_item("tunnel", Vector3(12.0 * GRID, 0, 6.0 * GRID), false)
+	var starter_tunnel := city_items.get_child(city_items.get_child_count() - 1) as Node3D
+	if is_instance_valid(starter_tunnel):
+		starter_tunnel.rotation.y = PI * 0.5
 	# A navigable starter canal runs east-west with a short north spur.
 	for x in range(-12, 13, 1):
 		var canal_segment := Node3D.new()
