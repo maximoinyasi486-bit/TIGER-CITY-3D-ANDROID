@@ -1,0 +1,74 @@
+name: Import CC0 vehicle and train GLB assets
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/import-vehicle-assets.yml"
+      - "scripts/main.gd"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import-assets:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout TIGER CITY
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Download pinned CC0 GLB models and verify checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE="https://raw.githubusercontent.com/OxyHQ/GoWay/4092a33b9ee3275d0e4823a4530152dc74310bbc/packages/frontend/public/models"
+          mkdir -p assets/models/vehicles_real assets/models/transit_real assets/model_licenses
+          fetch_model() {
+            local file="$1" dest="$2" expected="$3"
+            curl --fail --location --silent --show-error "$BASE/library/$file" -o "$dest"
+            echo "$expected  $dest" | sha256sum --check -
+          }
+          fetch_model vehicle.sedan.glb assets/models/vehicles_real/vehicle.sedan.glb 4a12f1f1969881bd6f274528fe11f5bf392dc2c08c2ef822bc4d712bc1e32728
+          fetch_model vehicle.suv.glb assets/models/vehicles_real/vehicle.suv.glb 2105de767747e8a0b25361a967cd7966727ac4a9140c946489a1016cd58c2b8e
+          fetch_model vehicle.taxi.glb assets/models/vehicles_real/vehicle.taxi.glb c658e96c46957061d3fee4f69c1220e4db0b6cca62d8a3b66b770afa240d7307
+          fetch_model vehicle.truck.glb assets/models/vehicles_real/vehicle.truck.glb 2ae0e2b9f34621987119eab371ef07e0a04b91c678c744f8f947a284a528942a
+          fetch_model vehicle.bus.glb assets/models/vehicles_real/vehicle.bus.glb f9916af25ab37d4511eee9bfb794cd1beb6ecd9f38d098948f20b99a5132ca8d
+          fetch_model train.commuter.glb assets/models/transit_real/train.commuter.glb b3808b67c3534564112be7f7c07850d4137b3929753efcffc5b43e409ef9b614
+          fetch_model train.double.glb assets/models/transit_real/train.double.glb 59a2f5dc870b37dc1bcdace3091fc500934d2e6cec1c795e8271f219fc18ebf6
+          fetch_model metro.car.glb assets/models/transit_real/metro.car.glb 717ef5a99ad9787804c52b60f049f92df480e2e7219fd4c575532eaaf2e12701
+          curl --fail --location --silent --show-error "$BASE/LICENSE.md" -o assets/model_licenses/GO-WAY-MODEL-LICENSE.md
+          curl --fail --location --silent --show-error "$BASE/library/manifest.json" -o assets/model_licenses/GO-WAY-MODEL-MANIFEST.json
+          cat > assets/model_licenses/TIGER-CITY-ASSET-SOURCES.md <<'EOF'
+          # TIGER CITY vehicle and train model sources
+
+          These GLB files are imported from the pinned GoWay model library commit
+          `4092a33b9ee3275d0e4823a4530152dc74310bbc`.
+
+          - Sedan, SUV, taxi, truck: Kenney Car Kit 3.1, CC0-1.0.
+          - Commuter train, double train, metro car: Kenney Train Kit 1.1, CC0-1.0.
+          - Bus: GoWay-authored geometry; the upstream manifest marks it CC0-1.0.
+          - Source licence and per-file provenance are preserved in this folder.
+
+          Upstream source: https://github.com/OxyHQ/GoWay/tree/4092a33b9ee3275d0e4823a4530152dc74310bbc/packages/frontend/public/models
+          Kenney asset pages: https://kenney.nl/assets/car-kit and https://kenney.nl/assets/train-kit
+          CC0-1.0: https://creativecommons.org/publicdomain/zero/1.0/
+
+          Note: these are lightweight, game-ready low-poly GLB models, not photogrammetry or photorealistic high-detail vehicles. They replace the hand-built placeholder meshes in traffic and train scenes.
+          EOF
+
+      - name: Commit imported assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/models/vehicles_real assets/models/transit_real assets/model_licenses
+          if git diff --cached --quiet; then
+            echo "All pinned GLB assets are already present."
+          else
+            git commit -m "Import verified CC0 vehicle and train GLB assets"
+            git push
+          fi
