@@ -32,6 +32,7 @@ var power_coverage := 100
 var water_coverage := 100
 var service_label: Label
 var current_mode := "residential"
+var creative_mode := true
 var city_items: Node3D
 var camera_pivot: Node3D
 var camera: Camera3D
@@ -576,6 +577,12 @@ func _setup_ui() -> void:
 	control_title.text = "CITY CONTROL CENTER"
 	control_title.add_theme_font_size_override("font_size", 17)
 	side_col.add_child(control_title)
+	var creative_button := Button.new()
+	creative_button.name = "CreativeBuildToggle"
+	creative_button.text = "FREE BUILD: ON"
+	creative_button.custom_minimum_size = Vector2(0, 42)
+	creative_button.pressed.connect(_toggle_creative_mode)
+	side_col.add_child(creative_button)
 	asset_preview_title = Label.new()
 	asset_preview_title.text = "SELECT AN ASSET TO PREVIEW"
 	asset_preview_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -700,6 +707,14 @@ func _toggle_city_control_center() -> void:
 	if is_instance_valid(city_control_panel):
 		city_control_panel.visible = not city_control_panel.visible
 		_play_ui_sound()
+
+func _toggle_creative_mode() -> void:
+	creative_mode = not creative_mode
+	var button := find_child("CreativeBuildToggle", true, false) as Button
+	if is_instance_valid(button):
+		button.text = "FREE BUILD: ON" if creative_mode else "FREE BUILD: OFF"
+	_set_status("Free Build enabled: unlimited land and no level or coin restrictions." if creative_mode else "Career building enabled: land, level and coin rules apply.")
+	_play_ui_sound()
 
 func _on_build_tool_selected(mode: String) -> void:
 	if mode.begins_with("vehicle_") or mode.begins_with("preview_"):
@@ -874,6 +889,7 @@ func _place_at_screen_position(screen_position: Vector2) -> void:
 	var point: Vector3 = hit
 	point.x = snappedf(point.x, GRID)
 	point.z = snappedf(point.z, GRID)
+	point.y = _terrain_height(point.x, point.z)
 	if absf(point.x) > CITY_LIMIT - GRID or absf(point.z) > CITY_LIMIT - GRID:
 		_play_sound("error")
 		_set_status("Outside city boundary")
@@ -887,11 +903,11 @@ func _place_at_screen_position(screen_position: Vector2) -> void:
 
 func _place_item(kind: String, point: Vector3) -> void:
 	var required_level := _required_level(kind)
-	if player_level < required_level:
+	if not creative_mode and player_level < required_level:
 		_set_status("TIGRESS: " + kind.replace("_", " ") + " unlocks at level " + str(required_level))
 		return
 	var key := _cell_key(point)
-	if not _is_plot_owned(point):
+	if not creative_mode and not _is_plot_owned(point):
 		_play_sound("error")
 		_set_status("Land not owned. Select BUY LAND and purchase this plot first.")
 		return
@@ -903,7 +919,7 @@ func _place_item(kind: String, point: Vector3) -> void:
 		_play_sound("error")
 		_set_status("Cannot build on or directly beside a road. Leave a clear building setback.")
 		return
-	var cost: int = int(BUILD_COSTS.get(kind, 0))
+	var cost: int = 0 if creative_mode else int(BUILD_COSTS.get(kind, 0))
 	if money < cost:
 		_play_sound("error")
 		_set_status("Not enough coins")
@@ -953,7 +969,7 @@ func _cell_key(point: Vector3) -> String:
 func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 	var root := Node3D.new()
 	root.name = kind.capitalize()
-	root.position = Vector3(point.x, 0, point.z)
+	root.position = Vector3(point.x, _terrain_height(point.x, point.z), point.z)
 	city_items.add_child(root)
 	match kind:
 		"road":
@@ -1004,7 +1020,7 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 	occupied[_cell_key(point)] = true
 	if kind in ["road", "road_2lane", "road_4lane", "dirt_road", "bridge", "roundabout"]:
 		var road_key := _cell_key(point)
-		var road_height := 0.83 if kind == "bridge" else 0.18
+		var road_height := _terrain_height(point.x, point.z) + (0.83 if kind == "bridge" else 0.18)
 		road_network[road_key] = Vector3(point.x, road_height, point.z)
 		road_nodes[road_key] = root
 		_orient_road_neighborhood(point)
@@ -1041,10 +1057,19 @@ func _orient_road_neighborhood(point: Vector3) -> void:
 		var has_x := road_network.has(_cell_key(tile_point + Vector3(GRID, 0, 0))) or road_network.has(_cell_key(tile_point + Vector3(-GRID, 0, 0)))
 		var has_z := road_network.has(_cell_key(tile_point + Vector3(0, 0, GRID))) or road_network.has(_cell_key(tile_point + Vector3(0, 0, -GRID)))
 		var road_node: Node3D = road_nodes[key]
-		if has_x and not has_z:
-			road_node.rotation.y = PI * 0.5
-		else:
-			road_node.rotation.y = 0.0
+		var yaw := PI * 0.5 if has_x and not has_z else 0.0
+		_align_road_to_terrain(road_node, tile_point, yaw)
+
+func _align_road_to_terrain(road_node: Node3D, point: Vector3, yaw: float) -> void:
+	# Fit each road tile to the local terrain tangent so its surface follows hills
+	# instead of hovering above or cutting through the height-field mesh.
+	var sample := 0.8
+	var slope_x := (_terrain_height(point.x + sample, point.z) - _terrain_height(point.x - sample, point.z)) / (sample * 2.0)
+	var slope_z := (_terrain_height(point.x, point.z + sample) - _terrain_height(point.x, point.z - sample)) / (sample * 2.0)
+	var normal := Vector3(-slope_x, 1.0, -slope_z).normalized()
+	var terrain_alignment := Basis(Quaternion(Vector3.UP, normal))
+	road_node.position.y = _terrain_height(point.x, point.z)
+	road_node.basis = terrain_alignment * Basis(Vector3.UP, yaw)
 
 func _build_streetlight(root: Node3D) -> void:
 	# One detailed lamp at regular intervals keeps the road network readable
@@ -1343,12 +1368,19 @@ func _build_canal(root: Node3D) -> void:
 		_box(root, Vector3(0.10, 0.32, GRID), Vector3(side * 1.37, 0.10, 0), Color(0.42, 0.43, 0.40), 0.0, 0.9)
 
 func _build_bridge(root: Node3D) -> void:
-	_box(root, Vector3(GRID, 0.32, GRID), Vector3(0, 0.65, 0), Color(0.36, 0.38, 0.40))
-	_box(root, Vector3(GRID, 0.10, 0.35), Vector3(0, 0.88, -1.78), Color(0.68, 0.70, 0.70))
-	_box(root, Vector3(GRID, 0.10, 0.35), Vector3(0, 0.88, 1.78), Color(0.68, 0.70, 0.70))
-	for x in [-1.4, -0.7, 0.0, 0.7, 1.4]:
-		_box(root, Vector3(0.16, 0.8, 0.16), Vector3(x, 0.25, 0), Color(0.42, 0.43, 0.44))
-	_box(root, Vector3(0.12, 0.025, GRID), Vector3(0, 0.84, 0), Color(0.95, 0.77, 0.18))
+	# Repeatable reinforced concrete bridge deck with continuous edge barriers,
+	# visible bearings and deep piers that reach down towards the valley floor.
+	var concrete := _material(Color(0.39, 0.42, 0.43), 0.12, 0.82)
+	var barrier := _material(Color(0.68, 0.70, 0.69), 0.18, 0.66)
+	_box_material(root, Vector3(GRID, 0.34, GRID), Vector3(0, 0.68, 0), concrete)
+	_box_material(root, Vector3(GRID, 0.12, 0.28), Vector3(0, 0.94, -1.84), barrier)
+	_box_material(root, Vector3(GRID, 0.12, 0.28), Vector3(0, 0.94, 1.84), barrier)
+	for x in [-1.35, 1.35]:
+		for z in [-1.35, 1.35]:
+			_box_material(root, Vector3(0.52, 2.8, 0.52), Vector3(x, -0.78, z), concrete)
+	_box(root, Vector3(0.12, 0.025, GRID), Vector3(0, 0.87, 0), Color(0.96, 0.78, 0.18))
+	for x in [-1.55, 1.55]:
+		_box(root, Vector3(0.10, 0.10, GRID), Vector3(x, 1.08, 0), Color(0.88, 0.89, 0.86))
 
 func _build_station(root: Node3D) -> void:
 	var station_path := "res://assets/models/transit/station.glb"
