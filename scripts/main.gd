@@ -1869,13 +1869,13 @@ func _create_traffic() -> void:
 	var vehicle_paths: Array[String] = [
 		# Eight guaranteed heavy vehicles lead the fleet so trucks are visible
 		# in the first camera audit instead of being lost in a random shuffle.
-		"res://assets/models/real_city/vehicles/truck.glb",
+		"res://assets/models/vehicles_hd/vehicle.truck.glb",
 		"res://assets/models/real_city/vehicles/garbage_truck.glb",
 		"res://assets/models/real_city/vehicles/firetruck.glb",
 		"res://assets/models/real_city/vehicles/backhoe_yellow.glb",
-		"res://assets/models/real_city/vehicles/truck.glb",
+		"res://assets/models/vehicles_hd/vehicle.truck.glb",
 		"res://assets/models/real_city/vehicles/garbage_truck.glb",
-		"res://assets/models/real_city/vehicles/truck.glb",
+		"res://assets/models/vehicles_hd/vehicle.truck.glb",
 		"res://assets/models/real_city/vehicles/firetruck.glb",
 		"res://assets/models/vehicles_hd/vehicle.bus.glb",
 		"res://assets/models/vehicles_hd/vehicle.pickup.glb",
