@@ -1032,7 +1032,7 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 			_build_streetlight(root)
 	if kind in ["rail", "station"]:
 		var rail_key := _cell_key(point)
-		var rail_height := _terrain_height(point.x, point.z) + 0.27
+		var rail_height := _terrain_height(point.x, point.z) + 0.43
 		rail_network[rail_key] = Vector3(point.x, rail_height, point.z)
 		_align_rail_to_terrain(root, point)
 	if record:
@@ -2216,7 +2216,7 @@ func _update_trains(delta: float) -> void:
 		var current_key := str(train.get_meta("rail_key", ""))
 		if not rail_network.has(current_key):
 			# Spawn each of the three consists at a separate point on the starter rail.
-			var spawn_z := -64.0 + float(index) * 48.0
+			var spawn_z := -48.0 + float(index) * 48.0
 			var preferred_key := _cell_key(Vector3(12.0, 0.0, spawn_z))
 			keys.sort()
 			current_key = preferred_key if rail_network.has(preferred_key) else str(keys[mini(index * 5, keys.size() - 1)])
