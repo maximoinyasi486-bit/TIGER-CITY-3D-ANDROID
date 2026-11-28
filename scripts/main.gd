@@ -406,6 +406,9 @@ func _create_starting_roads() -> void:
 	# Long, clearly visible laterite road on the near side of the starter district.
 	# Its local Z axis is rotated to follow the east-west road corridor.
 	for x in range(1, 17):
+		# Leave a clear rail right-of-way instead of laying dirt road over the track.
+		if x == 3:
+			continue
 		_add_city_item("dirt_road", Vector3(float(x) * GRID, 0, 6.0 * GRID), false)
 		var dirt_segment := city_items.get_child(city_items.get_child_count() - 1) as Node3D
 		if is_instance_valid(dirt_segment):
@@ -426,11 +429,11 @@ func _create_starting_roads() -> void:
 	for z in range(6, 11, 1):
 		_add_city_item("canal", Vector3(12.0 * GRID, 0, float(z) * GRID), false)
 	# Permanent starter rail corridor continues from the city into the northern ridge.
-	for z in range(-60, 61, 1):
+	for z in range(-40, 46, 1):
 		_add_city_item("rail", Vector3(3.0 * GRID, 0, float(z) * GRID), false)
-	# Covered mountain rail bore: portal at each end, with a continuous dark lined
-	# gallery between them. Trains are hidden only while their locomotive is inside.
-	_build_rail_tunnel_gallery(Vector3(3.0 * GRID, 0, 136.0), 48.0)
+	# The line terminates at the mountain portal instead of running beyond the
+	# terrain boundary. The final 64 m are enclosed in a continuous rail tunnel.
+	_build_rail_tunnel_gallery(Vector3(3.0 * GRID, 0, 148.0), 64.0)
 	# A permanent modern passenger station is placed directly on the starter rail.
 	_add_city_item("station", Vector3(3.0 * GRID, 0, -32.0), false)
 	_create_canal_boat()
@@ -2202,13 +2205,12 @@ func _create_trains() -> void:
 						train_model.rotation.y = 0.0
 					_normalize_train_model(train_model, 12.0)
 					train.add_child(train_model)
-		# Add ten full-size passenger coaches behind each power unit. The coach
-		# asset is a separately licensed regional rail-car model, not a cube proxy.
+		# Add exactly one full-size passenger coach behind each power unit.
 		var coach_path := "res://assets/models/transit_real/train_coach.glb"
 		if ResourceLoader.exists(coach_path):
 			var coach_scene := load(coach_path) as PackedScene
 			if coach_scene:
-				for coach_index in 10:
+				for coach_index in 1:
 					var coach_model := coach_scene.instantiate() as Node3D
 					if coach_model:
 						coach_model.name = "Coach_%02d" % (coach_index + 1)
@@ -2288,7 +2290,7 @@ func _update_trains(delta: float) -> void:
 		var current_key := str(train.get_meta("rail_key", ""))
 		if not rail_network.has(current_key):
 			# Spawn each of the three consists at a separate point on the starter rail.
-			var spawn_z := -180.0 + float(index) * 180.0
+			var spawn_z := -140.0 + float(index) * 24.0
 			var preferred_key := _cell_key(Vector3(12.0, 0.0, spawn_z))
 			keys.sort()
 			current_key = preferred_key if rail_network.has(preferred_key) else str(keys[mini(index * 5, keys.size() - 1)])
@@ -2330,8 +2332,8 @@ func _update_trains(delta: float) -> void:
 			var train_yaw := atan2(-direction.z, direction.x)
 			train.basis = Basis(Vector3.UP, train_yaw)
 		# A complete consist vanishes inside the mountain bore and reappears at its exit.
-		var tunnel_min_z := 112.0
-		var tunnel_max_z := 160.0
+		var tunnel_min_z := 116.0
+		var tunnel_max_z := 180.0
 		train.visible = not (train.position.z >= tunnel_min_z and train.position.z <= tunnel_max_z)
 		train.set_meta("on_rail_height", train.position.y)
 
