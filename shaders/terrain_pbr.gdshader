@@ -48,13 +48,13 @@ void fragment() {
 	float detail = fbm(p * 2.6);
 	float fine_detail = noise2(p * 18.0);
 	vec3 grass_detail = texture(grass_albedo_tex, p).rgb;
-	vec3 grass = grass_detail * mix(0.78, 1.18, clamp(macro * 0.75 + detail * 0.35, 0.0, 1.0));
+	vec3 grass = grass_detail * vec3(0.76, 0.88, 0.62) * mix(0.78, 1.12, clamp(macro * 0.75 + detail * 0.35, 0.0, 1.0));
 	grass *= mix(0.84, 1.16, fine_detail);
 	float soil_grain = fbm(p * 4.5);
-	vec3 soil = texture(dirt_albedo_tex, p * 0.82).rgb;
+	vec3 soil = texture(dirt_albedo_tex, p * 0.82).rgb * vec3(0.96, 0.78, 0.60);
 	soil *= mix(0.82, 1.12, noise2(p * 24.0));
 	float rock_noise = fbm(p * 3.2 + 71.0);
-	vec3 rock = mix(vec3(0.19, 0.185, 0.17), vec3(0.43, 0.405, 0.36), rock_noise);
+	vec3 rock = mix(vec3(0.16, 0.15, 0.13), vec3(0.39, 0.36, 0.31), rock_noise);
 	float cracks = smoothstep(0.42, 0.54, noise2(p * 11.0 + 18.0));
 	rock *= mix(0.76, 1.12, cracks);
 	vec3 weights = max(biome_weights, vec3(0.0));
