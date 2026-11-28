@@ -101,8 +101,14 @@ func _setup_environment() -> void:
 	environment.sky.sky_material = sky_material
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.72, 0.78, 0.88)
-	environment.ambient_light_energy = 0.65
+	environment.ambient_light_energy = 0.72
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	# Atmospheric depth tuned for the mobile GL Compatibility renderer.
+	environment.fog_enabled = true
+	environment.fog_light_color = Color(0.62, 0.70, 0.76)
+	environment.fog_density = 0.00085
+	environment.fog_sky_affect = 0.18
+	environment.tonemap_exposure = 1.05
 	world_environment = WorldEnvironment.new()
 	world_environment.environment = environment
 	add_child(world_environment)
@@ -123,10 +129,52 @@ func _setup_world() -> void:
 	ground_mesh.size = Vector2(CITY_LIMIT * 2.5, CITY_LIMIT * 2.5)
 	ground.mesh = ground_mesh
 	ground.position.y = -0.12
-	ground.material_override = _material(Color(0.24, 0.39, 0.22), 0.0, 0.92)
+	var terrain_material := _material(Color(0.24, 0.39, 0.22), 0.0, 0.96)
+	terrain_material.uv1_scale = Vector3(0.42, 0.42, 0.42)
+	terrain_material.albedo_texture = _make_terrain_texture()
+	ground.material_override = terrain_material
 	add_child(ground)
+	_create_terrain_detail()
 	_create_city_edge()
 	_create_starting_roads()
+
+func _make_terrain_texture() -> Texture2D:
+	var image := Image.create(256, 256, false, Image.FORMAT_RGBA8)
+	var noise := FastNoiseLite.new()
+	noise.seed = 731942
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	noise.frequency = 0.035
+	noise.fractal_octaves = 4
+	noise.fractal_gain = 0.52
+	for y in 256:
+		for x in 256:
+			var n := noise.get_noise_2d(float(x), float(y))
+			var fine := noise.get_noise_2d(float(x) * 3.1, float(y) * 3.1)
+			var shade := clampf(0.88 + n * 0.12 + fine * 0.035, 0.68, 1.08)
+			image.set_pixel(x, y, Color(shade, shade, shade, 1.0))
+	return ImageTexture.create_from_image(image)
+
+
+func _create_terrain_detail() -> void:
+	# Scattered grass-toned patches add natural variation without heavy geometry.
+	var noise := FastNoiseLite.new()
+	noise.seed = 29481
+	noise.frequency = 0.075
+	for x in range(-22, 23, 2):
+		for z in range(-22, 23, 2):
+			var n := noise.get_noise_2d(float(x), float(z))
+			if n < 0.28:
+				continue
+			var patch := MeshInstance3D.new()
+			var patch_mesh := PlaneMesh.new()
+			var patch_size := 0.7 + n * 1.1
+			patch_mesh.size = Vector2(patch_size, patch_size * 0.72)
+			patch.mesh = patch_mesh
+			patch.position = Vector3(float(x) * GRID + noise.get_noise_2d(float(x) + 70.0, float(z)) * 1.4, -0.105, float(z) * GRID + noise.get_noise_2d(float(x), float(z) + 90.0) * 1.4)
+			var tint := Color(0.19, 0.32, 0.16) if n > 0.52 else Color(0.29, 0.39, 0.20)
+			patch.material_override = _material(tint, 0.0, 1.0)
+			add_child(patch)
+
 
 func _create_city_edge() -> void:
 	for side in 4:
@@ -866,11 +914,18 @@ func _material(color: Color, metallic := 0.0, roughness := 0.72) -> StandardMate
 	if roughness >= 0.65 and metallic < 0.2:
 		var texture_key := color.to_html(false)
 		if not surface_texture_cache.has(texture_key):
-			var pixels := Image.create(32, 32, false, Image.FORMAT_RGBA8)
-			var seed_value := absi(hash(texture_key))
-			for py in 32:
-				for px in 32:
-					var grain := 0.91 + float((px * 17 + py * 31 + seed_value) % 19) / 100.0
+			var pixels := Image.create(96, 96, false, Image.FORMAT_RGBA8)
+			var noise := FastNoiseLite.new()
+			noise.seed = absi(hash(texture_key))
+			noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+			noise.frequency = 0.075
+			noise.fractal_octaves = 3
+			noise.fractal_gain = 0.48
+			for py in 96:
+				for px in 96:
+					var broad := noise.get_noise_2d(float(px), float(py))
+					var fine := noise.get_noise_2d(float(px) * 2.7, float(py) * 2.7)
+					var grain := clampf(0.88 + broad * 0.11 + fine * 0.045, 0.68, 1.08)
 					pixels.set_pixel(px, py, Color(grain, grain, grain, 1.0))
 			surface_texture_cache[texture_key] = ImageTexture.create_from_image(pixels)
 		mat.albedo_texture = surface_texture_cache[texture_key]
