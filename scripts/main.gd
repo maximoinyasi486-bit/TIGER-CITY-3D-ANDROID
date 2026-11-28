@@ -2742,6 +2742,7 @@ func _load_city() -> void:
 	owned_plots.clear()
 	for plot_key in parsed.get("owned_plots", []):
 		owned_plots[str(plot_key)] = true
+	var skipped_items := 0
 	# Backward compatibility: protect previously built structures and roads from older saves.
 	if owned_plots.is_empty():
 		_initialize_starting_plots()
