@@ -127,71 +127,121 @@ func _setup_camera() -> void:
 func _setup_ui() -> void:
 	var layer := CanvasLayer.new()
 	layer.name = "MobileHUD"
+	layer.layer = 5
 	add_child(layer)
 
+	# Landscape command bar — keeps the 3D city visible in the centre.
 	var top := PanelContainer.new()
 	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	top.offset_left = 12
-	top.offset_top = 12
+	top.offset_top = 10
 	top.offset_right = -12
 	top.offset_bottom = 76
 	layer.add_child(top)
 	var top_row := HBoxContainer.new()
-	top_row.add_theme_constant_override("separation", 18)
+	top_row.add_theme_constant_override("separation", 16)
 	top.add_child(top_row)
+
 	var title := Label.new()
-	title.text = "TIGER CITY"
-	title.add_theme_font_size_override("font_size", 21)
+	title.text = "🐅 TIGER CITY 3D"
+	title.add_theme_font_size_override("font_size", 23)
 	top_row.add_child(title)
-	money_label = Label.new()
-	top_row.add_child(money_label)
-	population_label = Label.new()
-	top_row.add_child(population_label)
+	var subtitle := Label.new()
+	subtitle.text = "BUILD • DEVELOP • DEFEND"
+	subtitle.add_theme_font_size_override("font_size", 11)
+	top_row.add_child(subtitle)
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top_row.add_child(spacer)
+	money_label = Label.new()
+	money_label.add_theme_font_size_override("font_size", 18)
+	top_row.add_child(money_label)
+	population_label = Label.new()
+	population_label.add_theme_font_size_override("font_size", 17)
+	top_row.add_child(population_label)
 	var save_button := Button.new()
 	save_button.text = "SAVE"
-	save_button.custom_minimum_size = Vector2(84, 44)
+	save_button.custom_minimum_size = Vector2(86, 42)
 	save_button.pressed.connect(_save_city)
 	top_row.add_child(save_button)
 
+	# Right-side construction panel, matching the supplied city-control layout.
+	var side := PanelContainer.new()
+	side.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
+	side.offset_left = -226
+	side.offset_top = 88
+	side.offset_right = -12
+	side.offset_bottom = -82
+	layer.add_child(side)
+	var side_col := VBoxContainer.new()
+	side_col.add_theme_constant_override("separation", 7)
+	side.add_child(side_col)
+	var control_title := Label.new()
+	control_title.text = "CITY CONTROL CENTER"
+	control_title.add_theme_font_size_override("font_size", 17)
+	side_col.add_child(control_title)
+	var build_title := Label.new()
+	build_title.text = "CITY CONSTRUCTION"
+	build_title.add_theme_color_override("font_color", Color(1.0, 0.82, 0.25))
+	side_col.add_child(build_title)
+	var build_grid := GridContainer.new()
+	build_grid.columns = 3
+	build_grid.add_theme_constant_override("h_separation", 5)
+	build_grid.add_theme_constant_override("v_separation", 5)
+	side_col.add_child(build_grid)
+	_add_tool(build_grid, "⌂\nHome", "residential")
+	_add_tool(build_grid, "▣\nShop", "commercial")
+	_add_tool(build_grid, "⚒\nFactory", "industrial")
+	_add_tool(build_grid, "⚡\nPower", "power")
+	_add_tool(build_grid, "💧\nWater", "water")
+	_add_tool(build_grid, "✚\nClinic", "clinic")
+	_add_tool(build_grid, "▤\nSchool", "school")
+	_add_tool(build_grid, "★\nPark", "park")
+	_add_tool(build_grid, "♣\nTree", "tree")
+	_add_tool(build_grid, "▥\nRoad", "road")
+	_add_tool(build_grid, "♜\nPolice", "police")
+	_add_tool(build_grid, "🔥\nFire", "waste")
+	_add_tool(build_grid, "⌫\nRemove", "erase")
+	var selected := Label.new()
+	selected.text = "SELECTED BUILDING"
+	selected.add_theme_color_override("font_color", Color(1.0, 0.82, 0.25))
+	side_col.add_child(selected)
+	mode_label = Label.new()
+	mode_label.text = "MODE: RESIDENTIAL"
+	side_col.add_child(mode_label)
+	service_label = Label.new()
+	service_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	side_col.add_child(service_label)
+
+	# Bottom city-status strip.
 	var bottom := PanelContainer.new()
 	bottom.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	bottom.offset_left = 12
-	bottom.offset_top = -174
+	bottom.offset_top = -68
 	bottom.offset_right = -12
-	bottom.offset_bottom = -12
+	bottom.offset_bottom = -10
 	layer.add_child(bottom)
-	var bottom_col := VBoxContainer.new()
-	bottom.add_child(bottom_col)
-	mode_label = Label.new()
-	mode_label.text = "BUILD: RESIDENTIAL"
-	bottom_col.add_child(mode_label)
-	var tools := HBoxContainer.new()
-	tools.add_theme_constant_override("separation", 6)
-	bottom_col.add_child(tools)
-	_add_tool(tools, "Home", "residential")
-	_add_tool(tools, "Shop", "commercial")
-	_add_tool(tools, "Factory", "industrial")
-	_add_tool(tools, "Road", "road")
-	_add_tool(tools, "Park", "park")
-	_add_tool(tools, "Tree", "tree")
-	_add_tool(tools, "Bulldoze", "erase")
-	var services := HBoxContainer.new()
-	services.add_theme_constant_override("separation", 6)
-	bottom_col.add_child(services)
-	_add_tool(services, "Power", "power")
-	_add_tool(services, "Water", "water")
-	_add_tool(services, "Clinic", "clinic")
-	_add_tool(services, "School", "school")
-	_add_tool(services, "Police", "police")
-	_add_tool(services, "Waste", "waste")
-	service_label = Label.new()
-	bottom_col.add_child(service_label)
+	var bottom_row := HBoxContainer.new()
+	bottom_row.add_theme_constant_override("separation", 15)
+	bottom.add_child(bottom_row)
 	status_label = Label.new()
-	status_label.text = "Tap a plot to build • Drag to orbit • Pinch/scroll to zoom"
-	bottom_col.add_child(status_label)
+	status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	status_label.text = "TAP A PLOT TO BUILD  •  DRAG TO ROTATE  •  PINCH TO ZOOM"
+	bottom_row.add_child(status_label)
+	var happiness_label := Label.new()
+	happiness_label.name = "HappinessStatus"
+	happiness_label.text = "HAPPINESS 100%"
+	bottom_row.add_child(happiness_label)
+
+func _add_tool(parent: Control, caption: String, mode: String) -> void:
+	var button := Button.new()
+	button.text = caption
+	button.custom_minimum_size = Vector2(62, 52)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	button.add_theme_font_size_override("font_size", 12)
+	button.pressed.connect(_set_mode.bind(mode))
+	parent.add_child(button)
 
 func _add_tool(parent: HBoxContainer, caption: String, mode: String) -> void:
 	var button := Button.new()
