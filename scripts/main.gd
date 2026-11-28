@@ -1814,11 +1814,15 @@ func _create_trains() -> void:
 		train.set_meta("rail_key", "")
 		train.set_meta("next_rail_key", "")
 		train.set_meta("rail_progress", float(index) * 1.15)
+		# Use model files that are actually present in the repository.
+		# The former train.double.glb and metro.car.glb paths did not exist,
+		# which silently caused freight and metro trains to become box fallbacks.
 		var train_path := "res://assets/models/transit_real/train_locomotive_hd.glb"
-		if index == 1:
-			train_path = "res://assets/models/transit_real/train.double.glb"
-		elif index == 2:
-			train_path = "res://assets/models/transit_real/metro.car.glb"
+		if index == 1 or index == 2:
+			train_path = "res://assets/models/transit/train.glb"
+		if not ResourceLoader.exists(train_path):
+			push_warning("Train model missing: " + train_path + " — using detailed locomotive")
+			train_path = "res://assets/models/transit_real/train_locomotive_hd.glb"
 		if ResourceLoader.exists(train_path):
 			var train_scene := load(train_path) as PackedScene
 			if train_scene:
