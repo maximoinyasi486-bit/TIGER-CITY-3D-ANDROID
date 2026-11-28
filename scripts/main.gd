@@ -692,12 +692,12 @@ func _asset_scene_path(kind: String) -> String:
 		"commercial": return "res://assets/models/buildings/commercial.glb"
 		"industrial": return "res://assets/models/buildings/factory.glb"
 		"skyscraper": return "res://assets/models/buildings/skyscraper.glb"
-		"vehicle_car": return "res://assets/models/vehicles_real/vehicle.sedan.glb"
-		"vehicle_bus": return "res://assets/models/vehicles_real/vehicle.bus.glb"
-		"vehicle_truck": return "res://assets/models/vehicles_real/vehicle.truck.glb"
-		"vehicle_suv": return "res://assets/models/vehicles_real/vehicle.suv.glb"
-		"vehicle_taxi": return "res://assets/models/vehicles_real/vehicle.taxi.glb"
-		"vehicle_pickup": return "res://assets/models/vehicles_real/vehicle.pickup.glb"
+		"vehicle_car": return "res://assets/models/vehicles_hd/vehicle.sedan.glb"
+		"vehicle_bus": return "res://assets/models/vehicles_hd/vehicle.bus.glb"
+		"vehicle_truck": return "res://assets/models/vehicles_hd/vehicle.truck.glb"
+		"vehicle_suv": return "res://assets/models/vehicles_hd/vehicle.suv.glb"
+		"vehicle_taxi": return "res://assets/models/vehicles_hd/vehicle.taxi.glb"
+		"vehicle_pickup": return "res://assets/models/vehicles_hd/vehicle.pickup.glb"
 		"preview_stadium": return "res://assets/models/buildings_hd/stadium.glb"
 		"preview_wind_farm": return "res://assets/models/buildings_hd/wind_farm.glb"
 		"train_passenger": return "res://assets/models/transit_real/train.commuter.glb"
@@ -1694,17 +1694,17 @@ func _create_traffic() -> void:
 	# Truck assets are repeated as independent moving vehicles, not static decorations.
 	var vehicle_paths: Array[String] = []
 	for index in 8:
-		vehicle_paths.append("res://assets/models/vehicles_real/vehicle.truck.glb")
+		vehicle_paths.append("res://assets/models/vehicles_hd/vehicle.truck.glb")
 	for index in 4:
-		vehicle_paths.append("res://assets/models/vehicles_real/vehicle.sedan.glb")
+		vehicle_paths.append("res://assets/models/vehicles_hd/vehicle.sedan.glb")
 	for index in 2:
-		vehicle_paths.append("res://assets/models/vehicles_real/vehicle.pickup.glb")
+		vehicle_paths.append("res://assets/models/vehicles_hd/vehicle.pickup.glb")
 	for index in 2:
-		vehicle_paths.append("res://assets/models/vehicles_real/vehicle.bus.glb")
+		vehicle_paths.append("res://assets/models/vehicles_hd/vehicle.bus.glb")
 	for index in 2:
-		vehicle_paths.append("res://assets/models/vehicles_real/vehicle.suv.glb")
+		vehicle_paths.append("res://assets/models/vehicles_hd/vehicle.suv.glb")
 	for index in 2:
-		vehicle_paths.append("res://assets/models/vehicles_real/vehicle.taxi.glb")
+		vehicle_paths.append("res://assets/models/vehicles_hd/vehicle.taxi.glb")
 	var road_keys: Array = road_network.keys()
 	road_keys.sort()
 	if road_keys.is_empty():
