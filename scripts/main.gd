@@ -58,6 +58,7 @@ var economy_elapsed := 0.0
 var day_clock := 0.25
 var sun: DirectionalLight3D
 var world_environment: WorldEnvironment
+var audio_manager: Node
 
 const CITY_ASSET_SCENES := {
 	"hospital": preload("res://assets/scenes/hospital.tscn"),
@@ -76,6 +77,9 @@ const CITY_ASSET_SCENES := {
 }
 
 func _ready() -> void:
+	audio_manager = preload("res://scripts/audio_manager.gd").new()
+	audio_manager.name = "AudioManager"
+	add_child(audio_manager)
 	_setup_environment()
 	_setup_world()
 	_setup_camera()
@@ -249,7 +253,7 @@ func _setup_ui() -> void:
 	_add_tool(build_grid, "▤\nCulvert", "culvert")
 	_add_tool(build_grid, "🚉\nStation", "station")
 	_add_tool(build_grid, "🏥\nHospital", "hospital")
-		_add_tool(build_grid, "🚓\nPolice", "police")
+	_add_tool(build_grid, "🚓\nPolice", "police")
 	_add_tool(build_grid, "🚒\nFire station", "fire_station")
 	_add_tool(build_grid, "🗼\nWater tower", "water_tower")
 	_add_tool(build_grid, "♻\nSewage plant", "sewage_plant")
@@ -299,8 +303,13 @@ func _add_tool(parent: Control, caption: String, mode: String) -> void:
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	button.add_theme_font_size_override("font_size", 12)
+	button.pressed.connect(_play_ui_sound)
 	button.pressed.connect(_set_mode.bind(mode))
 	parent.add_child(button)
+
+func _play_ui_sound() -> void:
+	if is_instance_valid(audio_manager):
+		audio_manager.play_sfx("ui")
 
 func _set_mode(mode: String) -> void:
 	current_mode = mode
@@ -378,6 +387,7 @@ func _place_at_screen_position(screen_position: Vector2) -> void:
 	point.x = snappedf(point.x, GRID)
 	point.z = snappedf(point.z, GRID)
 	if absf(point.x) > CITY_LIMIT - GRID or absf(point.z) > CITY_LIMIT - GRID:
+		_play_sound("error")
 		_set_status("Outside city boundary")
 		return
 	if current_mode == "erase":
@@ -388,14 +398,17 @@ func _place_at_screen_position(screen_position: Vector2) -> void:
 func _place_item(kind: String, point: Vector3) -> void:
 	var key := _cell_key(point)
 	if occupied.has(key):
+		_play_sound("error")
 		_set_status("Plot already occupied")
 		return
 	var cost: int = int(BUILD_COSTS.get(kind, 0))
 	if money < cost:
+		_play_sound("error")
 		_set_status("Not enough coins")
 		return
 	money -= cost
 	_add_city_item(kind, point, true)
+	_play_sound("build")
 	_refresh_stats()
 	_set_status(kind.capitalize() + " built • -" + str(cost) + " coins")
 
@@ -1211,10 +1224,12 @@ func _save_city(show_message := true) -> void:
 	}
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if file == null:
+		_play_sound("error")
 		_set_status("Save failed: " + str(FileAccess.get_open_error()))
 		return
 	file.store_string(JSON.stringify(payload))
 	if show_message:
+		_play_sound("save")
 		_set_status("City saved successfully")
 
 func _load_city() -> void:
@@ -1227,6 +1242,7 @@ func _load_city() -> void:
 		return
 	var parsed = JSON.parse_string(file.get_as_text())
 	if typeof(parsed) != TYPE_DICTIONARY or not parsed.has("items"):
+		_play_sound("error")
 		_set_status("Save data is invalid")
 		return
 	placed_items.clear()
@@ -1239,6 +1255,10 @@ func _load_city() -> void:
 	_rebuild_city()
 	_refresh_stats()
 	_set_status("City loaded")
+
+func _play_sound(kind: String) -> void:
+	if is_instance_valid(audio_manager):
+		audio_manager.play_sfx(kind)
 
 func _set_status(message: String) -> void:
 	if is_instance_valid(status_label):
