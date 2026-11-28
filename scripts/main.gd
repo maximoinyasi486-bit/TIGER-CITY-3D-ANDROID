@@ -1814,16 +1814,17 @@ func _create_trains() -> void:
 		train.set_meta("rail_key", "")
 		train.set_meta("next_rail_key", "")
 		train.set_meta("rail_progress", float(index) * 1.15)
-		# Use model files that are actually present in the repository.
-		# The former train.double.glb and metro.car.glb paths did not exist,
-		# which silently caused freight and metro trains to become box fallbacks.
+		# Passenger, freight and metro use distinct source models.
 		var train_path := "res://assets/models/transit_real/train_locomotive_hd.glb"
-		if index == 1 or index == 2:
-			train_path = "res://assets/models/transit/train.glb"
-		if not ResourceLoader.exists(train_path):
-			push_warning("Train model missing: " + train_path + " — using detailed locomotive")
-			train_path = "res://assets/models/transit_real/train_locomotive_hd.glb"
-		if ResourceLoader.exists(train_path):
+		if index == 1:
+			train_path = "res://assets/models/transit_real/train.double.glb"
+		elif index == 2:
+			train_path = "res://assets/models/transit_real/metro.car.glb"
+		if index == 2:
+			# A dedicated metro consist is kept as a robust fallback if the imported
+			# GLB is unavailable; it has a low-floor body, glazing, doors and bogies.
+			_build_metro_train(train)
+		elif ResourceLoader.exists(train_path):
 			var train_scene := load(train_path) as PackedScene
 			if train_scene:
 				var train_model := train_scene.instantiate()
@@ -1836,15 +1837,9 @@ func _create_trains() -> void:
 						for stripe_x in [-0.42, 0.0, 0.42]:
 							_box(cargo, Vector3(0.035, 0.76, 1.10), Vector3(stripe_x, 0, 0), Color(0.72, 0.72, 0.68), 0.55, 0.38)
 						train_model.add_child(cargo)
-				elif index == 2:
-					var nose := MeshInstance3D.new()
-					var nose_mesh := PrismMesh.new()
-					nose_mesh.size = Vector3(1.5, 0.75, 1.15)
-					nose.mesh = nose_mesh
-					nose.position = Vector3(1.45, 0.0, 0)
-					nose.material_override = _material(Color(0.82, 0.86, 0.90), 0.35, 0.25)
-					train_model.add_child(nose)
 				train.add_child(train_model)
+		else:
+			push_warning("Train model missing: " + train_path)
 		if train.get_child_count() == 0:
 			_box(train, Vector3(2.8, 0.72, 1.25), Vector3.ZERO, [Color(0.78, 0.16, 0.10), Color(0.12, 0.34, 0.48), Color(0.82, 0.86, 0.90)][index], 0.18, 0.3)
 		if index == 1:
@@ -1854,6 +1849,36 @@ func _create_trains() -> void:
 		trains.append(train)
 	_update_trains(0.0)
 
+
+
+func _build_metro_train(parent: Node3D) -> void:
+	var metro := Node3D.new()
+	metro.name = "DedicatedMetroConsist"
+	var body_color := Color(0.82, 0.86, 0.88)
+	var belt_color := Color(0.05, 0.30, 0.48)
+	var glass := _material(Color(0.025, 0.10, 0.16), 0.25, 0.16)
+	for car_index in 3:
+		var car := Node3D.new()
+		car.position.x = -float(car_index) * 2.25
+		_box(car, Vector3(2.18, 0.78, 1.12), Vector3.ZERO, body_color, 0.38, 0.28)
+		_box(car, Vector3(2.12, 0.13, 1.135), Vector3(0, -0.22, 0), belt_color, 0.42, 0.24)
+		_box(car, Vector3(0.30, 0.34, 1.15), Vector3(0.68, 0.08, 0), glass.albedo_color, 0.2, 0.15)
+		for window_index in 3:
+			_box_material(car, Vector3(0.42, 0.30, 1.145), Vector3(-0.40 + float(window_index) * 0.48, 0.10, 0), glass)
+		for wheel_x in [-0.68, 0.68]:
+			for side in [-0.58, 0.58]:
+				var wheel := MeshInstance3D.new()
+				var cylinder := CylinderMesh.new()
+				cylinder.top_radius = 0.16
+				cylinder.bottom_radius = 0.16
+				cylinder.height = 0.10
+				wheel.mesh = cylinder
+				wheel.position = Vector3(wheel_x, -0.43, side)
+				wheel.rotation.x = PI / 2.0
+				wheel.material_override = _material(Color(0.035, 0.04, 0.045), 0.55, 0.48)
+				car.add_child(wheel)
+		metro.add_child(car)
+	parent.add_child(metro)
 
 func _choose_next_rail_key(current_key: String, previous_key: String, train_index: int) -> String:
 	if not rail_network.has(current_key):
