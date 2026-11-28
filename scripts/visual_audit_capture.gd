@@ -19,16 +19,46 @@ func _capture_city() -> void:
 		push_error("Visual audit failed: gameplay camera is missing")
 		quit(1)
 		return
-	# Audit framing is deliberately wider and higher than the play camera:
-	# it shows both avenues, the rail corridor, starter architecture and the
-	# staged heavy-vehicle fleet in one readable production screenshot.
-	camera.position = Vector3(0.0, 27.0, 43.0)
-	camera.rotation_degrees = Vector3(-34.0, 0.0, 0.0)
-	camera.fov = 48.0
+	# Frame the complete straight starter rail corridor, not the unrelated default camera offset.
+	var camera_pivot := game.get_node("CameraPivot") as Node3D
+	camera_pivot.position = Vector3.ZERO
+	camera.position = Vector3(43.0, 39.0, 55.0)
+	camera.look_at(Vector3(12.0, 0.6, 0.0), Vector3.UP)
+	camera.fov = 58.0
 	camera.make_current()
 	camera.force_update_transform()
 	print("VISUAL_AUDIT_CAMERA_CURRENT=", camera.current)
 	print("VISUAL_AUDIT_CITY_ITEMS=", game.get_node("CityItems").get_child_count())
+	# Stage all three real imported train models at separate, known nodes on the
+	# straight starter track so the audit proves each consist is visible and aligned.
+	var trains: Array = game.get("trains")
+	var rail_network: Dictionary = game.get("rail_network")
+	var audit_z_positions := [-40.0, 0.0, 40.0]
+	if trains.size() != 3:
+		push_error("Visual audit failed: expected exactly three train consists")
+		quit(1)
+		return
+	for train_index in range(3):
+		var train := trains[train_index] as Node3D
+		var rail_key := str(game.call("_cell_key", Vector3(12.0, 0.0, audit_z_positions[train_index])))
+		if not rail_network.has(rail_key):
+			push_error("Visual audit failed: no starter rail node for train " + str(train_index))
+			quit(1)
+			return
+		if train.get_child_count() == 0:
+			push_error("Visual audit failed: imported train model is missing for consist " + str(train_index))
+			quit(1)
+			return
+		train.set_meta("rail_key", rail_key)
+		train.set_meta("next_rail_key", str(game.call("_choose_next_rail_key", rail_key, "", train_index)))
+		train.set_meta("rail_progress", 0.0)
+		train.position = rail_network[rail_key]
+		train.visible = true
+		print("VISUAL_AUDIT_TRAIN index=", train_index, " name=", train.name, " rail_key=", rail_key, " position=", train.position, " mesh_count=", _count_mesh_instances(train))
+	if not trains[0].visible or not trains[1].visible or not trains[2].visible:
+		push_error("Visual audit failed: all three trains are not visible")
+		quit(1)
+		return
 	var traffic: Array = game.get("traffic")
 	var truck_count := 0
 	var vehicle_mesh_count := 0
