@@ -66,6 +66,7 @@ var touch_moved := false
 var touch_multi := false
 var touch_points: Dictionary = {}
 var pinch_distance := 0.0
+var pinch_midpoint := Vector2.ZERO
 var camera_dragging := false
 var last_pointer := Vector2.ZERO
 var autosave_elapsed := 0.0
@@ -518,7 +519,7 @@ func _setup_camera() -> void:
 	add_child(camera_pivot)
 	camera = Camera3D.new()
 	camera.name = "Camera3D"
-	camera.position = Vector3(0, 54, 76)
+	camera.position = Vector3(0, 48, 68)
 	camera.rotation_degrees = Vector3(-34, 0, 0)
 	camera.current = true
 	camera.fov = 58.0
@@ -630,7 +631,7 @@ func _setup_ui() -> void:
 	creative_button.pressed.connect(_toggle_creative_mode)
 	side_col.add_child(creative_button)
 	asset_preview_title = Label.new()
-	asset_preview_title.text = "SELECT AN ASSET TO PREVIEW"
+	asset_preview_title.text = "CHAGUA JENGO / MIUNDOMBINU KUONA MFANO WAKE"
 	asset_preview_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	side_col.add_child(asset_preview_title)
 	var preview_frame := SubViewportContainer.new()
@@ -643,7 +644,7 @@ func _setup_ui() -> void:
 	preview_subviewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	preview_frame.add_child(preview_subviewport)
 	var build_title := Label.new()
-	build_title.text = "CITY CONSTRUCTION"
+	build_title.text = "BUILD CATALOGUE • 40+ ITEMS"
 	build_title.add_theme_color_override("font_color", Color(1.0, 0.82, 0.25))
 	side_col.add_child(build_title)
 	var build_scroll := ScrollContainer.new()
@@ -731,7 +732,7 @@ func _setup_ui() -> void:
 	bottom.add_child(bottom_row)
 	status_label = Label.new()
 	status_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	status_label.text = "TAP A PLOT TO BUILD  •  DRAG TO ROTATE  •  PINCH TO ZOOM"
+	status_label.text = "CHAGUA KITU KWENYE ORODHA • GUSA ARDHI MARA MOJA KUJENGA • VUTA KAMERA • VIDOLI VIWILI KUSOGEZA/ZOOM"
 	bottom_row.add_child(status_label)
 	var happiness_label := Label.new()
 	happiness_label.name = "HappinessStatus"
@@ -773,6 +774,13 @@ func _on_build_tool_selected(mode: String) -> void:
 func _asset_scene_path(kind: String) -> String:
 	match kind:
 		"residential": return "res://assets/models/real_city/houses/house_modern.glb"
+		"rail": return "res://assets/models/transit_real/train.commuter.glb"
+		"station": return "res://assets/models/transit/station.glb"
+		"canal": return "res://assets/models/maritime/cargo_ship.glb"
+		"hospital": return "res://assets/scenes/hospital.tscn"
+		"school": return "res://assets/scenes/school.tscn"
+		"fire_station": return "res://assets/scenes/fire_station.tscn"
+		"water_tower": return "res://assets/scenes/water_tower.tscn"
 		"commercial": return "res://assets/models/buildings/commercial.glb"
 		"industrial": return "res://assets/models/buildings/factory.glb"
 		"skyscraper": return "res://assets/models/buildings/skyscraper.glb"
@@ -863,15 +871,20 @@ func _play_ui_sound() -> void:
 func _set_mode(mode: String) -> void:
 	current_mode = mode
 	placement_armed = true
-	mode_label.text = "MODE: " + mode.to_upper() + " • TAP ONCE TO PLACE"
-	_set_status("Selected " + mode.replace("_", " ").capitalize() + " • tap one location to place, or Cancel to exit")
+	if is_instance_valid(mode_label):
+		mode_label.text = "SELECTED: " + mode.replace("_", " ").to_upper() + " • TAP ONCE"
+	if is_instance_valid(asset_preview_title):
+		asset_preview_title.text = "UNACHAGUA: " + mode.replace("_", " ").to_upper()
+	_set_status("Umechagua " + mode.replace("_", " ").to_upper() + " • gusa ardhi mara moja kuweka, au CANCEL kuacha")
 
 func _cancel_placement() -> void:
 	placement_armed = false
 	current_mode = "select"
 	if is_instance_valid(mode_label):
 		mode_label.text = "MODE: CAMERA / SELECT"
-	_set_status("Placement cancelled. Touch and drag to move the camera; pinch to zoom.")
+	if is_instance_valid(asset_preview_title):
+		asset_preview_title.text = "CAMERA MODE • HAKUNA JENGO LILILOCHAGULIWA"
+	_set_status("CAMERA MODE: vuta kwa kidole kimoja kuzungusha; vidole viwili kusogeza na kuzoom. Hakuna kitakachojengwa mpaka uchague kifaa.")
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
@@ -897,6 +910,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				touch_multi = true
 				touch_moved = true
 				pinch_distance = _current_pinch_distance()
+				pinch_midpoint = _current_pinch_midpoint()
 		else:
 			if touch_points.size() == 1 and not touch_moved and not touch_multi:
 				_place_at_screen_position(event.position)
@@ -910,9 +924,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			touch_multi = true
 			touch_moved = true
 			var new_distance := _current_pinch_distance()
+			var new_midpoint := _current_pinch_midpoint()
 			if pinch_distance > 0.0:
-				_zoom_camera((pinch_distance - new_distance) * 0.045)
+				_zoom_camera((pinch_distance - new_distance) * 0.055)
+			_pan_camera(new_midpoint - pinch_midpoint)
 			pinch_distance = new_distance
+			pinch_midpoint = new_midpoint
 		elif event.position.distance_to(touch_start) > 12.0:
 			touch_moved = true
 			_apply_camera_drag(event.relative)
@@ -927,12 +944,34 @@ func _current_pinch_distance() -> float:
 	var second_position: Vector2 = positions[1]
 	return first_position.distance_to(second_position)
 
+func _current_pinch_midpoint() -> Vector2:
+	if touch_points.size() < 2:
+		return Vector2.ZERO
+	var positions: Array = touch_points.values()
+	return ((positions[0] as Vector2) + (positions[1] as Vector2)) * 0.5
+
 func _apply_camera_drag(relative: Vector2) -> void:
-	camera_pivot.rotation.y -= relative.x * 0.006
-	camera.rotation.x = clampf(camera.rotation.x - relative.y * 0.004, deg_to_rad(-72), deg_to_rad(-22))
+	camera_pivot.rotation.y -= relative.x * 0.0045
+	camera.rotation.x = clampf(camera.rotation.x - relative.y * 0.0032, deg_to_rad(-78), deg_to_rad(-24))
+
+func _pan_camera(relative: Vector2) -> void:
+	var distance := camera.position.length()
+	var right := camera.global_basis.x
+	var forward := -camera.global_basis.z
+	right.y = 0.0
+	forward.y = 0.0
+	if right.length_squared() > 0.001:
+		right = right.normalized()
+	if forward.length_squared() > 0.001:
+		forward = forward.normalized()
+	camera_pivot.position -= right * relative.x * distance * 0.0011
+	camera_pivot.position += forward * relative.y * distance * 0.0011
+	camera_pivot.position.x = clampf(camera_pivot.position.x, -CITY_LIMIT, CITY_LIMIT)
+	camera_pivot.position.z = clampf(camera_pivot.position.z, -CITY_LIMIT, CITY_LIMIT)
 
 func _zoom_camera(amount: float) -> void:
-	camera.position.z = clampf(camera.position.z + amount, 18.0, 85.0)
+	var distance := camera.position.length()
+	camera.position = camera.position.normalized() * clampf(distance + amount, 22.0, 150.0)
 
 func _place_at_screen_position(screen_position: Vector2) -> void:
 	if not placement_armed:
@@ -944,12 +983,11 @@ func _place_at_screen_position(screen_position: Vector2) -> void:
 	current_mode = "select"
 	if is_instance_valid(mode_label):
 		mode_label.text = "MODE: CAMERA / SELECT"
-	var origin := camera.project_ray_origin(screen_position)
-	var direction := camera.project_ray_normal(screen_position)
-	var hit = Plane(Vector3.UP, 0.0).intersects_ray(origin, direction)
-	if hit == null:
+	var point_result: Variant = _intersect_terrain_ray(screen_position)
+	if point_result == null:
+		_set_status("Huwezi kujenga hapa: gusa sehemu ya ardhi inayoonekana.")
 		return
-	var point: Vector3 = hit
+	var point: Vector3 = point_result
 	point.x = snappedf(point.x, GRID)
 	point.z = snappedf(point.z, GRID)
 	point.y = _terrain_height(point.x, point.z)
@@ -963,6 +1001,38 @@ func _place_at_screen_position(screen_position: Vector2) -> void:
 		_erase_at(point)
 	else:
 		_place_item(selected_mode, point)
+
+func _intersect_terrain_ray(screen_position: Vector2) -> Variant:
+	# March the ray against the procedural height field, not a flat y=0 plane.
+	var origin := camera.project_ray_origin(screen_position)
+	var direction := camera.project_ray_normal(screen_position).normalized()
+	if direction.y >= -0.0001:
+		return null
+	var previous_t := 0.0
+	var previous_point := origin
+	var previous_gap := previous_point.y - _terrain_height(previous_point.x, previous_point.z)
+	for step in range(1, 601):
+		var distance := float(step) * 1.5
+		var sample_point := origin + direction * distance
+		var gap := sample_point.y - _terrain_height(sample_point.x, sample_point.z)
+		if previous_gap >= 0.0 and gap <= 0.0:
+			var low := previous_t
+			var high := distance
+			for refine in 14:
+				var middle := (low + high) * 0.5
+				var candidate := origin + direction * middle
+				var candidate_gap := candidate.y - _terrain_height(candidate.x, candidate.z)
+				if candidate_gap > 0.0:
+					low = middle
+				else:
+					high = middle
+			var result := origin + direction * ((low + high) * 0.5)
+			result.y = _terrain_height(result.x, result.z)
+			return result
+		previous_t = distance
+		previous_point = sample_point
+		previous_gap = gap
+	return null
 
 func _place_item(kind: String, point: Vector3) -> void:
 	# Core transport infrastructure is always free and unlocked, even in Career mode.
@@ -2238,14 +2308,14 @@ func _create_trains() -> void:
 		if ResourceLoader.exists(coach_path):
 			var coach_scene := load(coach_path) as PackedScene
 			if coach_scene:
-				for coach_index in 1:
+				for coach_index in 3:
 					var coach_model := coach_scene.instantiate() as Node3D
 					if coach_model:
 						coach_model.name = "Coach_%02d" % (coach_index + 1)
 						_enhance_model_materials(coach_model)
 						_orient_asset_forward_x(coach_model)
 						_normalize_train_model(coach_model, 8.0)
-						coach_model.position.x = -9.4 * float(coach_index + 1)
+						coach_model.position.x = -10.5 * float(coach_index + 1)
 						train.add_child(coach_model)
 		else:
 			push_warning("Train coach asset missing; train will run without the requested ten coaches: " + coach_path)
@@ -2307,7 +2377,7 @@ func _choose_next_rail_key(current_key: String, previous_key: String, train_inde
 
 func _update_trains(delta: float) -> void:
 	# Single-track operating rule: keep a full train-length safety gap between consists.
-	const TRAIN_SAFE_GAP := 34.0
+	const TRAIN_SAFE_GAP := 44.0
 	for index in trains.size():
 		var train := trains[index]
 		var keys: Array = rail_network.keys()
