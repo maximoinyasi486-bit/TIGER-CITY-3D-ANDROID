@@ -255,6 +255,10 @@ func _create_terrain_mesh() -> void:
 	var terrain_material := ShaderMaterial.new()
 	terrain_material.shader = preload("res://shaders/terrain_pbr.gdshader")
 	terrain_material.set_shader_parameter("world_tiling", 0.115)
+	terrain_material.set_shader_parameter("grass_albedo_tex", load("res://assets/textures/terrain/grass_albedo.jpg"))
+	terrain_material.set_shader_parameter("grass_normal_tex", load("res://assets/textures/terrain/grass_normal.jpg"))
+	terrain_material.set_shader_parameter("dirt_albedo_tex", load("res://assets/textures/terrain/dirt_albedo.jpg"))
+	terrain_material.set_shader_parameter("dirt_normal_tex", load("res://assets/textures/terrain/dirt_normal.jpg"))
 	terrain.material_override = terrain_material
 	add_child(terrain)
 
