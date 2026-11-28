@@ -417,17 +417,19 @@ func _create_starting_district() -> void:
 	var district := Node3D.new()
 	district.name = "StarterDistrict"
 	city_items.add_child(district)
+	# Starter buildings are deliberately set back from the central avenue,
+	# cross street and rail corridor; no building footprint sits on a road tile.
 	var placements := [
-		{"kind": "residential", "x": -4.0, "z": -4.0},
-		{"kind": "residential", "x": 4.0, "z": -4.0},
-		{"kind": "residential", "x": -4.0, "z": 4.0},
-		{"kind": "commercial", "x": 4.0, "z": 4.0},
-		{"kind": "commercial", "x": -8.0, "z": -4.0},
-		{"kind": "industrial", "x": 8.0, "z": -4.0},
-		{"kind": "park", "x": -8.0, "z": 4.0},
-		{"kind": "tree", "x": 8.0, "z": 4.0},
-		{"kind": "tree", "x": -12.0, "z": -4.0},
-		{"kind": "tree", "x": 12.0, "z": 4.0}
+		{"kind": "residential", "x": -8.0, "z": -8.0},
+		{"kind": "residential", "x": -8.0, "z": 8.0},
+		{"kind": "residential", "x": -16.0, "z": -8.0},
+		{"kind": "commercial", "x": -16.0, "z": 8.0},
+		{"kind": "commercial", "x": -24.0, "z": -8.0},
+		{"kind": "industrial", "x": -24.0, "z": 8.0},
+		{"kind": "park", "x": 16.0, "z": -8.0},
+		{"kind": "tree", "x": 16.0, "z": 8.0},
+		{"kind": "tree", "x": -32.0, "z": -8.0},
+		{"kind": "tree", "x": -32.0, "z": 8.0}
 	]
 	for placement in placements:
 		var prop := Node3D.new()
@@ -1307,7 +1309,7 @@ func _build_harbor(root: Node3D) -> void:
 
 func _build_building(root: Node3D, floors: int, paint: Color, style: String) -> void:
 	var asset_path := "res://assets/models/buildings/residential.glb"
-	if style == "residential":
+	if style == "home":
 		var residential_variants: Array[String] = []
 		if floors <= 2:
 			residential_variants = [
