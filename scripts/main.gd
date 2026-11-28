@@ -63,11 +63,12 @@ var player_level := 1
 var player_xp := 0
 var mission_index := 0
 var campaign_complete := false
+var freight_deliveries := 0
 var mission_label: Label
 var level_label: Label
 var mission_claim_button: Button
 const MAX_LEVEL := 50
-const MISSION_KINDS := ["residential", "road", "rail", "station", "commercial", "industrial", "park", "hospital", "road_4lane", "water_pipe", "sewer", "harbor", "bridge", "school", "fire_station", "skyscraper"]
+const MISSION_KINDS := ["residential", "road", "rail", "station", "commercial", "industrial", "park", "hospital", "freight_delivery", "road_4lane", "water_pipe", "sewer", "harbor", "bridge", "school", "fire_station", "skyscraper"]
 
 const CITY_ASSET_SCENES := {
 	"hospital": preload("res://assets/scenes/hospital.tscn"),
@@ -490,6 +491,10 @@ func _place_at_screen_position(screen_position: Vector2) -> void:
 		_place_item(current_mode, point)
 
 func _place_item(kind: String, point: Vector3) -> void:
+	var required_level := _required_level(kind)
+	if player_level < required_level:
+		_set_status("TIGRESS: " + kind.replace("_", " ") + " unlocks at level " + str(required_level))
+		return
 	var key := _cell_key(point)
 	if occupied.has(key):
 		_play_sound("error")
@@ -505,6 +510,23 @@ func _place_item(kind: String, point: Vector3) -> void:
 	_play_sound("build")
 	_refresh_stats()
 	_set_status(kind.capitalize() + " built • -" + str(cost) + " coins")
+
+func _required_level(kind: String) -> int:
+	match kind:
+		"rail", "station", "bus_stop":
+			return 4
+		"road_4lane", "bridge", "water_pipe", "sewer":
+			return 7
+		"hospital", "fire_station", "school", "water_tower":
+			return 10
+		"harbor", "container_crane", "sewage_plant":
+			return 15
+		"skyscraper", "wind_turbine":
+			return 20
+		"power_transformer", "park_fountain":
+			return 25
+	return 1
+
 
 func _cell_key(point: Vector3) -> String:
 	return str(roundi(point.x / GRID)) + ":" + str(roundi(point.z / GRID))
@@ -1296,6 +1318,10 @@ func _update_traffic(delta: float) -> void:
 			vehicle.set_meta("previous_road_key", previous_key)
 			vehicle.set_meta("road_key", current_key)
 			vehicle.set_meta("next_road_key", next_key)
+			if index == 2 and current_key == str(vehicle.get_meta("home_road_key", "")) and previous_key != current_key:
+				freight_deliveries += 1
+				if _mission_kind() == "freight_delivery":
+					_show_tigress_mission()
 		vehicle.set_meta("road_progress", progress)
 		var from_point: Vector3 = road_network[current_key]
 		var to_point: Vector3 = road_network[next_key] if road_network.has(next_key) else from_point
@@ -1409,6 +1435,7 @@ func _save_city(show_message := true) -> void:
 		"player_xp": player_xp,
 		"mission_index": mission_index,
 		"campaign_complete": campaign_complete,
+		"freight_deliveries": freight_deliveries,
 		"items": placed_items,
 		"saved_at": Time.get_datetime_string_from_system()
 	}
@@ -1441,6 +1468,7 @@ func _load_city() -> void:
 	player_xp = maxi(0, int(parsed.get("player_xp", 0)))
 	mission_index = clampi(int(parsed.get("mission_index", 0)), 0, 49)
 	campaign_complete = bool(parsed.get("campaign_complete", false))
+	freight_deliveries = maxi(0, int(parsed.get("freight_deliveries", 0)))
 	for entry in parsed.items:
 		if typeof(entry) == TYPE_DICTIONARY and entry.has("kind") and entry.has("x") and entry.has("z"):
 			var kind := str(entry.kind)
@@ -1461,6 +1489,8 @@ func _mission_target() -> int:
 func _mission_count() -> int:
 	if campaign_complete:
 		return 0
+	if _mission_kind() == "freight_delivery":
+		return freight_deliveries
 	var total := 0
 	for entry in placed_items:
 		if str(entry.get("kind", "")) == _mission_kind():
@@ -1471,6 +1501,8 @@ func _mission_count() -> int:
 func _mission_description() -> String:
 	if campaign_complete:
 		return "ALL 50 MISSIONS COMPLETE. TIGRESS congratulates you, City Champion!"
+	if _mission_kind() == "freight_delivery":
+		return "MISSION %02d / 50: TIGRESS asks you to complete %d full cargo-truck circuits through the city." % [mission_index + 1, _mission_target()]
 	var kind := _mission_kind().replace("_", " ").to_upper()
 	return "MISSION %02d / 50: TIGRESS asks you to build %d %s structures." % [mission_index + 1, _mission_target(), kind]
 
