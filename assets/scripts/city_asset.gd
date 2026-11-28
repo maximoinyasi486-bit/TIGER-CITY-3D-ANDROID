@@ -192,13 +192,13 @@ func _build_crane() -> void:
 	trolley.name = "AnimatedTrolley"
 	trolley.position = Vector3(1.8,7.5,0)
 	add_child(trolley)
-	_box(trolley, Vector3(1.0,0.7,0.8), Vector3.ZERO, Color(0.22,0.24,0.25))
-	_cyl("Cable", Vector3(0,-1.8,0), 0.045, 3.0, Color(0.15,0.15,0.15), 8)
+	_box_under(trolley, "TrolleyBody", Vector3(1.0,0.7,0.8), Vector3.ZERO, Color(0.22,0.24,0.25))
+	_cyl_under(trolley, "Cable", Vector3(0,-1.8,0), 0.045, 3.0, Color(0.15,0.15,0.15), 8)
 	var hook := Node3D.new()
 	hook.name = "AnimatedHook"
 	hook.position = Vector3(0,-3.5,0)
 	trolley.add_child(hook)
-	_box(hook, Vector3(0.35,0.45,0.35), Vector3.ZERO, Color(0.35,0.36,0.38))
+	_box_under(hook, "Hook", Vector3(0.35,0.45,0.35), Vector3.ZERO, Color(0.35,0.36,0.38))
 	animated_crane_trolley = trolley
 	animated_crane_hook = hook
 
@@ -212,8 +212,8 @@ func _build_excavator() -> void:
 	boom_pivot.name = "AnimatedBoom"
 	boom_pivot.position = Vector3(1.1,1.8,0)
 	add_child(boom_pivot)
-	_box(boom_pivot, Vector3(2.5,0.28,0.35), Vector3(1.0,0.45,0), Color(0.94,0.64,0.08))
-	_box(boom_pivot, Vector3(0.8,0.55,0.75), Vector3(2.2,-0.75,0), Color(0.34,0.35,0.36))
+	_box_under(boom_pivot, "MainBoom", Vector3(2.5,0.28,0.35), Vector3(1.0,0.45,0), Color(0.94,0.64,0.08))
+	_box_under(boom_pivot, "DipperArm", Vector3(0.8,0.55,0.75), Vector3(2.2,-0.75,0), Color(0.34,0.35,0.36))
 	animated_excavator_boom = boom_pivot
 
 func _build_bus_stop() -> void:
@@ -239,3 +239,28 @@ func _build_transformer() -> void:
 		_cyl("CoolingFin", Vector3(x,1.5,1.0), 0.09, 2.0, Color(0.3,0.34,0.32), 8)
 	for x in [-1.5,1.5]:
 		_cyl("Insulator", Vector3(x,3.0,0), 0.12, 0.8, Color(0.82,0.78,0.55), 10)
+
+func _box_under(parent: Node3D, label: String, size: Vector3, at: Vector3, color: Color) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.name = label
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	node.mesh = mesh
+	node.position = at
+	node.material_override = _mat(color)
+	parent.add_child(node)
+	return node
+
+func _cyl_under(parent: Node3D, label: String, at: Vector3, radius: float, height: float, color: Color, sides := 16) -> MeshInstance3D:
+	var node := MeshInstance3D.new()
+	node.name = label
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = height
+	mesh.radial_segments = sides
+	node.mesh = mesh
+	node.position = at
+	node.material_override = _mat(color, 0.15, 0.55)
+	parent.add_child(node)
+	return node
