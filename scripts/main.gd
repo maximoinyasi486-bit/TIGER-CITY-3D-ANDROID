@@ -33,6 +33,7 @@ var power_coverage := 100
 var water_coverage := 100
 var service_label: Label
 var current_mode := "residential"
+var placement_armed := false
 var creative_mode := true
 var city_items: Node3D
 var camera_pivot: Node3D
@@ -513,11 +514,11 @@ func _setup_camera() -> void:
 	camera_pivot.name = "CameraPivot"
 	# Frame the starter laterite road and tunnel as the visual anchor while
 	# retaining enough surrounding city context in the opening gameplay view.
-	camera_pivot.position = Vector3(51.0, 0.0, 36.0)
+	camera_pivot.position = Vector3(0.0, 0.0, 0.0)
 	add_child(camera_pivot)
 	camera = Camera3D.new()
 	camera.name = "Camera3D"
-	camera.position = Vector3(0, 62, 90)
+	camera.position = Vector3(0, 54, 76)
 	camera.rotation_degrees = Vector3(-34, 0, 0)
 	camera.current = true
 	camera.fov = 58.0
@@ -617,6 +618,11 @@ func _setup_ui() -> void:
 	control_title.text = "CITY CONTROL CENTER"
 	control_title.add_theme_font_size_override("font_size", 17)
 	side_col.add_child(control_title)
+	var cancel_build_button := Button.new()
+	cancel_build_button.text = "CANCEL PLACEMENT / CAMERA MODE"
+	cancel_build_button.custom_minimum_size = Vector2(0, 40)
+	cancel_build_button.pressed.connect(_cancel_placement)
+	side_col.add_child(cancel_build_button)
 	var creative_button := Button.new()
 	creative_button.name = "CreativeBuildToggle"
 	creative_button.text = "FREE BUILD: ON"
@@ -856,8 +862,16 @@ func _play_ui_sound() -> void:
 
 func _set_mode(mode: String) -> void:
 	current_mode = mode
-	mode_label.text = "MODE: " + mode.to_upper()
-	_set_status("Selected " + mode + " • Cost: " + str(BUILD_COSTS.get(mode, 0)) + " coins")
+	placement_armed = true
+	mode_label.text = "MODE: " + mode.to_upper() + " • TAP ONCE TO PLACE"
+	_set_status("Selected " + mode.replace("_", " ").capitalize() + " • tap one location to place, or Cancel to exit")
+
+func _cancel_placement() -> void:
+	placement_armed = false
+	current_mode = "select"
+	if is_instance_valid(mode_label):
+		mode_label.text = "MODE: CAMERA / SELECT"
+	_set_status("Placement cancelled. Touch and drag to move the camera; pinch to zoom.")
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
@@ -921,6 +935,14 @@ func _zoom_camera(amount: float) -> void:
 	camera.position.z = clampf(camera.position.z + amount, 18.0, 85.0)
 
 func _place_at_screen_position(screen_position: Vector2) -> void:
+	if not placement_armed:
+		return
+	# Consume the one-shot placement before doing any work. A later screen tap
+	# cannot accidentally create a second building after the player exits.
+	placement_armed = false
+	current_mode = "select"
+	if is_instance_valid(mode_label):
+		mode_label.text = "MODE: CAMERA / SELECT"
 	var origin := camera.project_ray_origin(screen_position)
 	var direction := camera.project_ray_normal(screen_position)
 	var hit = Plane(Vector3.UP, 0.0).intersects_ray(origin, direction)
@@ -1423,7 +1445,7 @@ func _build_drainage(root: Node3D) -> void:
 func _build_canal(root: Node3D) -> void:
 	# Wide, deep, continuous waterway sized for a small cargo vessel or boat.
 	_box(root, Vector3(4.0, 0.28, GRID), Vector3(0, -0.34, 0), Color(0.38, 0.32, 0.23), 0.0, 0.98)
-	_box(root, Vector3(2.85, 0.12, GRID), Vector3(0, -0.12, 0), Color(0.035, 0.27, 0.39), 0.18, 0.16)
+	_box(root, Vector3(2.85, 0.12, GRID), Vector3(0, 0.10, 0), Color(0.035, 0.34, 0.52), 0.18, 0.12)
 	for side in [-1.0, 1.0]:
 		_box(root, Vector3(0.58, 0.42, GRID), Vector3(side * 1.68, 0.02, 0), Color(0.48, 0.40, 0.28), 0.0, 0.96)
 		_box(root, Vector3(0.10, 0.32, GRID), Vector3(side * 1.37, 0.10, 0), Color(0.42, 0.43, 0.40), 0.0, 0.9)
@@ -2284,7 +2306,7 @@ func _choose_next_rail_key(current_key: String, previous_key: String, train_inde
 
 func _update_trains(delta: float) -> void:
 	# Single-track operating rule: keep a full train-length safety gap between consists.
-	const TRAIN_SAFE_GAP := 115.0
+	const TRAIN_SAFE_GAP := 34.0
 	for index in trains.size():
 		var train := trains[index]
 		var keys: Array = rail_network.keys()
