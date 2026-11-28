@@ -316,7 +316,7 @@ func _create_terrain_vegetation() -> void:
 
 func _initialize_starting_plots() -> void:
 	# A small 3x3 starter district is granted; all surrounding land must be purchased.
-	for plot_x in range(10, 13):
+	for plot_x in range(10, 14):
 		for plot_z in range(10, 13):
 			owned_plots[str(plot_x) + ":" + str(plot_z)] = true
 
