@@ -449,7 +449,7 @@ func _build_rail_tunnel_gallery(center: Vector3, length: float) -> void:
 	_box_material(gallery, Vector3(6.95, 5.0, length - 1.0), Vector3(0, 2.75, 0), bore)
 	# Keep a dark open bore, then frame both portals with reinforced concrete.
 	for end_sign in [-1.0, 1.0]:
-		var portal_z := end_sign * length * 0.5
+		var portal_z: float = end_sign * length * 0.5
 		_box_material(gallery, Vector3(8.6, 0.5, 0.7), Vector3(0, 5.9, portal_z), concrete)
 		_box_material(gallery, Vector3(0.55, 5.8, 0.7), Vector3(-4.0, 2.9, portal_z), concrete)
 		_box_material(gallery, Vector3(0.55, 5.8, 0.7), Vector3(4.0, 2.9, portal_z), concrete)
