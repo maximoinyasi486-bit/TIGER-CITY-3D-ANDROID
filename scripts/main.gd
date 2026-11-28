@@ -690,7 +690,7 @@ func _on_build_tool_selected(mode: String) -> void:
 
 func _asset_scene_path(kind: String) -> String:
 	match kind:
-		"residential": return "res://assets/models/buildings/residential.glb"
+		"residential": return "res://assets/models/real_city/houses/house_modern.glb"
 		"commercial": return "res://assets/models/buildings/commercial.glb"
 		"industrial": return "res://assets/models/buildings/factory.glb"
 		"skyscraper": return "res://assets/models/buildings/skyscraper.glb"
@@ -1276,10 +1276,39 @@ func _build_harbor(root: Node3D) -> void:
 
 func _build_building(root: Node3D, floors: int, paint: Color, style: String) -> void:
 	var asset_path := "res://assets/models/buildings/residential.glb"
-	match style:
-		"shop": asset_path = "res://assets/models/buildings/commercial.glb"
-		"factory": asset_path = "res://assets/models/buildings/factory.glb"
-		"tower": asset_path = "res://assets/models/buildings/skyscraper.glb"
+	if style == "residential":
+		var residential_variants: Array[String] = []
+		if floors <= 2:
+			residential_variants = [
+				"res://assets/models/real_city/houses/house_bungalow.glb",
+				"res://assets/models/real_city/houses/house_cottage.glb",
+				"res://assets/models/real_city/houses/house_gable_white.glb",
+				"res://assets/models/real_city/houses/house_gable_yellow.glb",
+				"res://assets/models/real_city/houses/house_hip_brick.glb",
+				"res://assets/models/real_city/houses/house_modern.glb"
+			]
+		elif floors <= 6:
+			residential_variants = [
+				"res://assets/models/real_city/apartments/euro_apartment.glb",
+				"res://assets/models/real_city/apartments/modern_midrise.glb",
+				"res://assets/models/real_city/apartments/townhouse_row.glb",
+				"res://assets/models/real_city/apartments/walkup_brick.glb",
+				"res://assets/models/real_city/apartments/walkup_yellow.glb"
+			]
+		else:
+			residential_variants = [
+				"res://assets/models/real_city/towers/tower_brick_point.glb",
+				"res://assets/models/real_city/towers/tower_glass_balcony.glb",
+				"res://assets/models/real_city/towers/tower_slab.glb",
+				"res://assets/models/real_city/towers/tower_twin.glb"
+			]
+		asset_path = residential_variants[randi_range(0, residential_variants.size() - 1)]
+	elif style == "shop":
+		asset_path = "res://assets/models/buildings/commercial.glb"
+	elif style == "factory":
+		asset_path = "res://assets/models/buildings/factory.glb"
+	elif style == "tower":
+		asset_path = "res://assets/models/buildings/skyscraper.glb"
 	if ResourceLoader.exists(asset_path):
 		var building_scene := load(asset_path) as PackedScene
 		if building_scene:
@@ -1692,21 +1721,36 @@ func _add_modern_building_finish(root: Node3D, style: String, paint: Color, heig
 		_box_material(root, Vector3(0.82, 0.22, 0.82), Vector3(1.28, height + 0.52, 1.18), concrete)
 
 func _create_traffic() -> void:
-	# Dense mixed traffic with a deliberate freight-truck presence for the city view.
-	# Truck assets are repeated as independent moving vehicles, not static decorations.
-	var vehicle_paths: Array[String] = []
-	for index in 8:
-		vehicle_paths.append("res://assets/models/vehicles_hd/vehicle.truck.glb")
-	for index in 4:
-		vehicle_paths.append("res://assets/models/vehicles_hd/vehicle.sedan.glb")
-	for index in 2:
-		vehicle_paths.append("res://assets/models/vehicles_hd/vehicle.pickup.glb")
-	for index in 2:
-		vehicle_paths.append("res://assets/models/vehicles_hd/vehicle.bus.glb")
-	for index in 2:
-		vehicle_paths.append("res://assets/models/vehicles_hd/vehicle.suv.glb")
-	for index in 2:
-		vehicle_paths.append("res://assets/models/vehicles_hd/vehicle.taxi.glb")
+	# Detailed mixed fleet: cars, taxis, trucks, buses, emergency and service vehicles.
+	var vehicle_paths: Array[String] = [
+		"res://assets/models/real_city/vehicles/ambulance.glb",
+		"res://assets/models/real_city/vehicles/backhoe_yellow.glb",
+		"res://assets/models/real_city/vehicles/bicycle.glb",
+		"res://assets/models/real_city/vehicles/bus.glb",
+		"res://assets/models/real_city/vehicles/coupe_navy.glb",
+		"res://assets/models/real_city/vehicles/coupe_yellow.glb",
+		"res://assets/models/real_city/vehicles/firetruck.glb",
+		"res://assets/models/real_city/vehicles/garbage_truck.glb",
+		"res://assets/models/real_city/vehicles/hatchback_green.glb",
+		"res://assets/models/real_city/vehicles/hatchback_red.glb",
+		"res://assets/models/real_city/vehicles/hatchback_white.glb",
+		"res://assets/models/real_city/vehicles/pickup_grey.glb",
+		"res://assets/models/real_city/vehicles/pickup_red.glb",
+		"res://assets/models/real_city/vehicles/police.glb",
+		"res://assets/models/real_city/vehicles/scooter.glb",
+		"res://assets/models/real_city/vehicles/sedan_blue.glb",
+		"res://assets/models/real_city/vehicles/sedan_red.glb",
+		"res://assets/models/real_city/vehicles/sedan_silver.glb",
+		"res://assets/models/real_city/vehicles/sedan_white.glb",
+		"res://assets/models/real_city/vehicles/suv_beige.glb",
+		"res://assets/models/real_city/vehicles/suv_black.glb",
+		"res://assets/models/real_city/vehicles/suv_grey.glb",
+		"res://assets/models/real_city/vehicles/taxi.glb",
+		"res://assets/models/real_city/vehicles/truck.glb",
+		"res://assets/models/real_city/vehicles/van_minibus.glb",
+		"res://assets/models/real_city/vehicles/van_white.glb"
+	]
+	vehicle_paths.shuffle()
 	var road_keys: Array = road_network.keys()
 	road_keys.sort()
 	if road_keys.is_empty():
