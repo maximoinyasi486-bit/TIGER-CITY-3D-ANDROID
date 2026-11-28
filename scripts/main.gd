@@ -1029,7 +1029,10 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 		if (grid_x % 4 == 0 and grid_z == 0) or (grid_z % 4 == 0 and grid_x == 0):
 			_build_streetlight(root)
 	if kind in ["rail", "station"]:
-		rail_network[_cell_key(point)] = Vector3(point.x, 0.2, point.z)
+		var rail_key := _cell_key(point)
+		var rail_height := _terrain_height(point.x, point.z) + 0.27
+		rail_network[rail_key] = Vector3(point.x, rail_height, point.z)
+		_align_rail_to_terrain(root, point)
 	if record:
 		placed_items.append({"kind": kind, "x": point.x, "z": point.z})
 		_check_tigress_mission()
@@ -1338,7 +1341,7 @@ func _build_tunnel(root: Node3D) -> void:
 	for side in [-1.0, 1.0]:
 		_box(root, Vector3(0.22, 0.12, bore_length), Vector3(side * 1.88, 0.02, 0), Color(0.12, 0.20, 0.22), 0.1, 0.38)
 
-func _build_rail(root: Node3D) -> void:
+	func _build_rail(root: Node3D) -> void:
 	# Ballast bed, closely spaced sleepers, steel rails and fasteners.
 	_box(root, Vector3(GRID, 0.16, GRID), Vector3(0, 0.02, 0), Color(0.31, 0.29, 0.25), 0.0, 0.96)
 	_box(root, Vector3(1.72, 0.12, GRID), Vector3(0, 0.11, 0), Color(0.22, 0.22, 0.21), 0.0, 0.98)
@@ -1348,6 +1351,15 @@ func _build_rail(root: Node3D) -> void:
 		_box(root, Vector3(0.15, 0.19, GRID), Vector3(x, 0.32, 0), Color(0.62, 0.65, 0.67), 0.82, 0.24)
 		for z in [-1.45, -0.72, 0.0, 0.72, 1.45]:
 			_box(root, Vector3(0.27, 0.055, 0.12), Vector3(x, 0.43, z), Color(0.32, 0.34, 0.35), 0.75, 0.3)
+
+
+func _align_rail_to_terrain(rail_node: Node3D, point: Vector3) -> void:
+	# Keep the track bed tangent to the sampled ground surface on hills.
+	var sample := 0.8
+	var slope_x := (_terrain_height(point.x + sample, point.z) - _terrain_height(point.x - sample, point.z)) / (sample * 2.0)
+	var slope_z := (_terrain_height(point.x, point.z + sample) - _terrain_height(point.x, point.z - sample)) / (sample * 2.0)
+	var normal := Vector3(-slope_x, 1.0, -slope_z).normalized()
+	rail_node.basis = Basis(Quaternion(Vector3.UP, normal))
 
 func _build_drainage(root: Node3D) -> void:
 	# Open concrete storm-water channel with a recessed dark wet bed.
@@ -2115,11 +2127,11 @@ func _create_trains() -> void:
 		train.set_meta("next_rail_key", "")
 		train.set_meta("rail_progress", float(index) * 20.0)
 		# Passenger, freight and metro use distinct source models.
-		var train_path := "res://assets/models/transit_real/train_locomotive_hd.glb"
+		var train_path := "res://assets/models/transit_real/train.commuter.glb"
 		if index == 1:
 			train_path = "res://assets/models/transit_real/train.double.glb"
 		elif index == 2:
-			train_path = "res://assets/models/transit_real/metro.car.glb"
+			train_path = "res://assets/models/transit_real/train_locomotive_hd.glb"
 		if ResourceLoader.exists(train_path):
 			var train_scene := load(train_path) as PackedScene
 			if train_scene:
@@ -2133,9 +2145,10 @@ func _create_trains() -> void:
 		else:
 			push_warning("Train model missing: " + train_path)
 		if train.get_child_count() == 0:
-			_box(train, Vector3(2.8, 0.72, 1.25), Vector3.ZERO, [Color(0.78, 0.16, 0.10), Color(0.12, 0.34, 0.48), Color(0.82, 0.86, 0.90)][index], 0.18, 0.3)
+			push_error("Required realistic train asset failed to load: " + train_path)
+			train.visible = false
 		if index == 1:
-			for wagon in 2:
+			for wagon in 3:
 				_box(train, Vector3(1.25, 0.65, 1.05), Vector3(-1.8 - float(wagon) * 1.5, 0.12, 0), Color(0.14, 0.38, 0.50), 0.3, 0.45)
 		add_child(train)
 		trains.append(train)
@@ -2200,11 +2213,14 @@ func _update_trains(delta: float) -> void:
 		train.visible = true
 		var current_key := str(train.get_meta("rail_key", ""))
 		if not rail_network.has(current_key):
+			# Spawn each of the three consists at a separate point on the starter rail.
+			var spawn_z := -64.0 + float(index) * 48.0
+			var preferred_key := _cell_key(Vector3(12.0, 0.0, spawn_z))
 			keys.sort()
-			current_key = str(keys[0])
+			current_key = preferred_key if rail_network.has(preferred_key) else str(keys[mini(index * 5, keys.size() - 1)])
 			train.set_meta("rail_key", current_key)
 			train.set_meta("next_rail_key", _choose_next_rail_key(current_key, "", index))
-			train.set_meta("rail_progress", float(index) * TRAIN_SAFE_GAP)
+			train.set_meta("rail_progress", 0.0)
 		var next_key := str(train.get_meta("next_rail_key", current_key))
 		if not rail_network.has(next_key):
 			next_key = _choose_next_rail_key(current_key, "", index)
@@ -2212,9 +2228,8 @@ func _update_trains(delta: float) -> void:
 		var a: Vector3 = rail_network[current_key]
 		var b: Vector3 = rail_network[next_key] if rail_network.has(next_key) else a
 		var direction := (b - a).normalized()
-		var speed := 4.5
+		var speed := 7.0
 		var candidate := a.lerp(b, minf(1.0, (progress + delta * speed) / GRID))
-		candidate.y = 0.43
 		for other_index in trains.size():
 			if other_index == index:
 				continue
@@ -2235,9 +2250,9 @@ func _update_trains(delta: float) -> void:
 		b = rail_network[next_key] if rail_network.has(next_key) else a
 		direction = (b - a).normalized()
 		train.position = a.lerp(b, progress / GRID)
-		train.position.y = 0.43
 		if direction.length_squared() > 0.0:
 			train.rotation.y = atan2(-direction.z, direction.x)
+		train.set_meta("on_rail_height", train.position.y)
 
 func _update_traffic(delta: float) -> void:
 	# Traffic rules: stay on lane centre-lines, keep braking distance, and yield
