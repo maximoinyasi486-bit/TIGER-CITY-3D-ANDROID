@@ -879,7 +879,7 @@ func _build_building(root: Node3D, floors: int, paint: Color, style: String) -> 
 		_box(root, Vector3(3.0, 0.22, 3.0), Vector3(0, height + 0.48, 0), Color(0.2, 0.28, 0.34))
 	elif style == "factory":
 		_box(root, Vector3(0.65, 2.0, 0.65), Vector3(0.8, height + 1.0, 0.8), Color(0.36, 0.37, 0.36))
- 		_box(root, Vector3(0.9, 0.2, 0.9), Vector3(0.8, height + 2.05, 0.8), Color(0.25, 0.26, 0.25))
+		_box(root, Vector3(0.9, 0.2, 0.9), Vector3(0.8, height + 2.05, 0.8), Color(0.25, 0.26, 0.25))
 		var fan := Node3D.new()
 		fan.position = Vector3(0.8, height + 2.18, 0.8)
 		root.add_child(fan)
