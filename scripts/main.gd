@@ -902,12 +902,14 @@ func _place_at_screen_position(screen_position: Vector2) -> void:
 		_place_item(current_mode, point)
 
 func _place_item(kind: String, point: Vector3) -> void:
+	# Core transport infrastructure is always free and unlocked, even in Career mode.
+	var free_infrastructure := kind in ["road", "road_2lane", "road_4lane", "dirt_road", "rail", "tunnel", "bridge"]
 	var required_level := _required_level(kind)
-	if not creative_mode and player_level < required_level:
+	if not creative_mode and not free_infrastructure and player_level < required_level:
 		_set_status("TIGRESS: " + kind.replace("_", " ") + " unlocks at level " + str(required_level))
 		return
 	var key := _cell_key(point)
-	if not creative_mode and not _is_plot_owned(point):
+	if not creative_mode and not free_infrastructure and not _is_plot_owned(point):
 		_play_sound("error")
 		_set_status("Land not owned. Select BUY LAND and purchase this plot first.")
 		return
@@ -919,7 +921,7 @@ func _place_item(kind: String, point: Vector3) -> void:
 		_play_sound("error")
 		_set_status("Cannot build on or directly beside a road. Leave a clear building setback.")
 		return
-	var cost: int = 0 if creative_mode else int(BUILD_COSTS.get(kind, 0))
+	var cost: int = 0 if creative_mode or free_infrastructure else int(BUILD_COSTS.get(kind, 0))
 	if money < cost:
 		_play_sound("error")
 		_set_status("Not enough coins")
