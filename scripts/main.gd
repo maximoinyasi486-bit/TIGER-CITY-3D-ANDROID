@@ -116,21 +116,21 @@ func _setup_environment() -> void:
 	sky_material.ground_horizon_color = Color(0.35, 0.39, 0.32)
 	environment.sky.sky_material = sky_material
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color(0.86, 0.84, 0.75)
-	environment.ambient_light_energy = 0.92
+	environment.ambient_light_color = Color(0.72, 0.76, 0.68)
+	environment.ambient_light_energy = 0.48
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	# Atmospheric depth tuned for the mobile GL Compatibility renderer.
 	environment.fog_enabled = true
-	environment.fog_light_color = Color(0.66, 0.72, 0.63)
+	environment.fog_light_color = Color(0.58, 0.68, 0.72)
 	environment.fog_density = 0.00028
 	environment.fog_sky_affect = 0.18
-	environment.tonemap_exposure = 1.18
+	environment.tonemap_exposure = 0.88
 	world_environment = WorldEnvironment.new()
 	world_environment.environment = environment
 	add_child(world_environment)
 	sun = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48, -32, 0)
-	sun.light_energy = 1.45
+	sun.light_energy = 0.95
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 120.0
 	add_child(sun)
@@ -170,7 +170,7 @@ func _terrain_height(world_x: float, world_z: float) -> float:
 	var broad_value := terrain_broad_noise.get_noise_2d(world_x, world_z)
 	var ridge_value := 1.0 - absf(terrain_ridge_noise.get_noise_2d(world_x, world_z))
 	var distant_peak := maxf(0.0, broad_value + 0.18)
-	return -0.16 + transition * (1.8 + ridge_value * 12.0 + distant_peak * 16.0)
+	return -0.16 + transition * (1.8 + ridge_value * 10.0 + distant_peak * 13.0)
 
 func _terrain_color(height: float, world_x: float, world_z: float) -> Color:
 	# East-African highland palette: varied grass, red-brown earth, scrub and exposed stone.
@@ -225,6 +225,7 @@ func _create_terrain_mesh() -> void:
 			var p11 := Vector3(x1, _terrain_height(x1, z1), z1)
 			for point in [p00, p01, p10, p10, p01, p11]:
 				surface.set_color(_terrain_color(point.y, point.x, point.z))
+				surface.set_uv(Vector2(point.x / 34.0, point.z / 34.0))
 				surface.add_vertex(point)
 	surface.generate_normals()
 	var terrain_mesh := surface.commit()
@@ -233,7 +234,8 @@ func _create_terrain_mesh() -> void:
 	terrain.mesh = terrain_mesh
 	var terrain_material := StandardMaterial3D.new()
 	terrain_material.vertex_color_use_as_albedo = true
-	terrain_material.albedo_color = Color.WHITE
+	terrain_material.albedo_texture = _make_terrain_texture()
+	terrain_material.albedo_color = Color(0.92, 0.92, 0.92)
 	terrain_material.roughness = 0.98
 	terrain_material.metallic = 0.0
 	terrain_material.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -356,10 +358,10 @@ func _setup_camera() -> void:
 	camera.name = "Camera3D"
 	# Raise the camera above street level and aim it at the city origin.
 	# The previous y=0 camera intersected the ground immediately, hiding the city.
-	camera.position = Vector3(0, 43, 64)
-	camera.rotation_degrees = Vector3(-38, 0, 0)
+	camera.position = Vector3(0, 55, 86)
+	camera.rotation_degrees = Vector3(-29, 0, 0)
 	camera.current = true
-	camera.fov = 52.0
+	camera.fov = 50.0
 	camera.near = 0.1
 	camera.far = 500.0
 	camera_pivot.add_child(camera)
@@ -1507,7 +1509,7 @@ func _process(delta: float) -> void:
 func _update_daylight() -> void:
 	var sun_height := sin(day_clock * TAU)
 	var night_amount := 1.0 - smoothstep(-0.12, 0.18, sun_height)
-	sun.light_energy = 0.35 + maxf(0.0, sun_height) * 1.15
+	sun.light_energy = 0.25 + maxf(0.0, sun_height) * 0.75
 	sun.rotation_degrees = Vector3(-20.0 - sun_height * 55.0, -32, 0)
 	for street_light in street_lights:
 		if is_instance_valid(street_light):
