@@ -2,6 +2,7 @@ extends Node3D
 ## TIGER-CITY-3D — Android-first city builder for Godot 4.4.
 ## Procedural 3D city assets are generated at runtime; no placeholder cube-only city.
 ## Heavy traffic uses the repository-generated, material-batched articulated high-detail truck GLB asset; keep the asset import validated.
+## Rail close-range assets include separately licensed detailed CC0 models; keep their provenance and categories intact.
 
 const GRID := 4.0
 const CITY_LIMIT := 96.0
