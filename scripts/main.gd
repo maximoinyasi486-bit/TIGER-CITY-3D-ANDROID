@@ -2044,7 +2044,7 @@ func _normalize_train_model(model: Node3D) -> void:
 	if bounds.size.length() <= 0.001:
 		return
 	var horizontal_length := maxf(bounds.size.x, bounds.size.z)
-	var fit_scale := clampf(13.5 / horizontal_length, 0.04, 8.0)
+	var fit_scale := clampf(17.0 / horizontal_length, 0.04, 8.0)
 	model.scale = Vector3.ONE * fit_scale
 	model.position = Vector3(-bounds.get_center().x * fit_scale, -bounds.position.y * fit_scale, -bounds.get_center().z * fit_scale)
 
@@ -2156,9 +2156,6 @@ func _create_trains() -> void:
 		if train.get_child_count() == 0:
 			push_error("Required realistic train asset failed to load: " + train_path)
 			train.visible = false
-		if index == 1:
-			for wagon in 3:
-				_box(train, Vector3(1.25, 0.65, 1.05), Vector3(-1.8 - float(wagon) * 1.5, 0.12, 0), Color(0.14, 0.38, 0.50), 0.3, 0.45)
 		add_child(train)
 		trains.append(train)
 	_update_trains(0.0)
@@ -2212,7 +2209,7 @@ func _choose_next_rail_key(current_key: String, previous_key: String, train_inde
 
 func _update_trains(delta: float) -> void:
 	# Single-track operating rule: keep a full train-length safety gap between consists.
-	const TRAIN_SAFE_GAP := 18.0
+	const TRAIN_SAFE_GAP := 24.0
 	for index in trains.size():
 		var train := trains[index]
 		var keys: Array = rail_network.keys()
