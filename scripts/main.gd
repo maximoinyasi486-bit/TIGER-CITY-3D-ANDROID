@@ -621,6 +621,11 @@ func _setup_ui() -> void:
 	_add_tool(build_grid, "🚗\nCar", "vehicle_car")
 	_add_tool(build_grid, "🚌\nBus", "vehicle_bus")
 	_add_tool(build_grid, "🚚\nTruck", "vehicle_truck")
+	_add_tool(build_grid, "🚙\nSUV", "vehicle_suv")
+	_add_tool(build_grid, "🚕\nTaxi", "vehicle_taxi")
+	_add_tool(build_grid, "🛻\nPickup", "vehicle_pickup")
+	_add_tool(build_grid, "🏟\nStadium preview", "preview_stadium")
+	_add_tool(build_grid, "🌬\nWind farm preview", "preview_wind_farm")
 	mission_label = Label.new()
 	mission_label.name = "TigressMission"
 	mission_label.text = "TIGRESS: Welcome, Mayor. Tap TIGRESS TASK for your first mission."
@@ -674,9 +679,9 @@ func _toggle_city_control_center() -> void:
 		_play_ui_sound()
 
 func _on_build_tool_selected(mode: String) -> void:
-	if mode.begins_with("vehicle_"):
+	if mode.begins_with("vehicle_") or mode.begins_with("preview_"):
 		_show_asset_preview(mode)
-		_set_status("Vehicle preview: " + mode.replace("vehicle_", "").capitalize())
+		_set_status("Asset preview: " + mode.replace("vehicle_", "").replace("preview_", "").replace("_", " ").capitalize())
 		return
 	_set_mode(mode)
 	_show_asset_preview(mode)
@@ -692,6 +697,9 @@ func _asset_scene_path(kind: String) -> String:
 		"vehicle_truck": return "res://assets/models/vehicles_real/vehicle.truck.glb"
 		"vehicle_suv": return "res://assets/models/vehicles_real/vehicle.suv.glb"
 		"vehicle_taxi": return "res://assets/models/vehicles_real/vehicle.taxi.glb"
+		"vehicle_pickup": return "res://assets/models/vehicles_real/vehicle.pickup.glb"
+		"preview_stadium": return "res://assets/models/buildings_hd/stadium.glb"
+		"preview_wind_farm": return "res://assets/models/buildings_hd/wind_farm.glb"
 		"train_passenger": return "res://assets/models/transit_real/train.commuter.glb"
 		"train_freight": return "res://assets/models/transit_real/train.double.glb"
 		"train_metro": return "res://assets/models/transit_real/metro.car.glb"
@@ -1690,6 +1698,8 @@ func _create_traffic() -> void:
 	for index in 4:
 		vehicle_paths.append("res://assets/models/vehicles_real/vehicle.sedan.glb")
 	for index in 2:
+		vehicle_paths.append("res://assets/models/vehicles_real/vehicle.pickup.glb")
+	for index in 2:
 		vehicle_paths.append("res://assets/models/vehicles_real/vehicle.bus.glb")
 	for index in 2:
 		vehicle_paths.append("res://assets/models/vehicles_real/vehicle.suv.glb")
@@ -1719,7 +1729,7 @@ func _create_traffic() -> void:
 					_enhance_model_materials(model)
 					vehicle.add_child(model)
 		if vehicle.get_child_count() == 0:
-			var vehicle_kind := "truck" if index < 8 else ("car" if index < 12 else ("bus" if index < 14 else "suv"))
+			var vehicle_kind := "truck" if index < 8 else ("car" if index < 12 else ("pickup" if index < 14 else ("bus" if index < 16 else ("suv" if index < 18 else "taxi"))))
 			var vehicle_paints := [Color(0.78, 0.78, 0.74), Color(0.12, 0.28, 0.42), Color(0.72, 0.12, 0.06), Color(0.18, 0.38, 0.22), Color(0.78, 0.58, 0.12)]
 			_build_modern_vehicle(vehicle, vehicle_kind, vehicle_paints[index % vehicle_paints.size()])
 		traffic.append(vehicle)
