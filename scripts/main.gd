@@ -28,6 +28,7 @@ var city_items: Node3D
 var camera_pivot: Node3D
 var camera: Camera3D
 var traffic: Array[Node3D] = []
+var road_network: Dictionary = {}
 var placed_items: Array[Dictionary] = []
 var occupied: Dictionary = {}
 var status_label: Label
@@ -383,6 +384,8 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 			root.queue_free()
 			return
 	occupied[_cell_key(point)] = true
+	if kind in ["road", "road_2lane", "road_4lane", "dirt_road"]:
+		road_network[_cell_key(point)] = Vector3(point.x, 0.18, point.z)
 	if record:
 		placed_items.append({"kind": kind, "x": point.x, "z": point.z})
 
@@ -569,25 +572,27 @@ func _rebuild_city() -> void:
 	for child in city_items.get_children():
 		child.queue_free()
 	occupied.clear()
+	road_network.clear()
 	_create_starting_roads()
 	for entry in placed_items:
 		_add_city_item(str(entry.kind), Vector3(float(entry.x), 0, float(entry.z)), false)
 
-const TRAFFIC_ROUTE := [
-	Vector3(-88, 0.18, 0), Vector3(-4, 0.18, 0),
-	Vector3(0, 0.18, 4), Vector3(0, 0.18, 88),
-	Vector3(0, 0.18, 4), Vector3(4, 0.18, 0),
-	Vector3(88, 0.18, 0), Vector3(4, 0.18, 0),
-	Vector3(0, 0.18, -4), Vector3(0, 0.18, -88),
-	Vector3(0, 0.18, -4), Vector3(-4, 0.18, 0)
-]
-
 func _create_traffic() -> void:
 	var body_colors := [Color(0.72, 0.12, 0.08), Color(0.10, 0.28, 0.62), Color(0.82, 0.68, 0.12), Color(0.82, 0.82, 0.78), Color(0.12, 0.42, 0.28)]
+	var road_keys: Array = road_network.keys()
+	road_keys.sort()
+	if road_keys.is_empty():
+		return
 	for index in 5:
 		var vehicle := Node3D.new()
 		vehicle.name = "TrafficVehicle" + str(index + 1)
-		vehicle.set_meta("route_distance", float(index) * 42.0)
+		var start_key: String = str(road_keys[(index * maxi(1, road_keys.size() / 5)) % road_keys.size()])
+		var next_key := _choose_next_road_key(start_key, "", index)
+		vehicle.set_meta("road_key", start_key)
+		vehicle.set_meta("next_road_key", next_key)
+		vehicle.set_meta("previous_road_key", "")
+		vehicle.set_meta("road_progress", float(index) * 0.55)
+		vehicle.set_meta("vehicle_index", index)
 		add_child(vehicle)
 		var paint: Color = body_colors[index]
 		_box(vehicle, Vector3(2.15, 0.48, 1.02), Vector3(0, 0.68, 0), paint, 0.18, 0.32)
@@ -610,33 +615,65 @@ func _create_traffic() -> void:
 		traffic.append(vehicle)
 	_update_traffic(0.0)
 
-func _traffic_route_length() -> float:
-	var length := 0.0
-	for i in range(TRAFFIC_ROUTE.size()):
-		length += TRAFFIC_ROUTE[i].distance_to(TRAFFIC_ROUTE[(i + 1) % TRAFFIC_ROUTE.size()])
-	return length
-
-func _traffic_route_sample(distance: float) -> Dictionary:
-	var remaining := fposmod(distance, _traffic_route_length())
-	for i in range(TRAFFIC_ROUTE.size()):
-		var start: Vector3 = TRAFFIC_ROUTE[i]
-		var finish: Vector3 = TRAFFIC_ROUTE[(i + 1) % TRAFFIC_ROUTE.size()]
-		var segment_length := start.distance_to(finish)
-		if remaining <= segment_length:
-			var direction := (finish - start).normalized()
-			return {"position": start.lerp(finish, remaining / maxf(segment_length, 0.001)), "direction": direction}
-		remaining -= segment_length
-	return {"position": TRAFFIC_ROUTE[0], "direction": Vector3.RIGHT}
+func _choose_next_road_key(current_key: String, previous_key: String, vehicle_index: int) -> String:
+	if not road_network.has(current_key):
+		return current_key
+	var point: Vector3 = road_network[current_key]
+	var offsets := [Vector3(GRID, 0, 0), Vector3(-GRID, 0, 0), Vector3(0, 0, GRID), Vector3(0, 0, -GRID)]
+	var candidates: Array[String] = []
+	for offset in offsets:
+		var candidate := _cell_key(point + offset)
+		if road_network.has(candidate) and candidate != previous_key:
+			candidates.append(candidate)
+	if candidates.is_empty() and previous_key != "" and road_network.has(previous_key):
+		return previous_key
+	if candidates.is_empty():
+		for offset in offsets:
+			var candidate := _cell_key(point + offset)
+			if road_network.has(candidate):
+				candidates.append(candidate)
+	if candidates.is_empty():
+		return current_key
+	candidates.sort()
+	var choice := (vehicle_index + int(Time.get_ticks_msec() / 1000.0)) % candidates.size()
+	return candidates[choice]
 
 func _update_traffic(delta: float) -> void:
 	for index in traffic.size():
 		var vehicle := traffic[index]
-		var distance := float(vehicle.get_meta("route_distance", 0.0)) + delta * (8.0 + float(index % 3) * 1.4)
-		vehicle.set_meta("route_distance", distance)
-		var sample := _traffic_route_sample(distance)
-		vehicle.position = sample.position
-		var direction: Vector3 = sample.direction
-		vehicle.rotation.y = atan2(-direction.z, direction.x)
+		var current_key := str(vehicle.get_meta("road_key", ""))
+		if not road_network.has(current_key):
+			var keys: Array = road_network.keys()
+			if keys.is_empty():
+				vehicle.visible = false
+				continue
+			current_key = str(keys[0])
+			vehicle.set_meta("road_key", current_key)
+			vehicle.set_meta("next_road_key", _choose_next_road_key(current_key, "", index))
+			vehicle.set_meta("road_progress", 0.0)
+		vehicle.visible = true
+		var next_key := str(vehicle.get_meta("next_road_key", current_key))
+		if not road_network.has(next_key):
+			next_key = _choose_next_road_key(current_key, str(vehicle.get_meta("previous_road_key", "")), index)
+			vehicle.set_meta("next_road_key", next_key)
+		var progress := float(vehicle.get_meta("road_progress", 0.0)) + delta * (5.0 + float(index % 3) * 0.8)
+		while progress >= GRID:
+			progress -= GRID
+			var old_key := current_key
+			current_key = next_key
+			var previous_key := old_key
+			next_key = _choose_next_road_key(current_key, previous_key, index)
+			vehicle.set_meta("previous_road_key", previous_key)
+			vehicle.set_meta("road_key", current_key)
+			vehicle.set_meta("next_road_key", next_key)
+		vehicle.set_meta("road_progress", progress)
+		var from_point: Vector3 = road_network[current_key]
+		var to_point: Vector3 = road_network[next_key] if road_network.has(next_key) else from_point
+		var direction := (to_point - from_point).normalized()
+		vehicle.position = from_point.lerp(to_point, progress / GRID)
+		vehicle.position.y = 0.18
+		if direction.length_squared() > 0.0:
+			vehicle.rotation.y = atan2(-direction.z, direction.x)
 
 func _process(delta: float) -> void:
 	_update_traffic(delta)
