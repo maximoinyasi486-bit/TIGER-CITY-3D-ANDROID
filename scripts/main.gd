@@ -2158,9 +2158,9 @@ func _update_traffic(delta: float) -> void:
 			next_key = _choose_next_road_key(current_key, str(vehicle.get_meta("previous_road_key", "")), index)
 			vehicle.set_meta("next_road_key", next_key)
 		var traffic_speed := 5.0 + float(index % 3) * 0.8
-		var from_point: Vector3 = road_network[current_key]
-		var to_point: Vector3 = road_network[next_key] if road_network.has(next_key) else from_point
-		var travel_direction := (to_point - from_point).normalized()
+		var traffic_from_point: Vector3 = road_network[current_key]
+		var traffic_to_point: Vector3 = road_network[next_key] if road_network.has(next_key) else traffic_from_point
+		var travel_direction := (traffic_to_point - traffic_from_point).normalized()
 		for other_index in traffic.size():
 			if other_index == index:
 				continue
