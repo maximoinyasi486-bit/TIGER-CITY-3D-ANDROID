@@ -2135,10 +2135,11 @@ func _create_trains() -> void:
 		train.set_meta("rail_key", "")
 		train.set_meta("next_rail_key", "")
 		train.set_meta("rail_progress", float(index) * 20.0)
-		# Passenger, freight and metro use distinct source models.
-		var train_path := "res://assets/models/transit_real/train.commuter.glb"
+		# Distinct detailed CC0 rail models: metro passenger unit, rail locomotive
+		# for freight, and the separately sourced detailed locomotive for express.
+		var train_path := "res://assets/models/transit_real/subway_train.glb"
 		if index == 1:
-			train_path = "res://assets/models/transit_real/train.double.glb"
+			train_path = "res://assets/models/transit_real/train_locomotive.glb"
 		elif index == 2:
 			train_path = "res://assets/models/transit_real/train_locomotive_hd.glb"
 		if ResourceLoader.exists(train_path):
