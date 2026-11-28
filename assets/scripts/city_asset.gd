@@ -178,9 +178,9 @@ func _build_wind_turbine() -> void:
 	add_child(rotor)
 	_sphere("Hub", Vector3.ZERO, 0.42, Color(0.78,0.8,0.82))
 	for angle in [0.0,2.094,4.188]:
-		var blade := _box("RotorBlade", Vector3(sin(angle)*2.1,0,cos(angle)*2.1), Vector3(0.22,0.22,4.2), Color(0.92,0.93,0.91))
+		var blade := _box("RotorBlade", Vector3(sin(angle)*2.1,cos(angle)*2.1,0), Vector3(0.22,4.2,0.22), Color(0.92,0.93,0.91))
 		blade.rotation.y = angle
-		_sphere("BladeTip", Vector3(sin(angle)*4.05,0,cos(angle)*4.05), 0.12, Color(0.95,0.96,0.93))
+		_sphere("BladeTip", Vector3(sin(angle)*4.05,cos(angle)*4.05,0), 0.12, Color(0.95,0.96,0.93))
 	animated_rotor = rotor
 
 func _build_crane() -> void:
