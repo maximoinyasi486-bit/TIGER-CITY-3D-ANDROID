@@ -22,9 +22,9 @@ func _capture_city() -> void:
 	# Audit framing is deliberately wider and higher than the play camera:
 	# it shows both avenues, the rail corridor, starter architecture and the
 	# staged heavy-vehicle fleet in one readable production screenshot.
-	camera.position = Vector3(0.0, 38.0, 62.0)
-	camera.rotation_degrees = Vector3(-31.0, 0.0, 0.0)
-	camera.fov = 52.0
+	camera.position = Vector3(0.0, 27.0, 43.0)
+	camera.rotation_degrees = Vector3(-34.0, 0.0, 0.0)
+	camera.fov = 48.0
 	camera.make_current()
 	camera.force_update_transform()
 	print("VISUAL_AUDIT_CAMERA_CURRENT=", camera.current)
@@ -36,7 +36,7 @@ func _capture_city() -> void:
 		if str(vehicle.name).contains("Truck"):
 			truck_count += 1
 		vehicle_mesh_count += _count_mesh_instances(vehicle)
-	print("VISUAL_AUDIT_TRAFFIC total=", traffic.size(), " trucks=", truck_count, " mesh_instances=", vehicle_mesh_count)
+	print("VISUAL_AUDIT_TRAFFIC total=", traffic.size(), " trucks=", truck_count, " mesh_instances=", vehicle_mesh_count, " heavy_truck_scale=", traffic[0].scale if traffic.size() > 0 else Vector3.ZERO)
 	if traffic.size() < 18 or truck_count < 8 or vehicle_mesh_count < 18:
 		push_error("Visual audit failed: expected 18 visible traffic models including 8 trucks")
 		quit(1)
