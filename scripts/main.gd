@@ -276,9 +276,13 @@ func _create_terrain_rock_assets() -> void:
 
 func _create_terrain_vegetation() -> void:
 	# Natural woodland belts on the outer hills; the central buildable district stays clear.
-	for index in range(176):
-		var angle := float(index) * 2.399963 + sin(float(index) * 1.71) * 0.18
-		var radius := 112.0 + float((index * 37) % 83)
+	for index in range(280):
+		# Cluster trees into woodland belts, leaving the city construction basin open.
+		var angle := float(index) * 2.399963 + sin(float(index) * 1.71) * 0.24
+		var radius := 92.0 + float((index * 37) % 108)
+		var woodland_patch := sin(angle * 3.0 + radius * 0.035)
+		if woodland_patch < -0.18:
+			continue
 		var x := cos(angle) * radius
 		var z := sin(angle) * radius
 		var tree_root := Node3D.new()
@@ -365,10 +369,10 @@ func _setup_camera() -> void:
 	camera.name = "Camera3D"
 	# Raise the camera above street level and aim it at the city origin.
 	# The previous y=0 camera intersected the ground immediately, hiding the city.
-	camera.position = Vector3(0, 38, 62)
-	camera.rotation_degrees = Vector3(-25, 0, 0)
+	camera.position = Vector3(0, 27, 44)
+	camera.rotation_degrees = Vector3(-23, 0, 0)
 	camera.current = true
-	camera.fov = 46.0
+	camera.fov = 43.0
 	camera.near = 0.1
 	camera.far = 500.0
 	camera_pivot.add_child(camera)
