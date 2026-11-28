@@ -249,8 +249,7 @@ func _setup_ui() -> void:
 	_add_tool(build_grid, "▤\nCulvert", "culvert")
 	_add_tool(build_grid, "🚉\nStation", "station")
 	_add_tool(build_grid, "🏥\nHospital", "hospital")
-	_add_tool(build_grid, "🏫\nSchool campus", "school_campus")
-	_add_tool(build_grid, "🚓\nPolice", "police")
+		_add_tool(build_grid, "🚓\nPolice", "police")
 	_add_tool(build_grid, "🚒\nFire station", "fire_station")
 	_add_tool(build_grid, "🗼\nWater tower", "water_tower")
 	_add_tool(build_grid, "♻\nSewage plant", "sewage_plant")
@@ -260,7 +259,7 @@ func _setup_ui() -> void:
 	_add_tool(build_grid, "🚏\nBus stop", "bus_stop")
 	_add_tool(build_grid, "⛲\nFountain", "park_fountain")
 	_add_tool(build_grid, "🔌\nTransformer", "power_transformer")
-	_add_tool(build_grid, "🔥\nFire", "waste")
+	_add_tool(build_grid, "♻\nWaste", "waste")
 	_add_tool(build_grid, "⌫\nRemove", "erase")
 	var selected := Label.new()
 	selected.text = "SELECTED BUILDING"
@@ -431,7 +430,7 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 			_build_culvert(root)
 		"station":
 			_build_station(root)
-		"hospital", "school_campus", "fire_station", "water_tower", "sewage_plant", "wind_turbine", "container_crane", "excavator", "bus_stop", "park_fountain", "power_transformer":
+		"hospital", "school", "school_campus", "police", "fire_station", "water_tower", "sewage_plant", "wind_turbine", "container_crane", "excavator", "bus_stop", "park_fountain", "power_transformer":
 			_build_city_asset(root, kind)
 		"residential":
 			_build_building(root, 3, Color(0.77, 0.67, 0.48), "home")
@@ -445,7 +444,7 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 			_build_park(root)
 		"tree":
 			_build_tree(root)
-		"power", "water", "clinic", "school", "police", "waste":
+		"power", "water", "clinic", "waste":
 			_build_service(root, kind)
 		_:
 			root.queue_free()
@@ -1154,7 +1153,6 @@ func _count_kind(kind: String) -> int:
 		"power": accepted.append("wind_turbine")
 		"water": accepted.append("water_tower")
 		"waste": accepted.append("sewage_plant")
-		"police": accepted.append("fire_station")
 	var count := 0
 	for entry in placed_items:
 		if str(entry.kind) in accepted:
@@ -1174,6 +1172,7 @@ func _update_city_services() -> void:
 	var health_capacity := _count_kind("clinic") * 100
 	var school_capacity := _count_kind("school") * 100
 	var police_capacity := _count_kind("police") * 120
+	var fire_capacity := _count_kind("fire_station") * 120
 	var waste_capacity := _count_kind("waste") * 120
 	power_coverage = 100 if people == 0 else mini(100, int(float(power_capacity) / float(people) * 100.0))
 	water_coverage = 100 if people == 0 else mini(100, mini(int(float(water_capacity) / float(people) * 100.0), water_network_score))
@@ -1182,6 +1181,7 @@ func _update_city_services() -> void:
 		scores.append(mini(100, int(float(health_capacity) / float(people) * 100.0)))
 		scores.append(mini(100, int(float(school_capacity) / float(people) * 100.0)))
 		scores.append(mini(100, int(float(police_capacity) / float(people) * 100.0)))
+		scores.append(mini(100, int(float(fire_capacity) / float(people) * 100.0)))
 		scores.append(mini(100, int(float(waste_capacity) / float(people) * 100.0)))
 	var total_score := 0
 	for score in scores:
