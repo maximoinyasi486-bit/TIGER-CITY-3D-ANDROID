@@ -39,3 +39,17 @@ jobs:
       - name: Launch gameplay smoke test
         run: |
           godot --headless --path . --quit-after 5
+
+      - name: Capture 3D visual audit screenshot
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --script res://scripts/visual_audit_capture.gd
+
+      - name: Upload 3D visual audit evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: tiger-city-3d-visual-audit
+          path: /tmp/tiger-city-visual-audit.png
+          if-no-files-found: error
+          retention-days: 14
