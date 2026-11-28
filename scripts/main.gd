@@ -2133,7 +2133,7 @@ func _update_trains(delta: float) -> void:
 		var direction := (b - a).normalized()
 		var speed := 4.5
 		var candidate := a.lerp(b, minf(1.0, (progress + delta * speed) / GRID))
-		candidate.y = 0.2
+		candidate.y = 0.43
 		for other_index in trains.size():
 			if other_index == index:
 				continue
@@ -2154,7 +2154,7 @@ func _update_trains(delta: float) -> void:
 		b = rail_network[next_key] if rail_network.has(next_key) else a
 		direction = (b - a).normalized()
 		train.position = a.lerp(b, progress / GRID)
-		train.position.y = 0.2
+		train.position.y = 0.43
 		if direction.length_squared() > 0.0:
 			train.rotation.y = atan2(-direction.z, direction.x)
 
