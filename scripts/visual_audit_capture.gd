@@ -24,10 +24,12 @@ func _capture_city() -> void:
 	camera_pivot.position = Vector3.ZERO
 	# Use a high, orthographic audit view so all three consists along the starter
 	# corridor fit in frame and cannot be hidden by nearby buildings.
-	camera.position = Vector3(12.0, 78.0, 68.0)
-	camera.look_at(Vector3(12.0, 0.0, 0.0), Vector3.UP)
+	# A near-vertical view follows the north-south rail corridor, keeping
+	# the three separated consists in frame without changing gameplay cameras.
+	camera.position = Vector3(12.0, 110.0, 0.0)
+	camera.look_at(Vector3(12.0, 0.0, 0.0), Vector3(0.0, 0.0, -1.0))
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 112.0
+	camera.size = 110.0
 	camera.far = 500.0
 	camera.make_current()
 	camera.force_update_transform()
