@@ -594,6 +594,9 @@ func _refresh_stats() -> void:
 		money_label.text = "  COINS: " + str(money)
 	if population_label:
 		population_label.text = "  PEOPLE: " + str(population)
+	var happiness_node := find_child("HappinessStatus", true, false)
+	if happiness_node is Label:
+		happiness_node.text = "HAPPINESS " + str(city_happiness) + "%"
 
 func _save_city(show_message := true) -> void:
 	var payload := {
