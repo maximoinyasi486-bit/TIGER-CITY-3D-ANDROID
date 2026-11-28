@@ -15,7 +15,10 @@ const BUILD_COSTS := {
 	"road_2lane": 180, "road_4lane": 320, "dirt_road": 80,
 	"rail": 520, "drainage": 260, "harbor": 6500,
 	"bridge": 900, "station": 4200, "skyscraper": 12000,
-	"roundabout": 1400, "water_pipe": 220, "sewer": 240, "culvert": 480
+	"roundabout": 1400, "water_pipe": 220, "sewer": 240, "culvert": 480,
+	"hospital": 6200, "fire_station": 4800, "water_tower": 3600,
+	"sewage_plant": 5600, "wind_turbine": 5200, "container_crane": 4400,
+	"excavator": 2800, "bus_stop": 900, "park_fountain": 1800, "power_transformer": 2400
 }
 
 var money := 25000
@@ -55,6 +58,21 @@ var economy_elapsed := 0.0
 var day_clock := 0.25
 var sun: DirectionalLight3D
 var world_environment: WorldEnvironment
+
+const CITY_ASSET_SCENES := {
+	"hospital": preload("res://assets/scenes/hospital.tscn"),
+	"school": preload("res://assets/scenes/school.tscn"),
+	"police": preload("res://assets/scenes/police.tscn"),
+	"fire_station": preload("res://assets/scenes/fire_station.tscn"),
+	"water_tower": preload("res://assets/scenes/water_tower.tscn"),
+	"sewage_plant": preload("res://assets/scenes/sewage_plant.tscn"),
+	"wind_turbine": preload("res://assets/scenes/wind_turbine.tscn"),
+	"container_crane": preload("res://assets/scenes/container_crane.tscn"),
+	"excavator": preload("res://assets/scenes/excavator.tscn"),
+	"bus_stop": preload("res://assets/scenes/bus_stop.tscn"),
+	"park_fountain": preload("res://assets/scenes/park_fountain.tscn"),
+	"power_transformer": preload("res://assets/scenes/power_transformer.tscn")
+}
 
 func _ready() -> void:
 	_setup_environment()
@@ -196,11 +214,16 @@ func _setup_ui() -> void:
 	build_title.text = "CITY CONSTRUCTION"
 	build_title.add_theme_color_override("font_color", Color(1.0, 0.82, 0.25))
 	side_col.add_child(build_title)
+	var build_scroll := ScrollContainer.new()
+	build_scroll.custom_minimum_size = Vector2(0, 360)
+	build_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	side_col.add_child(build_scroll)
 	var build_grid := GridContainer.new()
+	build_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	build_grid.columns = 3
 	build_grid.add_theme_constant_override("h_separation", 5)
 	build_grid.add_theme_constant_override("v_separation", 5)
-	side_col.add_child(build_grid)
+	build_scroll.add_child(build_grid)
 	_add_tool(build_grid, "⌂\nHome", "residential")
 	_add_tool(build_grid, "🏙\nTower", "skyscraper")
 	_add_tool(build_grid, "▣\nShop", "commercial")
@@ -224,7 +247,19 @@ func _setup_ui() -> void:
 	_add_tool(build_grid, "▰\nSewer", "sewer")
 	_add_tool(build_grid, "▤\nCulvert", "culvert")
 	_add_tool(build_grid, "🚉\nStation", "station")
-	_add_tool(build_grid, "♜\nPolice", "police")
+	_add_tool(build_grid, "🏥\nHospital", "hospital")
+	_add_tool(build_grid, "🏫\nSchool+", "school")
+	_add_tool(build_grid, "🚓\nPolice", "police")
+	_add_tool(build_grid, "🚒\nFire station", "fire_station")
+	_add_tool(build_grid, "🗼\nWater tower", "water_tower")
+	_add_tool(build_grid, "♻\nSewage plant", "sewage_plant")
+	_add_tool(build_grid, "🌬\nWind power", "wind_turbine")
+	_add_tool(build_grid, "🏗\nContainer crane", "container_crane")
+	_add_tool(build_grid, "🚜\nExcavator", "excavator")
+	_add_tool(build_grid, "🚏\nBus stop", "bus_stop")
+	_add_tool(build_grid, "⛲\nFountain", "park_fountain")
+	_add_tool(build_grid, "🔌\nTransformer", "power_transformer")
+	_add_tool(build_grid, "♜\nPolice legacy", "police")
 	_add_tool(build_grid, "🔥\nFire", "waste")
 	_add_tool(build_grid, "⌫\nRemove", "erase")
 	var selected := Label.new()
@@ -396,6 +431,8 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 			_build_culvert(root)
 		"station":
 			_build_station(root)
+		"hospital", "fire_station", "water_tower", "sewage_plant", "wind_turbine", "container_crane", "excavator", "bus_stop", "park_fountain", "power_transformer":
+			_build_city_asset(root, kind)
 		"residential":
 			_build_building(root, 3, Color(0.77, 0.67, 0.48), "home")
 		"commercial":
@@ -428,6 +465,19 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 		rail_network[_cell_key(point)] = Vector3(point.x, 0.2, point.z)
 	if record:
 		placed_items.append({"kind": kind, "x": point.x, "z": point.z})
+
+func _build_city_asset(root: Node3D, kind: String) -> void:
+	if not CITY_ASSET_SCENES.has(kind):
+		root.queue_free()
+		return
+	var packed: PackedScene = CITY_ASSET_SCENES[kind]
+	var asset := packed.instantiate() as Node3D
+	if asset == null:
+		root.queue_free()
+		return
+	asset.name = kind.capitalize()
+	asset.scale = Vector3.ONE * 0.34
+	root.add_child(asset)
 
 func _orient_road_neighborhood(point: Vector3) -> void:
 	for offset in [Vector3.ZERO, Vector3(GRID, 0, 0), Vector3(-GRID, 0, 0), Vector3(0, 0, GRID), Vector3(0, 0, -GRID)]:
@@ -1097,9 +1147,15 @@ func _update_daylight() -> void:
 			street_light.visible = night_amount > 0.04
 
 func _count_kind(kind: String) -> int:
+	var accepted: Array[String] = [kind]
+	match kind:
+		"clinic": accepted.append("hospital")
+		"water": accepted.append("water_tower")
+		"waste": accepted.append("sewage_plant")
+		"police": accepted.append("fire_station")
 	var count := 0
 	for entry in placed_items:
-		if str(entry.kind) == kind:
+		if str(entry.kind) in accepted:
 			count += 1
 	return count
 
