@@ -1347,7 +1347,7 @@ func _build_building(root: Node3D, floors: int, paint: Color, style: String) -> 
 		if building_scene:
 			var building_model := building_scene.instantiate()
 			_enhance_model_materials(building_model)
-			_box(root, Vector3(3.65, 0.20, 3.65), Vector3(0, 0.10, 0), Color(0.38, 0.39, 0.37), 0.0, 0.9)
+			_box(root, Vector3(4.25, 0.22, 4.25), Vector3(0, 0.11, 0), Color(0.38, 0.39, 0.37), 0.0, 0.9)
 			root.add_child(building_model)
 			_normalize_building_model(building_model, float(floors) * 2.35)
 			_ground_model_on_foundation(root, building_model)
@@ -1414,7 +1414,7 @@ func _normalize_building_model(model: Node3D, desired_height: float) -> void:
 	if not has_bounds or bounds.size.x <= 0.001 or bounds.size.z <= 0.001 or bounds.size.y <= 0.001:
 		return
 	var footprint := maxf(bounds.size.x, bounds.size.z)
-	var fit_scale := minf(3.55 / footprint, clampf(desired_height, 4.5, 28.0) / bounds.size.y)
+	var fit_scale := minf(4.10 / footprint, clampf(desired_height, 5.0, 30.0) / bounds.size.y)
 	model.scale = Vector3.ONE * fit_scale
 	model.position = Vector3(-bounds.get_center().x * fit_scale, -bounds.position.y * fit_scale, -bounds.get_center().z * fit_scale)
 
@@ -1835,18 +1835,25 @@ func _create_traffic() -> void:
 		vehicle.set_meta("home_road_key", start_key)
 		add_child(vehicle)
 		var model_path: String = vehicle_paths[index]
-		if ResourceLoader.exists(model_path):
-			var model_scene := load(model_path) as PackedScene
-			if model_scene:
-				var model := model_scene.instantiate() as Node3D
-				if model:
-					_enhance_model_materials(model)
-					vehicle.add_child(model)
-					_normalize_vehicle_model(model, index < 8)
-		if vehicle.get_child_count() == 0:
-			var vehicle_kind := "truck" if index < 8 else ("car" if index < 12 else ("pickup" if index < 14 else ("bus" if index < 16 else ("suv" if index < 18 else "taxi"))))
-			var vehicle_paints := [Color(0.78, 0.78, 0.74), Color(0.12, 0.28, 0.42), Color(0.72, 0.12, 0.06), Color(0.18, 0.38, 0.22), Color(0.78, 0.58, 0.12)]
-			_build_modern_vehicle(vehicle, vehicle_kind, vehicle_paints[index % vehicle_paints.size()])
+		var vehicle_paints := [Color(0.78, 0.78, 0.74), Color(0.12, 0.28, 0.42), Color(0.72, 0.12, 0.06), Color(0.18, 0.38, 0.22), Color(0.78, 0.58, 0.12)]
+		if index < 8:
+			# Heavy trucks use the dimensionally controlled articulated-truck build,
+			# not an imported GLB whose authoring scale/origin can make it tiny.
+			var truck_paints := [Color(0.82, 0.82, 0.78), Color(0.10, 0.31, 0.52), Color(0.78, 0.12, 0.08), Color(0.82, 0.62, 0.12)]
+			_build_modern_vehicle(vehicle, "truck", truck_paints[index % truck_paints.size()])
+			vehicle.scale = Vector3.ONE * 1.28
+		else:
+			if ResourceLoader.exists(model_path):
+				var model_scene := load(model_path) as PackedScene
+				if model_scene:
+					var model := model_scene.instantiate() as Node3D
+					if model:
+						_enhance_model_materials(model)
+						vehicle.add_child(model)
+						_normalize_vehicle_model(model, false)
+			if vehicle.get_child_count() == 0:
+				var vehicle_kind := "car" if index < 12 else ("pickup" if index < 14 else ("bus" if index < 16 else ("suv" if index < 18 else "taxi")))
+				_build_modern_vehicle(vehicle, vehicle_kind, vehicle_paints[index % vehicle_paints.size()])
 		traffic.append(vehicle)
 	print("TRAFFIC_FLEET trucks=8 total=", traffic.size())
 	_update_traffic(0.0)
