@@ -2509,13 +2509,18 @@ func _update_traffic(delta: float) -> void:
 			if forward_gap > 0.0 and forward_gap < safe_gap and lateral_gap < 2.4:
 				speed = 0.0
 				break
-			# Collision rule: do not enter another vehicle's occupied or predicted space,
-			# including perpendicular crossings and opposing traffic.
-			var other_distance := proposed_position.distance_to(other.position)
-			var collision_gap := 12.5 if index < 8 or other_index < 8 else 6.0
-			if other_distance < collision_gap:
-				speed = 0.0
-				break
+			# Only yield when both vehicles are competing for the same junction
+			# node or attempting to swap the same two nodes. A global distance check
+			# deadlocked perpendicular traffic on the main avenue.
+			var other_current_key := str(other.get_meta("road_key", ""))
+			var other_next_key := str(other.get_meta("next_road_key", ""))
+			var shares_conflict_node := next_key == other_current_key or next_key == other_next_key or current_key == other_next_key
+			if shares_conflict_node:
+				var other_distance := proposed_position.distance_to(other.position)
+				var collision_gap := 8.5 if index < 8 or other_index < 8 else 5.0
+				if other_distance < collision_gap:
+					speed = 0.0
+					break
 		progress += delta * speed
 		while progress >= GRID:
 			progress -= GRID
