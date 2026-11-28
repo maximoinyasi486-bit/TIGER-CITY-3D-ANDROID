@@ -401,14 +401,16 @@ func _create_starting_roads() -> void:
 		_add_city_item("road", Vector3(float(x) * GRID, 0, 0), false)
 	for z in range(-20, 21, 1):
 		_add_city_item("road", Vector3(0, 0, float(z) * GRID), false)
-	# Clearly visible laterite access road branches east from the starter avenue.
+	# Long, clearly visible laterite road on the near side of the starter district.
+	# Its local Z axis is rotated to follow the east-west road corridor.
 	for x in range(1, 17):
 		_add_city_item("dirt_road", Vector3(float(x) * GRID, 0, 6.0 * GRID), false)
 		var dirt_segment := city_items.get_child(city_items.get_child_count() - 1) as Node3D
 		if is_instance_valid(dirt_segment):
 			dirt_segment.rotation.y = PI * 0.5
-	# A starter mountain-pass tunnel is placed beside the visible dirt-road corridor.
-	_add_city_item("tunnel", Vector3(12.0 * GRID, 0, 6.0 * GRID), false)
+	# Put the tunnel nearer the camera so both portals and the laterite approaches
+	# are visible in the default landscape screenshot; the dirt track continues through it.
+	_add_city_item("tunnel", Vector3(6.0 * GRID, 0, 6.0 * GRID), false)
 	var starter_tunnel := city_items.get_child(city_items.get_child_count() - 1) as Node3D
 	if is_instance_valid(starter_tunnel):
 		starter_tunnel.rotation.y = PI * 0.5
@@ -1281,7 +1283,13 @@ func _build_tunnel(root: Node3D) -> void:
 	_box(root, Vector3(4.8, 3.8, bore_length), Vector3(0, 1.82, 0), Color(0.075, 0.082, 0.09), 0.0, 0.98)
 	_box(root, Vector3(0.32, 3.6, bore_length), Vector3(-2.18, 1.78, 0), Color(0.43, 0.44, 0.43), 0.0, 0.9)
 	_box(root, Vector3(0.32, 3.6, bore_length), Vector3(2.18, 1.78, 0), Color(0.43, 0.44, 0.43), 0.0, 0.9)
-	_box(root, Vector3(4.8, 0.34, bore_length), Vector3(0, 3.48, 0), Color(0.40, 0.41, 0.40), 0.0, 0.92)
+	# Open cutaway crown: spaced reinforced roof ribs keep the bore readable
+	# from the elevated gameplay camera while preserving a covered tunnel profile.
+	for roof_z in [-6.0, -3.0, 0.0, 3.0, 6.0]:
+		_box(root, Vector3(4.8, 0.34, 0.42), Vector3(0, 3.48, roof_z), Color(0.40, 0.41, 0.40), 0.0, 0.92)
+	# Raised side parapets frame the crown without hiding the dark drive-through bore.
+	for side in [-1.0, 1.0]:
+		_box(root, Vector3(0.34, 0.42, bore_length), Vector3(side * 2.22, 3.48, 0), Color(0.46, 0.47, 0.45), 0.0, 0.9)
 	for end_sign in [-1.0, 1.0]:
 		var portal_z: float = end_sign * (bore_length * 0.5 - 0.2)
 		_box(root, Vector3(5.5, 0.42, 0.7), Vector3(0, 3.72, portal_z), Color(0.52, 0.53, 0.51), 0.0, 0.88)
