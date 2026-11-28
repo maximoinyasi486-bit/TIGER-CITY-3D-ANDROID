@@ -11,7 +11,9 @@ const BUILD_COSTS := {
 	"residential": 1200, "commercial": 1800, "industrial": 2200,
 	"road": 120, "park": 650, "tree": 180,
 	"power": 4200, "water": 3200, "clinic": 3800,
-	"school": 3400, "police": 3600, "waste": 2800
+	"school": 3400, "police": 3600, "waste": 2800,
+	"road_2lane": 180, "road_4lane": 320, "dirt_road": 80,
+	"rail": 520, "drainage": 260, "harbor": 6500
 }
 
 var money := 25000
@@ -199,6 +201,12 @@ func _setup_ui() -> void:
 	_add_tool(build_grid, "★\nPark", "park")
 	_add_tool(build_grid, "♣\nTree", "tree")
 	_add_tool(build_grid, "▥\nRoad", "road")
+	_add_tool(build_grid, "↔\n2-Lane", "road_2lane")
+	_add_tool(build_grid, "⇆\n4-Lane", "road_4lane")
+	_add_tool(build_grid, "〰\nDirt", "dirt_road")
+	_add_tool(build_grid, "🚆\nRail", "rail")
+	_add_tool(build_grid, "▤\nDrain", "drainage")
+	_add_tool(build_grid, "⚓\nHarbor", "harbor")
 	_add_tool(build_grid, "♜\nPolice", "police")
 	_add_tool(build_grid, "🔥\nFire", "waste")
 	_add_tool(build_grid, "⌫\nRemove", "erase")
@@ -351,6 +359,14 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 	match kind:
 		"road":
 			_build_road(root)
+		"road_2lane", "road_4lane", "dirt_road":
+			_build_road_variant(root, kind)
+		"rail":
+			_build_rail(root)
+		"drainage":
+			_build_drainage(root)
+		"harbor":
+			_build_harbor(root)
 		"residential":
 			_build_building(root, 3, Color(0.77, 0.67, 0.48), "home")
 		"commercial":
@@ -376,6 +392,47 @@ func _build_road(root: Node3D) -> void:
 	_box(root, Vector3(0.12, 0.025, GRID), Vector3(1.72, 0.11, 0), Color(0.92, 0.82, 0.38))
 	for z in [-1.1, 0.0, 1.1]:
 		_box(root, Vector3(0.09, 0.028, 0.48), Vector3(0, 0.115, z), Color(0.92, 0.91, 0.78))
+
+
+func _build_road_variant(root: Node3D, kind: String) -> void:
+	var asphalt := kind != "dirt_road"
+	var road_color := Color(0.105, 0.12, 0.14) if asphalt else Color(0.39, 0.29, 0.18)
+	_box(root, Vector3(GRID, 0.18, GRID), Vector3(0, 0.02, 0), road_color, 0.0, 0.96)
+	if kind == "dirt_road":
+		for z in [-1.25, -0.65, 0.0, 0.65, 1.25]:
+			_box(root, Vector3(0.08, 0.025, 0.18), Vector3(0, 0.12, z), Color(0.55, 0.43, 0.29))
+		return
+	_box(root, Vector3(0.07, 0.025, GRID), Vector3(-1.88, 0.12, 0), Color(0.86, 0.82, 0.65))
+	_box(root, Vector3(0.07, 0.025, GRID), Vector3(1.88, 0.12, 0), Color(0.86, 0.82, 0.65))
+	if kind == "road_4lane":
+		_box(root, Vector3(0.10, 0.03, GRID), Vector3(0, 0.13, 0), Color(0.95, 0.77, 0.18))
+		for z in [-1.35, -0.55, 0.55, 1.35]:
+			_box(root, Vector3(0.055, 0.025, 0.34), Vector3(0, 0.13, z), Color(0.92, 0.91, 0.82))
+	else:
+		_box(root, Vector3(0.07, 0.025, GRID), Vector3(0, 0.13, 0), Color(0.95, 0.77, 0.18))
+		for z in [-1.0, 1.0]:
+			_box(root, Vector3(0.055, 0.025, 0.42), Vector3(0, 0.13, z), Color(0.92, 0.91, 0.82))
+
+func _build_rail(root: Node3D) -> void:
+	_box(root, Vector3(GRID, 0.12, GRID), Vector3(0, 0.02, 0), Color(0.31, 0.25, 0.18))
+	for x in [-0.62, 0.62]:
+		_box(root, Vector3(0.12, 0.12, GRID), Vector3(x, 0.14, 0), Color(0.58, 0.60, 0.61), 0.72, 0.3)
+	for z in [-1.5, -1.0, -0.5, 0.0, 0.5, 1.0, 1.5]:
+		_box(root, Vector3(1.55, 0.10, 0.16), Vector3(0, 0.11, z), Color(0.28, 0.19, 0.12))
+
+func _build_drainage(root: Node3D) -> void:
+	_box(root, Vector3(GRID, 0.10, GRID), Vector3(0, 0.0, 0), Color(0.35, 0.37, 0.36))
+	_box(root, Vector3(0.72, 0.32, GRID), Vector3(0, 0.15, 0), Color(0.20, 0.22, 0.23))
+	_box(root, Vector3(0.42, 0.04, GRID), Vector3(0, 0.33, 0), Color(0.08, 0.16, 0.20), 0.15, 0.25)
+	for z in [-1.35, -0.9, -0.45, 0.0, 0.45, 0.9, 1.35]:
+		_box(root, Vector3(0.50, 0.035, 0.055), Vector3(0, 0.36, z), Color(0.52, 0.55, 0.55), 0.45, 0.35)
+
+func _build_harbor(root: Node3D) -> void:
+	_box(root, Vector3(GRID, 0.35, GRID), Vector3(0, 0.0, 0), Color(0.42, 0.38, 0.29))
+	_box(root, Vector3(3.7, 0.10, 1.15), Vector3(0, 0.25, 0.8), Color(0.48, 0.47, 0.42))
+	for x in [-1.35, 1.35]:
+		_box(root, Vector3(0.16, 1.5, 0.16), Vector3(x, 0.95, 0.8), Color(0.72, 0.52, 0.22), 0.35, 0.45)
+	_box(root, Vector3(1.6, 0.45, 0.55), Vector3(0, 0.55, -0.65), Color(0.17, 0.34, 0.46), 0.15, 0.4)
 
 func _build_building(root: Node3D, floors: int, paint: Color, style: String) -> void:
 	var height := float(floors) * 2.35
