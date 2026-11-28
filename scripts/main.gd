@@ -1378,15 +1378,63 @@ func _build_tree(root: Node3D) -> void:
 	root.set_meta("sway_phase", float(abs(hash(root.name))) * 0.001)
 
 func _build_tree_at(root: Node3D, at: Vector3, scale_value: float) -> void:
-	_box(root, Vector3(0.28, 1.4, 0.28) * scale_value, at + Vector3(0, 0.7, 0), Color(0.32, 0.2, 0.1))
-	var crown := MeshInstance3D.new()
-	var crown_mesh := SphereMesh.new()
-	crown_mesh.radius = 1.0 * scale_value
-	crown_mesh.height = 2.0 * scale_value
-	crown.mesh = crown_mesh
-	crown.position = at + Vector3(0, 1.9 * scale_value, 0)
-	crown.material_override = _material(Color(0.13, 0.38, 0.16), 0.0, 0.9)
-	root.add_child(crown)
+	# Fuller park/street tree: tapered bark trunk, visible limbs and layered
+	# foliage clusters instead of one oversized primitive sphere.
+	var trunk := MeshInstance3D.new()
+	var trunk_mesh := CylinderMesh.new()
+	trunk_mesh.top_radius = 0.075 * scale_value
+	trunk_mesh.bottom_radius = 0.19 * scale_value
+	trunk_mesh.height = 1.75 * scale_value
+	trunk_mesh.radial_segments = 9
+	trunk.mesh = trunk_mesh
+	trunk.position = at + Vector3(0, 0.875 * scale_value, 0)
+	trunk.material_override = _material(Color(0.29, 0.17, 0.095), 0.0, 0.94)
+	root.add_child(trunk)
+	var branch_specs := [
+		[Vector3(-0.48, 1.55, 0.02), Vector3(-0.12, 2.18, 0.02)],
+		[Vector3(0.43, 1.62, 0.08), Vector3(0.12, 2.22, 0.08)],
+		[Vector3(0.02, 1.72, -0.42), Vector3(0.02, 2.26, -0.12)],
+		[Vector3(-0.05, 1.66, 0.40), Vector3(-0.02, 2.20, 0.12)]
+	]
+	for spec in branch_specs:
+		_add_tree_branch(root, at + spec[0] * scale_value, at + spec[1] * scale_value, scale_value)
+	var leaf_colors := [
+		Color(0.10, 0.31, 0.12), Color(0.14, 0.40, 0.16),
+		Color(0.19, 0.46, 0.19), Color(0.12, 0.35, 0.13),
+		Color(0.23, 0.43, 0.16)
+	]
+	var crown_specs := [
+		[Vector3(0, 2.45, 0), 0.76],
+		[Vector3(-0.55, 2.22, 0.02), 0.57],
+		[Vector3(0.53, 2.28, 0.08), 0.60],
+		[Vector3(0.02, 2.25, -0.52), 0.57],
+		[Vector3(-0.02, 2.30, 0.50), 0.58],
+		[Vector3(0.0, 2.92, 0.02), 0.53]
+	]
+	for index in crown_specs.size():
+		var crown := MeshInstance3D.new()
+		var crown_mesh := SphereMesh.new()
+		crown_mesh.radius = float(crown_specs[index][1]) * scale_value
+		crown_mesh.height = float(crown_specs[index][1]) * 1.55 * scale_value
+		crown_mesh.radial_segments = 14
+		crown_mesh.rings = 9
+		crown.mesh = crown_mesh
+		crown.position = at + crown_specs[index][0] * scale_value
+		crown.material_override = _material(leaf_colors[index % leaf_colors.size()], 0.0, 0.92)
+		root.add_child(crown)
+
+func _add_tree_branch(root: Node3D, start: Vector3, finish: Vector3, scale_value: float) -> void:
+	var branch := MeshInstance3D.new()
+	var branch_mesh := CylinderMesh.new()
+	branch_mesh.top_radius = 0.035 * scale_value
+	branch_mesh.bottom_radius = 0.085 * scale_value
+	branch_mesh.height = start.distance_to(finish)
+	branch_mesh.radial_segments = 7
+	branch.mesh = branch_mesh
+	branch.position = (start + finish) * 0.5
+	branch.quaternion = Quaternion(Vector3.UP, (finish - start).normalized())
+	branch.material_override = _material(Color(0.34, 0.21, 0.11), 0.0, 0.95)
+	root.add_child(branch)
 
 func _box(parent: Node3D, size: Vector3, at: Vector3, color: Color, metallic := 0.0, roughness := 0.72) -> MeshInstance3D:
 	var mesh_instance := MeshInstance3D.new()
