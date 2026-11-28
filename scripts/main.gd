@@ -609,12 +609,21 @@ func _build_streetlight(root: Node3D) -> void:
 
 func _build_road(root: Node3D) -> void:
 	_box(root, Vector3(GRID, 0.16, GRID), Vector3(0, 0.02, 0), Color(0.105, 0.12, 0.14), 0.0, 0.95)
+	# Raised concrete kerbs and warm edge lines give each tile a readable road profile.
 	_box(root, Vector3(0.12, 0.025, GRID), Vector3(-1.72, 0.11, 0), Color(0.92, 0.82, 0.38))
 	_box(root, Vector3(0.12, 0.025, GRID), Vector3(1.72, 0.11, 0), Color(0.92, 0.82, 0.38))
 	for z in [-1.1, 0.0, 1.1]:
 		_box(root, Vector3(0.09, 0.028, 0.48), Vector3(0, 0.115, z), Color(0.92, 0.91, 0.78))
 	_box(root, Vector3(0.22, 0.16, GRID), Vector3(-1.92, 0.10, 0), Color(0.48, 0.49, 0.46))
 	_box(root, Vector3(0.22, 0.16, GRID), Vector3(1.92, 0.10, 0), Color(0.48, 0.49, 0.46))
+	# Reflective road studs and storm-water grates add small-scale street detail.
+	for z in [-1.45, 0.0, 1.45]:
+		_box(root, Vector3(0.12, 0.035, 0.10), Vector3(-1.58, 0.13, z), Color(0.88, 0.84, 0.62), 0.25, 0.3)
+		_box(root, Vector3(0.12, 0.035, 0.10), Vector3(1.58, 0.13, z), Color(0.88, 0.84, 0.62), 0.25, 0.3)
+	for grate_z in [-1.35, 1.35]:
+		_box(root, Vector3(0.26, 0.025, 0.34), Vector3(1.78, 0.14, grate_z), Color(0.16, 0.18, 0.19), 0.55, 0.42)
+		for slot in [-0.10, 0.0, 0.10]:
+			_box(root, Vector3(0.025, 0.012, 0.28), Vector3(1.78, 0.16, grate_z + slot), Color(0.58, 0.60, 0.60), 0.65, 0.32)
 
 
 func _build_road_variant(root: Node3D, kind: String) -> void:
