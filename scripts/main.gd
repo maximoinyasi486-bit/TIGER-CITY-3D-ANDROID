@@ -1908,7 +1908,7 @@ func _create_traffic() -> void:
 		# cars and service vehicles use the north-south avenue. Both are real road tiles.
 		var start_key := ""
 		if index < 8:
-			start_key = _cell_key(Vector3(-28.0 + float(index) * 8.0, 0.0, 0.0))
+			start_key = _cell_key(Vector3(-68.0 + float(index) * 16.0, 0.0, 0.0))
 		else:
 			start_key = _cell_key(Vector3(0.0, 0.0, -36.0 + float(index - 8) * 4.0))
 		if not road_network.has(start_key):
@@ -1917,7 +1917,7 @@ func _create_traffic() -> void:
 		vehicle.set_meta("road_key", start_key)
 		vehicle.set_meta("next_road_key", _choose_next_road_key(start_key, "", index))
 		vehicle.set_meta("previous_road_key", "")
-		vehicle.set_meta("road_progress", fposmod(float(index) * 1.7, GRID))
+		vehicle.set_meta("road_progress", 0.0)
 		vehicle.set_meta("home_road_key", start_key)
 		add_child(vehicle)
 		var model_path: String = vehicle_paths[index]
@@ -2032,7 +2032,7 @@ func _create_trains() -> void:
 		train.set_meta("train_class", index)
 		train.set_meta("rail_key", "")
 		train.set_meta("next_rail_key", "")
-		train.set_meta("rail_progress", float(index) * 1.15)
+		train.set_meta("rail_progress", float(index) * 20.0)
 		# Passenger, freight and metro use distinct source models.
 		var train_path := "res://assets/models/transit_real/train_locomotive_hd.glb"
 		if index == 1:
@@ -2108,6 +2108,8 @@ func _choose_next_rail_key(current_key: String, previous_key: String, train_inde
 	return candidates[train_index % candidates.size()]
 
 func _update_trains(delta: float) -> void:
+	# Single-track operating rule: keep a full train-length safety gap between consists.
+	const TRAIN_SAFE_GAP := 18.0
 	for index in trains.size():
 		var train := trains[index]
 		var keys: Array = rail_network.keys()
@@ -2121,9 +2123,25 @@ func _update_trains(delta: float) -> void:
 			current_key = str(keys[0])
 			train.set_meta("rail_key", current_key)
 			train.set_meta("next_rail_key", _choose_next_rail_key(current_key, "", index))
-			train.set_meta("rail_progress", float(index) * 3.0)
+			train.set_meta("rail_progress", float(index) * TRAIN_SAFE_GAP)
 		var next_key := str(train.get_meta("next_rail_key", current_key))
-		var progress := float(train.get_meta("rail_progress", 0.0)) + delta * 4.5
+		if not rail_network.has(next_key):
+			next_key = _choose_next_rail_key(current_key, "", index)
+		var progress := float(train.get_meta("rail_progress", 0.0))
+		var a: Vector3 = rail_network[current_key]
+		var b: Vector3 = rail_network[next_key] if rail_network.has(next_key) else a
+		var direction := (b - a).normalized()
+		var speed := 4.5
+		var candidate := a.lerp(b, minf(1.0, (progress + delta * speed) / GRID))
+		candidate.y = 0.2
+		for other_index in trains.size():
+			if other_index == index:
+				continue
+			var other := trains[other_index]
+			if is_instance_valid(other) and candidate.distance_to(other.position) < TRAIN_SAFE_GAP:
+				speed = 0.0
+				break
+		progress += delta * speed
 		while progress >= GRID:
 			progress -= GRID
 			var old_key := current_key
@@ -2132,15 +2150,17 @@ func _update_trains(delta: float) -> void:
 			train.set_meta("rail_key", current_key)
 			train.set_meta("next_rail_key", next_key)
 		train.set_meta("rail_progress", progress)
-		var a: Vector3 = rail_network[current_key]
-		var b: Vector3 = rail_network[next_key] if rail_network.has(next_key) else a
-		var direction := (b - a).normalized()
+		a = rail_network[current_key]
+		b = rail_network[next_key] if rail_network.has(next_key) else a
+		direction = (b - a).normalized()
 		train.position = a.lerp(b, progress / GRID)
 		train.position.y = 0.2
 		if direction.length_squared() > 0.0:
 			train.rotation.y = atan2(-direction.z, direction.x)
 
 func _update_traffic(delta: float) -> void:
+	# Traffic rules: stay on lane centre-lines, keep braking distance, and yield
+	# whenever the predicted next position would enter another vehicle's space.
 	for index in traffic.size():
 		var vehicle := traffic[index]
 		var current_key := str(vehicle.get_meta("road_key", ""))
@@ -2158,51 +2178,55 @@ func _update_traffic(delta: float) -> void:
 		if not road_network.has(next_key):
 			next_key = _choose_next_road_key(current_key, str(vehicle.get_meta("previous_road_key", "")), index)
 			vehicle.set_meta("next_road_key", next_key)
-		var traffic_speed := 5.0 + float(index % 3) * 0.8
-		var traffic_from_point: Vector3 = road_network[current_key]
-		var traffic_to_point: Vector3 = road_network[next_key] if road_network.has(next_key) else traffic_from_point
-		var travel_direction := (traffic_to_point - traffic_from_point).normalized()
+		var from_point: Vector3 = road_network[current_key]
+		var to_point: Vector3 = road_network[next_key] if road_network.has(next_key) else from_point
+		var direction := (to_point - from_point).normalized()
+		var lane_offset := 0.92 if index % 2 == 0 else -0.92
+		var lane_vector := Vector3(-direction.z, 0.0, direction.x) * lane_offset
+		var speed := 5.0 + float(index % 3) * 0.8
+		var progress := float(vehicle.get_meta("road_progress", 0.0))
+		var proposed_progress := minf(GRID, progress + delta * speed)
+		var proposed_position := from_point.lerp(to_point, proposed_progress / GRID) + lane_vector
+		# Heavy trucks need a longer headway than passenger cars.
+		var safe_gap := 9.5 if index < 8 else 6.0
 		for other_index in traffic.size():
 			if other_index == index:
 				continue
-			var other_vehicle := traffic[other_index]
-			if not is_instance_valid(other_vehicle):
+			var other := traffic[other_index]
+			if not is_instance_valid(other):
 				continue
-			var separation := other_vehicle.position - vehicle.position
-			var forward_gap := separation.dot(travel_direction)
-			var lateral_gap := absf(separation.dot(Vector3(-travel_direction.z, 0.0, travel_direction.x)))
-			# Maintain a real following distance in the same lane; do not merely
-			# slow cars after their meshes have already overlapped.
-			if forward_gap > 0.0 and forward_gap < 5.2 and lateral_gap < 1.55:
-				traffic_speed = 0.0
-			# Junction occupancy: yield before entering a tile already occupied
-			# by cross traffic, preventing perpendicular cars from clipping.
-			var junction_key := next_key
-			if road_network.has(junction_key):
-				var junction_point: Vector3 = road_network[junction_key]
-				var nearby := other_vehicle.position.distance_to(junction_point)
-				if nearby < 2.8 and separation.length() < 4.8:
-					traffic_speed = 0.0
-		var progress := float(vehicle.get_meta("road_progress", 0.0)) + delta * traffic_speed
+			var separation := other.position - vehicle.position
+			var forward_gap := separation.dot(direction)
+			var lateral_gap := absf(separation.dot(Vector3(-direction.z, 0.0, direction.x)))
+			# Following-distance rule: brake before the truck/car reaches the vehicle ahead.
+			if forward_gap > 0.0 and forward_gap < safe_gap and lateral_gap < 2.4:
+				speed = 0.0
+				break
+			# Collision rule: do not enter another vehicle's occupied or predicted space,
+			# including perpendicular crossings and opposing traffic.
+			var other_distance := proposed_position.distance_to(other.position)
+			if other_distance < safe_gap * 0.72:
+				speed = 0.0
+				break
+		progress += delta * speed
 		while progress >= GRID:
 			progress -= GRID
 			var old_key := current_key
 			current_key = next_key
-			var previous_key := old_key
-			next_key = _choose_next_road_key(current_key, previous_key, index)
-			vehicle.set_meta("previous_road_key", previous_key)
+			next_key = _choose_next_road_key(current_key, old_key, index)
+			vehicle.set_meta("previous_road_key", old_key)
 			vehicle.set_meta("road_key", current_key)
 			vehicle.set_meta("next_road_key", next_key)
-			if index == 2 and current_key == str(vehicle.get_meta("home_road_key", "")) and previous_key != current_key:
+			if index == 2 and current_key == str(vehicle.get_meta("home_road_key", "")) and old_key != current_key:
 				freight_deliveries += 1
 				if _mission_kind() == "freight_delivery":
 					_show_tigress_mission()
 		vehicle.set_meta("road_progress", progress)
-		var from_point: Vector3 = road_network[current_key]
-		var to_point: Vector3 = road_network[next_key] if road_network.has(next_key) else from_point
-		var direction := (to_point - from_point).normalized()
-		var lane_offset := 0.48 if index % 2 == 0 else -0.48
-		var lane_vector := Vector3(-direction.z, 0, direction.x) * lane_offset
+		from_point = road_network[current_key]
+		to_point = road_network[next_key] if road_network.has(next_key) else from_point
+		direction = (to_point - from_point).normalized()
+		lane_offset = 0.92 if index % 2 == 0 else -0.92
+		lane_vector = Vector3(-direction.z, 0.0, direction.x) * lane_offset
 		vehicle.position = from_point.lerp(to_point, progress / GRID) + lane_vector
 		if direction.length_squared() > 0.0:
 			vehicle.rotation.y = atan2(-direction.z, direction.x)
