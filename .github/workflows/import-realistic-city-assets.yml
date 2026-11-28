@@ -22,16 +22,30 @@ jobs:
         run: |
           set -euo pipefail
           BASE="https://raw.githubusercontent.com/KunalSiyag/gridfall/97a546079c6368b6bc4623ac7fd2c331dbd39ec3/models/real"
-          mkdir -p assets/models/real_city/houses assets/models/real_city/apartments assets/models/real_city/towers assets/models/real_city/vehicles assets/model_licenses
+          mkdir -p assets/models/real_city/{houses,apartments,towers,vehicles} assets/model_licenses
           fetch() {
-            local category="$1" file="$2"
-            curl --fail --location --silent --show-error "$BASE/$category/$file.glb" -o "assets/models/real_city/$category/$file.glb"
-            test "$(stat -c%s "assets/models/real_city/$category/$file.glb")" -gt 10000
+            local source_dir="$1" target_dir="$2" file="$3"
+            local target="assets/models/real_city/$target_dir/$file.glb"
+            local tmp="${target}.download"
+            mkdir -p "$(dirname "$target")"
+            echo "Downloading $source_dir/$file.glb -> $target"
+            curl --fail --location --silent --show-error --retry 3 --retry-all-errors \
+              "$BASE/$source_dir/$file.glb" --output "$tmp"
+            local bytes
+            bytes="$(stat -c%s "$tmp")"
+            if [ "$bytes" -le 10000 ]; then
+              echo "Invalid or truncated model: $target ($bytes bytes)" >&2
+              exit 1
+            fi
+            mv "$tmp" "$target"
+            echo "Verified $target ($bytes bytes)"
           }
-          for model in house_bungalow house_cottage house_gable_white house_gable_yellow house_hip_brick house_modern; do fetch zones/r1 "$model"; done
-          for model in euro_apartment modern_midrise townhouse_row walkup_brick walkup_yellow; do fetch zones/r2 "$model"; done
-          for model in tower_brick_point tower_glass_balcony tower_slab tower_twin; do fetch zones/r3 "$model"; done
-          for model in ambulance backhoe_yellow bicycle bus coupe_navy coupe_yellow firetruck garbage_truck hatchback_green hatchback_red hatchback_white pickup_grey pickup_red police scooter sedan_blue sedan_red sedan_silver sedan_white suv_beige suv_black suv_grey taxi truck van_minibus van_white; do fetch vehicles_v2 "$model"; done
+          for model in house_bungalow house_cottage house_gable_white house_gable_yellow house_hip_brick house_modern; do fetch zones/r1 houses "$model"; done
+          for model in euro_apartment modern_midrise townhouse_row walkup_brick walkup_yellow; do fetch zones/r2 apartments "$model"; done
+          for model in tower_brick_point tower_glass_balcony tower_slab tower_twin; do fetch zones/r3 towers "$model"; done
+          for model in ambulance backhoe_yellow bicycle bus coupe_navy coupe_yellow firetruck garbage_truck hatchback_green hatchback_red hatchback_white pickup_grey pickup_red police scooter sedan_blue sedan_red sedan_silver sedan_white suv_beige suv_black suv_grey taxi truck van_minibus van_white; do fetch vehicles_v2 vehicles "$model"; done
+          echo "Downloaded model count:"
+          find assets/models/real_city -type f -name '*.glb' | wc -l
           cat > assets/model_licenses/REAL-CITY-ASSET-SOURCES.md <<'EOF'
           # Residential and road vehicle assets
 
