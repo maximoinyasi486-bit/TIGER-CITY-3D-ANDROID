@@ -2205,7 +2205,8 @@ func _update_traffic(delta: float) -> void:
 			# Collision rule: do not enter another vehicle's occupied or predicted space,
 			# including perpendicular crossings and opposing traffic.
 			var other_distance := proposed_position.distance_to(other.position)
-			if other_distance < safe_gap * 0.72:
+			var collision_gap := 12.5 if index < 8 or other_index < 8 else 6.0
+			if other_distance < collision_gap:
 				speed = 0.0
 				break
 		progress += delta * speed
