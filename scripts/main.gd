@@ -49,6 +49,9 @@ var placed_items: Array[Dictionary] = []
 var occupied: Dictionary = {}
 var owned_plots: Dictionary = {}
 var plot_overlay: MeshInstance3D
+var city_control_panel: PanelContainer
+var asset_preview_title: Label
+var preview_subviewport: SubViewport
 var status_label: Label
 var money_label: Label
 var population_label: Label
@@ -512,14 +515,28 @@ func _setup_ui() -> void:
 	sound_button.toggled.connect(_toggle_sound)
 	top_row.add_child(sound_button)
 
-	# Right-side construction panel, matching the supplied city-control layout.
+	# City Control Center opens on demand so the city remains visible.
+	var center_button := Button.new()
+	center_button.text = "☰  CITY CONTROL CENTER"
+	center_button.custom_minimum_size = Vector2(224, 48)
+	center_button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	center_button.offset_left = -238
+	center_button.offset_top = 86
+	center_button.offset_right = -12
+	center_button.offset_bottom = 134
+	layer.add_child(center_button)
+	# The construction catalogue stays hidden until the player opens it.
 	var side := PanelContainer.new()
+	city_control_panel = side
+
 	side.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
-	side.offset_left = -190
-	side.offset_top = 84
+	side.offset_left = -286
+	side.offset_top = 140
 	side.offset_right = -10
 	side.offset_bottom = -76
+	side.visible = false
 	layer.add_child(side)
+	center_button.pressed.connect(_toggle_city_control_center)
 	var side_col := VBoxContainer.new()
 	side_col.add_theme_constant_override("separation", 7)
 	side.add_child(side_col)
@@ -527,6 +544,19 @@ func _setup_ui() -> void:
 	control_title.text = "CITY CONTROL CENTER"
 	control_title.add_theme_font_size_override("font_size", 17)
 	side_col.add_child(control_title)
+	asset_preview_title = Label.new()
+	asset_preview_title.text = "SELECT AN ASSET TO PREVIEW"
+	asset_preview_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	side_col.add_child(asset_preview_title)
+	var preview_frame := SubViewportContainer.new()
+	preview_frame.custom_minimum_size = Vector2(248, 132)
+	preview_frame.stretch = true
+	side_col.add_child(preview_frame)
+	preview_subviewport = SubViewport.new()
+	preview_subviewport.size = Vector2i(496, 264)
+	preview_subviewport.transparent_bg = false
+	preview_subviewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	preview_frame.add_child(preview_subviewport)
 	var build_title := Label.new()
 	build_title.text = "CITY CONSTRUCTION"
 	build_title.add_theme_color_override("font_color", Color(1.0, 0.82, 0.25))
@@ -578,6 +608,9 @@ func _setup_ui() -> void:
 	_add_tool(build_grid, "🔌\nTransformer", "power_transformer")
 	_add_tool(build_grid, "♻\nWaste", "waste")
 	_add_tool(build_grid, "⌫\nRemove", "erase")
+	_add_tool(build_grid, "🚗\nCar", "vehicle_car")
+	_add_tool(build_grid, "🚌\nBus", "vehicle_bus")
+	_add_tool(build_grid, "🚚\nTruck", "vehicle_truck")
 	mission_label = Label.new()
 	mission_label.name = "TigressMission"
 	mission_label.text = "TIGRESS: Welcome, Mayor. Tap TIGRESS TASK for your first mission."
@@ -622,8 +655,87 @@ func _add_tool(parent: Control, caption: String, mode: String) -> void:
 	button.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	button.add_theme_font_size_override("font_size", 12)
 	button.pressed.connect(_play_ui_sound)
-	button.pressed.connect(_set_mode.bind(mode))
+	button.pressed.connect(_on_build_tool_selected.bind(mode))
 	parent.add_child(button)
+
+func _toggle_city_control_center() -> void:
+	if is_instance_valid(city_control_panel):
+		city_control_panel.visible = not city_control_panel.visible
+		_play_ui_sound()
+
+func _on_build_tool_selected(mode: String) -> void:
+	if mode.begins_with("vehicle_"):
+		_show_asset_preview(mode)
+		_set_status("Vehicle preview: " + mode.replace("vehicle_", "").capitalize())
+		return
+	_set_mode(mode)
+	_show_asset_preview(mode)
+
+func _asset_scene_path(kind: String) -> String:
+	match kind:
+		"residential": return "res://assets/models/buildings/residential.glb"
+		"commercial": return "res://assets/models/buildings/commercial.glb"
+		"industrial": return "res://assets/models/buildings/factory.glb"
+		"skyscraper": return "res://assets/models/buildings/skyscraper.glb"
+		"vehicle_car": return "res://assets/models/vehicles/car.glb"
+		"vehicle_bus": return "res://assets/models/vehicles/bus.glb"
+		"vehicle_truck": return "res://assets/models/vehicles/truck.glb"
+		_:
+			if CITY_ASSET_SCENES.has(kind):
+				return ""
+	return ""
+
+func _show_asset_preview(kind: String) -> void:
+	if not is_instance_valid(preview_subviewport):
+		return
+	for child in preview_subviewport.get_children():
+		child.queue_free()
+	var preview_root := Node3D.new()
+	preview_root.name = "AssetPreviewRoot"
+	preview_subviewport.add_child(preview_root)
+	var asset: Node3D
+	var asset_path := _asset_scene_path(kind)
+	if asset_path != "" and ResourceLoader.exists(asset_path):
+		var packed := load(asset_path) as PackedScene
+		if packed:
+			asset = packed.instantiate() as Node3D
+	elif CITY_ASSET_SCENES.has(kind):
+		asset = (CITY_ASSET_SCENES[kind] as PackedScene).instantiate() as Node3D
+	if asset == null:
+		asset_preview_title.text = kind.replace("_", " ").to_upper() + " • NO MODEL PREVIEW"
+		return
+	asset.name = "PreviewModel"
+	preview_root.add_child(asset)
+	var bounds := _collect_preview_bounds(asset)
+	if bounds.size.length() < 0.01:
+		bounds = AABB(Vector3(-1, 0, -1), Vector3(2, 2, 2))
+	var center := bounds.get_center()
+	var radius := maxf(bounds.size.length() * 0.5, 1.0)
+	var camera_preview := Camera3D.new()
+	camera_preview.position = center + Vector3(radius * 1.45, radius * 0.9, radius * 1.65)
+	camera_preview.look_at(center, Vector3.UP)
+	camera_preview.near = 0.01
+	camera_preview.far = maxf(500.0, radius * 10.0)
+	camera_preview.fov = 42.0
+	preview_root.add_child(camera_preview)
+	camera_preview.current = true
+	var light := DirectionalLight3D.new()
+	light.rotation_degrees = Vector3(-42, -28, 0)
+	light.light_energy = 1.4
+	preview_root.add_child(light)
+	asset_preview_title.text = kind.replace("_", " ").to_upper() + " • 3D MODEL PREVIEW"
+
+func _collect_preview_bounds(node: Node3D) -> AABB:
+	var combined := AABB()
+	for child in node.get_children():
+		if child is MeshInstance3D and child.mesh != null:
+			var child_bounds: AABB = child.global_transform * child.get_aabb()
+			combined = child_bounds if combined.size == Vector3.ZERO else combined.merge(child_bounds)
+		if child is Node3D:
+			var nested := _collect_preview_bounds(child)
+			if nested.size != Vector3.ZERO:
+				combined = nested if combined.size == Vector3.ZERO else combined.merge(nested)
+	return combined
 
 func _toggle_sound(enabled: bool) -> void:
 	if is_instance_valid(audio_manager):
