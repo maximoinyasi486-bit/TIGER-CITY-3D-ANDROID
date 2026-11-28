@@ -23,6 +23,18 @@ func _capture_city() -> void:
 	camera.force_update_transform()
 	print("VISUAL_AUDIT_CAMERA_CURRENT=", camera.current)
 	print("VISUAL_AUDIT_CITY_ITEMS=", game.get_node("CityItems").get_child_count())
+	var traffic: Array = game.get("traffic")
+	var truck_count := 0
+	var vehicle_mesh_count := 0
+	for vehicle in traffic:
+		if str(vehicle.name).contains("Truck"):
+			truck_count += 1
+		vehicle_mesh_count += _count_mesh_instances(vehicle)
+	print("VISUAL_AUDIT_TRAFFIC total=", traffic.size(), " trucks=", truck_count, " mesh_instances=", vehicle_mesh_count)
+	if traffic.size() < 18 or truck_count < 8 or vehicle_mesh_count < 18:
+		push_error("Visual audit failed: expected 18 visible traffic models including 8 trucks")
+		quit(1)
+		return
 	for frame_index in range(12):
 		await process_frame
 		await RenderingServer.frame_post_draw
@@ -51,3 +63,10 @@ func _capture_city() -> void:
 		return
 	print("VISUAL_AUDIT_IMAGE=", output_path, " SIZE=", screenshot.get_size(), " VARIED_SAMPLES=", varied_pixels)
 	quit(0)
+
+
+func _count_mesh_instances(node: Node) -> int:
+	var total := 1 if node is MeshInstance3D else 0
+	for child in node.get_children():
+		total += _count_mesh_instances(child)
+	return total
