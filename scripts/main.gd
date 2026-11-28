@@ -14,7 +14,7 @@ const BUILD_COSTS := {
 	"school": 3400, "police": 3600, "waste": 2800,
 	"road_2lane": 180, "road_4lane": 320, "dirt_road": 80,
 	"rail": 520, "drainage": 260, "harbor": 6500,
-	"bridge": 900, "station": 4200
+	"bridge": 900, "station": 4200, "skyscraper": 12000
 }
 
 var money := 25000
@@ -198,6 +198,7 @@ func _setup_ui() -> void:
 	build_grid.add_theme_constant_override("v_separation", 5)
 	side_col.add_child(build_grid)
 	_add_tool(build_grid, "⌂\nHome", "residential")
+	_add_tool(build_grid, "🏙\nTower", "skyscraper")
 	_add_tool(build_grid, "▣\nShop", "commercial")
 	_add_tool(build_grid, "⚒\nFactory", "industrial")
 	_add_tool(build_grid, "⚡\nPower", "power")
@@ -385,6 +386,8 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 			_build_building(root, 4, Color(0.36, 0.61, 0.76), "shop")
 		"industrial":
 			_build_building(root, 3, Color(0.59, 0.61, 0.62), "factory")
+		"skyscraper":
+			_build_building(root, 12, Color(0.24, 0.38, 0.52), "tower")
 		"park":
 			_build_park(root)
 		"tree":
@@ -397,7 +400,7 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 	occupied[_cell_key(point)] = true
 	if kind in ["road", "road_2lane", "road_4lane", "dirt_road", "bridge"]:
 		road_network[_cell_key(point)] = Vector3(point.x, 0.18, point.z)
-	if kind == "rail":
+	if kind in ["rail", "station"]:
 		rail_network[_cell_key(point)] = Vector3(point.x, 0.2, point.z)
 	if record:
 		placed_items.append({"kind": kind, "x": point.x, "z": point.z})
@@ -452,6 +455,12 @@ func _build_bridge(root: Node3D) -> void:
 	_box(root, Vector3(0.12, 0.025, GRID), Vector3(0, 0.84, 0), Color(0.95, 0.77, 0.18))
 
 func _build_station(root: Node3D) -> void:
+	var station_path := "res://assets/models/transit/station.glb"
+	if ResourceLoader.exists(station_path):
+		var station_scene := load(station_path) as PackedScene
+		if station_scene:
+			root.add_child(station_scene.instantiate())
+			return
 	_box(root, Vector3(GRID, 0.18, GRID), Vector3(0, 0.08, 0), Color(0.31, 0.30, 0.28))
 	_box(root, Vector3(2.7, 1.2, 1.0), Vector3(0, 0.75, -0.85), Color(0.68, 0.69, 0.66))
 	_box(root, Vector3(3.1, 0.14, 1.3), Vector3(0, 1.42, -0.85), Color(0.20, 0.34, 0.48))
@@ -475,13 +484,29 @@ func _build_harbor(root: Node3D) -> void:
 	var ship := Node3D.new()
 	ship.name = "HarborShip"
 	ship.position = Vector3(0, 0.22, -1.15)
-	_box(ship, Vector3(1.65, 0.28, 0.58), Vector3.ZERO, Color(0.12, 0.18, 0.23), 0.25, 0.3)
-	_box(ship, Vector3(0.62, 0.48, 0.48), Vector3(-0.22, 0.34, 0), Color(0.86, 0.86, 0.80))
-	_box(ship, Vector3(0.72, 0.08, 0.54), Vector3(-0.2, 0.62, 0), Color(0.82, 0.24, 0.12))
+	var ship_path := "res://assets/models/maritime/cargo_ship.glb"
+	if ResourceLoader.exists(ship_path):
+		var ship_scene := load(ship_path) as PackedScene
+		if ship_scene:
+			ship.add_child(ship_scene.instantiate())
+	if ship.get_child_count() == 0:
+		_box(ship, Vector3(1.65, 0.28, 0.58), Vector3.ZERO, Color(0.12, 0.18, 0.23), 0.25, 0.3)
+		_box(ship, Vector3(0.62, 0.48, 0.48), Vector3(-0.22, 0.34, 0), Color(0.86, 0.86, 0.80))
+		_box(ship, Vector3(0.72, 0.08, 0.54), Vector3(-0.2, 0.62, 0), Color(0.82, 0.24, 0.12))
 	root.add_child(ship)
 	ships.append(ship)
 
 func _build_building(root: Node3D, floors: int, paint: Color, style: String) -> void:
+	var asset_path := "res://assets/models/buildings/residential.glb"
+	match style:
+		"shop": asset_path = "res://assets/models/buildings/commercial.glb"
+		"factory": asset_path = "res://assets/models/buildings/factory.glb"
+		"tower": asset_path = "res://assets/models/buildings/skyscraper.glb"
+	if ResourceLoader.exists(asset_path):
+		var building_scene := load(asset_path) as PackedScene
+		if building_scene:
+			root.add_child(building_scene.instantiate())
+			return
 	var height := float(floors) * 2.35
 	_box(root, Vector3(3.05, 0.28, 3.05), Vector3(0, 0.16, 0), Color(0.34, 0.34, 0.32))
 	_box(root, Vector3(2.75, height, 2.75), Vector3(0, 0.3 + height * 0.5, 0), paint, 0.0, 0.35)
@@ -624,40 +649,34 @@ func _rebuild_city() -> void:
 		_add_city_item(str(entry.kind), Vector3(float(entry.x), 0, float(entry.z)), false)
 
 func _create_traffic() -> void:
-	var body_colors := [Color(0.72, 0.12, 0.08), Color(0.10, 0.28, 0.62), Color(0.82, 0.68, 0.12), Color(0.82, 0.82, 0.78), Color(0.12, 0.42, 0.28)]
+	var vehicle_paths := [
+		"res://assets/models/vehicles/car.glb",
+		"res://assets/models/vehicles/bus.glb",
+		"res://assets/models/vehicles/truck.glb",
+		"res://assets/models/vehicles/car.glb",
+		"res://assets/models/vehicles/bus.glb"
+	]
 	var road_keys: Array = road_network.keys()
 	road_keys.sort()
 	if road_keys.is_empty():
 		return
-	for index in 5:
+	for index in vehicle_paths.size():
 		var vehicle := Node3D.new()
 		vehicle.name = "TrafficVehicle" + str(index + 1)
-		var start_key: String = str(road_keys[(index * maxi(1, road_keys.size() / 5)) % road_keys.size()])
-		var next_key := _choose_next_road_key(start_key, "", index)
+		var start_key := str(road_keys[(index * maxi(1, road_keys.size() / 5)) % road_keys.size()])
 		vehicle.set_meta("road_key", start_key)
-		vehicle.set_meta("next_road_key", next_key)
+		vehicle.set_meta("next_road_key", _choose_next_road_key(start_key, "", index))
 		vehicle.set_meta("previous_road_key", "")
-		vehicle.set_meta("road_progress", float(index) * 0.55)
-		vehicle.set_meta("vehicle_index", index)
+		vehicle.set_meta("road_progress", 0.0)
 		add_child(vehicle)
-		var paint: Color = body_colors[index]
-		_box(vehicle, Vector3(2.15, 0.48, 1.02), Vector3(0, 0.68, 0), paint, 0.18, 0.32)
-		_box(vehicle, Vector3(1.12, 0.48, 0.88), Vector3(-0.12, 1.12, 0), Color(0.10, 0.18, 0.23), 0.28, 0.18)
-		_box(vehicle, Vector3(0.42, 0.12, 0.76), Vector3(0.78, 0.95, 0), Color(0.72, 0.84, 0.88), 0.15, 0.12)
-		for side in [-1.0, 1.0]:
-			for axle in [-0.68, 0.68]:
-				var wheel := MeshInstance3D.new()
-				var wheel_mesh := CylinderMesh.new()
-				wheel_mesh.top_radius = 0.27
-				wheel_mesh.bottom_radius = 0.27
-				wheel_mesh.height = 0.16
-				wheel.mesh = wheel_mesh
-				wheel.rotation.z = PI * 0.5
-				wheel.position = Vector3(axle, 0.38, side * 0.53)
-				wheel.material_override = _material(Color(0.045, 0.05, 0.055), 0.05, 0.85)
-				vehicle.add_child(wheel)
-		for side in [-1.0, 1.0]:
-			_box(vehicle, Vector3(0.12, 0.14, 0.18), Vector3(1.09, 0.72, side * 0.32), Color(1.0, 0.86, 0.48), 0.0, 0.25)
+		var asset_path: String = vehicle_paths[index]
+		if ResourceLoader.exists(asset_path):
+			var vehicle_scene := load(asset_path) as PackedScene
+			if vehicle_scene:
+				vehicle.add_child(vehicle_scene.instantiate())
+		if vehicle.get_child_count() == 0:
+			_box(vehicle, Vector3(2.15, 0.48, 1.02), Vector3(0, 0.68, 0), Color(0.72, 0.12, 0.08))
+			_box(vehicle, Vector3(1.12, 0.48, 0.88), Vector3(-0.12, 1.12, 0), Color(0.10, 0.18, 0.23))
 		traffic.append(vehicle)
 	_update_traffic(0.0)
 
@@ -691,7 +710,13 @@ func _create_trains() -> void:
 		train.set_meta("rail_key", "")
 		train.set_meta("next_rail_key", "")
 		train.set_meta("rail_progress", float(index) * 1.5)
-		_box(train, Vector3(2.8, 0.72, 1.25), Vector3.ZERO, Color(0.78, 0.16, 0.10), 0.18, 0.3)
+		var train_path := "res://assets/models/transit/train.glb"
+		if ResourceLoader.exists(train_path):
+			var train_scene := load(train_path) as PackedScene
+			if train_scene:
+				train.add_child(train_scene.instantiate())
+		if train.get_child_count() == 0:
+			_box(train, Vector3(2.8, 0.72, 1.25), Vector3.ZERO, Color(0.78, 0.16, 0.10), 0.18, 0.3)
 		_box(train, Vector3(0.8, 0.48, 1.28), Vector3(0.92, 0.52, 0), Color(0.12, 0.22, 0.30), 0.2, 0.18)
 		for x in [-0.8, 0.0, 0.8]:
 			for side in [-0.58, 0.58]:
