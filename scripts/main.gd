@@ -179,15 +179,15 @@ func _terrain_height(world_x: float, world_z: float) -> float:
 	var radius := Vector2(world_x, world_z).length()
 	var broad := terrain_broad_noise.get_noise_2d(world_x, world_z)
 	var ridge := terrain_ridge_noise.get_noise_2d(world_x, world_z)
-	var build_edge := smoothstep(48.0, 82.0, radius)
-	var foothill := smoothstep(76.0, 122.0, radius)
-	var mountain_belt := smoothstep(126.0, 166.0, radius)
+	var build_edge := smoothstep(42.0, 66.0, radius)
+	var foothill := smoothstep(58.0, 104.0, radius)
+	var mountain_belt := smoothstep(96.0, 148.0, radius)
 	var valley_a := exp(-pow((world_x + 82.0) / 25.0, 2.0)) * exp(-pow((world_z - 4.0) / 112.0, 2.0))
 	var valley_b := exp(-pow((world_z + 108.0) / 24.0, 2.0)) * exp(-pow((world_x - 20.0) / 112.0, 2.0))
 	var valley_c := exp(-pow((world_x - 106.0) / 27.0, 2.0)) * exp(-pow((world_z + 28.0) / 92.0, 2.0))
-	var rolling := (broad * 2.4 + ridge * 1.5) * foothill
-	var mountain_ridge := (1.0 - absf(ridge)) * 11.0 + maxf(0.0, broad + 0.12) * 8.0
-	var valley_cut := (valley_a + valley_b + valley_c) * 8.5
+	var rolling := (broad * 4.8 + ridge * 2.7) * foothill
+	var mountain_ridge := (1.0 - absf(ridge)) * 20.0 + maxf(0.0, broad + 0.12) * 13.0
+	var valley_cut := (valley_a + valley_b + valley_c) * 12.0
 	# Fine-scale erosion and ridgeline breakup, fading out across the flat city basin.
 	var erosion := terrain_ridge_noise.get_noise_2d(world_x * 2.2, world_z * 2.2) * 0.72
 	var micro_relief := terrain_broad_noise.get_noise_2d(world_x * 4.8, world_z * 4.8) * 0.24
@@ -458,10 +458,10 @@ func _setup_camera() -> void:
 	camera.name = "Camera3D"
 	# Raise the camera above street level and aim it at the city origin.
 	# The previous y=0 camera intersected the ground immediately, hiding the city.
-	camera.position = Vector3(0, 24, 38)
-	camera.rotation_degrees = Vector3(-23, 0, 0)
+	camera.position = Vector3(0, 38, 54)
+	camera.rotation_degrees = Vector3(-31, 0, 0)
 	camera.current = true
-	camera.fov = 40.0
+	camera.fov = 48.0
 	camera.near = 0.1
 	camera.far = 500.0
 	camera_pivot.add_child(camera)
