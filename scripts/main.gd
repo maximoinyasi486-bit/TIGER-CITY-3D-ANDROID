@@ -937,8 +937,9 @@ func _zoom_camera(amount: float) -> void:
 func _place_at_screen_position(screen_position: Vector2) -> void:
 	if not placement_armed:
 		return
-	# Consume the one-shot placement before doing any work. A later screen tap
-	# cannot accidentally create a second building after the player exits.
+	# Keep the selected tool locally, then consume the one-shot placement.
+	# A later screen tap cannot accidentally create a second building.
+	var selected_mode := current_mode
 	placement_armed = false
 	current_mode = "select"
 	if is_instance_valid(mode_label):
@@ -956,12 +957,12 @@ func _place_at_screen_position(screen_position: Vector2) -> void:
 		_play_sound("error")
 		_set_status("Outside city boundary")
 		return
-	if current_mode == "buy_plot":
+	if selected_mode == "buy_plot":
 		_buy_plot(point)
-	elif current_mode == "erase":
+	elif selected_mode == "erase":
 		_erase_at(point)
 	else:
-		_place_item(current_mode, point)
+		_place_item(selected_mode, point)
 
 func _place_item(kind: String, point: Vector3) -> void:
 	# Core transport infrastructure is always free and unlocked, even in Career mode.
