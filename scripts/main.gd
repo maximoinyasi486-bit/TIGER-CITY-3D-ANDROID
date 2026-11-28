@@ -1349,6 +1349,7 @@ func _build_building(root: Node3D, floors: int, paint: Color, style: String) -> 
 			_enhance_model_materials(building_model)
 			_box(root, Vector3(3.65, 0.20, 3.65), Vector3(0, 0.10, 0), Color(0.38, 0.39, 0.37), 0.0, 0.9)
 			root.add_child(building_model)
+			_normalize_building_model(building_model, float(floors) * 2.35)
 			_ground_model_on_foundation(root, building_model)
 			var finish_height := float(floors) * 2.35
 			_add_modern_building_finish(root, style, paint, finish_height)
@@ -1392,6 +1393,31 @@ func _build_building(root: Node3D, floors: int, paint: Color, style: String) -> 
 		roof_node.position.y = height + 0.78
 		roof_node.material_override = _material(Color(0.52, 0.22, 0.16))
 		root.add_child(roof_node)
+
+func _normalize_building_model(model: Node3D, desired_height: float) -> void:
+	# Imported architecture varies widely in scale; fit each house/apartment
+	# inside its plot while preserving its original proportions and textures.
+	var bounds := AABB()
+	var has_bounds := false
+	var pending: Array[Node] = [model]
+	while not pending.is_empty():
+		var current: Node = pending.pop_back()
+		if current is MeshInstance3D:
+			var mesh_node := current as MeshInstance3D
+			if mesh_node.mesh != null:
+				var relative_transform := model.global_transform.affine_inverse() * mesh_node.global_transform
+				var local_bounds: AABB = relative_transform * mesh_node.get_aabb()
+				bounds = local_bounds if not has_bounds else bounds.merge(local_bounds)
+				has_bounds = true
+		for child in current.get_children():
+			pending.append(child)
+	if not has_bounds or bounds.size.x <= 0.001 or bounds.size.z <= 0.001 or bounds.size.y <= 0.001:
+		return
+	var footprint := maxf(bounds.size.x, bounds.size.z)
+	var fit_scale := minf(3.55 / footprint, clampf(desired_height, 4.5, 28.0) / bounds.size.y)
+	model.scale = Vector3.ONE * fit_scale
+	model.position = Vector3(-bounds.get_center().x * fit_scale, -bounds.position.y * fit_scale, -bounds.get_center().z * fit_scale)
+
 
 func _ground_model_on_foundation(root: Node3D, model: Node3D) -> void:
 	var lowest_y := INF
@@ -1837,7 +1863,8 @@ func _normalize_vehicle_model(model: Node3D, heavy_vehicle: bool) -> void:
 		if current is MeshInstance3D:
 			var mesh_node := current as MeshInstance3D
 			if mesh_node.mesh != null:
-				var local_bounds: AABB = mesh_node.transform * mesh_node.get_aabb()
+				var relative_transform := model.global_transform.affine_inverse() * mesh_node.global_transform
+				var local_bounds: AABB = relative_transform * mesh_node.get_aabb()
 				bounds = local_bounds if not has_bounds else bounds.merge(local_bounds)
 				has_bounds = true
 		for child in current.get_children():
