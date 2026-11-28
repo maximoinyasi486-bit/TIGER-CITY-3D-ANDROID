@@ -1311,7 +1311,7 @@ func _build_building(root: Node3D, floors: int, paint: Color, style: String) -> 
 	var asset_path := "res://assets/models/buildings/residential.glb"
 	if style == "home":
 		var residential_variants: Array[String] = []
-		if floors <= 2:
+		if floors <= 3:
 			residential_variants = [
 				"res://assets/models/real_city/houses/house_bungalow.glb",
 				"res://assets/models/real_city/houses/house_cottage.glb",
@@ -1347,7 +1347,7 @@ func _build_building(root: Node3D, floors: int, paint: Color, style: String) -> 
 			var building_model := building_scene.instantiate()
 			_enhance_model_materials(building_model)
 			_enhance_building_materials(building_model, paint)
-			_box(root, Vector3(4.25, 0.22, 4.25), Vector3(0, 0.11, 0), Color(0.38, 0.39, 0.37), 0.0, 0.9)
+			_box(root, Vector3(5.35, 0.22, 5.35), Vector3(0, 0.11, 0), Color(0.38, 0.39, 0.37), 0.0, 0.9)
 			root.add_child(building_model)
 			_normalize_building_model(building_model, float(floors) * 2.35)
 			_ground_model_on_foundation(root, building_model)
@@ -1432,7 +1432,7 @@ func _normalize_building_model(model: Node3D, desired_height: float) -> void:
 	if not has_bounds or bounds.size.x <= 0.001 or bounds.size.z <= 0.001 or bounds.size.y <= 0.001:
 		return
 	var footprint := maxf(bounds.size.x, bounds.size.z)
-	var fit_scale := minf(4.10 / footprint, clampf(desired_height, 5.0, 30.0) / bounds.size.y)
+	var fit_scale := minf(5.25 / footprint, clampf(desired_height + 1.2, 6.2, 31.0) / bounds.size.y)
 	model.scale = Vector3.ONE * fit_scale
 	model.position = Vector3(-bounds.get_center().x * fit_scale, -bounds.position.y * fit_scale, -bounds.get_center().z * fit_scale)
 
