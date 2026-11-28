@@ -426,8 +426,10 @@ func _create_starting_roads() -> void:
 	for z in range(6, 11, 1):
 		_add_city_item("canal", Vector3(12.0 * GRID, 0, float(z) * GRID), false)
 	# Permanent starter rail corridor, parallel to the north-south avenue.
-	for z in range(-20, 21, 1):
+	for z in range(-40, 41, 1):
 		_add_city_item("rail", Vector3(3.0 * GRID, 0, float(z) * GRID), false)
+	# A permanent modern passenger station is placed directly on the starter rail.
+	_add_city_item("station", Vector3(3.0 * GRID, 0, -32.0), false)
 	_create_canal_boat()
 
 func _create_starting_district() -> void:
@@ -1033,7 +1035,9 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 			_build_streetlight(root)
 	if kind in ["rail", "station"]:
 		var rail_key := _cell_key(point)
-		var rail_height := _terrain_height(point.x, point.z) + 0.43
+		var rail_ramp := 5.2 * (1.0 - smoothstep(4.0, 24.0, absf(point.z))) if is_equal_approx(point.x, 3.0 * GRID) else 0.0
+		var rail_height := _terrain_height(point.x, point.z) + 0.43 + rail_ramp
+		root.position.y += rail_ramp
 		rail_network[rail_key] = Vector3(point.x, rail_height, point.z)
 		_align_rail_to_terrain(root, point)
 	if record:
@@ -1398,18 +1402,28 @@ func _build_bridge(root: Node3D) -> void:
 		_box(root, Vector3(0.10, 0.10, GRID), Vector3(x, 1.08, 0), Color(0.88, 0.89, 0.86))
 
 func _build_station(root: Node3D) -> void:
-	var station_path := "res://assets/models/transit/station.glb"
-	if ResourceLoader.exists(station_path):
-		var station_scene := load(station_path) as PackedScene
-		if station_scene:
-			root.add_child(station_scene.instantiate())
-			_build_rail(root)
-			return
-	_box(root, Vector3(GRID, 0.18, GRID), Vector3(0, 0.08, 0), Color(0.31, 0.30, 0.28))
-	_box(root, Vector3(2.7, 1.2, 1.0), Vector3(0, 0.75, -0.85), Color(0.68, 0.69, 0.66))
-	_box(root, Vector3(3.1, 0.14, 1.3), Vector3(0, 1.42, -0.85), Color(0.20, 0.34, 0.48))
-	_box(root, Vector3(0.12, 1.2, 0.08), Vector3(-1.1, 0.75, -0.31), Color(0.13, 0.23, 0.31))
-	_box(root, Vector3(0.12, 1.2, 0.08), Vector3(1.1, 0.75, -0.31), Color(0.13, 0.23, 0.31))
+	# Modern elevated concourse with a long covered platform beside the through track.
+	var concrete := _material(Color(0.58, 0.61, 0.62), 0.12, 0.82)
+	var dark_metal := _material(Color(0.10, 0.16, 0.21), 0.72, 0.28)
+	var glazing := _material(Color(0.055, 0.22, 0.30, 0.72), 0.35, 0.12)
+	glazing.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_box_material(root, Vector3(7.4, 0.30, 18.0), Vector3(3.25, 0.35, 0.0), concrete)
+	_box_material(root, Vector3(7.1, 0.12, 18.0), Vector3(3.25, 0.56, 0.0), _material(Color(0.28, 0.31, 0.32), 0.1, 0.92))
+	# Platform edge safety strip and tactile warning tiles.
+	_box(root, Vector3(0.24, 0.035, 17.4), Vector3(-0.42, 0.75, 0.0), Color(0.96, 0.72, 0.12))
+	for z in range(-8, 9, 2):
+		_box(root, Vector3(0.38, 0.045, 0.72), Vector3(-0.12, 0.77, float(z)), Color(0.88, 0.84, 0.66))
+	# Glass passenger concourse, roof canopy, columns and LED information board.
+	_box_material(root, Vector3(4.8, 2.4, 6.0), Vector3(5.0, 1.85, -5.2), glazing)
+	_box_material(root, Vector3(5.2, 0.24, 6.5), Vector3(5.0, 3.18, -5.2), dark_metal)
+	for x in [1.0, 5.4]:
+		for z in [-8.0, -1.0, 7.0]:
+			_box_material(root, Vector3(0.16, 3.0, 0.16), Vector3(x, 1.95, z), dark_metal)
+	_box_material(root, Vector3(7.8, 0.22, 18.8), Vector3(3.25, 3.52, 0.0), dark_metal)
+	_box(root, Vector3(3.8, 0.58, 0.10), Vector3(5.0, 2.25, -2.0), Color(0.025, 0.12, 0.19))
+	_box(root, Vector3(3.2, 0.28, 0.08), Vector3(5.0, 2.28, -1.92), Color(0.12, 0.78, 0.88), 0.0, 0.25)
+	_box(root, Vector3(0.8, 0.42, 0.12), Vector3(3.25, 4.02, -9.35), Color(0.02, 0.10, 0.16))
+	_box(root, Vector3(0.58, 0.18, 0.14), Vector3(3.25, 4.04, -9.26), Color(0.95, 0.76, 0.18))
 	_build_rail(root)
 
 func _create_canal_boat() -> void:
@@ -2040,12 +2054,12 @@ func _orient_asset_forward_x(model: Node3D) -> void:
 	# simulation defines forward as +X. Rotate the imported child, not its mover.
 	model.rotation.y = -PI * 0.5
 
-func _normalize_train_model(model: Node3D) -> void:
+func _normalize_train_model(model: Node3D, target_length: float = 12.0) -> void:
 	var bounds := _measure_model_bounds(model)
 	if bounds.size.length() <= 0.001:
 		return
 	var horizontal_length := maxf(bounds.size.x, bounds.size.z)
-	var fit_scale := clampf(12.0 / horizontal_length, 0.04, 8.0)
+	var fit_scale := clampf(target_length / horizontal_length, 0.04, 8.0)
 	model.scale = Vector3.ONE * fit_scale
 	model.position = Vector3(-bounds.get_center().x * fit_scale, -bounds.position.y * fit_scale, -bounds.get_center().z * fit_scale)
 
@@ -2149,14 +2163,28 @@ func _create_trains() -> void:
 				var train_model := train_scene.instantiate() as Node3D
 				if train_model:
 					_enhance_model_materials(train_model)
-					# Imported rail assets need the same forward axis and world scale as the track.
 					_orient_asset_forward_x(train_model)
-					# The HD locomotive GLB is authored along local +X, unlike the
-					# commuter/freight GLBs. Keep its long axis aligned to the Z rail.
 					if index == 2:
 						train_model.rotation.y = 0.0
-					_normalize_train_model(train_model)
+					_normalize_train_model(train_model, 12.0)
 					train.add_child(train_model)
+		# Add ten full-size passenger coaches behind each power unit. The coach
+		# asset is a separately licensed regional rail-car model, not a cube proxy.
+		var coach_path := "res://assets/models/transit_real/train_coach.glb"
+		if ResourceLoader.exists(coach_path):
+			var coach_scene := load(coach_path) as PackedScene
+			if coach_scene:
+				for coach_index in 10:
+					var coach_model := coach_scene.instantiate() as Node3D
+					if coach_model:
+						coach_model.name = "Coach_%02d" % (coach_index + 1)
+						_enhance_model_materials(coach_model)
+						_orient_asset_forward_x(coach_model)
+						_normalize_train_model(coach_model, 8.0)
+						coach_model.position.x = -13.0 * float(coach_index + 1)
+						train.add_child(coach_model)
+		else:
+			push_error("Required ten-car coach asset missing: " + coach_path)
 		else:
 			push_warning("Train model missing: " + train_path)
 		if train.get_child_count() == 0:
@@ -2215,7 +2243,7 @@ func _choose_next_rail_key(current_key: String, previous_key: String, train_inde
 
 func _update_trains(delta: float) -> void:
 	# Single-track operating rule: keep a full train-length safety gap between consists.
-	const TRAIN_SAFE_GAP := 24.0
+	const TRAIN_SAFE_GAP := 112.0
 	for index in trains.size():
 		var train := trains[index]
 		var keys: Array = rail_network.keys()
@@ -2226,7 +2254,7 @@ func _update_trains(delta: float) -> void:
 		var current_key := str(train.get_meta("rail_key", ""))
 		if not rail_network.has(current_key):
 			# Spawn each of the three consists at a separate point on the starter rail.
-			var spawn_z := -48.0 + float(index) * 48.0
+			var spawn_z := -132.0 + float(index) * 132.0
 			var preferred_key := _cell_key(Vector3(12.0, 0.0, spawn_z))
 			keys.sort()
 			current_key = preferred_key if rail_network.has(preferred_key) else str(keys[mini(index * 5, keys.size() - 1)])
@@ -2337,6 +2365,9 @@ func _update_traffic(delta: float) -> void:
 		lane_offset = 0.92 if index % 2 == 0 else -0.92
 		lane_vector = Vector3(-direction.z, 0.0, direction.x) * lane_offset
 		vehicle.position = from_point.lerp(to_point, progress / GRID) + lane_vector
+		# Re-sample the height field at the vehicle's exact interpolated location.
+		# Linear interpolation between road tiles otherwise cuts through curved hills.
+		vehicle.position.y = _terrain_height(vehicle.position.x, vehicle.position.z) + 0.34
 		if direction.length_squared() > 0.0:
 			vehicle.rotation.y = atan2(-direction.z, direction.x)
 
