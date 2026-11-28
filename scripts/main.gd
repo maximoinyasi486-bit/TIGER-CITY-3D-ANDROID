@@ -1802,13 +1802,13 @@ func _create_traffic() -> void:
 	var vehicle_paths: Array[String] = [
 		# Eight guaranteed heavy vehicles lead the fleet so trucks are visible
 		# in the first camera audit instead of being lost in a random shuffle.
-		"res://assets/models/vehicles_hd/vehicle.truck.glb",
+		"res://assets/models/real_city/vehicles/truck.glb",
 		"res://assets/models/real_city/vehicles/garbage_truck.glb",
 		"res://assets/models/real_city/vehicles/firetruck.glb",
 		"res://assets/models/real_city/vehicles/backhoe_yellow.glb",
-		"res://assets/models/vehicles_hd/vehicle.truck.glb",
+		"res://assets/models/real_city/vehicles/truck.glb",
 		"res://assets/models/real_city/vehicles/garbage_truck.glb",
-		"res://assets/models/vehicles_hd/vehicle.truck.glb",
+		"res://assets/models/real_city/vehicles/truck.glb",
 		"res://assets/models/real_city/vehicles/firetruck.glb",
 		"res://assets/models/vehicles_hd/vehicle.bus.glb",
 		"res://assets/models/vehicles_hd/vehicle.pickup.glb",
@@ -1854,26 +1854,19 @@ func _create_traffic() -> void:
 		add_child(vehicle)
 		var model_path: String = vehicle_paths[index]
 		var vehicle_paints := [Color(0.78, 0.78, 0.74), Color(0.12, 0.28, 0.42), Color(0.72, 0.12, 0.06), Color(0.18, 0.38, 0.22), Color(0.78, 0.58, 0.12)]
-		if index < 8:
-			# Heavy trucks use the dimensionally controlled articulated-truck build,
-			# not an imported GLB whose authoring scale/origin can make it tiny.
-			var truck_paints := [Color(0.82, 0.82, 0.78), Color(0.10, 0.31, 0.52), Color(0.78, 0.12, 0.08), Color(0.82, 0.62, 0.12)]
-			_build_modern_vehicle(vehicle, "truck", truck_paints[index % truck_paints.size()])
-			vehicle.scale = Vector3.ONE * 1.28
-		else:
-			if ResourceLoader.exists(model_path):
-				var model_scene := load(model_path) as PackedScene
-				if model_scene:
-					var model := model_scene.instantiate() as Node3D
-					if model:
-						_enhance_model_materials(model)
-						vehicle.add_child(model)
-						# Most GLB road vehicles are authored facing local -Z; traffic paths use +X.
-						_orient_asset_forward_x(model)
-						_normalize_vehicle_model(model, false)
-			if vehicle.get_child_count() == 0:
-				var vehicle_kind := "car" if index < 12 else ("pickup" if index < 14 else ("bus" if index < 16 else ("suv" if index < 18 else "taxi")))
-				_build_modern_vehicle(vehicle, vehicle_kind, vehicle_paints[index % vehicle_paints.size()])
+		if ResourceLoader.exists(model_path):
+			var model_scene := load(model_path) as PackedScene
+			if model_scene:
+				var model := model_scene.instantiate() as Node3D
+				if model:
+					_enhance_model_materials(model)
+					vehicle.add_child(model)
+					# Imported GLB vehicles face local -Z; the traffic spline uses +X.
+					_orient_asset_forward_x(model)
+					_normalize_vehicle_model(model, index < 8)
+		if vehicle.get_child_count() == 0:
+			var vehicle_kind := "truck" if index < 8 else ("car" if index < 12 else ("pickup" if index < 14 else ("bus" if index < 16 else ("suv" if index < 18 else "taxi"))))
+			_build_modern_vehicle(vehicle, vehicle_kind, vehicle_paints[index % vehicle_paints.size()])
 		traffic.append(vehicle)
 	print("TRAFFIC_FLEET trucks=8 total=", traffic.size())
 	_update_traffic(0.0)
