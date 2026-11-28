@@ -1341,7 +1341,7 @@ func _build_tunnel(root: Node3D) -> void:
 	for side in [-1.0, 1.0]:
 		_box(root, Vector3(0.22, 0.12, bore_length), Vector3(side * 1.88, 0.02, 0), Color(0.12, 0.20, 0.22), 0.1, 0.38)
 
-	func _build_rail(root: Node3D) -> void:
+func _build_rail(root: Node3D) -> void:
 	# Ballast bed, closely spaced sleepers, steel rails and fasteners.
 	_box(root, Vector3(GRID, 0.16, GRID), Vector3(0, 0.02, 0), Color(0.31, 0.29, 0.25), 0.0, 0.96)
 	_box(root, Vector3(1.72, 0.12, GRID), Vector3(0, 0.11, 0), Color(0.22, 0.22, 0.21), 0.0, 0.98)
