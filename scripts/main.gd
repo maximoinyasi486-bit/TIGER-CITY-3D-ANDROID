@@ -553,6 +553,7 @@ func _build_city_asset(root: Node3D, kind: String) -> void:
 		return
 	asset.name = kind.capitalize()
 	asset.scale = Vector3.ONE * 0.34
+	_enhance_model_materials(asset)
 	root.add_child(asset)
 
 func _orient_road_neighborhood(point: Vector3) -> void:
@@ -785,7 +786,9 @@ func _build_building(root: Node3D, floors: int, paint: Color, style: String) -> 
 	if ResourceLoader.exists(asset_path):
 		var building_scene := load(asset_path) as PackedScene
 		if building_scene:
-			root.add_child(building_scene.instantiate())
+			var building_model := building_scene.instantiate()
+			_enhance_model_materials(building_model)
+			root.add_child(building_model)
 			return
 	var height := float(floors) * 2.35
 	_box(root, Vector3(3.05, 0.28, 3.05), Vector3(0, 0.16, 0), Color(0.34, 0.34, 0.32))
@@ -931,6 +934,23 @@ func _material(color: Color, metallic := 0.0, roughness := 0.72) -> StandardMate
 		mat.albedo_texture = surface_texture_cache[texture_key]
 	return mat
 
+func _enhance_model_materials(node: Node) -> void:
+	# Preserve imported textures while tuning physically based response for
+	# consistent daylight and night lighting across the imported GLB library.
+	if node is MeshInstance3D:
+		var mesh_instance := node as MeshInstance3D
+		if mesh_instance.mesh != null:
+			for surface_index in mesh_instance.mesh.get_surface_count():
+				var source_material := mesh_instance.get_active_material(surface_index)
+				if source_material is StandardMaterial3D:
+					var tuned := (source_material as StandardMaterial3D).duplicate() as StandardMaterial3D
+					tuned.roughness = clampf(tuned.roughness, 0.28, 0.94)
+					tuned.metallic = clampf(tuned.metallic, 0.0, 0.82)
+					mesh_instance.set_surface_override_material(surface_index, tuned)
+	for child in node.get_children():
+		_enhance_model_materials(child)
+
+
 func _animate_city(delta: float) -> void:
 	var clock := Time.get_ticks_msec() * 0.001
 	for item in city_items.get_children():
@@ -1038,7 +1058,9 @@ func _create_traffic() -> void:
 		if ResourceLoader.exists(asset_path):
 			var vehicle_scene := load(asset_path) as PackedScene
 			if vehicle_scene:
-				vehicle.add_child(vehicle_scene.instantiate())
+				var vehicle_model := vehicle_scene.instantiate()
+				_enhance_model_materials(vehicle_model)
+				vehicle.add_child(vehicle_model)
 		if vehicle.get_child_count() == 0:
 			_box(vehicle, Vector3(2.15, 0.48, 1.02), Vector3(0, 0.68, 0), Color(0.72, 0.12, 0.08))
 			_box(vehicle, Vector3(1.12, 0.48, 0.88), Vector3(-0.12, 1.12, 0), Color(0.10, 0.18, 0.23))
@@ -1079,7 +1101,9 @@ func _create_trains() -> void:
 		if ResourceLoader.exists(train_path):
 			var train_scene := load(train_path) as PackedScene
 			if train_scene:
-				train.add_child(train_scene.instantiate())
+				var train_model := train_scene.instantiate()
+				_enhance_model_materials(train_model)
+				train.add_child(train_model)
 		if train.get_child_count() == 0:
 			_box(train, Vector3(2.8, 0.72, 1.25), Vector3.ZERO, Color(0.78, 0.16, 0.10), 0.18, 0.3)
 		_box(train, Vector3(0.8, 0.48, 1.28), Vector3(0.92, 0.52, 0), Color(0.12, 0.22, 0.30), 0.2, 0.18)
