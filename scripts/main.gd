@@ -495,7 +495,26 @@ func _create_starting_district() -> void:
 		{"kind": "park", "x": 16.0, "z": -8.0},
 		{"kind": "tree", "x": 16.0, "z": 8.0},
 		{"kind": "tree", "x": -32.0, "z": -8.0},
-		{"kind": "tree", "x": -32.0, "z": 8.0}
+		{"kind": "tree", "x": -32.0, "z": 8.0},
+		# Expanded starter neighbourhood: varied homes, shops and workplaces.
+		{"kind": "residential", "x": 8.0, "z": -8.0},
+		{"kind": "residential", "x": 8.0, "z": 8.0},
+		{"kind": "commercial", "x": 24.0, "z": -8.0},
+		{"kind": "residential", "x": 24.0, "z": 8.0},
+		{"kind": "commercial", "x": 32.0, "z": -8.0},
+		{"kind": "industrial", "x": 32.0, "z": 8.0},
+		{"kind": "residential", "x": 40.0, "z": -8.0},
+		{"kind": "commercial", "x": 40.0, "z": 8.0},
+		{"kind": "residential", "x": 48.0, "z": -8.0},
+		{"kind": "industrial", "x": 48.0, "z": 8.0},
+		{"kind": "residential", "x": -40.0, "z": -8.0},
+		{"kind": "commercial", "x": -40.0, "z": 8.0},
+		{"kind": "residential", "x": -48.0, "z": -8.0},
+		{"kind": "commercial", "x": -48.0, "z": 8.0},
+		{"kind": "skyscraper", "x": 40.0, "z": 16.0},
+		{"kind": "hospital", "x": -40.0, "z": 16.0},
+		{"kind": "school", "x": -48.0, "z": 16.0},
+		{"kind": "park", "x": 48.0, "z": 16.0}
 	]
 	for placement in placements:
 		var prop := Node3D.new()
