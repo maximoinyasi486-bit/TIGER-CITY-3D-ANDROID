@@ -1072,11 +1072,16 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 			_build_streetlight(root)
 	if kind in ["rail", "station"]:
 		var rail_key := _cell_key(point)
-		# Rail height follows the sampled terrain; never add an artificial lift
-		# at the city crossing. Grade separation belongs only in a real bridge/tunnel.
 		var rail_height := _terrain_height(point.x, point.z) + 0.43
-		rail_network[rail_key] = Vector3(point.x, rail_height, point.z)
 		_align_rail_to_terrain(root, point)
+		# Grade-separated railway crossing: the train rises over the main road
+		# and descends back to ground level over a 32 m approach, never sharing
+		# the road surface or cutting through road traffic.
+		if kind == "rail" and absf(point.x - 3.0 * GRID) < 0.1 and absf(point.z) <= 16.0:
+			var rail_overpass_lift := 4.4 - absf(point.z) * 0.275
+			root.position.y += rail_overpass_lift
+			rail_height += rail_overpass_lift
+		rail_network[rail_key] = Vector3(point.x, rail_height, point.z)
 	if record:
 		placed_items.append({"kind": kind, "x": point.x, "z": point.z})
 		_check_tigress_mission()
