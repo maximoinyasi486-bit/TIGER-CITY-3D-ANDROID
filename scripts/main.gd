@@ -42,6 +42,7 @@ var street_lights: Array[SpotLight3D] = []
 var surface_texture_cache: Dictionary = {}
 var terrain_broad_noise: FastNoiseLite
 var terrain_ridge_noise: FastNoiseLite
+var terrain_biome_noise: FastNoiseLite
 var placed_items: Array[Dictionary] = []
 var occupied: Dictionary = {}
 var status_label: Label
@@ -140,6 +141,7 @@ func _setup_world() -> void:
 	add_child(city_items)
 	_create_terrain_mesh()
 	_create_terrain_rock_assets()
+	_create_terrain_vegetation()
 	_create_city_edge()
 	_create_starting_roads()
 	_create_starting_district()
@@ -171,16 +173,24 @@ func _terrain_height(world_x: float, world_z: float) -> float:
 	return -0.16 + transition * (2.0 + ridge_value * 15.0 + distant_peak * 20.0)
 
 func _terrain_color(height: float, world_x: float, world_z: float) -> Color:
-	var detail := sin(world_x * 0.13 + world_z * 0.07) * 0.035
-	var dry_soil := Color(0.48, 0.36, 0.25)
-	var ochre_soil := Color(0.57, 0.43, 0.29)
-	var rock := Color(0.39, 0.36, 0.32)
-	var pale_rock := Color(0.58, 0.54, 0.47)
-	var color := dry_soil.lerp(ochre_soil, clampf(0.42 + detail, 0.0, 1.0))
-	if height > 8.0:
-		color = color.lerp(rock, clampf((height - 8.0) / 13.0, 0.0, 0.82))
-	if height > 22.0:
-		color = color.lerp(pale_rock, clampf((height - 22.0) / 12.0, 0.0, 0.48))
+	# East-African highland palette: varied grass, red-brown earth, scrub and exposed stone.
+	var biome := terrain_biome_noise.get_noise_2d(world_x, world_z)
+	var fine := terrain_ridge_noise.get_noise_2d(world_x * 2.6, world_z * 2.6)
+	var grass := Color(0.24, 0.34, 0.16)
+	var lush_grass := Color(0.34, 0.43, 0.20)
+	var dry_grass := Color(0.48, 0.43, 0.25)
+	var red_earth := Color(0.48, 0.29, 0.18)
+	var ochre := Color(0.61, 0.43, 0.27)
+	var dark_rock := Color(0.30, 0.29, 0.26)
+	var pale_rock := Color(0.57, 0.53, 0.45)
+	var color := grass.lerp(lush_grass, clampf(0.48 + biome * 0.72, 0.0, 1.0))
+	color = color.lerp(dry_grass, clampf(0.28 + biome * 0.32 + fine * 0.22, 0.0, 0.82))
+	color = color.lerp(red_earth, clampf(0.16 + maxf(0.0, -biome) * 0.45, 0.0, 0.58))
+	color = color.lerp(ochre, clampf(0.12 + absf(fine) * 0.24, 0.0, 0.42))
+	if height > 7.0:
+		color = color.lerp(dark_rock, clampf((height - 7.0) / 18.0, 0.0, 0.78))
+	if height > 21.0:
+		color = color.lerp(pale_rock, clampf((height - 21.0) / 15.0, 0.0, 0.50))
 	return color
 
 func _create_terrain_mesh() -> void:
@@ -248,6 +258,35 @@ func _create_terrain_rock_assets() -> void:
 		outcrop.rotation = Vector3(float(index % 3) * 0.13, float(index) * 0.71, float(index % 2) * 0.09)
 		outcrop.material_override = _material(Color(0.39, 0.35, 0.30) if index % 2 == 0 else Color(0.48, 0.43, 0.36), 0.0, 0.98)
 		add_child(outcrop)
+
+func _create_terrain_vegetation() -> void:
+	# Natural woodland belts on the outer hills; the central buildable district stays clear.
+	for index in range(58):
+		var angle := float(index) * 2.399963 + sin(float(index) * 1.71) * 0.18
+		var radius := 112.0 + float((index * 37) % 79)
+		var x := cos(angle) * radius
+		var z := sin(angle) * radius
+		var tree_root := Node3D.new()
+		tree_root.name = "HighlandTree_%02d" % index
+		add_child(tree_root)
+		tree_root.position = Vector3(x, _terrain_height(x, z), z)
+		var size := 0.68 + float(index % 5) * 0.13
+		_build_tree_at(tree_root, Vector3.ZERO, size)
+		# Small scrub clusters break up the ground plane between larger trees.
+		if index % 2 == 0:
+			for shrub_index in range(3):
+				var shrub := MeshInstance3D.new()
+				var shrub_mesh := SphereMesh.new()
+				shrub_mesh.radius = 0.42
+				shrub_mesh.height = 0.55
+				shrub_mesh.radial_segments = 7
+				shrub_mesh.rings = 4
+				shrub.mesh = shrub_mesh
+				var offset_angle := angle + float(shrub_index) * 2.1
+				var offset := Vector2(cos(offset_angle), sin(offset_angle)) * (2.0 + float(shrub_index) * 0.7)
+				shrub.position = Vector3(offset.x, _terrain_height(x + offset.x, z + offset.y) - _terrain_height(x, z) + 0.18, offset.y)
+				shrub.material_override = _material(Color(0.25, 0.34, 0.16) if shrub_index != 1 else Color(0.39, 0.38, 0.20), 0.0, 0.96)
+				tree_root.add_child(shrub)
 
 func _create_city_edge() -> void:
 	for side in 4:
