@@ -7,7 +7,8 @@ extends Node3D
 const GRID := 4.0
 const CITY_LIMIT := 96.0
 const SAVE_PATH := "user://tiger_city_save.json"
-const SAVE_VERSION := 3
+const SAVE_VERSION := 4
+const SAVE_TMP_PATH := "user://tiger_city_save.tmp"
 const PLOT_SIZE := 8.0
 const PLOT_PRICE := 3500
 
@@ -31,6 +32,7 @@ var income_per_minute := 0
 var city_happiness := 100
 var power_coverage := 100
 var water_coverage := 100
+var sewer_coverage := 100
 var service_label: Label
 var current_mode := "residential"
 var placement_armed := false
@@ -2003,42 +2005,41 @@ func _animate_city(delta: float) -> void:
 			if is_instance_valid(fan):
 				fan.rotation.y += delta * 2.8
 
+func _grid_cell(world_x: float, world_z: float) -> Vector2i:
+	return Vector2i(roundi(world_x / GRID), roundi(world_z / GRID))
+
 func _count_connected_homes(pipe_kind: String, facility_kind: String) -> int:
+	# Single pass over placed_items builds lookup tables; the flood fill then
+	# runs in O(cells) instead of rescanning every item for every neighbour.
+	var pipe_cells: Dictionary = {}
 	var connected: Dictionary = {}
-	var frontier: Array[String] = []
+	var frontier: Array[Vector2i] = []
+	var homes: Array[Vector2i] = []
 	for item in placed_items:
-		if str(item.get("kind", "")) == facility_kind:
-			var source := _cell_key(Vector3(float(item.get("x", 0.0)), 0, float(item.get("z", 0.0))))
-			connected[source] = true
-			frontier.append(source)
-	while not frontier.is_empty():
-		var current: String = frontier.pop_front()
-		var parts: PackedStringArray = current.split(":")
-		if parts.size() != 2:
-			continue
-		var gx := int(parts[0])
-		var gz := int(parts[1])
+		var item_kind := str(item.get("kind", ""))
+		var cell := _grid_cell(float(item.get("x", 0.0)), float(item.get("z", 0.0)))
+		if item_kind == pipe_kind:
+			pipe_cells[cell] = true
+		elif item_kind == facility_kind:
+			if not connected.has(cell):
+				connected[cell] = true
+				frontier.append(cell)
+		elif item_kind == "residential":
+			homes.append(cell)
+	var head := 0
+	while head < frontier.size():
+		var current: Vector2i = frontier[head]
+		head += 1
 		for offset in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-			var next_key := str(gx + offset.x) + ":" + str(gz + offset.y)
-			if connected.has(next_key):
+			var next_cell: Vector2i = current + offset
+			if connected.has(next_cell) or not pipe_cells.has(next_cell):
 				continue
-			for item in placed_items:
-				if str(item.get("kind", "")) == pipe_kind:
-					var item_key := _cell_key(Vector3(float(item.get("x", 0.0)), 0, float(item.get("z", 0.0))))
-					if item_key == next_key:
-						connected[next_key] = true
-						frontier.append(next_key)
-						break
+			connected[next_cell] = true
+			frontier.append(next_cell)
 	var served := 0
-	for item in placed_items:
-		if str(item.get("kind", "")) != "residential":
-			continue
-		var home_key := _cell_key(Vector3(float(item.get("x", 0.0)), 0, float(item.get("z", 0.0))))
-		var parts := home_key.split(":")
-		var hx := int(parts[0])
-		var hz := int(parts[1])
+	for home in homes:
 		for offset in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-			if connected.has(str(hx + offset.x) + ":" + str(hz + offset.y)):
+			if connected.has(home + offset):
 				served += 1
 				break
 	return served
@@ -2652,6 +2653,7 @@ func _update_city_services() -> void:
 	var waste_capacity := _count_kind("waste") * 120
 	power_coverage = 100 if people == 0 else mini(100, int(float(power_capacity) / float(people) * 100.0))
 	water_coverage = 100 if people == 0 else mini(100, mini(int(float(water_capacity) / float(people) * 100.0), water_network_score))
+	sewer_coverage = sewer_network_score
 	var scores: Array[int] = [power_coverage, water_coverage, sewer_network_score]
 	if people > 0:
 		scores.append(mini(100, int(float(health_capacity) / float(people) * 100.0)))
@@ -2667,8 +2669,6 @@ func _update_city_services() -> void:
 func _refresh_stats() -> void:
 	_update_city_services()
 	if service_label:
-		var homes := _count_kind("residential")
-		var sewer_coverage := 100 if homes == 0 else mini(100, int(float(_count_connected_homes("sewer", "waste")) / float(homes) * 100.0))
 		service_label.text = "POWER %d%% | WATER %d%% | SEWER %d%% | HEALTH %d%% | SCHOOL %d%% | SAFETY %d%% | WASTE %d%% | HAPPINESS %d%%" % [power_coverage, water_coverage, sewer_coverage, mini(100, int(float(_count_kind("clinic") * 100) / float(maxi(1, population)))), mini(100, int(float(_count_kind("school") * 100) / float(maxi(1, population)))), mini(100, int(float(_count_kind("police") * 120) / float(maxi(1, population)))), mini(100, int(float(_count_kind("waste") * 120) / float(maxi(1, population)))), city_happiness]
 	if money_label:
 		money_label.text = "  COINS: " + str(money)
@@ -2687,16 +2687,28 @@ func _save_city(show_message := true) -> void:
 		"mission_index": mission_index,
 		"campaign_complete": campaign_complete,
 		"freight_deliveries": freight_deliveries,
+		"creative_mode": creative_mode,
+		"day_clock": day_clock,
 		"items": placed_items,
 		"owned_plots": owned_plots.keys(),
 		"saved_at": Time.get_datetime_string_from_system()
 	}
-	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	var file := FileAccess.open(SAVE_TMP_PATH, FileAccess.WRITE)
 	if file == null:
 		_play_sound("error")
 		_set_status("Save failed: " + str(FileAccess.get_open_error()))
 		return
 	file.store_string(JSON.stringify(payload))
+	file.close()
+	var dir := DirAccess.open("user://")
+	if dir == null or dir.rename(SAVE_TMP_PATH.get_file(), SAVE_PATH.get_file()) != OK:
+		# rename cannot overwrite on every platform: remove the old file first.
+		if dir != null and dir.file_exists(SAVE_PATH.get_file()):
+			dir.remove(SAVE_PATH.get_file())
+		if dir == null or dir.rename(SAVE_TMP_PATH.get_file(), SAVE_PATH.get_file()) != OK:
+			_play_sound("error")
+			_set_status("Save failed: could not finalize save file")
+			return
 	if show_message:
 		_play_sound("save")
 		_set_status("City saved successfully")
@@ -2721,9 +2733,16 @@ func _load_city() -> void:
 	mission_index = clampi(int(parsed.get("mission_index", 0)), 0, 49)
 	campaign_complete = bool(parsed.get("campaign_complete", false))
 	freight_deliveries = maxi(0, int(parsed.get("freight_deliveries", 0)))
+	# Version 4 added creative_mode and day_clock; older saves keep current defaults.
+	creative_mode = bool(parsed.get("creative_mode", creative_mode))
+	day_clock = clampf(float(parsed.get("day_clock", day_clock)), 0.0, 1.0)
+	var creative_button := find_child("CreativeBuildToggle", true, false) as Button
+	if is_instance_valid(creative_button):
+		creative_button.text = "FREE BUILD: ON" if creative_mode else "FREE BUILD: OFF"
 	owned_plots.clear()
 	for plot_key in parsed.get("owned_plots", []):
 		owned_plots[str(plot_key)] = true
+	var skipped_items := 0
 	# Backward compatibility: protect previously built structures and roads from older saves.
 	if owned_plots.is_empty():
 		_initialize_starting_plots()
@@ -2736,9 +2755,15 @@ func _load_city() -> void:
 			var kind := str(entry.kind)
 			if BUILD_COSTS.has(kind):
 				placed_items.append({"kind": kind, "x": float(entry.x), "z": float(entry.z)})
+			else:
+				skipped_items += 1
 	_rebuild_city()
 	_refresh_stats()
-	_set_status("City loaded")
+	if skipped_items > 0:
+		push_warning("Save load skipped %d item(s) with unknown kind" % skipped_items)
+		_set_status("City loaded (%d unknown item(s) skipped)" % skipped_items)
+	else:
+		_set_status("City loaded")
 
 func _mission_kind() -> String:
 	return MISSION_KINDS[mission_index % MISSION_KINDS.size()] if not campaign_complete else ""
