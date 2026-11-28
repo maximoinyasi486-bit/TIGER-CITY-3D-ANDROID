@@ -398,6 +398,10 @@ func _create_starting_roads() -> void:
 		_add_city_item("road", Vector3(float(x) * GRID, 0, 0), false)
 	for z in range(-20, 21, 1):
 		_add_city_item("road", Vector3(0, 0, float(z) * GRID), false)
+	# A visible starter railway runs parallel to the main avenue so trains
+	# are present on first launch, not hidden until the player builds track.
+	for z in range(-10, 11, 1):
+		_add_city_item("rail", Vector3(12.0, 0, float(z) * GRID), false)
 
 func _create_starting_district() -> void:
 	# A small, non-owned visual starter neighbourhood makes the first launch
@@ -1588,7 +1592,7 @@ func _vehicle_wheel(root: Node3D, at: Vector3, radius: float = 0.34) -> void:
 	tire_mesh.bottom_radius = radius
 	tire_mesh.height = 0.20
 	tire.mesh = tire_mesh
-	tire.rotation.z = PI * 0.5
+	tire.rotation.x = PI * 0.5
 	tire.position = at
 	tire.material_override = _material(Color(0.035, 0.04, 0.045), 0.0, 0.92)
 	root.add_child(tire)
@@ -1598,7 +1602,7 @@ func _vehicle_wheel(root: Node3D, at: Vector3, radius: float = 0.34) -> void:
 	hub_mesh.bottom_radius = radius * 0.48
 	hub_mesh.height = 0.215
 	hub.mesh = hub_mesh
-	hub.rotation.z = PI * 0.5
+	hub.rotation.x = PI * 0.5
 	hub.position = at
 	hub.material_override = _material(Color(0.62, 0.65, 0.68), 0.78, 0.26)
 	root.add_child(hub)
@@ -1816,7 +1820,7 @@ func _update_trains(delta: float) -> void:
 			current_key = str(keys[0])
 			train.set_meta("rail_key", current_key)
 			train.set_meta("next_rail_key", _choose_next_rail_key(current_key, "", index))
-			train.set_meta("rail_progress", 0.0)
+			train.set_meta("rail_progress", float(index) * 3.0)
 		var next_key := str(train.get_meta("next_rail_key", current_key))
 		var progress := float(train.get_meta("rail_progress", 0.0)) + delta * 4.5
 		while progress >= GRID:
