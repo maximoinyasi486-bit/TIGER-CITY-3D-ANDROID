@@ -398,6 +398,11 @@ func _create_starting_roads() -> void:
 		_add_city_item("road", Vector3(float(x) * GRID, 0, 0), false)
 	for z in range(-20, 21, 1):
 		_add_city_item("road", Vector3(0, 0, float(z) * GRID), false)
+	# Permanent starter rail corridor, parallel to the north-south avenue.
+	# Each segment registers in rail_network so all train classes can run
+	# immediately in a fresh city without requiring the player to build track.
+	for z in range(-20, 21, 1):
+		_add_city_item("rail", Vector3(3.0 * GRID, 0, float(z) * GRID), false)
 	# A visible starter railway runs parallel to the main avenue so trains
 	# are present on first launch, not hidden until the player builds track.
 	for z in range(-10, 11, 1):
