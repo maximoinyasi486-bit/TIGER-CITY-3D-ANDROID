@@ -15,7 +15,7 @@ const BUILD_COSTS := {
 	"road": 120, "park": 650, "tree": 180,
 	"power": 4200, "water": 3200, "clinic": 3800,
 	"school": 3400, "police": 3600, "waste": 2800,
-	"road_2lane": 180, "road_4lane": 320, "dirt_road": 80,
+	"road_2lane": 180, "road_4lane": 320, "dirt_road": 80, "tunnel": 2400,
 	"rail": 520, "drainage": 260, "harbor": 6500,
 	"bridge": 900, "station": 4200, "skyscraper": 12000,
 	"roundabout": 1400, "water_pipe": 220, "sewer": 240, "culvert": 480,
@@ -401,11 +401,14 @@ func _create_starting_roads() -> void:
 		_add_city_item("road", Vector3(float(x) * GRID, 0, 0), false)
 	for z in range(-20, 21, 1):
 		_add_city_item("road", Vector3(0, 0, float(z) * GRID), false)
-	# Connected unpaved access roads branch from the paved starter avenues.
-	for x in range(-10, 11, 1):
-		_add_city_item("dirt_road", Vector3(float(x) * GRID, 0, 20.0), false)
-	for z in range(0, 6, 1):
-		_add_city_item("dirt_road", Vector3(10.0 * GRID, 0, float(z) * GRID), false)
+	# Clearly visible laterite access road branches east from the starter avenue.
+	for x in range(1, 13):
+		_add_city_item("dirt_road", Vector3(float(x) * GRID, 0, 6.0 * GRID), false)
+		var dirt_segment := city_items.get_child(city_items.get_child_count() - 1) as Node3D
+		if is_instance_valid(dirt_segment):
+			dirt_segment.rotation.y = PI * 0.5
+	# A starter mountain-pass tunnel is placed beside the visible dirt-road corridor.
+	_add_city_item("tunnel", Vector3(12.0 * GRID, 0, 6.0 * GRID), false)
 	# A navigable starter canal runs east-west with a short north spur.
 	for x in range(-12, 13, 1):
 		var canal_segment := Node3D.new()
@@ -610,6 +613,7 @@ func _setup_ui() -> void:
 	_add_tool(build_grid, "↔\n2-Lane", "road_2lane")
 	_add_tool(build_grid, "⇆\n4-Lane", "road_4lane")
 	_add_tool(build_grid, "〰\nDirt", "dirt_road")
+	_add_tool(build_grid, "🚇\nTunnel", "tunnel")
 	_add_tool(build_grid, "🚆\nRail", "rail")
 	_add_tool(build_grid, "▤\nDrain", "drainage")
 	_add_tool(build_grid, "⚓\nHarbor", "harbor")
@@ -951,6 +955,8 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 			_build_road(root)
 		"road_2lane", "road_4lane", "dirt_road":
 			_build_road_variant(root, kind)
+		"tunnel":
+			_build_tunnel(root)
 		"rail":
 			_build_rail(root)
 		"drainage":
@@ -1263,6 +1269,29 @@ func _build_culvert(root: Node3D) -> void:
 	opening.material_override = _material(Color(0.025, 0.11, 0.15), 0.0, 0.35)
 	root.add_child(opening)
 	_box(root, Vector3(0.34, 0.06, GRID), Vector3(0, -0.30, 0), Color(0.07, 0.32, 0.48), 0.1, 0.25)
+
+func _build_tunnel(root: Node3D) -> void:
+	# Drive-through mountain tunnel: dark continuous bore, concrete lining,
+	# reinforced portal frames, side drains and reflective guide lights.
+	var bore_length := GRID * 4.0
+	_box(root, Vector3(4.8, 0.22, bore_length), Vector3(0, -0.04, 0), Color(0.18, 0.17, 0.15), 0.0, 0.96)
+	_box(root, Vector3(4.8, 3.8, bore_length), Vector3(0, 1.82, 0), Color(0.075, 0.082, 0.09), 0.0, 0.98)
+	_box(root, Vector3(0.32, 3.6, bore_length), Vector3(-2.18, 1.78, 0), Color(0.43, 0.44, 0.43), 0.0, 0.9)
+	_box(root, Vector3(0.32, 3.6, bore_length), Vector3(2.18, 1.78, 0), Color(0.43, 0.44, 0.43), 0.0, 0.9)
+	_box(root, Vector3(4.8, 0.34, bore_length), Vector3(0, 3.48, 0), Color(0.40, 0.41, 0.40), 0.0, 0.92)
+	for end_sign in [-1.0, 1.0]:
+		var portal_z := end_sign * (bore_length * 0.5 - 0.2)
+		_box(root, Vector3(5.5, 0.42, 0.7), Vector3(0, 3.72, portal_z), Color(0.52, 0.53, 0.51), 0.0, 0.88)
+		_box(root, Vector3(0.48, 3.6, 0.7), Vector3(-2.52, 1.78, portal_z), Color(0.52, 0.53, 0.51), 0.0, 0.88)
+		_box(root, Vector3(0.48, 3.6, 0.7), Vector3(2.52, 1.78, portal_z), Color(0.52, 0.53, 0.51), 0.0, 0.88)
+		for side in [-1.0, 1.0]:
+			_box(root, Vector3(0.09, 0.12, 0.7), Vector3(side * 1.78, 0.18, portal_z), Color(0.94, 0.76, 0.18), 0.15, 0.45)
+	for z in [-6.0, -2.0, 2.0, 6.0]:
+		_box(root, Vector3(0.10, 0.08, 0.10), Vector3(-1.75, 3.12, z), Color(0.95, 0.82, 0.48), 0.25, 0.28)
+		_box(root, Vector3(0.10, 0.08, 0.10), Vector3(1.75, 3.12, z), Color(0.95, 0.82, 0.48), 0.25, 0.28)
+	# Drainage channels run along both tunnel walls.
+	for side in [-1.0, 1.0]:
+		_box(root, Vector3(0.22, 0.12, bore_length), Vector3(side * 1.88, 0.02, 0), Color(0.12, 0.20, 0.22), 0.1, 0.38)
 
 func _build_rail(root: Node3D) -> void:
 	# Ballast bed, closely spaced sleepers, steel rails and fasteners.
