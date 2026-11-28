@@ -59,6 +59,14 @@ var day_clock := 0.25
 var sun: DirectionalLight3D
 var world_environment: WorldEnvironment
 var audio_manager: Node
+var player_level := 1
+var player_xp := 0
+var mission_index := 0
+var mission_label: Label
+var level_label: Label
+var mission_claim_button: Button
+const MAX_LEVEL := 50
+const MISSION_KINDS := ["residential", "road", "rail", "station", "commercial", "industrial", "park", "hospital", "road_4lane", "water_pipe", "sewer", "harbor", "bridge", "school", "fire_station", "skyscraper"]
 
 const CITY_ASSET_SCENES := {
 	"hospital": preload("res://assets/scenes/hospital.tscn"),
@@ -248,6 +256,19 @@ func _setup_ui() -> void:
 	save_button.pressed.connect(_play_ui_sound)
 	save_button.pressed.connect(_save_city)
 	top_row.add_child(save_button)
+	level_label = Label.new()
+	level_label.text = "LEVEL 1 / 50"
+	top_row.add_child(level_label)
+	var tigress_button := Button.new()
+	tigress_button.text = "🐅 TIGRESS TASK"
+	tigress_button.custom_minimum_size = Vector2(140, 42)
+	tigress_button.pressed.connect(_show_tigress_mission)
+	top_row.add_child(tigress_button)
+	mission_claim_button = Button.new()
+	mission_claim_button.text = "CLAIM"
+	mission_claim_button.disabled = true
+	mission_claim_button.pressed.connect(_claim_tigress_mission)
+	top_row.add_child(mission_claim_button)
 	var sound_button := Button.new()
 	sound_button.text = "SOUND ON"
 	sound_button.toggle_mode = true
@@ -322,6 +343,11 @@ func _setup_ui() -> void:
 	_add_tool(build_grid, "🔌\nTransformer", "power_transformer")
 	_add_tool(build_grid, "♻\nWaste", "waste")
 	_add_tool(build_grid, "⌫\nRemove", "erase")
+	mission_label = Label.new()
+	mission_label.name = "TigressMission"
+	mission_label.text = "TIGRESS: Welcome, Mayor. Tap TIGRESS TASK for your first mission."
+	mission_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	side_col.add_child(mission_label)
 	var selected := Label.new()
 	selected.text = "SELECTED BUILDING"
 	selected.add_theme_color_override("font_color", Color(1.0, 0.82, 0.25))
@@ -541,6 +567,7 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 		rail_network[_cell_key(point)] = Vector3(point.x, 0.2, point.z)
 	if record:
 		placed_items.append({"kind": kind, "x": point.x, "z": point.z})
+		_check_tigress_mission()
 
 func _build_city_asset(root: Node3D, kind: String) -> void:
 	if not CITY_ASSET_SCENES.has(kind):
@@ -722,11 +749,15 @@ func _build_culvert(root: Node3D) -> void:
 	_box(root, Vector3(0.34, 0.06, GRID), Vector3(0, -0.30, 0), Color(0.07, 0.32, 0.48), 0.1, 0.25)
 
 func _build_rail(root: Node3D) -> void:
-	_box(root, Vector3(GRID, 0.12, GRID), Vector3(0, 0.02, 0), Color(0.31, 0.25, 0.18))
+	# Ballast bed, closely spaced sleepers, steel rails and fasteners.
+	_box(root, Vector3(GRID, 0.16, GRID), Vector3(0, 0.02, 0), Color(0.31, 0.29, 0.25), 0.0, 0.96)
+	_box(root, Vector3(1.72, 0.12, GRID), Vector3(0, 0.11, 0), Color(0.22, 0.22, 0.21), 0.0, 0.98)
+	for z in [-1.75, -1.4, -1.05, -0.7, -0.35, 0.0, 0.35, 0.7, 1.05, 1.4, 1.75]:
+		_box(root, Vector3(1.72, 0.13, 0.19), Vector3(0, 0.20, z), Color(0.30, 0.22, 0.15), 0.04, 0.88)
 	for x in [-0.62, 0.62]:
-		_box(root, Vector3(0.12, 0.12, GRID), Vector3(x, 0.14, 0), Color(0.58, 0.60, 0.61), 0.72, 0.3)
-	for z in [-1.5, -1.0, -0.5, 0.0, 0.5, 1.0, 1.5]:
-		_box(root, Vector3(1.55, 0.10, 0.16), Vector3(0, 0.11, z), Color(0.28, 0.19, 0.12))
+		_box(root, Vector3(0.15, 0.19, GRID), Vector3(x, 0.32, 0), Color(0.62, 0.65, 0.67), 0.82, 0.24)
+		for z in [-1.45, -0.72, 0.0, 0.72, 1.45]:
+			_box(root, Vector3(0.27, 0.055, 0.12), Vector3(x, 0.43, z), Color(0.32, 0.34, 0.35), 0.75, 0.3)
 
 func _build_drainage(root: Node3D) -> void:
 	_box(root, Vector3(GRID, 0.10, GRID), Vector3(0, 0.0, 0), Color(0.35, 0.37, 0.36))
@@ -797,7 +828,10 @@ func _build_building(root: Node3D, floors: int, paint: Color, style: String) -> 
 		if building_scene:
 			var building_model := building_scene.instantiate()
 			_enhance_model_materials(building_model)
+			_box(root, Vector3(3.65, 0.20, 3.65), Vector3(0, 0.10, 0), Color(0.38, 0.39, 0.37), 0.0, 0.9)
 			root.add_child(building_model)
+			_ground_model_on_foundation(root, building_model)
+			_box(root, Vector3(1.35, 0.045, 0.72), Vector3(0, 0.225, -2.12), Color(0.58, 0.57, 0.52), 0.0, 0.9)
 			return
 	var height := float(floors) * 2.35
 	_box(root, Vector3(3.05, 0.28, 3.05), Vector3(0, 0.16, 0), Color(0.34, 0.34, 0.32))
@@ -837,6 +871,23 @@ func _build_building(root: Node3D, floors: int, paint: Color, style: String) -> 
 		roof_node.position.y = height + 0.78
 		roof_node.material_override = _material(Color(0.52, 0.22, 0.16))
 		root.add_child(roof_node)
+
+func _ground_model_on_foundation(root: Node3D, model: Node3D) -> void:
+	var lowest_y := INF
+	var pending: Array[Node] = [model]
+	while not pending.is_empty():
+		var current := pending.pop_back()
+		if current is MeshInstance3D:
+			var mesh_node := current as MeshInstance3D
+			if mesh_node.mesh != null:
+				var local_transform := root.global_transform.affine_inverse() * mesh_node.global_transform
+				var bounds := local_transform * mesh_node.get_aabb()
+				lowest_y = minf(lowest_y, bounds.position.y)
+		for child in current.get_children():
+			pending.append(child)
+	if is_finite(lowest_y):
+		model.position.y += 0.20 - lowest_y
+
 
 func _build_service(root: Node3D, kind: String) -> void:
 	var base_color := Color(0.35, 0.43, 0.52)
@@ -1100,37 +1151,46 @@ func _choose_next_road_key(current_key: String, previous_key: String, vehicle_in
 	return candidates[choice]
 
 func _create_trains() -> void:
-	for index in 2:
+	# Three train classes: passenger, freight and high-speed.
+	for index in 3:
 		var train := Node3D.new()
-		train.name = "RailTrain" + str(index + 1)
+		train.name = ["PassengerTrain", "FreightTrain", "HighSpeedTrain"][index]
+		train.set_meta("train_class", index)
 		train.set_meta("rail_key", "")
 		train.set_meta("next_rail_key", "")
-		train.set_meta("rail_progress", float(index) * 1.5)
+		train.set_meta("rail_progress", float(index) * 1.15)
 		var train_path := "res://assets/models/transit/train.glb"
 		if ResourceLoader.exists(train_path):
 			var train_scene := load(train_path) as PackedScene
 			if train_scene:
 				var train_model := train_scene.instantiate()
 				_enhance_model_materials(train_model)
+				if index == 1:
+					for wagon in 2:
+						var cargo := Node3D.new()
+						cargo.position = Vector3(-1.7 - float(wagon) * 1.65, 0.05, 0)
+						_box(cargo, Vector3(1.35, 0.72, 1.08), Vector3.ZERO, Color(0.12 + float(wagon) * 0.12, 0.34, 0.48), 0.35, 0.48)
+						for stripe_x in [-0.42, 0.0, 0.42]:
+							_box(cargo, Vector3(0.035, 0.76, 1.10), Vector3(stripe_x, 0, 0), Color(0.72, 0.72, 0.68), 0.55, 0.38)
+						train_model.add_child(cargo)
+				elif index == 2:
+					var nose := MeshInstance3D.new()
+					var nose_mesh := PrismMesh.new()
+					nose_mesh.size = Vector3(1.5, 0.75, 1.15)
+					nose.mesh = nose_mesh
+					nose.position = Vector3(1.45, 0.0, 0)
+					nose.material_override = _material(Color(0.82, 0.86, 0.90), 0.35, 0.25)
+					train_model.add_child(nose)
 				train.add_child(train_model)
 		if train.get_child_count() == 0:
-			_box(train, Vector3(2.8, 0.72, 1.25), Vector3.ZERO, Color(0.78, 0.16, 0.10), 0.18, 0.3)
-		_box(train, Vector3(0.8, 0.48, 1.28), Vector3(0.92, 0.52, 0), Color(0.12, 0.22, 0.30), 0.2, 0.18)
-		for x in [-0.8, 0.0, 0.8]:
-			for side in [-0.58, 0.58]:
-				var wheel := MeshInstance3D.new()
-				var wheel_mesh := CylinderMesh.new()
-				wheel_mesh.top_radius = 0.22
-				wheel_mesh.bottom_radius = 0.22
-				wheel_mesh.height = 0.14
-				wheel.mesh = wheel_mesh
-				wheel.rotation.z = PI * 0.5
-				wheel.position = Vector3(x, -0.34, side)
-				wheel.material_override = _material(Color(0.07, 0.07, 0.07))
-				train.add_child(wheel)
+			_box(train, Vector3(2.8, 0.72, 1.25), Vector3.ZERO, [Color(0.78, 0.16, 0.10), Color(0.12, 0.34, 0.48), Color(0.82, 0.86, 0.90)][index], 0.18, 0.3)
+		if index == 1:
+			for wagon in 2:
+				_box(train, Vector3(1.25, 0.65, 1.05), Vector3(-1.8 - float(wagon) * 1.5, 0.12, 0), Color(0.14, 0.38, 0.50), 0.3, 0.45)
 		add_child(train)
 		trains.append(train)
 	_update_trains(0.0)
+
 
 func _choose_next_rail_key(current_key: String, previous_key: String, train_index: int) -> String:
 	if not rail_network.has(current_key):
@@ -1325,6 +1385,9 @@ func _save_city(show_message := true) -> void:
 	var payload := {
 		"version": SAVE_VERSION,
 		"money": money,
+		"player_level": player_level,
+		"player_xp": player_xp,
+		"mission_index": mission_index,
 		"items": placed_items,
 		"saved_at": Time.get_datetime_string_from_system()
 	}
@@ -1353,6 +1416,9 @@ func _load_city() -> void:
 		return
 	placed_items.clear()
 	money = int(parsed.get("money", 25000))
+	player_level = clampi(int(parsed.get("player_level", 1)), 1, MAX_LEVEL)
+	player_xp = maxi(0, int(parsed.get("player_xp", 0)))
+	mission_index = clampi(int(parsed.get("mission_index", 0)), 0, 49)
 	for entry in parsed.items:
 		if typeof(entry) == TYPE_DICTIONARY and entry.has("kind") and entry.has("x") and entry.has("z"):
 			var kind := str(entry.kind)
@@ -1361,6 +1427,60 @@ func _load_city() -> void:
 	_rebuild_city()
 	_refresh_stats()
 	_set_status("City loaded")
+
+func _mission_kind() -> String:
+	return MISSION_KINDS[mission_index % MISSION_KINDS.size()]
+
+
+func _mission_target() -> int:
+	return 2 + int(mission_index / 8)
+
+
+func _mission_count() -> int:
+	var total := 0
+	for entry in placed_items:
+		if str(entry.get("kind", "")) == _mission_kind():
+			total += 1
+	return total
+
+
+func _mission_description() -> String:
+	var kind := _mission_kind().replace("_", " ").to_upper()
+	return "MISSION %02d / 50: TIGRESS asks you to build %d %s structures." % [mission_index + 1, _mission_target(), kind]
+
+
+func _show_tigress_mission() -> void:
+	var progress := mini(_mission_count(), _mission_target())
+	_set_status("TIGRESS: " + _mission_description() + " Progress " + str(progress) + "/" + str(_mission_target()))
+	if is_instance_valid(mission_label):
+		mission_label.text = "TIGRESS\n" + _mission_description() + "\nProgress: %d / %d\nReward: %d coins + XP" % [progress, _mission_target(), 500 + mission_index * 75]
+	if is_instance_valid(mission_claim_button):
+		mission_claim_button.disabled = progress < _mission_target()
+
+
+func _check_tigress_mission() -> void:
+	_show_tigress_mission()
+
+
+func _claim_tigress_mission() -> void:
+	if _mission_count() < _mission_target():
+		_show_tigress_mission()
+		return
+	var reward := 500 + mission_index * 75
+	money += reward
+	player_xp += 100 + mission_index * 10
+	while player_level < MAX_LEVEL and player_xp >= player_level * 250:
+		player_xp -= player_level * 250
+		player_level += 1
+	mission_index = mini(mission_index + 1, 49)
+	if is_instance_valid(level_label):
+		level_label.text = "LEVEL %d / %d  •  XP %d" % [player_level, MAX_LEVEL, player_xp]
+	_play_sound("save")
+	_refresh_stats()
+	_show_tigress_mission()
+	_set_status("TIGRESS: Mission complete! +" + str(reward) + " coins. New assignment unlocked.")
+	_save_city(false)
+
 
 func _play_sound(kind: String) -> void:
 	if is_instance_valid(audio_manager):
