@@ -20,6 +20,12 @@ jobs:
         with:
           persist-credentials: true
 
+      - name: Generate original high-detail articulated truck GLB
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --quiet numpy trimesh
+          python scripts/generate_high_detail_truck.py
       - name: Download pinned CC0 GLB models and verify checksums
         shell: bash
         run: |
@@ -65,7 +71,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/models/vehicles_real assets/models/transit_real assets/model_licenses
+          git add assets/models/vehicles_real assets/models/transit_real assets/models/vehicles_hd/vehicle.truck.high_detail.glb assets/model_licenses
           if git diff --cached --quiet; then
             echo "All pinned GLB assets are already present."
           else

@@ -707,7 +707,7 @@ func _asset_scene_path(kind: String) -> String:
 		"skyscraper": return "res://assets/models/buildings/skyscraper.glb"
 		"vehicle_car": return "res://assets/models/vehicles_hd/vehicle.sedan.glb"
 		"vehicle_bus": return "res://assets/models/vehicles_hd/vehicle.bus.glb"
-		"vehicle_truck": return "res://assets/models/vehicles_hd/vehicle.truck.glb"
+		"vehicle_truck": return "res://assets/models/vehicles_hd/vehicle.truck.high_detail.glb"
 		"vehicle_suv": return "res://assets/models/vehicles_hd/vehicle.suv.glb"
 		"vehicle_taxi": return "res://assets/models/vehicles_hd/vehicle.taxi.glb"
 		"vehicle_pickup": return "res://assets/models/vehicles_hd/vehicle.pickup.glb"
@@ -1869,13 +1869,13 @@ func _create_traffic() -> void:
 	var vehicle_paths: Array[String] = [
 		# Eight guaranteed heavy vehicles lead the fleet so trucks are visible
 		# in the first camera audit instead of being lost in a random shuffle.
-		"res://assets/models/vehicles_hd/vehicle.truck.glb",
+		"res://assets/models/vehicles_hd/vehicle.truck.high_detail.glb",
 		"res://assets/models/real_city/vehicles/garbage_truck.glb",
 		"res://assets/models/real_city/vehicles/firetruck.glb",
 		"res://assets/models/real_city/vehicles/backhoe_yellow.glb",
-		"res://assets/models/vehicles_hd/vehicle.truck.glb",
+		"res://assets/models/vehicles_hd/vehicle.truck.high_detail.glb",
 		"res://assets/models/real_city/vehicles/garbage_truck.glb",
-		"res://assets/models/vehicles_hd/vehicle.truck.glb",
+		"res://assets/models/vehicles_hd/vehicle.truck.high_detail.glb",
 		"res://assets/models/real_city/vehicles/firetruck.glb",
 		"res://assets/models/vehicles_hd/vehicle.bus.glb",
 		"res://assets/models/vehicles_hd/vehicle.pickup.glb",
