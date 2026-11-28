@@ -47,40 +47,48 @@ void fragment() {
 	float macro = fbm(p * 0.18);
 	float detail = fbm(p * 2.6);
 	float fine_detail = noise2(p * 18.0);
-	vec3 grass_detail = texture(grass_albedo_tex, p).rgb;
-	vec3 grass = grass_detail * vec3(0.76, 0.88, 0.62) * mix(0.78, 1.12, clamp(macro * 0.75 + detail * 0.35, 0.0, 1.0));
-	grass *= mix(0.84, 1.16, fine_detail);
+	float pebble_noise = fbm(p * 9.0 + 23.7);
+	float grass_fleck = noise2(p * 31.0 + 9.2);
+	vec3 grass_tex = texture(grass_albedo_tex, p * 1.35).rgb;
+	vec3 grass = grass_tex * vec3(0.56, 0.70, 0.40);
+	grass *= mix(0.62, 1.18, clamp(macro * 0.8 + detail * 0.5, 0.0, 1.0));
+	grass *= mix(0.78, 1.13, fine_detail);
+	grass *= mix(vec3(0.78, 0.83, 0.66), vec3(1.12, 1.04, 0.82), grass_fleck);
+
+	vec3 dirt_tex = texture(dirt_albedo_tex, p * 0.92).rgb;
 	float soil_grain = fbm(p * 4.5);
-	vec3 soil = texture(dirt_albedo_tex, p * 0.82).rgb * vec3(0.96, 0.78, 0.60);
-	soil *= mix(0.82, 1.12, noise2(p * 24.0));
+	vec3 soil = dirt_tex * vec3(0.88, 0.58, 0.34);
+	soil *= mix(0.58, 1.28, noise2(p * 24.0 + 3.1));
+	soil *= mix(vec3(0.82, 0.70, 0.56), vec3(1.18, 0.94, 0.70), soil_grain);
+
 	float rock_noise = fbm(p * 3.2 + 71.0);
 	float strata = fbm(p * 1.15 + vec2(13.7, 4.2));
-	vec3 rock = mix(vec3(0.105, 0.105, 0.10), vec3(0.43, 0.39, 0.33), rock_noise);
-	rock *= mix(0.72, 1.16, strata);
-	float cracks = smoothstep(0.42, 0.54, noise2(p * 11.0 + 18.0));
-	rock *= mix(0.70, 1.15, cracks);
+	float fissures = noise2(p * 15.0 + vec2(31.0, 7.0));
+	vec3 rock = mix(vec3(0.105, 0.095, 0.082), vec3(0.48, 0.43, 0.36), rock_noise);
+	rock *= mix(0.58, 1.22, strata);
+	rock *= mix(0.68, 1.16, smoothstep(0.32, 0.72, fissures));
+	rock *= mix(0.82, 1.12, pebble_noise);
+
 	vec3 weights = max(biome_weights, vec3(0.0));
-	// Expose fractured stone on steep mountain faces while retaining grass and
-	// red-earth blends on gentler slopes. The height-field normals drive this.
 	float slope = 1.0 - clamp(abs(normalize(world_normal).y), 0.0, 1.0);
-	float cliff = smoothstep(0.20, 0.62, slope);
-	float altitude_rock = smoothstep(7.0, 34.0, world_position.y);
-	float exposed_rock = clamp(max(cliff * 0.82, altitude_rock * 0.72), 0.0, 0.88);
+	float cliff = smoothstep(0.16, 0.52, slope);
+	float altitude_rock = smoothstep(5.0, 28.0, world_position.y);
+	float exposed_rock = clamp(max(cliff * 0.92, altitude_rock * 0.78), 0.0, 0.94);
 	weights.b = max(weights.b, exposed_rock);
-	weights.r *= 1.0 - exposed_rock * 0.78;
-	weights.g *= 1.0 - exposed_rock * 0.48;
+	weights.r *= 1.0 - exposed_rock * 0.84;
+	weights.g *= 1.0 - exposed_rock * 0.58;
 	weights /= max(dot(weights, vec3(1.0)), 0.001);
+
 	ALBEDO = grass * weights.r + soil * weights.g + rock * weights.b;
-	vec3 grass_n = texture(grass_normal_tex, p).rgb;
-	vec3 dirt_n = texture(dirt_normal_tex, p * 0.82).rgb;
+	vec3 grass_n = texture(grass_normal_tex, p * 1.35).rgb;
+	vec3 dirt_n = texture(dirt_normal_tex, p * 0.92).rgb;
 	vec3 blended_n = normalize(grass_n * weights.r + dirt_n * weights.g + vec3(0.5, 0.5, 1.0) * weights.b);
 	NORMAL_MAP = blended_n;
-	NORMAL_MAP_DEPTH = 0.65;
+	NORMAL_MAP_DEPTH = 0.82;
 	float grain = mix(fine_detail, soil_grain, weights.g);
-	ROUGHNESS = mix(0.92, 0.99, grain);
+	ROUGHNESS = mix(0.88, 0.99, grain);
 	METALLIC = 0.0;
-	SPECULAR = 0.12;
-	// Fine procedural surface relief catches sunlight and gives soil/stone a tactile read.
-	float relief = (detail - 0.5) * 0.16 + (fine_detail - 0.5) * 0.06;
+	SPECULAR = 0.10;
+	float relief = (detail - 0.5) * 0.22 + (fine_detail - 0.5) * 0.09 + (pebble_noise - 0.5) * 0.05;
 	NORMAL = normalize(NORMAL + vec3(dFdx(relief), 0.0, dFdy(relief)));
 }
