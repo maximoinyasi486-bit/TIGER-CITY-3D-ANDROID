@@ -14,7 +14,8 @@ const BUILD_COSTS := {
 	"school": 3400, "police": 3600, "waste": 2800,
 	"road_2lane": 180, "road_4lane": 320, "dirt_road": 80,
 	"rail": 520, "drainage": 260, "harbor": 6500,
-	"bridge": 900, "station": 4200, "skyscraper": 12000
+	"bridge": 900, "station": 4200, "skyscraper": 12000,
+	"roundabout": 1400, "water_pipe": 220, "sewer": 240, "culvert": 480
 }
 
 var money := 25000
@@ -215,6 +216,10 @@ func _setup_ui() -> void:
 	_add_tool(build_grid, "▤\nDrain", "drainage")
 	_add_tool(build_grid, "⚓\nHarbor", "harbor")
 	_add_tool(build_grid, "🌉\nBridge", "bridge")
+	_add_tool(build_grid, "⭘\nRoundabout", "roundabout")
+	_add_tool(build_grid, "💧\nWater pipe", "water_pipe")
+	_add_tool(build_grid, "▰\nSewer", "sewer")
+	_add_tool(build_grid, "▤\nCulvert", "culvert")
 	_add_tool(build_grid, "🚉\nStation", "station")
 	_add_tool(build_grid, "♜\nPolice", "police")
 	_add_tool(build_grid, "🔥\nFire", "waste")
@@ -378,6 +383,14 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 			_build_harbor(root)
 		"bridge":
 			_build_bridge(root)
+		"roundabout":
+			_build_roundabout(root)
+		"water_pipe":
+			_build_utility_pipe(root, Color(0.08, 0.38, 0.82))
+		"sewer":
+			_build_utility_pipe(root, Color(0.30, 0.32, 0.34))
+		"culvert":
+			_build_culvert(root)
 		"station":
 			_build_station(root)
 		"residential":
@@ -398,7 +411,7 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 			root.queue_free()
 			return
 	occupied[_cell_key(point)] = true
-	if kind in ["road", "road_2lane", "road_4lane", "dirt_road", "bridge"]:
+	if kind in ["road", "road_2lane", "road_4lane", "dirt_road", "bridge", "roundabout"]:
 		road_network[_cell_key(point)] = Vector3(point.x, 0.18, point.z)
 	if kind in ["rail", "station"]:
 		rail_network[_cell_key(point)] = Vector3(point.x, 0.2, point.z)
@@ -431,6 +444,82 @@ func _build_road_variant(root: Node3D, kind: String) -> void:
 		_box(root, Vector3(0.07, 0.025, GRID), Vector3(0, 0.13, 0), Color(0.95, 0.77, 0.18))
 		for z in [-1.0, 1.0]:
 			_box(root, Vector3(0.055, 0.025, 0.42), Vector3(0, 0.13, z), Color(0.92, 0.91, 0.82))
+
+func _build_roundabout(root: Node3D) -> void:
+	var asphalt := MeshInstance3D.new()
+	var disk := CylinderMesh.new()
+	disk.top_radius = 2.15
+	disk.bottom_radius = 2.15
+	disk.height = 0.18
+	asphalt.mesh = disk
+	asphalt.position.y = 0.08
+	asphalt.material_override = _material(Color(0.10, 0.12, 0.14), 0.0, 0.95)
+	root.add_child(asphalt)
+	var island := MeshInstance3D.new()
+	var island_mesh := CylinderMesh.new()
+	island_mesh.top_radius = 0.78
+	island_mesh.bottom_radius = 0.92
+	island_mesh.height = 0.34
+	island.mesh = island_mesh
+	island.position.y = 0.18
+	island.material_override = _material(Color(0.24, 0.48, 0.22))
+	root.add_child(island)
+	for angle in [0.0, PI * 0.5, PI, PI * 1.5]:
+		var marking := MeshInstance3D.new()
+		var mark_mesh := BoxMesh.new()
+		mark_mesh.size = Vector3(0.12, 0.025, 0.48)
+		marking.mesh = mark_mesh
+		marking.position = Vector3(sin(angle) * 1.45, 0.19, cos(angle) * 1.45)
+		marking.rotation.y = angle
+		marking.material_override = _material(Color(0.92, 0.90, 0.78))
+		root.add_child(marking)
+
+func _build_utility_pipe(root: Node3D, pipe_color: Color) -> void:
+	var pipe := MeshInstance3D.new()
+	var pipe_mesh := CylinderMesh.new()
+	pipe_mesh.top_radius = 0.24
+	pipe_mesh.bottom_radius = 0.24
+	pipe_mesh.height = GRID
+	pipe.mesh = pipe_mesh
+	pipe.rotation.x = PI * 0.5
+	pipe.position.y = -0.38
+	pipe.material_override = _material(pipe_color, 0.35, 0.32)
+	root.add_child(pipe)
+	for z in [-1.45, 1.45]:
+		var collar := MeshInstance3D.new()
+		var collar_mesh := CylinderMesh.new()
+		collar_mesh.top_radius = 0.31
+		collar_mesh.bottom_radius = 0.31
+		collar_mesh.height = 0.16
+		collar.mesh = collar_mesh
+		collar.rotation.x = PI * 0.5
+		collar.position = Vector3(0, -0.38, z)
+		collar.material_override = _material(Color(0.38, 0.40, 0.42), 0.45, 0.35)
+		root.add_child(collar)
+
+func _build_culvert(root: Node3D) -> void:
+	_box(root, Vector3(GRID, 0.18, GRID), Vector3(0, -0.32, 0), Color(0.34, 0.36, 0.37))
+	var outer := MeshInstance3D.new()
+	var outer_mesh := CylinderMesh.new()
+	outer_mesh.top_radius = 0.68
+	outer_mesh.bottom_radius = 0.68
+	outer_mesh.height = GRID
+	outer.mesh = outer_mesh
+	outer.rotation.x = PI * 0.5
+	outer.position.y = 0.18
+	outer.material_override = _material(Color(0.48, 0.49, 0.47), 0.05, 0.85)
+	root.add_child(outer)
+	var opening := MeshInstance3D.new()
+	var opening_mesh := CylinderMesh.new()
+	opening_mesh.top_radius = 0.49
+	opening_mesh.bottom_radius = 0.49
+	opening_mesh.height = GRID + 0.04
+	opening.mesh = opening_mesh
+	opening.rotation.x = PI * 0.5
+	opening.position.y = 0.18
+	opening.material_override = _material(Color(0.025, 0.11, 0.15), 0.0, 0.35)
+	root.add_child(opening)
+	_box(root, Vector3(0.34, 0.06, GRID), Vector3(0, -0.30, 0), Color(0.07, 0.32, 0.48), 0.1, 0.25)
 
 func _build_rail(root: Node3D) -> void:
 	_box(root, Vector3(GRID, 0.12, GRID), Vector3(0, 0.02, 0), Color(0.31, 0.25, 0.18))
