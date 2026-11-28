@@ -1283,7 +1283,7 @@ func _build_tunnel(root: Node3D) -> void:
 	_box(root, Vector3(0.32, 3.6, bore_length), Vector3(2.18, 1.78, 0), Color(0.43, 0.44, 0.43), 0.0, 0.9)
 	_box(root, Vector3(4.8, 0.34, bore_length), Vector3(0, 3.48, 0), Color(0.40, 0.41, 0.40), 0.0, 0.92)
 	for end_sign in [-1.0, 1.0]:
-		var portal_z := end_sign * (bore_length * 0.5 - 0.2)
+		var portal_z: float = end_sign * (bore_length * 0.5 - 0.2)
 		_box(root, Vector3(5.5, 0.42, 0.7), Vector3(0, 3.72, portal_z), Color(0.52, 0.53, 0.51), 0.0, 0.88)
 		_box(root, Vector3(0.48, 3.6, 0.7), Vector3(-2.52, 1.78, portal_z), Color(0.52, 0.53, 0.51), 0.0, 0.88)
 		_box(root, Vector3(0.48, 3.6, 0.7), Vector3(2.52, 1.78, portal_z), Color(0.52, 0.53, 0.51), 0.0, 0.88)
