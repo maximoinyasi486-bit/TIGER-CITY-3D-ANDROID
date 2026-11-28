@@ -188,28 +188,30 @@ func _terrain_height(world_x: float, world_z: float) -> float:
 	var rolling := (broad * 2.4 + ridge * 1.5) * foothill
 	var mountain_ridge := (1.0 - absf(ridge)) * 11.0 + maxf(0.0, broad + 0.12) * 8.0
 	var valley_cut := (valley_a + valley_b + valley_c) * 8.5
-	return -0.16 + build_edge * (rolling + mountain_belt * mountain_ridge - valley_cut)
+	# Fine-scale erosion and ridgeline breakup, fading out across the flat city basin.
+	var erosion := terrain_ridge_noise.get_noise_2d(world_x * 2.2, world_z * 2.2) * 0.72
+	var micro_relief := terrain_broad_noise.get_noise_2d(world_x * 4.8, world_z * 4.8) * 0.24
+	return -0.16 + build_edge * (rolling + mountain_belt * mountain_ridge - valley_cut + (erosion + micro_relief) * foothill)
 
 func _terrain_color(height: float, world_x: float, world_z: float) -> Color:
-	# Biome palette keyed by landscape zone, with noise-driven natural variation.
+	# RGB channels are biome blend weights consumed by the terrain PBR shader:
+	# R = grass, G = red earth/dirt, B = exposed rock.
 	var radius := Vector2(world_x, world_z).length()
 	var biome := terrain_biome_noise.get_noise_2d(world_x, world_z)
 	var detail := terrain_ridge_noise.get_noise_2d(world_x * 2.6, world_z * 2.6)
-	var grass := Color(0.22, 0.34, 0.15).lerp(Color(0.36, 0.46, 0.22), clampf(0.5 + biome * 0.65, 0.0, 1.0))
-	var dry_grass := Color(0.43, 0.40, 0.24)
-	var red_soil := Color(0.48, 0.27, 0.16)
-	var rock := Color(0.32, 0.31, 0.28)
-	var pale_rock := Color(0.55, 0.52, 0.45)
-	var color := grass.lerp(dry_grass, clampf(0.22 + detail * 0.16, 0.0, 0.42))
-	color = color.lerp(red_soil, clampf(maxf(0.0, -biome) * 0.32 + maxf(0.0, detail) * 0.12, 0.0, 0.42))
-	# Keep the city basin green-brown and readable; foothills transition to scrub and stone.
+	var soil_weight := clampf(0.16 + maxf(0.0, -biome) * 0.30 + maxf(0.0, detail) * 0.12, 0.0, 0.58)
+	var rock_weight := clampf(maxf(0.0, (height - 4.0) / 24.0) * 0.58, 0.0, 0.78)
 	if radius < 82.0:
-		color = Color(0.29, 0.37, 0.20).lerp(Color(0.42, 0.34, 0.22), clampf(absf(detail) * 0.3, 0.0, 0.35))
+		soil_weight = clampf(0.22 + absf(detail) * 0.18, 0.12, 0.48)
+		rock_weight *= 0.12
 	elif radius > 118.0:
-		color = color.lerp(rock, clampf((height - 5.0) / 22.0, 0.0, 0.62))
+		soil_weight = clampf(soil_weight + 0.12, 0.0, 0.68)
+		rock_weight = maxf(rock_weight, clampf((radius - 118.0) / 80.0 * 0.42, 0.0, 0.48))
 	if height > 14.0:
-		color = color.lerp(pale_rock, clampf((height - 14.0) / 22.0, 0.0, 0.42))
-	return color
+		rock_weight = maxf(rock_weight, clampf((height - 14.0) / 24.0 * 0.72, 0.0, 0.82))
+	var grass_weight := maxf(0.04, 1.0 - soil_weight - rock_weight)
+	var total := grass_weight + soil_weight + rock_weight
+	return Color(grass_weight / total, soil_weight / total, rock_weight / total, 1.0)
 
 func _create_terrain_mesh() -> void:
 	# Triangulated height field: a flat central construction zone surrounded by dry hills and rocky ridges.
@@ -250,13 +252,9 @@ func _create_terrain_mesh() -> void:
 	var terrain := MeshInstance3D.new()
 	terrain.name = "EarthTerrain_Hills_Mountains"
 	terrain.mesh = terrain_mesh
-	var terrain_material := StandardMaterial3D.new()
-	terrain_material.vertex_color_use_as_albedo = true
-	terrain_material.albedo_texture = _make_terrain_texture()
-	terrain_material.albedo_color = Color(0.92, 0.92, 0.92)
-	terrain_material.roughness = 0.98
-	terrain_material.metallic = 0.0
-	terrain_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var terrain_material := ShaderMaterial.new()
+	terrain_material.shader = preload("res://shaders/terrain_pbr.gdshader")
+	terrain_material.set_shader_parameter("world_tiling", 0.115)
 	terrain.material_override = terrain_material
 	add_child(terrain)
 
