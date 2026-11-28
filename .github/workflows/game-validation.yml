@@ -1,0 +1,41 @@
+name: Godot gameplay validation
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tiger-city-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Import assets and smoke-test gameplay
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4.4.1
+        uses: chickensoft-games/setup-godot@v1
+        with:
+          version: 4.4.1
+          use-dotnet: false
+          include-templates: false
+
+      - name: Import project and validate scripts and GLB assets
+        run: |
+          godot --version
+          godot --headless --editor --path . --quit
+
+      - name: Launch gameplay smoke test
+        run: |
+          godot --headless --path . --quit-after 5
