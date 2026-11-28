@@ -116,21 +116,21 @@ func _setup_environment() -> void:
 	sky_material.ground_horizon_color = Color(0.35, 0.39, 0.32)
 	environment.sky.sky_material = sky_material
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	environment.ambient_light_color = Color(0.72, 0.78, 0.88)
-	environment.ambient_light_energy = 0.72
+	environment.ambient_light_color = Color(0.86, 0.84, 0.75)
+	environment.ambient_light_energy = 0.92
 	environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	# Atmospheric depth tuned for the mobile GL Compatibility renderer.
 	environment.fog_enabled = true
-	environment.fog_light_color = Color(0.62, 0.70, 0.76)
+	environment.fog_light_color = Color(0.72, 0.73, 0.66)
 	environment.fog_density = 0.00085
 	environment.fog_sky_affect = 0.18
-	environment.tonemap_exposure = 1.05
+	environment.tonemap_exposure = 1.18
 	world_environment = WorldEnvironment.new()
 	world_environment.environment = environment
 	add_child(world_environment)
 	sun = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48, -32, 0)
-	sun.light_energy = 1.25
+	sun.light_energy = 1.45
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 120.0
 	add_child(sun)
@@ -170,7 +170,7 @@ func _terrain_height(world_x: float, world_z: float) -> float:
 	var broad_value := terrain_broad_noise.get_noise_2d(world_x, world_z)
 	var ridge_value := 1.0 - absf(terrain_ridge_noise.get_noise_2d(world_x, world_z))
 	var distant_peak := maxf(0.0, broad_value + 0.18)
-	return -0.16 + transition * (2.8 + ridge_value * 19.0 + distant_peak * 25.0)
+	return -0.16 + transition * (1.8 + ridge_value * 12.0 + distant_peak * 16.0)
 
 func _terrain_color(height: float, world_x: float, world_z: float) -> Color:
 	# East-African highland palette: varied grass, red-brown earth, scrub and exposed stone.
@@ -228,8 +228,7 @@ func _create_terrain_mesh() -> void:
 	terrain.mesh = terrain_mesh
 	var terrain_material := StandardMaterial3D.new()
 	terrain_material.vertex_color_use_as_albedo = true
-	terrain_material.vertex_color_is_srgb = false
-	terrain_material.albedo_color = Color(0.82, 0.88, 0.76)
+	terrain_material.albedo_color = Color.WHITE
 	terrain_material.roughness = 0.98
 	terrain_material.metallic = 0.0
 	terrain_material.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -263,16 +262,16 @@ func _create_terrain_rock_assets() -> void:
 
 func _create_terrain_vegetation() -> void:
 	# Natural woodland belts on the outer hills; the central buildable district stays clear.
-	for index in range(58):
+	for index in range(104):
 		var angle := float(index) * 2.399963 + sin(float(index) * 1.71) * 0.18
-		var radius := 112.0 + float((index * 37) % 79)
+		var radius := 104.0 + float((index * 37) % 91)
 		var x := cos(angle) * radius
 		var z := sin(angle) * radius
 		var tree_root := Node3D.new()
 		tree_root.name = "HighlandTree_%02d" % index
 		add_child(tree_root)
 		tree_root.position = Vector3(x, _terrain_height(x, z), z)
-		var size := 0.68 + float(index % 5) * 0.13
+		var size := 0.78 + float(index % 5) * 0.15
 		_build_tree_at(tree_root, Vector3.ZERO, size)
 		# Small scrub clusters break up the ground plane between larger trees.
 		if index % 2 == 0:
@@ -352,10 +351,10 @@ func _setup_camera() -> void:
 	camera.name = "Camera3D"
 	# Raise the camera above street level and aim it at the city origin.
 	# The previous y=0 camera intersected the ground immediately, hiding the city.
-	camera.position = Vector3(0, 78, 100)
+	camera.position = Vector3(0, 61, 82)
 	camera.rotation_degrees = Vector3(-38, 0, 0)
 	camera.current = true
-	camera.fov = 62.0
+	camera.fov = 58.0
 	camera.near = 0.1
 	camera.far = 500.0
 	camera_pivot.add_child(camera)
