@@ -2049,6 +2049,8 @@ func _normalize_train_model(model: Node3D) -> void:
 	model.position = Vector3(-bounds.get_center().x * fit_scale, -bounds.position.y * fit_scale, -bounds.get_center().z * fit_scale)
 
 func _measure_model_bounds(model: Node3D) -> AABB:
+	# Measure in the model's own local space. Imported GLBs are normalized
+	# before the train root enters the scene tree, so global_transform is invalid here.
 	var bounds := AABB()
 	var has_bounds := false
 	var pending: Array[Node] = [model]
@@ -2057,7 +2059,12 @@ func _measure_model_bounds(model: Node3D) -> AABB:
 		if current is MeshInstance3D:
 			var mesh_node := current as MeshInstance3D
 			if mesh_node.mesh != null:
-				var relative_transform := model.global_transform.affine_inverse() * mesh_node.global_transform
+				var relative_transform := Transform3D.IDENTITY
+				var cursor: Node = mesh_node
+				while cursor != model and cursor != null:
+					if cursor is Node3D:
+						relative_transform = (cursor as Node3D).transform * relative_transform
+					cursor = cursor.get_parent()
 				var local_bounds: AABB = relative_transform * mesh_node.get_aabb()
 				bounds = local_bounds if not has_bounds else bounds.merge(local_bounds)
 				has_bounds = true
