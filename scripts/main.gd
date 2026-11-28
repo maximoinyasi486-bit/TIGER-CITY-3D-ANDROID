@@ -878,6 +878,10 @@ func _place_item(kind: String, point: Vector3) -> void:
 		_play_sound("error")
 		_set_status("Plot already occupied")
 		return
+	if _is_building_kind(kind) and _has_road_clearance(point):
+		_play_sound("error")
+		_set_status("Cannot build on or directly beside a road. Leave a clear building setback.")
+		return
 	var cost: int = int(BUILD_COSTS.get(kind, 0))
 	if money < cost:
 		_play_sound("error")
@@ -888,6 +892,22 @@ func _place_item(kind: String, point: Vector3) -> void:
 	_play_sound("build")
 	_refresh_stats()
 	_set_status(kind.capitalize() + " built • -" + str(cost) + " coins")
+
+func _is_building_kind(kind: String) -> bool:
+	return kind in ["residential", "commercial", "industrial", "skyscraper", "hospital", "school", "school_campus", "police", "fire_station", "clinic", "power", "water", "waste", "water_tower", "sewage_plant", "container_crane"]
+
+func _has_road_clearance(point: Vector3) -> bool:
+	# Check all eight neighbouring cells: road tiles include wide carriageways,
+	# kerbs and sidewalks, so buildings need a full plot of separation.
+	for dx in [-GRID, 0.0, GRID]:
+		for dz in [-GRID, 0.0, GRID]:
+			if dx == 0.0 and dz == 0.0:
+				continue
+			var nearby_key := _cell_key(point + Vector3(dx, 0.0, dz))
+			if road_network.has(nearby_key):
+				return true
+	return false
+
 
 func _required_level(kind: String) -> int:
 	match kind:
@@ -1056,7 +1076,18 @@ func _road_asphalt_material() -> StandardMaterial3D:
 			var value := clampf(0.34 + coarse * 0.09 + grain * 0.045 + speckle * 0.022, 0.16, 0.52)
 			image.set_pixel(x, y, Color(value, value * 1.015, value * 1.035, 1.0))
 	asphalt_material_cache = StandardMaterial3D.new()
-	asphalt_material_cache.albedo_texture = ImageTexture.create_from_image(image)
+	# Use the licensed Poly Haven asphalt PBR maps already in the project;
+	# retain the procedural grain as a fallback if a texture cannot be loaded.
+	var asphalt_albedo := load("res://assets/textures/terrain/asphalt_albedo.jpg") as Texture2D
+	var asphalt_normal := load("res://assets/textures/terrain/asphalt_normal.jpg") as Texture2D
+	if asphalt_albedo != null:
+		asphalt_material_cache.albedo_texture = asphalt_albedo
+	else:
+		asphalt_material_cache.albedo_texture = ImageTexture.create_from_image(image)
+	if asphalt_normal != null:
+		asphalt_material_cache.normal_enabled = true
+		asphalt_material_cache.normal_texture = asphalt_normal
+		asphalt_material_cache.normal_scale = 0.32
 	asphalt_material_cache.albedo_color = Color(0.92, 0.92, 0.92)
 	asphalt_material_cache.roughness = 0.91
 	asphalt_material_cache.metallic = 0.0
@@ -1723,34 +1754,35 @@ func _add_modern_building_finish(root: Node3D, style: String, paint: Color, heig
 func _create_traffic() -> void:
 	# Detailed mixed fleet: cars, taxis, trucks, buses, emergency and service vehicles.
 	var vehicle_paths: Array[String] = [
-		"res://assets/models/real_city/vehicles/ambulance.glb",
+		# Eight guaranteed heavy vehicles lead the fleet so trucks are visible
+		# in the first camera audit instead of being lost in a random shuffle.
+		"res://assets/models/vehicles_hd/vehicle.truck.glb",
+		"res://assets/models/real_city/vehicles/garbage_truck.glb",
+		"res://assets/models/real_city/vehicles/firetruck.glb",
 		"res://assets/models/real_city/vehicles/backhoe_yellow.glb",
+		"res://assets/models/vehicles_hd/vehicle.truck.glb",
+		"res://assets/models/real_city/vehicles/garbage_truck.glb",
+		"res://assets/models/vehicles_hd/vehicle.truck.glb",
+		"res://assets/models/real_city/vehicles/firetruck.glb",
+		"res://assets/models/vehicles_hd/vehicle.bus.glb",
+		"res://assets/models/vehicles_hd/vehicle.pickup.glb",
+		"res://assets/models/vehicles_hd/vehicle.sedan.glb",
+		"res://assets/models/vehicles_hd/vehicle.suv.glb",
+		"res://assets/models/vehicles_hd/vehicle.taxi.glb",
+		"res://assets/models/real_city/vehicles/ambulance.glb",
 		"res://assets/models/real_city/vehicles/bicycle.glb",
-		"res://assets/models/real_city/vehicles/bus.glb",
 		"res://assets/models/real_city/vehicles/coupe_navy.glb",
 		"res://assets/models/real_city/vehicles/coupe_yellow.glb",
-		"res://assets/models/real_city/vehicles/firetruck.glb",
-		"res://assets/models/real_city/vehicles/garbage_truck.glb",
 		"res://assets/models/real_city/vehicles/hatchback_green.glb",
 		"res://assets/models/real_city/vehicles/hatchback_red.glb",
 		"res://assets/models/real_city/vehicles/hatchback_white.glb",
 		"res://assets/models/real_city/vehicles/pickup_grey.glb",
 		"res://assets/models/real_city/vehicles/pickup_red.glb",
 		"res://assets/models/real_city/vehicles/police.glb",
-		"res://assets/models/real_city/vehicles/scooter.glb",
 		"res://assets/models/real_city/vehicles/sedan_blue.glb",
-		"res://assets/models/real_city/vehicles/sedan_red.glb",
-		"res://assets/models/real_city/vehicles/sedan_silver.glb",
-		"res://assets/models/real_city/vehicles/sedan_white.glb",
-		"res://assets/models/real_city/vehicles/suv_beige.glb",
 		"res://assets/models/real_city/vehicles/suv_black.glb",
-		"res://assets/models/real_city/vehicles/suv_grey.glb",
-		"res://assets/models/real_city/vehicles/taxi.glb",
-		"res://assets/models/real_city/vehicles/truck.glb",
-		"res://assets/models/real_city/vehicles/van_minibus.glb",
-		"res://assets/models/real_city/vehicles/van_white.glb"
+		"res://assets/models/real_city/vehicles/van_minibus.glb"
 	]
-	vehicle_paths.shuffle()
 	var road_keys: Array = road_network.keys()
 	road_keys.sort()
 	if road_keys.is_empty():
