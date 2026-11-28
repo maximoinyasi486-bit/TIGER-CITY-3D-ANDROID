@@ -485,6 +485,8 @@ func _build_road(root: Node3D) -> void:
 	_box(root, Vector3(0.12, 0.025, GRID), Vector3(1.72, 0.11, 0), Color(0.92, 0.82, 0.38))
 	for z in [-1.1, 0.0, 1.1]:
 		_box(root, Vector3(0.09, 0.028, 0.48), Vector3(0, 0.115, z), Color(0.92, 0.91, 0.78))
+	_box(root, Vector3(0.22, 0.16, GRID), Vector3(-1.92, 0.10, 0), Color(0.48, 0.49, 0.46))
+	_box(root, Vector3(0.22, 0.16, GRID), Vector3(1.92, 0.10, 0), Color(0.48, 0.49, 0.46))
 
 
 func _build_road_variant(root: Node3D, kind: String) -> void:
@@ -678,7 +680,14 @@ func _build_building(root: Node3D, floors: int, paint: Color, style: String) -> 
 		_box(root, Vector3(3.0, 0.22, 3.0), Vector3(0, height + 0.48, 0), Color(0.2, 0.28, 0.34))
 	elif style == "factory":
 		_box(root, Vector3(0.65, 2.0, 0.65), Vector3(0.8, height + 1.0, 0.8), Color(0.36, 0.37, 0.36))
-		_box(root, Vector3(0.9, 0.2, 0.9), Vector3(0.8, height + 2.05, 0.8), Color(0.25, 0.26, 0.25))
+ 		_box(root, Vector3(0.9, 0.2, 0.9), Vector3(0.8, height + 2.05, 0.8), Color(0.25, 0.26, 0.25))
+		var fan := Node3D.new()
+		fan.position = Vector3(0.8, height + 2.18, 0.8)
+		root.add_child(fan)
+		for blade in 3:
+			var angle := float(blade) * TAU / 3.0
+			_box(fan, Vector3(0.12, 0.05, 0.78), Vector3(sin(angle) * 0.36, 0, cos(angle) * 0.36), Color(0.24, 0.25, 0.25))
+		root.set_meta("fan", fan)
 	else:
 		var roof := CylinderMesh.new()
 		roof.top_radius = 0.0
@@ -735,6 +744,8 @@ func _build_park(root: Node3D) -> void:
 
 func _build_tree(root: Node3D) -> void:
 	_build_tree_at(root, Vector3.ZERO, 1.0)
+	root.set_meta("sway", true)
+	root.set_meta("sway_phase", float(abs(hash(root.name))) * 0.001)
 
 func _build_tree_at(root: Node3D, at: Vector3, scale_value: float) -> void:
 	_box(root, Vector3(0.28, 1.4, 0.28) * scale_value, at + Vector3(0, 0.7, 0), Color(0.32, 0.2, 0.1))
@@ -771,7 +782,62 @@ func _material(color: Color, metallic := 0.0, roughness := 0.72) -> StandardMate
 	mat.albedo_color = color
 	mat.metallic = metallic
 	mat.roughness = roughness
+	mat.uv1_triplanar = true
+	mat.uv1_scale = Vector3(1.8, 1.8, 1.8)
 	return mat
+
+func _animate_city(delta: float) -> void:
+	var clock := Time.get_ticks_msec() * 0.001
+	for item in city_items.get_children():
+		if not is_instance_valid(item):
+			continue
+		if item.has_meta("sway"):
+			var phase := float(item.get_meta("sway_phase", 0.0))
+			item.rotation.z = sin(clock * 1.35 + phase) * 0.025
+		if item.has_meta("fan"):
+			var fan: Node3D = item.get_meta("fan")
+			if is_instance_valid(fan):
+				fan.rotation.y += delta * 2.8
+
+func _count_connected_homes(pipe_kind: String, facility_kind: String) -> int:
+	var connected: Dictionary = {}
+	var frontier: Array[String] = []
+	for item in placed_items:
+		if str(item.get("kind", "")) == facility_kind:
+			var source := _cell_key(Vector3(float(item.get("x", 0.0)), 0, float(item.get("z", 0.0))))
+			connected[source] = true
+			frontier.append(source)
+	while not frontier.is_empty():
+		var current := frontier.pop_front()
+		var parts := current.split(":")
+		if parts.size() != 2:
+			continue
+		var gx := int(parts[0])
+		var gz := int(parts[1])
+		for offset in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var next_key := str(gx + offset.x) + ":" + str(gz + offset.y)
+			if connected.has(next_key):
+				continue
+			for item in placed_items:
+				if str(item.get("kind", "")) == pipe_kind:
+					var item_key := _cell_key(Vector3(float(item.get("x", 0.0)), 0, float(item.get("z", 0.0))))
+					if item_key == next_key:
+						connected[next_key] = true
+						frontier.append(next_key)
+						break
+	var served := 0
+	for item in placed_items:
+		if str(item.get("kind", "")) != "residential":
+			continue
+		var home_key := _cell_key(Vector3(float(item.get("x", 0.0)), 0, float(item.get("z", 0.0))))
+		var parts := home_key.split(":")
+		var hx := int(parts[0])
+		var hz := int(parts[1])
+		for offset in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			if connected.has(str(hx + offset.x) + ":" + str(hz + offset.y)):
+				served += 1
+				break
+	return served
 
 func _erase_at(point: Vector3) -> void:
 	var key := _cell_key(point)
@@ -967,13 +1033,16 @@ func _update_traffic(delta: float) -> void:
 		var from_point: Vector3 = road_network[current_key]
 		var to_point: Vector3 = road_network[next_key] if road_network.has(next_key) else from_point
 		var direction := (to_point - from_point).normalized()
-		vehicle.position = from_point.lerp(to_point, progress / GRID)
+		var lane_offset := 0.48 if index % 2 == 0 else -0.48
+		var lane_vector := Vector3(-direction.z, 0, direction.x) * lane_offset
+		vehicle.position = from_point.lerp(to_point, progress / GRID) + lane_vector
 		if direction.length_squared() > 0.0:
 			vehicle.rotation.y = atan2(-direction.z, direction.x)
 
 func _process(delta: float) -> void:
 	_update_traffic(delta)
 	_update_trains(delta)
+	_animate_city(delta)
 	for index in ships.size():
 		var ship := ships[index]
 		if is_instance_valid(ship):
@@ -1021,13 +1090,17 @@ func _update_city_services() -> void:
 	population = people
 	var power_capacity := _count_kind("power") * 120
 	var water_capacity := _count_kind("water") * 120
+	var connected_water_homes := _count_connected_homes("water_pipe", "water")
+	var connected_sewer_homes := _count_connected_homes("sewer", "waste")
+	var water_network_score := 100 if homes == 0 else mini(100, int(float(connected_water_homes) / float(homes) * 100.0))
+	var sewer_network_score := 100 if homes == 0 else mini(100, int(float(connected_sewer_homes) / float(homes) * 100.0))
 	var health_capacity := _count_kind("clinic") * 100
 	var school_capacity := _count_kind("school") * 100
 	var police_capacity := _count_kind("police") * 120
 	var waste_capacity := _count_kind("waste") * 120
 	power_coverage = 100 if people == 0 else mini(100, int(float(power_capacity) / float(people) * 100.0))
-	water_coverage = 100 if people == 0 else mini(100, int(float(water_capacity) / float(people) * 100.0))
-	var scores: Array[int] = [power_coverage, water_coverage]
+	water_coverage = 100 if people == 0 else mini(100, mini(int(float(water_capacity) / float(people) * 100.0), water_network_score))
+	var scores: Array[int] = [power_coverage, water_coverage, sewer_network_score]
 	if people > 0:
 		scores.append(mini(100, int(float(health_capacity) / float(people) * 100.0)))
 		scores.append(mini(100, int(float(school_capacity) / float(people) * 100.0)))
