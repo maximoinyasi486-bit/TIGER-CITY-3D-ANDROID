@@ -470,16 +470,16 @@ func _create_starting_district() -> void:
 func _setup_camera() -> void:
 	camera_pivot = Node3D.new()
 	camera_pivot.name = "CameraPivot"
-	camera_pivot.position = Vector3.ZERO
+	# Frame the starter laterite road and tunnel as the visual anchor while
+	# retaining enough surrounding city context in the opening gameplay view.
+	camera_pivot.position = Vector3(51.0, 0.0, 36.0)
 	add_child(camera_pivot)
 	camera = Camera3D.new()
 	camera.name = "Camera3D"
-	# Raise the camera above street level and aim it at the city origin.
-	# The previous y=0 camera intersected the ground immediately, hiding the city.
-	camera.position = Vector3(0, 38, 54)
-	camera.rotation_degrees = Vector3(-31, 0, 0)
+	camera.position = Vector3(0, 62, 90)
+	camera.rotation_degrees = Vector3(-34, 0, 0)
 	camera.current = true
-	camera.fov = 48.0
+	camera.fov = 58.0
 	camera.near = 0.1
 	camera.far = 500.0
 	camera_pivot.add_child(camera)
@@ -1295,7 +1295,16 @@ func _build_tunnel(root: Node3D) -> void:
 		_box(root, Vector3(5.5, 0.42, 0.7), Vector3(0, 3.72, portal_z), Color(0.52, 0.53, 0.51), 0.0, 0.88)
 		_box(root, Vector3(0.48, 3.6, 0.7), Vector3(-2.52, 1.78, portal_z), Color(0.52, 0.53, 0.51), 0.0, 0.88)
 		_box(root, Vector3(0.48, 3.6, 0.7), Vector3(2.52, 1.78, portal_z), Color(0.52, 0.53, 0.51), 0.0, 0.88)
+		# Flared retaining wings blend the concrete portal into the roadside earth.
 		for side in [-1.0, 1.0]:
+			var wing := MeshInstance3D.new()
+			var wing_mesh := BoxMesh.new()
+			wing_mesh.size = Vector3(2.4, 1.55, 0.34)
+			wing.mesh = wing_mesh
+			wing.position = Vector3(side * 3.35, 0.78, end_sign * (bore_length * 0.5 + 0.72))
+			wing.rotation.y = deg_to_rad(side * -16.0)
+			wing.material_override = _material(Color(0.43, 0.44, 0.42), 0.0, 0.92)
+			root.add_child(wing)
 			_box(root, Vector3(0.09, 0.12, 0.7), Vector3(side * 1.78, 0.18, portal_z), Color(0.94, 0.76, 0.18), 0.15, 0.45)
 	for z in [-6.0, -2.0, 2.0, 6.0]:
 		_box(root, Vector3(0.10, 0.08, 0.10), Vector3(-1.75, 3.12, z), Color(0.95, 0.82, 0.48), 0.25, 0.28)
