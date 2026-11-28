@@ -13,7 +13,8 @@ const BUILD_COSTS := {
 	"power": 4200, "water": 3200, "clinic": 3800,
 	"school": 3400, "police": 3600, "waste": 2800,
 	"road_2lane": 180, "road_4lane": 320, "dirt_road": 80,
-	"rail": 520, "drainage": 260, "harbor": 6500
+	"rail": 520, "drainage": 260, "harbor": 6500,
+	"bridge": 900, "station": 4200
 }
 
 var money := 25000
@@ -29,6 +30,9 @@ var camera_pivot: Node3D
 var camera: Camera3D
 var traffic: Array[Node3D] = []
 var road_network: Dictionary = {}
+var rail_network: Dictionary = {}
+var trains: Array[Node3D] = []
+var ships: Array[Node3D] = []
 var placed_items: Array[Dictionary] = []
 var occupied: Dictionary = {}
 var status_label: Label
@@ -55,6 +59,7 @@ func _ready() -> void:
 	_setup_ui()
 	_create_traffic()
 	_load_city()
+	_create_trains()
 	_refresh_stats()
 
 func _setup_environment() -> void:
@@ -208,6 +213,8 @@ func _setup_ui() -> void:
 	_add_tool(build_grid, "🚆\nRail", "rail")
 	_add_tool(build_grid, "▤\nDrain", "drainage")
 	_add_tool(build_grid, "⚓\nHarbor", "harbor")
+	_add_tool(build_grid, "🌉\nBridge", "bridge")
+	_add_tool(build_grid, "🚉\nStation", "station")
 	_add_tool(build_grid, "♜\nPolice", "police")
 	_add_tool(build_grid, "🔥\nFire", "waste")
 	_add_tool(build_grid, "⌫\nRemove", "erase")
@@ -368,6 +375,10 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 			_build_drainage(root)
 		"harbor":
 			_build_harbor(root)
+		"bridge":
+			_build_bridge(root)
+		"station":
+			_build_station(root)
 		"residential":
 			_build_building(root, 3, Color(0.77, 0.67, 0.48), "home")
 		"commercial":
@@ -384,8 +395,10 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 			root.queue_free()
 			return
 	occupied[_cell_key(point)] = true
-	if kind in ["road", "road_2lane", "road_4lane", "dirt_road"]:
+	if kind in ["road", "road_2lane", "road_4lane", "dirt_road", "bridge"]:
 		road_network[_cell_key(point)] = Vector3(point.x, 0.18, point.z)
+	if kind == "rail":
+		rail_network[_cell_key(point)] = Vector3(point.x, 0.2, point.z)
 	if record:
 		placed_items.append({"kind": kind, "x": point.x, "z": point.z})
 
@@ -430,12 +443,43 @@ func _build_drainage(root: Node3D) -> void:
 	for z in [-1.35, -0.9, -0.45, 0.0, 0.45, 0.9, 1.35]:
 		_box(root, Vector3(0.50, 0.035, 0.055), Vector3(0, 0.36, z), Color(0.52, 0.55, 0.55), 0.45, 0.35)
 
+func _build_bridge(root: Node3D) -> void:
+	_box(root, Vector3(GRID, 0.32, GRID), Vector3(0, 0.65, 0), Color(0.36, 0.38, 0.40))
+	_box(root, Vector3(GRID, 0.10, 0.35), Vector3(0, 0.88, -1.78), Color(0.68, 0.70, 0.70))
+	_box(root, Vector3(GRID, 0.10, 0.35), Vector3(0, 0.88, 1.78), Color(0.68, 0.70, 0.70))
+	for x in [-1.4, -0.7, 0.0, 0.7, 1.4]:
+		_box(root, Vector3(0.16, 0.8, 0.16), Vector3(x, 0.25, 0), Color(0.42, 0.43, 0.44))
+	_box(root, Vector3(0.12, 0.025, GRID), Vector3(0, 0.84, 0), Color(0.95, 0.77, 0.18))
+
+func _build_station(root: Node3D) -> void:
+	_box(root, Vector3(GRID, 0.18, GRID), Vector3(0, 0.08, 0), Color(0.31, 0.30, 0.28))
+	_box(root, Vector3(2.7, 1.2, 1.0), Vector3(0, 0.75, -0.85), Color(0.68, 0.69, 0.66))
+	_box(root, Vector3(3.1, 0.14, 1.3), Vector3(0, 1.42, -0.85), Color(0.20, 0.34, 0.48))
+	_box(root, Vector3(0.12, 1.2, 0.08), Vector3(-1.1, 0.75, -0.31), Color(0.13, 0.23, 0.31))
+	_box(root, Vector3(0.12, 1.2, 0.08), Vector3(1.1, 0.75, -0.31), Color(0.13, 0.23, 0.31))
+	_build_rail(root)
+
 func _build_harbor(root: Node3D) -> void:
 	_box(root, Vector3(GRID, 0.35, GRID), Vector3(0, 0.0, 0), Color(0.42, 0.38, 0.29))
 	_box(root, Vector3(3.7, 0.10, 1.15), Vector3(0, 0.25, 0.8), Color(0.48, 0.47, 0.42))
 	for x in [-1.35, 1.35]:
 		_box(root, Vector3(0.16, 1.5, 0.16), Vector3(x, 0.95, 0.8), Color(0.72, 0.52, 0.22), 0.35, 0.45)
 	_box(root, Vector3(1.6, 0.45, 0.55), Vector3(0, 0.55, -0.65), Color(0.17, 0.34, 0.46), 0.15, 0.4)
+	var basin := MeshInstance3D.new()
+	var water_mesh := PlaneMesh.new()
+	water_mesh.size = Vector2(3.6, 1.35)
+	basin.mesh = water_mesh
+	basin.position = Vector3(0, 0.12, -1.15)
+	basin.material_override = _material(Color(0.05, 0.34, 0.48, 0.82), 0.25, 0.18)
+	root.add_child(basin)
+	var ship := Node3D.new()
+	ship.name = "HarborShip"
+	ship.position = Vector3(0, 0.22, -1.15)
+	_box(ship, Vector3(1.65, 0.28, 0.58), Vector3.ZERO, Color(0.12, 0.18, 0.23), 0.25, 0.3)
+	_box(ship, Vector3(0.62, 0.48, 0.48), Vector3(-0.22, 0.34, 0), Color(0.86, 0.86, 0.80))
+	_box(ship, Vector3(0.72, 0.08, 0.54), Vector3(-0.2, 0.62, 0), Color(0.82, 0.24, 0.12))
+	root.add_child(ship)
+	ships.append(ship)
 
 func _build_building(root: Node3D, floors: int, paint: Color, style: String) -> void:
 	var height := float(floors) * 2.35
@@ -573,6 +617,8 @@ func _rebuild_city() -> void:
 		child.queue_free()
 	occupied.clear()
 	road_network.clear()
+	rail_network.clear()
+	ships.clear()
 	_create_starting_roads()
 	for entry in placed_items:
 		_add_city_item(str(entry.kind), Vector3(float(entry.x), 0, float(entry.z)), false)
@@ -638,6 +684,80 @@ func _choose_next_road_key(current_key: String, previous_key: String, vehicle_in
 	var choice := (vehicle_index + int(Time.get_ticks_msec() / 1000.0)) % candidates.size()
 	return candidates[choice]
 
+func _create_trains() -> void:
+	for index in 2:
+		var train := Node3D.new()
+		train.name = "RailTrain" + str(index + 1)
+		train.set_meta("rail_key", "")
+		train.set_meta("next_rail_key", "")
+		train.set_meta("rail_progress", float(index) * 1.5)
+		_box(train, Vector3(2.8, 0.72, 1.25), Vector3.ZERO, Color(0.78, 0.16, 0.10), 0.18, 0.3)
+		_box(train, Vector3(0.8, 0.48, 1.28), Vector3(0.92, 0.52, 0), Color(0.12, 0.22, 0.30), 0.2, 0.18)
+		for x in [-0.8, 0.0, 0.8]:
+			for side in [-0.58, 0.58]:
+				var wheel := MeshInstance3D.new()
+				var wheel_mesh := CylinderMesh.new()
+				wheel_mesh.top_radius = 0.22
+				wheel_mesh.bottom_radius = 0.22
+				wheel_mesh.height = 0.14
+				wheel.mesh = wheel_mesh
+				wheel.rotation.z = PI * 0.5
+				wheel.position = Vector3(x, -0.34, side)
+				wheel.material_override = _material(Color(0.07, 0.07, 0.07))
+				train.add_child(wheel)
+		add_child(train)
+		trains.append(train)
+	_update_trains(0.0)
+
+func _choose_next_rail_key(current_key: String, previous_key: String, train_index: int) -> String:
+	if not rail_network.has(current_key):
+		return current_key
+	var point: Vector3 = rail_network[current_key]
+	var candidates: Array[String] = []
+	for offset in [Vector3(GRID, 0, 0), Vector3(-GRID, 0, 0), Vector3(0, 0, GRID), Vector3(0, 0, -GRID)]:
+		var candidate := _cell_key(point + offset)
+		if rail_network.has(candidate) and candidate != previous_key:
+			candidates.append(candidate)
+	if candidates.is_empty() and previous_key != "" and rail_network.has(previous_key):
+		return previous_key
+	if candidates.is_empty():
+		return current_key
+	candidates.sort()
+	return candidates[train_index % candidates.size()]
+
+func _update_trains(delta: float) -> void:
+	for index in trains.size():
+		var train := trains[index]
+		var keys: Array = rail_network.keys()
+		if keys.is_empty():
+			train.visible = false
+			continue
+		train.visible = true
+		var current_key := str(train.get_meta("rail_key", ""))
+		if not rail_network.has(current_key):
+			keys.sort()
+			current_key = str(keys[0])
+			train.set_meta("rail_key", current_key)
+			train.set_meta("next_rail_key", _choose_next_rail_key(current_key, "", index))
+			train.set_meta("rail_progress", 0.0)
+		var next_key := str(train.get_meta("next_rail_key", current_key))
+		var progress := float(train.get_meta("rail_progress", 0.0)) + delta * 4.5
+		while progress >= GRID:
+			progress -= GRID
+			var old_key := current_key
+			current_key = next_key
+			next_key = _choose_next_rail_key(current_key, old_key, index)
+			train.set_meta("rail_key", current_key)
+			train.set_meta("next_rail_key", next_key)
+		train.set_meta("rail_progress", progress)
+		var a: Vector3 = rail_network[current_key]
+		var b: Vector3 = rail_network[next_key] if rail_network.has(next_key) else a
+		var direction := (b - a).normalized()
+		train.position = a.lerp(b, progress / GRID)
+		train.position.y = 0.2
+		if direction.length_squared() > 0.0:
+			train.rotation.y = atan2(-direction.z, direction.x)
+
 func _update_traffic(delta: float) -> void:
 	for index in traffic.size():
 		var vehicle := traffic[index]
@@ -677,6 +797,12 @@ func _update_traffic(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	_update_traffic(delta)
+	_update_trains(delta)
+	for index in ships.size():
+		var ship := ships[index]
+		if is_instance_valid(ship):
+			ship.position.y = 0.22 + sin(Time.get_ticks_msec() * 0.0018 + float(index)) * 0.045
+			ship.rotation.y = sin(Time.get_ticks_msec() * 0.0007 + float(index)) * 0.035
 	autosave_elapsed += delta
 	economy_elapsed += delta
 	day_clock = fposmod(day_clock + delta / 900.0, 1.0)
