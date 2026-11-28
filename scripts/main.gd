@@ -425,12 +425,46 @@ func _create_starting_roads() -> void:
 			canal_node.rotation.y = PI * 0.5
 	for z in range(6, 11, 1):
 		_add_city_item("canal", Vector3(12.0 * GRID, 0, float(z) * GRID), false)
-	# Permanent starter rail corridor, parallel to the north-south avenue.
+	# Permanent starter rail corridor continues from the city into the northern ridge.
 	for z in range(-60, 61, 1):
 		_add_city_item("rail", Vector3(3.0 * GRID, 0, float(z) * GRID), false)
+	# Covered mountain rail bore: portal at each end, with a continuous dark lined
+	# gallery between them. Trains are hidden only while their locomotive is inside.
+	_build_rail_tunnel_gallery(Vector3(3.0 * GRID, 0, 136.0), 48.0)
 	# A permanent modern passenger station is placed directly on the starter rail.
 	_add_city_item("station", Vector3(3.0 * GRID, 0, -32.0), false)
 	_create_canal_boat()
+
+func _build_rail_tunnel_gallery(center: Vector3, length: float) -> void:
+	var gallery := Node3D.new()
+	gallery.name = "MountainRailTunnel"
+	gallery.position = Vector3(center.x, _terrain_height(center.x, center.z), center.z)
+	city_items.add_child(gallery)
+	var concrete := _material(Color(0.42, 0.44, 0.45), 0.12, 0.9)
+	var bore := _material(Color(0.025, 0.032, 0.038), 0.0, 1.0)
+	# Wide rail clearance: 7.2 m internal width and 5.8 m clear height.
+	_box_material(gallery, Vector3(7.8, 0.42, length), Vector3(0, 5.55, 0), concrete)
+	_box_material(gallery, Vector3(0.42, 5.55, length), Vector3(-3.65, 2.78, 0), concrete)
+	_box_material(gallery, Vector3(0.42, 5.55, length), Vector3(3.65, 2.78, 0), concrete)
+	_box_material(gallery, Vector3(6.95, 5.0, length - 1.0), Vector3(0, 2.75, 0), bore)
+	# Keep a dark open bore, then frame both portals with reinforced concrete.
+	for end_sign in [-1.0, 1.0]:
+		var portal_z := end_sign * length * 0.5
+		_box_material(gallery, Vector3(8.6, 0.5, 0.7), Vector3(0, 5.9, portal_z), concrete)
+		_box_material(gallery, Vector3(0.55, 5.8, 0.7), Vector3(-4.0, 2.9, portal_z), concrete)
+		_box_material(gallery, Vector3(0.55, 5.8, 0.7), Vector3(4.0, 2.9, portal_z), concrete)
+		_box_material(gallery, Vector3(6.9, 5.0, 0.35), Vector3(0, 2.75, portal_z - end_sign * 0.08), bore)
+	# Roof ribs and service lights make the bore readable from the city camera.
+	for rib_z in range(-20, 21, 4):
+		_box_material(gallery, Vector3(7.5, 0.18, 0.22), Vector3(0, 5.28, float(rib_z)), concrete)
+	for light_z in range(-20, 21, 8):
+		var lamp := OmniLight3D.new()
+		lamp.position = Vector3(0, 4.9, float(light_z))
+		lamp.light_color = Color(0.78, 0.86, 1.0)
+		lamp.light_energy = 0.45
+		lamp.omni_range = 7.0
+		lamp.shadow_enabled = false
+		gallery.add_child(lamp)
 
 func _create_starting_district() -> void:
 	# A small, non-owned visual starter neighbourhood makes the first launch
@@ -2291,9 +2325,14 @@ func _update_trains(delta: float) -> void:
 		direction = (b - a).normalized()
 		train.position = a.lerp(b, progress / GRID)
 		if direction.length_squared() > 0.0:
+			# Keep the consist upright. Pitching a 100 m consist as one rigid body
+			# made its tail swing tens of metres above/below the rails on mountain grades.
 			var train_yaw := atan2(-direction.z, direction.x)
-			var train_pitch := atan2(direction.y, Vector2(direction.x, direction.z).length())
-			train.basis = Basis(Vector3.UP, train_yaw) * Basis(Vector3(0, 0, 1), train_pitch)
+			train.basis = Basis(Vector3.UP, train_yaw)
+		# A complete consist vanishes inside the mountain bore and reappears at its exit.
+		var tunnel_min_z := 112.0
+		var tunnel_max_z := 160.0
+		train.visible = not (train.position.z >= tunnel_min_z and train.position.z <= tunnel_max_z)
 		train.set_meta("on_rail_height", train.position.y)
 
 func _update_traffic(delta: float) -> void:
@@ -2367,14 +2406,18 @@ func _update_traffic(delta: float) -> void:
 		lane_offset = 0.92 if index % 2 == 0 else -0.92
 		lane_vector = Vector3(-direction.z, 0.0, direction.x) * lane_offset
 		vehicle.position = from_point.lerp(to_point, progress / GRID) + lane_vector
-		# Re-sample the height field at the vehicle's exact interpolated location.
-		# Linear interpolation between road tiles otherwise cuts through curved hills.
-		vehicle.position.y = _terrain_height(vehicle.position.x, vehicle.position.z) + 0.34
+		# Sample terrain beneath front and rear axles independently. This prevents
+		# the nose or tail from cutting into a steep slope and avoids floating bodies.
+		var horizontal_forward := Vector3(direction.x, 0.0, direction.z).normalized()
+		var axle_half_span := 1.45 if index >= 8 else 0.95
+		var front_xz := vehicle.position + horizontal_forward * axle_half_span
+		var rear_xz := vehicle.position - horizontal_forward * axle_half_span
+		var front_ground := _terrain_height(front_xz.x, front_xz.z)
+		var rear_ground := _terrain_height(rear_xz.x, rear_xz.z)
+		vehicle.position.y = (front_ground + rear_ground) * 0.5 + 0.12
 		if direction.length_squared() > 0.0:
-			# Pitch the whole vehicle with the road grade so its front and rear
-			# wheels follow the same hillside instead of burying the nose.
 			var vehicle_yaw := atan2(-direction.z, direction.x)
-			var vehicle_pitch := atan2(direction.y, Vector2(direction.x, direction.z).length())
+			var vehicle_pitch := atan2(front_ground - rear_ground, axle_half_span * 2.0)
 			vehicle.basis = Basis(Vector3.UP, vehicle_yaw) * Basis(Vector3(0, 0, 1), vehicle_pitch)
 
 func _process(delta: float) -> void:
