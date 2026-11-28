@@ -35,6 +35,7 @@ var road_nodes: Dictionary = {}
 var rail_network: Dictionary = {}
 var trains: Array[Node3D] = []
 var ships: Array[Node3D] = []
+var street_lights: Array[SpotLight3D] = []
 var placed_items: Array[Dictionary] = []
 var occupied: Dictionary = {}
 var status_label: Label
@@ -418,6 +419,10 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 		road_network[road_key] = Vector3(point.x, road_height, point.z)
 		road_nodes[road_key] = root
 		_orient_road_neighborhood(point)
+		var grid_x := roundi(point.x / GRID)
+		var grid_z := roundi(point.z / GRID)
+		if (grid_x % 4 == 0 and grid_z == 0) or (grid_z % 4 == 0 and grid_x == 0):
+			_build_streetlight(root)
 	if kind in ["rail", "station"]:
 		rail_network[_cell_key(point)] = Vector3(point.x, 0.2, point.z)
 	if record:
@@ -436,6 +441,43 @@ func _orient_road_neighborhood(point: Vector3) -> void:
 			road_node.rotation.y = PI * 0.5
 		else:
 			road_node.rotation.y = 0.0
+
+func _build_streetlight(root: Node3D) -> void:
+	# One detailed lamp at regular intervals keeps the road network readable
+	# without creating an excessive number of real-time lights on mobile GPUs.
+	var pole := MeshInstance3D.new()
+	var pole_mesh := CylinderMesh.new()
+	pole_mesh.top_radius = 0.045
+	pole_mesh.bottom_radius = 0.075
+	pole_mesh.height = 3.35
+	pole.mesh = pole_mesh
+	pole.position = Vector3(1.62, 1.76, 0.0)
+	pole.material_override = _material(Color(0.16, 0.18, 0.20), 0.72, 0.32)
+	root.add_child(pole)
+	_box(root, Vector3(0.08, 0.08, 1.05), Vector3(1.62, 3.38, -0.42), Color(0.16, 0.18, 0.20), 0.65, 0.35)
+	var lamp := MeshInstance3D.new()
+	var lamp_mesh := SphereMesh.new()
+	lamp_mesh.radius = 0.16
+	lamp_mesh.height = 0.22
+	lamp.mesh = lamp_mesh
+	lamp.position = Vector3(1.62, 3.31, -0.88)
+	var lamp_material := _material(Color(1.0, 0.83, 0.48), 0.0, 0.25)
+	lamp_material.emission_enabled = true
+	lamp_material.emission = Color(1.0, 0.66, 0.28)
+	lamp_material.emission_energy_multiplier = 1.6
+	lamp.material_override = lamp_material
+	root.add_child(lamp)
+	var light := SpotLight3D.new()
+	light.name = "StreetLightBeam"
+	light.position = Vector3(1.62, 3.25, -0.88)
+	light.rotation.x = -PI * 0.5
+	light.light_color = Color(1.0, 0.78, 0.48)
+	light.light_energy = 0.0
+	light.spot_range = 9.0
+	light.spot_angle = 68.0
+	light.shadow_enabled = false
+	root.add_child(light)
+	street_lights.append(light)
 
 func _build_road(root: Node3D) -> void:
 	_box(root, Vector3(GRID, 0.16, GRID), Vector3(0, 0.02, 0), Color(0.105, 0.12, 0.14), 0.0, 0.95)
@@ -958,8 +1000,13 @@ func _process(delta: float) -> void:
 
 func _update_daylight() -> void:
 	var sun_height := sin(day_clock * TAU)
+	var night_amount := 1.0 - smoothstep(-0.12, 0.18, sun_height)
 	sun.light_energy = 0.35 + maxf(0.0, sun_height) * 1.15
 	sun.rotation_degrees = Vector3(-20.0 - sun_height * 55.0, -32, 0)
+	for street_light in street_lights:
+		if is_instance_valid(street_light):
+			street_light.light_energy = night_amount * 1.15
+			street_light.visible = night_amount > 0.04
 
 func _count_kind(kind: String) -> int:
 	var count := 0
