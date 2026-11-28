@@ -31,6 +31,17 @@ jobs:
           use-dotnet: false
           include-templates: false
 
+      - name: Normalize compressed glTF assets for Godot
+        run: |
+          npm install --global @gltf-transform/cli
+          set -e
+          for file in assets/models/transit_real/*.glb assets/models/vehicles_real/*.glb; do
+            [ -f "$file" ] || continue
+            temp="${file%.glb}.godot-ready.glb"
+            gltf-transform copy "$file" "$temp"
+            mv "$temp" "$file"
+          done
+
       - name: Import project and validate scripts and GLB assets
         run: |
           godot --version
