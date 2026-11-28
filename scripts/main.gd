@@ -172,11 +172,12 @@ func _terrain_height(world_x: float, world_z: float) -> float:
 	var build_edge := smoothstep(48.0, 82.0, radius)
 	var foothill := smoothstep(76.0, 122.0, radius)
 	var mountain_belt := smoothstep(126.0, 166.0, radius)
-	var valley_a := exp(-pow((world_x + 88.0) / 23.0, 2.0)) * exp(-pow((world_z - 6.0) / 105.0, 2.0))
-	var valley_b := exp(-pow((world_z + 112.0) / 21.0, 2.0)) * exp(-pow((world_x - 18.0) / 105.0, 2.0))
+	var valley_a := exp(-pow((world_x + 82.0) / 25.0, 2.0)) * exp(-pow((world_z - 4.0) / 112.0, 2.0))
+	var valley_b := exp(-pow((world_z + 108.0) / 24.0, 2.0)) * exp(-pow((world_x - 20.0) / 112.0, 2.0))
+	var valley_c := exp(-pow((world_x - 106.0) / 27.0, 2.0)) * exp(-pow((world_z + 28.0) / 92.0, 2.0))
 	var rolling := (broad * 2.4 + ridge * 1.5) * foothill
 	var mountain_ridge := (1.0 - absf(ridge)) * 11.0 + maxf(0.0, broad + 0.12) * 8.0
-	var valley_cut := (valley_a + valley_b) * 5.0
+	var valley_cut := (valley_a + valley_b + valley_c) * 8.5
 	return -0.16 + build_edge * (rolling + mountain_belt * mountain_ridge - valley_cut)
 
 func _terrain_color(height: float, world_x: float, world_z: float) -> Color:
@@ -276,13 +277,13 @@ func _create_terrain_rock_assets() -> void:
 
 func _create_terrain_vegetation() -> void:
 	# Natural woodland belts on the outer hills; the central buildable district stays clear.
-	for index in range(280):
-		# Cluster trees into woodland belts, leaving the city construction basin open.
-		var angle := float(index) * 2.399963 + sin(float(index) * 1.71) * 0.24
-		var radius := 92.0 + float((index * 37) % 108)
-		var woodland_patch := sin(angle * 3.0 + radius * 0.035)
-		if woodland_patch < -0.18:
-			continue
+	for index in range(360):
+		# Eight distinct woodland groves on outer slopes; keep the central buildable basin clear.
+		var grove := index % 8
+		var tree_in_grove := index / 8
+		var grove_angle := float(grove) * TAU / 8.0 + 0.22 * sin(float(grove) * 1.7)
+		var angle := grove_angle + sin(float(tree_in_grove) * 2.41) * 0.22
+		var radius := 116.0 + float((tree_in_grove * 13 + grove * 7) % 31) - 15.0
 		var x := cos(angle) * radius
 		var z := sin(angle) * radius
 		var tree_root := Node3D.new()
@@ -369,10 +370,10 @@ func _setup_camera() -> void:
 	camera.name = "Camera3D"
 	# Raise the camera above street level and aim it at the city origin.
 	# The previous y=0 camera intersected the ground immediately, hiding the city.
-	camera.position = Vector3(0, 27, 44)
+	camera.position = Vector3(0, 24, 38)
 	camera.rotation_degrees = Vector3(-23, 0, 0)
 	camera.current = true
-	camera.fov = 43.0
+	camera.fov = 40.0
 	camera.near = 0.1
 	camera.far = 500.0
 	camera_pivot.add_child(camera)
@@ -443,10 +444,10 @@ func _setup_ui() -> void:
 	# Right-side construction panel, matching the supplied city-control layout.
 	var side := PanelContainer.new()
 	side.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
-	side.offset_left = -226
-	side.offset_top = 88
-	side.offset_right = -12
-	side.offset_bottom = -82
+	side.offset_left = -190
+	side.offset_top = 84
+	side.offset_right = -10
+	side.offset_bottom = -76
 	layer.add_child(side)
 	var side_col := VBoxContainer.new()
 	side_col.add_theme_constant_override("separation", 7)
@@ -460,7 +461,7 @@ func _setup_ui() -> void:
 	build_title.add_theme_color_override("font_color", Color(1.0, 0.82, 0.25))
 	side_col.add_child(build_title)
 	var build_scroll := ScrollContainer.new()
-	build_scroll.custom_minimum_size = Vector2(0, 360)
+	build_scroll.custom_minimum_size = Vector2(0, 320)
 	build_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	side_col.add_child(build_scroll)
 	var build_grid := GridContainer.new()
