@@ -37,9 +37,13 @@ jobs:
           set -e
           for file in assets/models/transit_real/*.glb assets/models/vehicles_real/*.glb; do
             [ -f "$file" ] || continue
+            decoded="${file%.glb}.decoded.glb"
             temp="${file%.glb}.godot-ready.glb"
-            gltf-transform copy "$file" "$temp"
+            # Decode meshopt first, then expand quantized accessors for Godot 4.4.1.
+            gltf-transform copy "$file" "$decoded"
+            gltf-transform dequantize "$decoded" "$temp"
             mv "$temp" "$file"
+            rm -f "$decoded"
           done
 
       - name: Import project and validate scripts and GLB assets
