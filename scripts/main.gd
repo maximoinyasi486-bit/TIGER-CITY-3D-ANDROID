@@ -5,7 +5,9 @@ extends Node3D
 const GRID := 4.0
 const CITY_LIMIT := 96.0
 const SAVE_PATH := "user://tiger_city_save.json"
-const SAVE_VERSION := 2
+const SAVE_VERSION := 3
+const PLOT_SIZE := 8.0
+const PLOT_PRICE := 3500
 
 const BUILD_COSTS := {
 	"residential": 1200, "commercial": 1800, "industrial": 2200,
@@ -45,6 +47,8 @@ var terrain_ridge_noise: FastNoiseLite
 var terrain_biome_noise: FastNoiseLite
 var placed_items: Array[Dictionary] = []
 var occupied: Dictionary = {}
+var owned_plots: Dictionary = {}
+var plot_overlay: MeshInstance3D
 var status_label: Label
 var money_label: Label
 var population_label: Label
@@ -143,6 +147,8 @@ func _setup_world() -> void:
 	_create_terrain_rock_assets()
 	_create_terrain_vegetation()
 	_create_city_edge()
+	_initialize_starting_plots()
+	_create_plot_overlay()
 	_create_starting_roads()
 	_create_starting_district()
 
@@ -307,6 +313,71 @@ func _create_terrain_vegetation() -> void:
 				shrub.position = Vector3(offset.x, _terrain_height(x + offset.x, z + offset.y) - _terrain_height(x, z) + 0.18, offset.y)
 				shrub.material_override = _material(Color(0.25, 0.34, 0.16) if shrub_index != 1 else Color(0.39, 0.38, 0.20), 0.0, 0.96)
 				tree_root.add_child(shrub)
+
+func _initialize_starting_plots() -> void:
+	# A small 3x3 starter district is granted; all surrounding land must be purchased.
+	for plot_x in range(10, 13):
+		for plot_z in range(10, 13):
+			owned_plots[str(plot_x) + ":" + str(plot_z)] = true
+
+func _plot_key(point: Vector3) -> String:
+	var plot_x := clampi(floori((point.x + CITY_LIMIT) / PLOT_SIZE), 0, int((CITY_LIMIT * 2.0) / PLOT_SIZE) - 1)
+	var plot_z := clampi(floori((point.z + CITY_LIMIT) / PLOT_SIZE), 0, int((CITY_LIMIT * 2.0) / PLOT_SIZE) - 1)
+	return str(plot_x) + ":" + str(plot_z)
+
+func _is_plot_owned(point: Vector3) -> bool:
+	return owned_plots.has(_plot_key(point))
+
+func _buy_plot(point: Vector3) -> void:
+	var key := _plot_key(point)
+	if owned_plots.has(key):
+		_set_status("You already own this plot.")
+		return
+	if money < PLOT_PRICE:
+		_play_sound("error")
+		_set_status("Not enough coins. Plot price: " + str(PLOT_PRICE))
+		return
+	money -= PLOT_PRICE
+	owned_plots[key] = true
+	_update_plot_overlay()
+	_play_sound("build")
+	_refresh_stats()
+	_set_status("Land purchased for " + str(PLOT_PRICE) + " coins. You can now build here.")
+	_save_city(false)
+
+func _create_plot_overlay() -> void:
+	plot_overlay = MeshInstance3D.new()
+	plot_overlay.name = "LandOwnershipOverlay"
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var plot_count := int((CITY_LIMIT * 2.0) / PLOT_SIZE)
+	for plot_x in plot_count:
+		for plot_z in plot_count:
+			var x0 := -CITY_LIMIT + float(plot_x) * PLOT_SIZE + 0.12
+			var x1 := x0 + PLOT_SIZE - 0.24
+			var z0 := -CITY_LIMIT + float(plot_z) * PLOT_SIZE + 0.12
+			var z1 := z0 + PLOT_SIZE - 0.24
+			var key := str(plot_x) + ":" + str(plot_z)
+			var tint := Color(0.20, 0.68, 0.28, 0.13) if owned_plots.has(key) else Color(0.78, 0.55, 0.16, 0.10)
+			for vertex in [Vector3(x0, 0.045, z0), Vector3(x1, 0.045, z0), Vector3(x1, 0.045, z1), Vector3(x0, 0.045, z0), Vector3(x1, 0.045, z1), Vector3(x0, 0.045, z1)]:
+				surface.set_color(tint)
+				surface.add_vertex(vertex)
+	var mesh := surface.commit()
+	plot_overlay.mesh = mesh
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	plot_overlay.material_override = mat
+	add_child(plot_overlay)
+
+func _update_plot_overlay() -> void:
+	if not is_instance_valid(plot_overlay):
+		return
+	plot_overlay.queue_free()
+	plot_overlay = null
+	_create_plot_overlay()
 
 func _create_city_edge() -> void:
 	for side in 4:
@@ -480,6 +551,7 @@ func _setup_ui() -> void:
 	_add_tool(build_grid, "▤\nSchool", "school")
 	_add_tool(build_grid, "★\nPark", "park")
 	_add_tool(build_grid, "♣\nTree", "tree")
+	_add_tool(build_grid, "▦\nBUY LAND", "buy_plot")
 	_add_tool(build_grid, "▥\nRoad", "road")
 	_add_tool(build_grid, "↔\n2-Lane", "road_2lane")
 	_add_tool(build_grid, "⇆\n4-Lane", "road_4lane")
@@ -643,7 +715,9 @@ func _place_at_screen_position(screen_position: Vector2) -> void:
 		_play_sound("error")
 		_set_status("Outside city boundary")
 		return
-	if current_mode == "erase":
+	if current_mode == "buy_plot":
+		_buy_plot(point)
+	elif current_mode == "erase":
 		_erase_at(point)
 	else:
 		_place_item(current_mode, point)
@@ -654,6 +728,10 @@ func _place_item(kind: String, point: Vector3) -> void:
 		_set_status("TIGRESS: " + kind.replace("_", " ") + " unlocks at level " + str(required_level))
 		return
 	var key := _cell_key(point)
+	if not _is_plot_owned(point):
+		_play_sound("error")
+		_set_status("Land not owned. Select BUY LAND and purchase this plot first.")
+		return
 	if occupied.has(key):
 		_play_sound("error")
 		_set_status("Plot already occupied")
@@ -1595,6 +1673,7 @@ func _save_city(show_message := true) -> void:
 		"campaign_complete": campaign_complete,
 		"freight_deliveries": freight_deliveries,
 		"items": placed_items,
+		"owned_plots": owned_plots.keys(),
 		"saved_at": Time.get_datetime_string_from_system()
 	}
 	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
@@ -1627,6 +1706,16 @@ func _load_city() -> void:
 	mission_index = clampi(int(parsed.get("mission_index", 0)), 0, 49)
 	campaign_complete = bool(parsed.get("campaign_complete", false))
 	freight_deliveries = maxi(0, int(parsed.get("freight_deliveries", 0)))
+	owned_plots.clear()
+	for plot_key in parsed.get("owned_plots", []):
+		owned_plots[str(plot_key)] = true
+	# Backward compatibility: protect previously built structures and roads from older saves.
+	if owned_plots.is_empty():
+		_initialize_starting_plots()
+		for saved_item in parsed.items:
+			if typeof(saved_item) == TYPE_DICTIONARY and saved_item.has("x") and saved_item.has("z"):
+				owned_plots[_plot_key(Vector3(float(saved_item.x), 0.0, float(saved_item.z)))] = true
+	_update_plot_overlay()
 	for entry in parsed.items:
 		if typeof(entry) == TYPE_DICTIONARY and entry.has("kind") and entry.has("x") and entry.has("z"):
 			var kind := str(entry.kind)
