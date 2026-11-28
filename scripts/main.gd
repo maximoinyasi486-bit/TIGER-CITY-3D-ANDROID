@@ -40,6 +40,8 @@ var trains: Array[Node3D] = []
 var ships: Array[Node3D] = []
 var street_lights: Array[SpotLight3D] = []
 var surface_texture_cache: Dictionary = {}
+var terrain_broad_noise: FastNoiseLite
+var terrain_ridge_noise: FastNoiseLite
 var placed_items: Array[Dictionary] = []
 var occupied: Dictionary = {}
 var status_label: Label
@@ -136,18 +138,8 @@ func _setup_world() -> void:
 	city_items = Node3D.new()
 	city_items.name = "CityItems"
 	add_child(city_items)
-	var ground := MeshInstance3D.new()
-	ground.name = "Ground"
-	var ground_mesh := PlaneMesh.new()
-	ground_mesh.size = Vector2(CITY_LIMIT * 2.5, CITY_LIMIT * 2.5)
-	ground.mesh = ground_mesh
-	ground.position.y = -0.12
-	var terrain_material := _material(Color(0.24, 0.39, 0.22), 0.0, 0.96)
-	terrain_material.uv1_scale = Vector3(0.42, 0.42, 0.42)
-	terrain_material.albedo_texture = _make_terrain_texture()
-	ground.material_override = terrain_material
-	add_child(ground)
-	_create_terrain_detail()
+	_create_terrain_mesh()
+	_create_terrain_rock_assets()
 	_create_city_edge()
 	_create_starting_roads()
 	_create_starting_district()
@@ -169,26 +161,93 @@ func _make_terrain_texture() -> Texture2D:
 	return ImageTexture.create_from_image(image)
 
 
-func _create_terrain_detail() -> void:
-	# Scattered grass-toned patches add natural variation without heavy geometry.
-	var noise := FastNoiseLite.new()
-	noise.seed = 29481
-	noise.frequency = 0.075
-	for x in range(-22, 23, 2):
-		for z in range(-22, 23, 2):
-			var n := noise.get_noise_2d(float(x), float(z))
-			if n < 0.28:
-				continue
-			var patch := MeshInstance3D.new()
-			var patch_mesh := PlaneMesh.new()
-			var patch_size := 0.7 + n * 1.1
-			patch_mesh.size = Vector2(patch_size, patch_size * 0.72)
-			patch.mesh = patch_mesh
-			patch.position = Vector3(float(x) * GRID + noise.get_noise_2d(float(x) + 70.0, float(z)) * 1.4, -0.105, float(z) * GRID + noise.get_noise_2d(float(x), float(z) + 90.0) * 1.4)
-			var tint := Color(0.19, 0.32, 0.16) if n > 0.52 else Color(0.29, 0.39, 0.20)
-			patch.material_override = _material(tint, 0.0, 1.0)
-			add_child(patch)
+func _terrain_height(world_x: float, world_z: float) -> float:
+	var radius := Vector2(world_x, world_z).length()
+	var transition := clampf((radius - 62.0) / 82.0, 0.0, 1.0)
+	transition = transition * transition * (3.0 - 2.0 * transition)
+	var broad_value := terrain_broad_noise.get_noise_2d(world_x, world_z)
+	var ridge_value := 1.0 - absf(terrain_ridge_noise.get_noise_2d(world_x, world_z))
+	var distant_peak := maxf(0.0, broad_value + 0.18)
+	return -0.16 + transition * (2.0 + ridge_value * 15.0 + distant_peak * 20.0)
 
+func _terrain_color(height: float, world_x: float, world_z: float) -> Color:
+	var detail := sin(world_x * 0.13 + world_z * 0.07) * 0.035
+	var dry_soil := Color(0.48, 0.36, 0.25)
+	var ochre_soil := Color(0.57, 0.43, 0.29)
+	var rock := Color(0.39, 0.36, 0.32)
+	var pale_rock := Color(0.58, 0.54, 0.47)
+	var color := dry_soil.lerp(ochre_soil, clampf(0.42 + detail, 0.0, 1.0))
+	if height > 8.0:
+		color = color.lerp(rock, clampf((height - 8.0) / 13.0, 0.0, 0.82))
+	if height > 22.0:
+		color = color.lerp(pale_rock, clampf((height - 22.0) / 12.0, 0.0, 0.48))
+	return color
+
+func _create_terrain_mesh() -> void:
+	# Triangulated height field: a flat central construction zone surrounded by dry hills and rocky ridges.
+	terrain_broad_noise = FastNoiseLite.new()
+	terrain_broad_noise.seed = 731942
+	terrain_broad_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	terrain_broad_noise.frequency = 0.018
+	terrain_broad_noise.fractal_octaves = 4
+	terrain_ridge_noise = FastNoiseLite.new()
+	terrain_ridge_noise.seed = 29481
+	terrain_ridge_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	terrain_ridge_noise.frequency = 0.042
+	const TERRAIN_HALF_SIZE := 210.0
+	const TERRAIN_STEPS := 168
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for z in range(TERRAIN_STEPS):
+		for x in range(TERRAIN_STEPS):
+			var x0 := -TERRAIN_HALF_SIZE + float(x) * (TERRAIN_HALF_SIZE * 2.0 / float(TERRAIN_STEPS))
+			var x1 := -TERRAIN_HALF_SIZE + float(x + 1) * (TERRAIN_HALF_SIZE * 2.0 / float(TERRAIN_STEPS))
+			var z0 := -TERRAIN_HALF_SIZE + float(z) * (TERRAIN_HALF_SIZE * 2.0 / float(TERRAIN_STEPS))
+			var z1 := -TERRAIN_HALF_SIZE + float(z + 1) * (TERRAIN_HALF_SIZE * 2.0 / float(TERRAIN_STEPS))
+			var p00 := Vector3(x0, _terrain_height(x0, z0), z0)
+			var p10 := Vector3(x1, _terrain_height(x1, z0), z0)
+			var p01 := Vector3(x0, _terrain_height(x0, z1), z1)
+			var p11 := Vector3(x1, _terrain_height(x1, z1), z1)
+			for point in [p00, p01, p10, p10, p01, p11]:
+				surface.set_color(_terrain_color(point.y, point.x, point.z))
+				surface.add_vertex(point)
+	surface.generate_normals()
+	var terrain_mesh := surface.commit()
+	var terrain := MeshInstance3D.new()
+	terrain.name = "EarthTerrain_Hills_Mountains"
+	terrain.mesh = terrain_mesh
+	var terrain_material := StandardMaterial3D.new()
+	terrain_material.vertex_color_use_as_albedo = true
+	terrain_material.roughness = 0.98
+	terrain_material.metallic = 0.0
+	terrain_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	terrain.material_override = terrain_material
+	add_child(terrain)
+
+func _create_terrain_rock_assets() -> void:
+	# Separate low-poly rock outcrops dress the mountain foothills.
+	var rock_positions := [
+		Vector2(-112, -76), Vector2(-145, -24), Vector2(-126, 94),
+		Vector2(-72, 142), Vector2(18, 150), Vector2(118, 104),
+		Vector2(148, 28), Vector2(126, -92), Vector2(48, -154),
+		Vector2(-58, -148), Vector2(-166, 52), Vector2(174, -54)
+	]
+	for index in rock_positions.size():
+		var point: Vector2 = rock_positions[index]
+		var outcrop := MeshInstance3D.new()
+		outcrop.name = "RockOutcrop_%02d" % index
+		var rock_mesh := SphereMesh.new()
+		rock_mesh.radius = 1.0
+		rock_mesh.height = 2.0
+		rock_mesh.radial_segments = 9
+		rock_mesh.rings = 5
+		outcrop.mesh = rock_mesh
+		var scale_factor := 2.8 + float(index % 4) * 0.85
+		outcrop.scale = Vector3(scale_factor * 1.35, scale_factor * (1.1 + float(index % 3) * 0.35), scale_factor)
+		outcrop.position = Vector3(point.x, _terrain_height(point.x, point.y) + outcrop.scale.y * 0.48, point.y)
+		outcrop.rotation = Vector3(float(index % 3) * 0.13, float(index) * 0.71, float(index % 2) * 0.09)
+		outcrop.material_override = _material(Color(0.39, 0.35, 0.30) if index % 2 == 0 else Color(0.48, 0.43, 0.36), 0.0, 0.98)
+		add_child(outcrop)
 
 func _create_city_edge() -> void:
 	for side in 4:
