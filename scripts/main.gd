@@ -1035,9 +1035,9 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 			_build_streetlight(root)
 	if kind in ["rail", "station"]:
 		var rail_key := _cell_key(point)
-		var rail_ramp := 5.2 * (1.0 - smoothstep(4.0, 24.0, absf(point.z))) if is_equal_approx(point.x, 3.0 * GRID) else 0.0
-		var rail_height := _terrain_height(point.x, point.z) + 0.43 + rail_ramp
-		root.position.y += rail_ramp
+		# Rail height follows the sampled terrain; never add an artificial lift
+		# at the city crossing. Grade separation belongs only in a real bridge/tunnel.
+		var rail_height := _terrain_height(point.x, point.z) + 0.43
 		rail_network[rail_key] = Vector3(point.x, rail_height, point.z)
 		_align_rail_to_terrain(root, point)
 	if record:
@@ -2291,7 +2291,9 @@ func _update_trains(delta: float) -> void:
 		direction = (b - a).normalized()
 		train.position = a.lerp(b, progress / GRID)
 		if direction.length_squared() > 0.0:
-			train.rotation.y = atan2(-direction.z, direction.x)
+			var train_yaw := atan2(-direction.z, direction.x)
+			var train_pitch := atan2(direction.y, Vector2(direction.x, direction.z).length())
+			train.basis = Basis(Vector3.UP, train_yaw) * Basis(Vector3(0, 0, 1), train_pitch)
 		train.set_meta("on_rail_height", train.position.y)
 
 func _update_traffic(delta: float) -> void:
@@ -2369,7 +2371,11 @@ func _update_traffic(delta: float) -> void:
 		# Linear interpolation between road tiles otherwise cuts through curved hills.
 		vehicle.position.y = _terrain_height(vehicle.position.x, vehicle.position.z) + 0.34
 		if direction.length_squared() > 0.0:
-			vehicle.rotation.y = atan2(-direction.z, direction.x)
+			# Pitch the whole vehicle with the road grade so its front and rear
+			# wheels follow the same hillside instead of burying the nose.
+			var vehicle_yaw := atan2(-direction.z, direction.x)
+			var vehicle_pitch := atan2(direction.y, Vector2(direction.x, direction.z).length())
+			vehicle.basis = Basis(Vector3.UP, vehicle_yaw) * Basis(Vector3(0, 0, 1), vehicle_pitch)
 
 func _process(delta: float) -> void:
 	_update_traffic(delta)
