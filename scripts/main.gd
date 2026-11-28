@@ -197,8 +197,17 @@ func _setup_ui() -> void:
 	var save_button := Button.new()
 	save_button.text = "SAVE"
 	save_button.custom_minimum_size = Vector2(86, 42)
+	save_button.pressed.connect(_play_ui_sound)
 	save_button.pressed.connect(_save_city)
 	top_row.add_child(save_button)
+	var sound_button := Button.new()
+	sound_button.text = "SOUND ON"
+	sound_button.toggle_mode = true
+	sound_button.add_to_group("sound_toggle")
+	sound_button.button_pressed = true
+	sound_button.custom_minimum_size = Vector2(104, 42)
+	sound_button.toggled.connect(_toggle_sound)
+	top_row.add_child(sound_button)
 
 	# Right-side construction panel, matching the supplied city-control layout.
 	var side := PanelContainer.new()
@@ -306,6 +315,13 @@ func _add_tool(parent: Control, caption: String, mode: String) -> void:
 	button.pressed.connect(_play_ui_sound)
 	button.pressed.connect(_set_mode.bind(mode))
 	parent.add_child(button)
+
+func _toggle_sound(enabled: bool) -> void:
+	if is_instance_valid(audio_manager):
+		audio_manager.set_sound_enabled(enabled)
+	var button := get_tree().get_first_node_in_group("sound_toggle")
+	if button is Button:
+		button.text = "SOUND ON" if enabled else "SOUND OFF"
 
 func _play_ui_sound() -> void:
 	if is_instance_valid(audio_manager):
@@ -916,6 +932,7 @@ func _count_connected_homes(pipe_kind: String, facility_kind: String) -> int:
 func _erase_at(point: Vector3) -> void:
 	var key := _cell_key(point)
 	if not occupied.has(key):
+		_play_sound("error")
 		_set_status("Nothing to remove here")
 		return
 	for index in range(placed_items.size() - 1, -1, -1):
@@ -925,6 +942,7 @@ func _erase_at(point: Vector3) -> void:
 			placed_items.remove_at(index)
 			break
 	_rebuild_city()
+	_play_sound("demolish")
 	_refresh_stats()
 	_set_status("Removed • 50% refund credited")
 
