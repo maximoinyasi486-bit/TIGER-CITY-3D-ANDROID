@@ -49,6 +49,7 @@ var placed_items: Array[Dictionary] = []
 var occupied: Dictionary = {}
 var owned_plots: Dictionary = {}
 var plot_overlay: MeshInstance3D
+var asphalt_material_cache: StandardMaterial3D
 var city_control_panel: PanelContainer
 var asset_preview_title: Label
 var preview_subviewport: SubViewport
@@ -1008,43 +1009,96 @@ func _build_streetlight(root: Node3D) -> void:
 	root.add_child(light)
 	street_lights.append(light)
 
-func _build_road(root: Node3D) -> void:
-	_box(root, Vector3(GRID, 0.16, GRID), Vector3(0, 0.02, 0), Color(0.105, 0.12, 0.14), 0.0, 0.95)
-	# Raised concrete kerbs and warm edge lines give each tile a readable road profile.
-	_box(root, Vector3(0.12, 0.025, GRID), Vector3(-1.72, 0.11, 0), Color(0.92, 0.82, 0.38))
-	_box(root, Vector3(0.12, 0.025, GRID), Vector3(1.72, 0.11, 0), Color(0.92, 0.82, 0.38))
-	for z in [-1.1, 0.0, 1.1]:
-		_box(root, Vector3(0.09, 0.028, 0.48), Vector3(0, 0.115, z), Color(0.92, 0.91, 0.78))
-	_box(root, Vector3(0.22, 0.16, GRID), Vector3(-1.92, 0.10, 0), Color(0.48, 0.49, 0.46))
-	_box(root, Vector3(0.22, 0.16, GRID), Vector3(1.92, 0.10, 0), Color(0.48, 0.49, 0.46))
-	# Reflective road studs and storm-water grates add small-scale street detail.
-	for z in [-1.45, 0.0, 1.45]:
-		_box(root, Vector3(0.12, 0.035, 0.10), Vector3(-1.58, 0.13, z), Color(0.88, 0.84, 0.62), 0.25, 0.3)
-		_box(root, Vector3(0.12, 0.035, 0.10), Vector3(1.58, 0.13, z), Color(0.88, 0.84, 0.62), 0.25, 0.3)
-	for grate_z in [-1.35, 1.35]:
-		_box(root, Vector3(0.26, 0.025, 0.34), Vector3(1.78, 0.14, grate_z), Color(0.16, 0.18, 0.19), 0.55, 0.42)
-		for slot in [-0.10, 0.0, 0.10]:
-			_box(root, Vector3(0.025, 0.012, 0.28), Vector3(1.78, 0.16, grate_z + slot), Color(0.58, 0.60, 0.60), 0.65, 0.32)
+func _road_asphalt_material() -> StandardMaterial3D:
+	if is_instance_valid(asphalt_material_cache):
+		return asphalt_material_cache
+	var image := Image.create(512, 512, false, Image.FORMAT_RGBA8)
+	var noise := FastNoiseLite.new()
+	noise.seed = 842731
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	noise.frequency = 0.045
+	noise.fractal_octaves = 5
+	noise.fractal_gain = 0.56
+	for y in 512:
+		for x in 512:
+			var coarse := noise.get_noise_2d(float(x), float(y))
+			var grain := noise.get_noise_2d(float(x) * 3.7, float(y) * 3.7)
+			var speckle := noise.get_noise_2d(float(x) * 11.0, float(y) * 11.0)
+			var value := clampf(0.34 + coarse * 0.09 + grain * 0.045 + speckle * 0.022, 0.16, 0.52)
+			image.set_pixel(x, y, Color(value, value * 1.015, value * 1.035, 1.0))
+	asphalt_material_cache = StandardMaterial3D.new()
+	asphalt_material_cache.albedo_texture = ImageTexture.create_from_image(image)
+	asphalt_material_cache.albedo_color = Color(0.92, 0.92, 0.92)
+	asphalt_material_cache.roughness = 0.91
+	asphalt_material_cache.metallic = 0.0
+	asphalt_material_cache.uv1_scale = Vector3(0.32, 0.32, 0.32)
+	return asphalt_material_cache
 
+func _road_surface(root: Node3D, width: float, depth: float, at: Vector3) -> MeshInstance3D:
+	var surface := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = Vector3(width, 0.16, depth)
+	surface.mesh = mesh
+	surface.position = at
+	surface.material_override = _road_asphalt_material()
+	root.add_child(surface)
+	return surface
+
+func _build_road(root: Node3D) -> void:
+	# Asphalt carriageway, concrete sidewalks, raised kerbs and tactile street edges.
+	_road_surface(root, 6.35, GRID, Vector3(0, 0.02, 0))
+	for side in [-1.0, 1.0]:
+		_box(root, Vector3(0.78, 0.18, GRID), Vector3(side * 3.58, 0.035, 0), Color(0.48, 0.48, 0.45), 0.0, 0.92)
+		_box(root, Vector3(0.16, 0.24, GRID), Vector3(side * 3.18, 0.055, 0), Color(0.62, 0.62, 0.58), 0.0, 0.86)
+		_box(root, Vector3(0.055, 0.025, GRID), Vector3(side * 2.92, 0.115, 0), Color(0.91, 0.88, 0.76), 0.0, 0.78)
+	# Continuous double yellow centre lines with broken white lane guidance.
+	for offset in [-0.075, 0.075]:
+		_box(root, Vector3(0.045, 0.018, GRID), Vector3(offset, 0.112, 0), Color(0.96, 0.72, 0.12), 0.0, 0.48)
+	for z in [-2.55, -1.15, 1.15, 2.55]:
+		_box(root, Vector3(0.045, 0.018, 0.52), Vector3(-1.48, 0.113, z), Color(0.92, 0.92, 0.86), 0.0, 0.5)
+		_box(root, Vector3(0.045, 0.018, 0.52), Vector3(1.48, 0.113, z), Color(0.92, 0.92, 0.86), 0.0, 0.5)
+	# Reflective cat-eye studs and drainage grates at the kerb.
+	for z in [-2.8, -0.9, 0.9, 2.8]:
+		for side in [-1.0, 1.0]:
+			_box(root, Vector3(0.13, 0.025, 0.08), Vector3(side * 2.72, 0.125, z), Color(0.92, 0.84, 0.55), 0.25, 0.28)
+	for grate_z in [-2.65, 2.65]:
+		_box(root, Vector3(0.28, 0.025, 0.34), Vector3(2.78, 0.14, grate_z), Color(0.12, 0.14, 0.15), 0.55, 0.42)
+		for slot in [-0.10, 0.0, 0.10]:
+			_box(root, Vector3(0.025, 0.012, 0.28), Vector3(2.78, 0.16, grate_z + slot), Color(0.62, 0.64, 0.64), 0.65, 0.32)
+	# A recessed cast-iron inspection cover and subtle concrete joints.
+	var manhole := MeshInstance3D.new()
+	var manhole_mesh := CylinderMesh.new()
+	manhole_mesh.top_radius = 0.28
+	manhole_mesh.bottom_radius = 0.28
+	manhole_mesh.height = 0.025
+	manhole.mesh = manhole_mesh
+	manhole.position = Vector3(-2.45, 0.115, 2.1)
+	manhole.material_override = _material(Color(0.19, 0.20, 0.20), 0.42, 0.58)
+	root.add_child(manhole)
 
 func _build_road_variant(root: Node3D, kind: String) -> void:
-	var asphalt := kind != "dirt_road"
-	var road_color := Color(0.105, 0.12, 0.14) if asphalt else Color(0.39, 0.29, 0.18)
-	_box(root, Vector3(GRID, 0.18, GRID), Vector3(0, 0.02, 0), road_color, 0.0, 0.96)
 	if kind == "dirt_road":
-		for z in [-1.25, -0.65, 0.0, 0.65, 1.25]:
-			_box(root, Vector3(0.08, 0.025, 0.18), Vector3(0, 0.12, z), Color(0.55, 0.43, 0.29))
+		_box(root, Vector3(GRID, 0.18, GRID), Vector3(0, 0.02, 0), Color(0.39, 0.29, 0.18), 0.0, 0.96)
+		for z in [-2.8, -1.4, 0.0, 1.4, 2.8]:
+			_box(root, Vector3(0.12, 0.025, 0.36), Vector3(0, 0.12, z), Color(0.55, 0.43, 0.29))
 		return
-	_box(root, Vector3(0.07, 0.025, GRID), Vector3(-1.88, 0.12, 0), Color(0.86, 0.82, 0.65))
-	_box(root, Vector3(0.07, 0.025, GRID), Vector3(1.88, 0.12, 0), Color(0.86, 0.82, 0.65))
+	_road_surface(root, 6.35, GRID, Vector3(0, 0.02, 0))
+	for side in [-1.0, 1.0]:
+		_box(root, Vector3(0.78, 0.18, GRID), Vector3(side * 3.58, 0.035, 0), Color(0.48, 0.48, 0.45), 0.0, 0.92)
+		_box(root, Vector3(0.16, 0.24, GRID), Vector3(side * 3.18, 0.055, 0), Color(0.62, 0.62, 0.58), 0.0, 0.86)
+		_box(root, Vector3(0.055, 0.025, GRID), Vector3(side * 2.92, 0.115, 0), Color(0.91, 0.88, 0.76), 0.0, 0.78)
 	if kind == "road_4lane":
-		_box(root, Vector3(0.10, 0.03, GRID), Vector3(0, 0.13, 0), Color(0.95, 0.77, 0.18))
-		for z in [-1.35, -0.55, 0.55, 1.35]:
-			_box(root, Vector3(0.055, 0.025, 0.34), Vector3(0, 0.13, z), Color(0.92, 0.91, 0.82))
+		for offset in [-0.14, 0.0, 0.14]:
+			_box(root, Vector3(0.045, 0.018, GRID), Vector3(offset, 0.113, 0), Color(0.96, 0.72, 0.12), 0.0, 0.48)
+		for x in [-2.05, -0.72, 0.72, 2.05]:
+			for z in [-2.55, -1.15, 1.15, 2.55]:
+				_box(root, Vector3(0.045, 0.018, 0.52), Vector3(x, 0.113, z), Color(0.92, 0.92, 0.86), 0.0, 0.5)
 	else:
-		_box(root, Vector3(0.07, 0.025, GRID), Vector3(0, 0.13, 0), Color(0.95, 0.77, 0.18))
-		for z in [-1.0, 1.0]:
-			_box(root, Vector3(0.055, 0.025, 0.42), Vector3(0, 0.13, z), Color(0.92, 0.91, 0.82))
+		for offset in [-0.075, 0.075]:
+			_box(root, Vector3(0.045, 0.018, GRID), Vector3(offset, 0.112, 0), Color(0.96, 0.72, 0.12), 0.0, 0.48)
+		for z in [-2.55, -1.15, 1.15, 2.55]:
+			_box(root, Vector3(0.045, 0.018, 0.52), Vector3(-1.48, 0.113, z), Color(0.92, 0.92, 0.86), 0.0, 0.5)
+			_box(root, Vector3(0.045, 0.018, 0.52), Vector3(1.48, 0.113, z), Color(0.92, 0.92, 0.86), 0.0, 0.5)
 
 func _build_roundabout(root: Node3D) -> void:
 	var asphalt := MeshInstance3D.new()
