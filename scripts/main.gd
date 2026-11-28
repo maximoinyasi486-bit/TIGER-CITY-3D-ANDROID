@@ -243,14 +243,6 @@ func _add_tool(parent: Control, caption: String, mode: String) -> void:
 	button.pressed.connect(_set_mode.bind(mode))
 	parent.add_child(button)
 
-func _add_tool(parent: HBoxContainer, caption: String, mode: String) -> void:
-	var button := Button.new()
-	button.text = caption
-	button.custom_minimum_size = Vector2(0, 48)
-	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	button.pressed.connect(_set_mode.bind(mode))
-	parent.add_child(button)
-
 func _set_mode(mode: String) -> void:
 	current_mode = mode
 	mode_label.text = "MODE: " + mode.to_upper()
