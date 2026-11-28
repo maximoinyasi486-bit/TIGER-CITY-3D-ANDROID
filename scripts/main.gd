@@ -573,22 +573,73 @@ func _rebuild_city() -> void:
 	for entry in placed_items:
 		_add_city_item(str(entry.kind), Vector3(float(entry.x), 0, float(entry.z)), false)
 
-func _create_traffic() -> void:
-	for index in 3:
-		var vehicle := Node3D.new()
-		vehicle.name = "TrafficVehicle" + str(index)
-		vehicle.position = Vector3(-78.0 + float(index) * 52.0, 0.25, 0)
-		add_child(vehicle)
-		_box(vehicle, Vector3(2.2, 0.72, 1.05), Vector3(0, 0.5, 0), [Color(0.78, 0.12, 0.08), Color(0.12, 0.34, 0.72), Color(0.88, 0.72, 0.12)][index])
-		_box(vehicle, Vector3(1.1, 0.55, 0.92), Vector3(0.0, 1.08, 0), Color(0.16, 0.23, 0.29))
-		traffic.append(vehicle)
+const TRAFFIC_ROUTE := [
+	Vector3(-88, 0.18, 0), Vector3(-4, 0.18, 0),
+	Vector3(0, 0.18, 4), Vector3(0, 0.18, 88),
+	Vector3(0, 0.18, 4), Vector3(4, 0.18, 0),
+	Vector3(88, 0.18, 0), Vector3(4, 0.18, 0),
+	Vector3(0, 0.18, -4), Vector3(0, 0.18, -88),
+	Vector3(0, 0.18, -4), Vector3(-4, 0.18, 0)
+]
 
-func _process(delta: float) -> void:
+func _create_traffic() -> void:
+	var body_colors := [Color(0.72, 0.12, 0.08), Color(0.10, 0.28, 0.62), Color(0.82, 0.68, 0.12), Color(0.82, 0.82, 0.78), Color(0.12, 0.42, 0.28)]
+	for index in 5:
+		var vehicle := Node3D.new()
+		vehicle.name = "TrafficVehicle" + str(index + 1)
+		vehicle.set_meta("route_distance", float(index) * 42.0)
+		add_child(vehicle)
+		var paint: Color = body_colors[index]
+		_box(vehicle, Vector3(2.15, 0.48, 1.02), Vector3(0, 0.68, 0), paint, 0.18, 0.32)
+		_box(vehicle, Vector3(1.12, 0.48, 0.88), Vector3(-0.12, 1.12, 0), Color(0.10, 0.18, 0.23), 0.28, 0.18)
+		_box(vehicle, Vector3(0.42, 0.12, 0.76), Vector3(0.78, 0.95, 0), Color(0.72, 0.84, 0.88), 0.15, 0.12)
+		for side in [-1.0, 1.0]:
+			for axle in [-0.68, 0.68]:
+				var wheel := MeshInstance3D.new()
+				var wheel_mesh := CylinderMesh.new()
+				wheel_mesh.top_radius = 0.27
+				wheel_mesh.bottom_radius = 0.27
+				wheel_mesh.height = 0.16
+				wheel.mesh = wheel_mesh
+				wheel.rotation.z = PI * 0.5
+				wheel.position = Vector3(axle, 0.38, side * 0.53)
+				wheel.material_override = _material(Color(0.045, 0.05, 0.055), 0.05, 0.85)
+				vehicle.add_child(wheel)
+		for side in [-1.0, 1.0]:
+			_box(vehicle, Vector3(0.12, 0.14, 0.18), Vector3(1.09, 0.72, side * 0.32), Color(1.0, 0.86, 0.48), 0.0, 0.25)
+		traffic.append(vehicle)
+	_update_traffic(0.0)
+
+func _traffic_route_length() -> float:
+	var length := 0.0
+	for i in range(TRAFFIC_ROUTE.size()):
+		length += TRAFFIC_ROUTE[i].distance_to(TRAFFIC_ROUTE[(i + 1) % TRAFFIC_ROUTE.size()])
+	return length
+
+func _traffic_route_sample(distance: float) -> Dictionary:
+	var remaining := fposmod(distance, _traffic_route_length())
+	for i in range(TRAFFIC_ROUTE.size()):
+		var start: Vector3 = TRAFFIC_ROUTE[i]
+		var finish: Vector3 = TRAFFIC_ROUTE[(i + 1) % TRAFFIC_ROUTE.size()]
+		var segment_length := start.distance_to(finish)
+		if remaining <= segment_length:
+			var direction := (finish - start).normalized()
+			return {"position": start.lerp(finish, remaining / maxf(segment_length, 0.001)), "direction": direction}
+		remaining -= segment_length
+	return {"position": TRAFFIC_ROUTE[0], "direction": Vector3.RIGHT}
+
+func _update_traffic(delta: float) -> void:
 	for index in traffic.size():
 		var vehicle := traffic[index]
-		vehicle.position.x += (8.0 + float(index) * 1.8) * delta
-		if vehicle.position.x > CITY_LIMIT:
-			vehicle.position.x = -CITY_LIMIT
+		var distance := float(vehicle.get_meta("route_distance", 0.0)) + delta * (8.0 + float(index % 3) * 1.4)
+		vehicle.set_meta("route_distance", distance)
+		var sample := _traffic_route_sample(distance)
+		vehicle.position = sample.position
+		var direction: Vector3 = sample.direction
+		vehicle.rotation.y = atan2(-direction.z, direction.x)
+
+func _process(delta: float) -> void:
+	_update_traffic(delta)
 	autosave_elapsed += delta
 	economy_elapsed += delta
 	day_clock = fposmod(day_clock + delta / 900.0, 1.0)
