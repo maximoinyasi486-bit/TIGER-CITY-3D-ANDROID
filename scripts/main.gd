@@ -1315,7 +1315,6 @@ func _build_building(root: Node3D, floors: int, paint: Color, style: String) -> 
 			residential_variants = [
 				"res://assets/models/real_city/houses/house_bungalow.glb",
 				"res://assets/models/real_city/houses/house_cottage.glb",
-				"res://assets/models/real_city/houses/house_gable_white.glb",
 				"res://assets/models/real_city/houses/house_gable_yellow.glb",
 				"res://assets/models/real_city/houses/house_hip_brick.glb",
 				"res://assets/models/real_city/houses/house_modern.glb"
@@ -1347,6 +1346,7 @@ func _build_building(root: Node3D, floors: int, paint: Color, style: String) -> 
 		if building_scene:
 			var building_model := building_scene.instantiate()
 			_enhance_model_materials(building_model)
+			_enhance_building_materials(building_model, paint)
 			_box(root, Vector3(4.25, 0.22, 4.25), Vector3(0, 0.11, 0), Color(0.38, 0.39, 0.37), 0.0, 0.9)
 			root.add_child(building_model)
 			_normalize_building_model(building_model, float(floors) * 2.35)
@@ -1393,6 +1393,24 @@ func _build_building(root: Node3D, floors: int, paint: Color, style: String) -> 
 		roof_node.position.y = height + 0.78
 		roof_node.material_override = _material(Color(0.52, 0.22, 0.16))
 		root.add_child(roof_node)
+
+func _enhance_building_materials(node: Node, paint: Color) -> void:
+	# Remove the washed-out white-plastic look from untextured facade materials
+	# while preserving authored albedo maps and their detail.
+	if node is MeshInstance3D:
+		var mesh_instance := node as MeshInstance3D
+		if mesh_instance.mesh != null:
+			for surface_index in mesh_instance.mesh.get_surface_count():
+				var source := mesh_instance.get_active_material(surface_index)
+				if source is StandardMaterial3D:
+					var tuned := (source as StandardMaterial3D).duplicate() as StandardMaterial3D
+					if tuned.albedo_texture == null and tuned.albedo_color.r > 0.78 and tuned.albedo_color.g > 0.78 and tuned.albedo_color.b > 0.74:
+						var facade_tint := Color(0.78, 0.72, 0.62) if paint.r > 0.55 else Color(0.62, 0.66, 0.67)
+						tuned.albedo_color = tuned.albedo_color * facade_tint
+					tuned.roughness = maxf(tuned.roughness, 0.62)
+					mesh_instance.set_surface_override_material(surface_index, tuned)
+	for child in node.get_children():
+		_enhance_building_materials(child, paint)
 
 func _normalize_building_model(model: Node3D, desired_height: float) -> void:
 	# Imported architecture varies widely in scale; fit each house/apartment
@@ -1850,6 +1868,8 @@ func _create_traffic() -> void:
 					if model:
 						_enhance_model_materials(model)
 						vehicle.add_child(model)
+						# Most GLB road vehicles are authored facing local -Z; traffic paths use +X.
+						_orient_asset_forward_x(model)
 						_normalize_vehicle_model(model, false)
 			if vehicle.get_child_count() == 0:
 				var vehicle_kind := "car" if index < 12 else ("pickup" if index < 14 else ("bus" if index < 16 else ("suv" if index < 18 else "taxi")))
@@ -1857,6 +1877,37 @@ func _create_traffic() -> void:
 		traffic.append(vehicle)
 	print("TRAFFIC_FLEET trucks=8 total=", traffic.size())
 	_update_traffic(0.0)
+
+func _orient_asset_forward_x(model: Node3D) -> void:
+	# GLB assets in this project use local -Z as their nose; the road/rail spline
+	# simulation defines forward as +X. Rotate the imported child, not its mover.
+	model.rotation.y = -PI * 0.5
+
+func _normalize_train_model(model: Node3D) -> void:
+	var bounds := _measure_model_bounds(model)
+	if bounds.size.length() <= 0.001:
+		return
+	var horizontal_length := maxf(bounds.size.x, bounds.size.z)
+	var fit_scale := clampf(13.5 / horizontal_length, 0.04, 8.0)
+	model.scale = Vector3.ONE * fit_scale
+	model.position = Vector3(-bounds.get_center().x * fit_scale, -bounds.position.y * fit_scale, -bounds.get_center().z * fit_scale)
+
+func _measure_model_bounds(model: Node3D) -> AABB:
+	var bounds := AABB()
+	var has_bounds := false
+	var pending: Array[Node] = [model]
+	while not pending.is_empty():
+		var current: Node = pending.pop_back()
+		if current is MeshInstance3D:
+			var mesh_node := current as MeshInstance3D
+			if mesh_node.mesh != null:
+				var relative_transform := model.global_transform.affine_inverse() * mesh_node.global_transform
+				var local_bounds: AABB = relative_transform * mesh_node.get_aabb()
+				bounds = local_bounds if not has_bounds else bounds.merge(local_bounds)
+				has_bounds = true
+		for child in current.get_children():
+			pending.append(child)
+	return bounds if has_bounds else AABB()
 
 func _normalize_vehicle_model(model: Node3D, heavy_vehicle: bool) -> void:
 	# Imported vehicle packs use inconsistent authoring scales and origins.
@@ -1923,24 +1974,16 @@ func _create_trains() -> void:
 			train_path = "res://assets/models/transit_real/train.double.glb"
 		elif index == 2:
 			train_path = "res://assets/models/transit_real/metro.car.glb"
-		if index == 2:
-			# A dedicated metro consist is kept as a robust fallback if the imported
-			# GLB is unavailable; it has a low-floor body, glazing, doors and bogies.
-			_build_metro_train(train)
-		elif ResourceLoader.exists(train_path):
+		if ResourceLoader.exists(train_path):
 			var train_scene := load(train_path) as PackedScene
 			if train_scene:
-				var train_model := train_scene.instantiate()
-				_enhance_model_materials(train_model)
-				if index == 1:
-					for wagon in 2:
-						var cargo := Node3D.new()
-						cargo.position = Vector3(-1.7 - float(wagon) * 1.65, 0.05, 0)
-						_box(cargo, Vector3(1.35, 0.72, 1.08), Vector3.ZERO, Color(0.12 + float(wagon) * 0.12, 0.34, 0.48), 0.35, 0.48)
-						for stripe_x in [-0.42, 0.0, 0.42]:
-							_box(cargo, Vector3(0.035, 0.76, 1.10), Vector3(stripe_x, 0, 0), Color(0.72, 0.72, 0.68), 0.55, 0.38)
-						train_model.add_child(cargo)
-				train.add_child(train_model)
+				var train_model := train_scene.instantiate() as Node3D
+				if train_model:
+					_enhance_model_materials(train_model)
+					# Imported rail assets need the same forward axis and world scale as the track.
+					_orient_asset_forward_x(train_model)
+					_normalize_train_model(train_model)
+					train.add_child(train_model)
 		else:
 			push_warning("Train model missing: " + train_path)
 		if train.get_child_count() == 0:
