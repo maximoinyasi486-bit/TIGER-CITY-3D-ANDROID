@@ -400,11 +400,24 @@ func _create_starting_roads() -> void:
 		_add_city_item("road", Vector3(float(x) * GRID, 0, 0), false)
 	for z in range(-20, 21, 1):
 		_add_city_item("road", Vector3(0, 0, float(z) * GRID), false)
+	# Connected unpaved access roads branch from the paved starter avenues.
+	for x in range(-10, 11, 1):
+		_add_city_item("dirt_road", Vector3(float(x) * GRID, 0, 20.0), false)
+	for z in range(0, 6, 1):
+		_add_city_item("dirt_road", Vector3(10.0 * GRID, 0, float(z) * GRID), false)
+	# A navigable starter canal runs east-west with a short north spur.
+	for x in range(-12, 13, 1):
+		var canal_segment := Node3D.new()
+		_add_city_item("canal", Vector3(float(x) * GRID, 0, 40.0), false)
+		var canal_node := city_items.get_child(city_items.get_child_count() - 1) as Node3D
+		if is_instance_valid(canal_node):
+			canal_node.rotation.y = PI * 0.5
+	for z in range(6, 11, 1):
+		_add_city_item("canal", Vector3(12.0 * GRID, 0, float(z) * GRID), false)
 	# Permanent starter rail corridor, parallel to the north-south avenue.
-	# Each segment registers in rail_network so all train classes can run
-	# immediately in a fresh city without requiring the player to build track.
 	for z in range(-20, 21, 1):
 		_add_city_item("rail", Vector3(3.0 * GRID, 0, float(z) * GRID), false)
+	_create_canal_boat()
 
 func _create_starting_district() -> void:
 	# A small, non-owned visual starter neighbourhood makes the first launch
@@ -941,6 +954,8 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 			_build_rail(root)
 		"drainage":
 			_build_drainage(root)
+		"canal":
+			_build_canal(root)
 		"harbor":
 			_build_harbor(root)
 		"bridge":
@@ -1136,9 +1151,23 @@ func _build_road(root: Node3D) -> void:
 
 func _build_road_variant(root: Node3D, kind: String) -> void:
 	if kind == "dirt_road":
-		_box(root, Vector3(GRID, 0.18, GRID), Vector3(0, 0.02, 0), Color(0.39, 0.29, 0.18), 0.0, 0.96)
-		for z in [-2.8, -1.4, 0.0, 1.4, 2.8]:
-			_box(root, Vector3(0.12, 0.025, 0.36), Vector3(0, 0.12, z), Color(0.55, 0.43, 0.29))
+		# Broad, uneven laterite track with two wheel ruts, gravel shoulders
+		# and scattered stones; no painted lane markings.
+		_box(root, Vector3(GRID, 0.12, GRID), Vector3(0, -0.01, 0), Color(0.31, 0.22, 0.13), 0.0, 1.0)
+		_box(root, Vector3(2.65, 0.055, GRID), Vector3(0, 0.075, 0), Color(0.48, 0.34, 0.21), 0.0, 0.98)
+		for x in [-0.78, 0.78]:
+			_box(root, Vector3(0.32, 0.035, GRID), Vector3(x, 0.105, 0), Color(0.25, 0.19, 0.13), 0.0, 1.0)
+		for z in [-2.7, -1.2, 0.3, 1.8, 3.0]:
+			_box(root, Vector3(2.45, 0.018, 0.12), Vector3(0, 0.115, z), Color(0.56, 0.41, 0.27), 0.0, 1.0)
+		for stone in 8:
+			var stone_mesh := MeshInstance3D.new()
+			var pebble := SphereMesh.new()
+			pebble.radius = 0.07 + float(stone % 3) * 0.025
+			pebble.height = pebble.radius * 0.8
+			stone_mesh.mesh = pebble
+			stone_mesh.position = Vector3(-1.7 + float((stone * 7) % 9) * 0.42, 0.13, -1.8 + float((stone * 5) % 9) * 0.43)
+			stone_mesh.material_override = _material(Color(0.42, 0.38, 0.31), 0.0, 1.0)
+			root.add_child(stone_mesh)
 		return
 	_road_surface(root, 6.35, GRID, Vector3(0, 0.02, 0))
 	for side in [-1.0, 1.0]:
@@ -1246,11 +1275,22 @@ func _build_rail(root: Node3D) -> void:
 			_box(root, Vector3(0.27, 0.055, 0.12), Vector3(x, 0.43, z), Color(0.32, 0.34, 0.35), 0.75, 0.3)
 
 func _build_drainage(root: Node3D) -> void:
-	_box(root, Vector3(GRID, 0.10, GRID), Vector3(0, 0.0, 0), Color(0.35, 0.37, 0.36))
-	_box(root, Vector3(0.72, 0.32, GRID), Vector3(0, 0.15, 0), Color(0.20, 0.22, 0.23))
-	_box(root, Vector3(0.42, 0.04, GRID), Vector3(0, 0.33, 0), Color(0.08, 0.16, 0.20), 0.15, 0.25)
-	for z in [-1.35, -0.9, -0.45, 0.0, 0.45, 0.9, 1.35]:
-		_box(root, Vector3(0.50, 0.035, 0.055), Vector3(0, 0.36, z), Color(0.52, 0.55, 0.55), 0.45, 0.35)
+	# Open concrete storm-water channel with a recessed dark wet bed.
+	_box(root, Vector3(GRID, 0.12, GRID), Vector3(0, -0.04, 0), Color(0.39, 0.40, 0.38), 0.0, 0.92)
+	_box(root, Vector3(0.92, 0.18, GRID), Vector3(0, 0.08, 0), Color(0.43, 0.44, 0.42), 0.0, 0.9)
+	_box(root, Vector3(0.52, 0.055, GRID), Vector3(0, 0.13, 0), Color(0.035, 0.19, 0.24), 0.12, 0.18)
+	for side in [-1.0, 1.0]:
+		_box(root, Vector3(0.16, 0.42, GRID), Vector3(side * 0.42, 0.27, 0), Color(0.52, 0.53, 0.50), 0.0, 0.88)
+	for z in [-1.5, -0.75, 0.0, 0.75, 1.5]:
+		_box(root, Vector3(0.86, 0.035, 0.07), Vector3(0, 0.50, z), Color(0.24, 0.26, 0.26), 0.5, 0.45)
+
+func _build_canal(root: Node3D) -> void:
+	# Wide, deep, continuous waterway sized for a small cargo vessel or boat.
+	_box(root, Vector3(4.0, 0.28, GRID), Vector3(0, -0.34, 0), Color(0.38, 0.32, 0.23), 0.0, 0.98)
+	_box(root, Vector3(2.85, 0.12, GRID), Vector3(0, -0.12, 0), Color(0.035, 0.27, 0.39), 0.18, 0.16)
+	for side in [-1.0, 1.0]:
+		_box(root, Vector3(0.58, 0.42, GRID), Vector3(side * 1.68, 0.02, 0), Color(0.48, 0.40, 0.28), 0.0, 0.96)
+		_box(root, Vector3(0.10, 0.32, GRID), Vector3(side * 1.37, 0.10, 0), Color(0.42, 0.43, 0.40), 0.0, 0.9)
 
 func _build_bridge(root: Node3D) -> void:
 	_box(root, Vector3(GRID, 0.32, GRID), Vector3(0, 0.65, 0), Color(0.36, 0.38, 0.40))
@@ -1274,6 +1314,19 @@ func _build_station(root: Node3D) -> void:
 	_box(root, Vector3(0.12, 1.2, 0.08), Vector3(-1.1, 0.75, -0.31), Color(0.13, 0.23, 0.31))
 	_box(root, Vector3(0.12, 1.2, 0.08), Vector3(1.1, 0.75, -0.31), Color(0.13, 0.23, 0.31))
 	_build_rail(root)
+
+func _create_canal_boat() -> void:
+	var boat := Node3D.new()
+	boat.name = "CanalMotorBoat"
+	boat.position = Vector3(-43.0, 0.18, 40.0)
+	boat.set_meta("canal_boat", true)
+	boat.set_meta("canal_distance", 0.0)
+	_box(boat, Vector3(2.65, 0.34, 1.05), Vector3.ZERO, Color(0.055, 0.12, 0.17), 0.22, 0.28)
+	_box(boat, Vector3(1.35, 0.58, 0.82), Vector3(-0.18, 0.42, 0), Color(0.82, 0.83, 0.78), 0.15, 0.35)
+	_box(boat, Vector3(0.94, 0.30, 0.86), Vector3(-0.18, 0.50, 0), Color(0.035, 0.16, 0.23), 0.25, 0.12)
+	_box(boat, Vector3(0.20, 0.28, 0.22), Vector3(0.78, 0.40, 0), Color(0.78, 0.12, 0.06), 0.12, 0.42)
+	city_items.add_child(boat)
+	ships.append(boat)
 
 func _build_harbor(root: Node3D) -> void:
 	_box(root, Vector3(GRID, 0.35, GRID), Vector3(0, 0.0, 0), Color(0.42, 0.38, 0.29))
@@ -1349,6 +1402,8 @@ func _build_building(root: Node3D, floors: int, paint: Color, style: String) -> 
 			_ground_model_on_foundation(root, building_model)
 			var finish_height := float(floors) * 2.35
 			_add_modern_building_finish(root, style, paint, finish_height)
+			if floors >= 7 or style == "tower":
+				_add_tower_glazing(root, finish_height)
 			_box(root, Vector3(1.35, 0.045, 0.72), Vector3(0, 0.225, -2.12), Color(0.58, 0.57, 0.52), 0.0, 0.9)
 			return
 	var height := float(floors) * 2.35
@@ -1389,6 +1444,22 @@ func _build_building(root: Node3D, floors: int, paint: Color, style: String) -> 
 		roof_node.position.y = height + 0.78
 		roof_node.material_override = _material(Color(0.52, 0.22, 0.16))
 		root.add_child(roof_node)
+
+func _add_tower_glazing(root: Node3D, height: float) -> void:
+	# Add a continuous curtain-wall rhythm over tall imported tower facades.
+	var glass := _material(Color(0.045, 0.19, 0.27), 0.32, 0.12)
+	var mullion := _material(Color(0.72, 0.76, 0.77), 0.72, 0.34)
+	var floor_count := maxi(3, int(height / 2.35))
+	for floor_index in floor_count:
+		var y := 0.92 + float(floor_index) * (height / float(floor_count))
+		for x in [-1.78, -0.90, 0.0, 0.90, 1.78]:
+			_box_material(root, Vector3(0.70, 1.28, 0.045), Vector3(x, y, -2.69), glass)
+			_box_material(root, Vector3(0.70, 1.28, 0.045), Vector3(x, y, 2.69), glass)
+			_box_material(root, Vector3(0.045, 1.28, 0.70), Vector3(-2.69, y, x), glass)
+			_box_material(root, Vector3(0.045, 1.28, 0.70), Vector3(2.69, y, x), glass)
+		for x in [-2.25, -1.34, -0.45, 0.45, 1.34, 2.25]:
+			_box_material(root, Vector3(0.055, 1.42, 0.055), Vector3(x, y, -2.72), mullion)
+			_box_material(root, Vector3(0.055, 1.42, 0.055), Vector3(x, y, 2.72), mullion)
 
 func _enhance_building_materials(node: Node, paint: Color) -> void:
 	# Remove the washed-out white-plastic look from untextured facade materials
@@ -2142,8 +2213,13 @@ func _process(delta: float) -> void:
 	for index in ships.size():
 		var ship := ships[index]
 		if is_instance_valid(ship):
-			ship.position.y = 0.22 + sin(Time.get_ticks_msec() * 0.0018 + float(index)) * 0.045
-			ship.rotation.y = sin(Time.get_ticks_msec() * 0.0007 + float(index)) * 0.035
+			if ship.has_meta("canal_boat") and bool(ship.get_meta("canal_boat")):
+				ship.position.x = -43.0 + fposmod(float(ship.get_meta("canal_distance", 0.0)) + delta * 3.2, 86.0)
+				ship.set_meta("canal_distance", float(ship.get_meta("canal_distance", 0.0)) + delta * 3.2)
+				ship.position.y = 0.18 + sin(Time.get_ticks_msec() * 0.0018) * 0.035
+			else:
+				ship.position.y = 0.22 + sin(Time.get_ticks_msec() * 0.0018 + float(index)) * 0.045
+				ship.rotation.y = sin(Time.get_ticks_msec() * 0.0007 + float(index)) * 0.035
 	autosave_elapsed += delta
 	economy_elapsed += delta
 	day_clock = fposmod(day_clock + delta / 900.0, 1.0)
