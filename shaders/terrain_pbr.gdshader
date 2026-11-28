@@ -55,7 +55,6 @@ void fragment() {
 	soil *= mix(0.82, 1.12, noise2(p * 24.0));
 	float rock_noise = fbm(p * 3.2 + 71.0);
 	float strata = fbm(p * 1.15 + vec2(13.7, 4.2));
-	float rock_noise = fbm(p * 3.2 + 71.0);
 	vec3 rock = mix(vec3(0.105, 0.105, 0.10), vec3(0.43, 0.39, 0.33), rock_noise);
 	rock *= mix(0.72, 1.16, strata);
 	float cracks = smoothstep(0.42, 0.54, noise2(p * 11.0 + 18.0));
