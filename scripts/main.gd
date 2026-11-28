@@ -1320,9 +1320,32 @@ func _road_asphalt_material() -> StandardMaterial3D:
 	return asphalt_material_cache
 
 func _road_surface(root: Node3D, width: float, depth: float, at: Vector3) -> MeshInstance3D:
+	# Build a terrain-conforming asphalt crown from sampled world heights.
+	# A flat BoxMesh can leave wedge-shaped gaps where adjacent road tiles
+	# cross a changing grade; this quad follows the height field at every corner.
 	var surface := MeshInstance3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3(width, 0.16, depth)
+	surface.name = "TerrainConformingAsphalt"
+	var half_w := width * 0.5
+	var half_d := depth * 0.5
+	var corners := [
+		Vector3(-half_w, 0.0, -half_d),
+		Vector3(half_w, 0.0, -half_d),
+		Vector3(half_w, 0.0, half_d),
+		Vector3(-half_w, 0.0, half_d)
+	]
+	var vertices: Array[Vector3] = []
+	for corner in corners:
+		var world_corner := root.to_global(at + corner)
+		var world_surface := Vector3(world_corner.x, _terrain_height(world_corner.x, world_corner.z) + 0.13, world_corner.z)
+		vertices.append(root.to_local(world_surface))
+	var mesh := ArrayMesh.new()
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	var packed_vertices := PackedVector3Array([vertices[0], vertices[2], vertices[1], vertices[0], vertices[3], vertices[2]])
+	arrays[Mesh.ARRAY_VERTEX] = packed_vertices
+	var packed_uv := PackedVector2Array([Vector2(0, 0), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0), Vector2(0, 1), Vector2(1, 1)])
+	arrays[Mesh.ARRAY_TEX_UV] = packed_uv
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	surface.mesh = mesh
 	surface.position = at
 	surface.material_override = _road_asphalt_material()
@@ -1331,14 +1354,14 @@ func _road_surface(root: Node3D, width: float, depth: float, at: Vector3) -> Mes
 
 func _build_road(root: Node3D) -> void:
 	# Asphalt carriageway, concrete sidewalks, raised kerbs and tactile street edges.
-	_road_surface(root, 6.55, GRID + 0.8, Vector3(0, 0.02, 0))
+	_road_surface(root, 6.55, GRID + 1.6, Vector3(0, 0.02, 0))
 	for side in [-1.0, 1.0]:
-		_box(root, Vector3(0.82, 0.18, GRID + 0.8), Vector3(side * 3.58, 0.035, 0), Color(0.48, 0.48, 0.45), 0.0, 0.92)
-		_box(root, Vector3(0.18, 0.24, GRID + 0.8), Vector3(side * 3.18, 0.055, 0), Color(0.62, 0.62, 0.58), 0.0, 0.86)
-		_box(root, Vector3(0.06, 0.025, GRID + 0.8), Vector3(side * 2.92, 0.115, 0), Color(0.91, 0.88, 0.76), 0.0, 0.78)
+		_box(root, Vector3(0.82, 0.18, GRID + 1.6), Vector3(side * 3.58, 0.035, 0), Color(0.48, 0.48, 0.45), 0.0, 0.92)
+		_box(root, Vector3(0.18, 0.24, GRID + 1.6), Vector3(side * 3.18, 0.055, 0), Color(0.62, 0.62, 0.58), 0.0, 0.86)
+		_box(root, Vector3(0.06, 0.025, GRID + 1.6), Vector3(side * 2.92, 0.115, 0), Color(0.91, 0.88, 0.76), 0.0, 0.78)
 	# Continuous double yellow centre lines with broken white lane guidance.
 	for offset in [-0.075, 0.075]:
-		_box(root, Vector3(0.045, 0.018, GRID + 0.8), Vector3(offset, 0.112, 0), Color(0.96, 0.72, 0.12), 0.0, 0.48)
+		_box(root, Vector3(0.045, 0.018, GRID + 1.6), Vector3(offset, 0.112, 0), Color(0.96, 0.72, 0.12), 0.0, 0.48)
 	for z in [-2.55, -1.15, 1.15, 2.55]:
 		_box(root, Vector3(0.045, 0.018, 0.52), Vector3(-1.48, 0.113, z), Color(0.92, 0.92, 0.86), 0.0, 0.5)
 		_box(root, Vector3(0.045, 0.018, 0.52), Vector3(1.48, 0.113, z), Color(0.92, 0.92, 0.86), 0.0, 0.5)
@@ -1365,10 +1388,10 @@ func _build_road_variant(root: Node3D, kind: String) -> void:
 	if kind == "dirt_road":
 		# Broad, uneven laterite track with two wheel ruts, gravel shoulders
 		# and scattered stones; no painted lane markings.
-		_box(root, Vector3(GRID + 0.8, 0.12, GRID + 0.8), Vector3(0, -0.01, 0), Color(0.31, 0.22, 0.13), 0.0, 1.0)
-		_box(root, Vector3(2.75, 0.055, GRID + 0.8), Vector3(0, 0.075, 0), Color(0.48, 0.34, 0.21), 0.0, 0.98)
+		_box(root, Vector3(GRID + 1.6, 0.12, GRID + 1.6), Vector3(0, -0.01, 0), Color(0.31, 0.22, 0.13), 0.0, 1.0)
+		_box(root, Vector3(2.75, 0.055, GRID + 1.6), Vector3(0, 0.075, 0), Color(0.48, 0.34, 0.21), 0.0, 0.98)
 		for x in [-0.78, 0.78]:
-			_box(root, Vector3(0.34, 0.035, GRID + 0.8), Vector3(x, 0.105, 0), Color(0.25, 0.19, 0.13), 0.0, 1.0)
+			_box(root, Vector3(0.34, 0.035, GRID + 1.6), Vector3(x, 0.105, 0), Color(0.25, 0.19, 0.13), 0.0, 1.0)
 		for z in [-2.7, -1.2, 0.3, 1.8, 3.0]:
 			_box(root, Vector3(2.45, 0.018, 0.12), Vector3(0, 0.115, z), Color(0.56, 0.41, 0.27), 0.0, 1.0)
 		for stone in 8:
@@ -1381,11 +1404,11 @@ func _build_road_variant(root: Node3D, kind: String) -> void:
 			stone_mesh.material_override = _material(Color(0.42, 0.38, 0.31), 0.0, 1.0)
 			root.add_child(stone_mesh)
 		return
-	_road_surface(root, 6.55, GRID + 0.8, Vector3(0, 0.02, 0))
+	_road_surface(root, 6.55, GRID + 1.6, Vector3(0, 0.02, 0))
 	for side in [-1.0, 1.0]:
-		_box(root, Vector3(0.82, 0.18, GRID + 0.8), Vector3(side * 3.58, 0.035, 0), Color(0.48, 0.48, 0.45), 0.0, 0.92)
-		_box(root, Vector3(0.18, 0.24, GRID + 0.8), Vector3(side * 3.18, 0.055, 0), Color(0.62, 0.62, 0.58), 0.0, 0.86)
-		_box(root, Vector3(0.06, 0.025, GRID + 0.8), Vector3(side * 2.92, 0.115, 0), Color(0.91, 0.88, 0.76), 0.0, 0.78)
+		_box(root, Vector3(0.82, 0.18, GRID + 1.6), Vector3(side * 3.58, 0.035, 0), Color(0.48, 0.48, 0.45), 0.0, 0.92)
+		_box(root, Vector3(0.18, 0.24, GRID + 1.6), Vector3(side * 3.18, 0.055, 0), Color(0.62, 0.62, 0.58), 0.0, 0.86)
+		_box(root, Vector3(0.06, 0.025, GRID + 1.6), Vector3(side * 2.92, 0.115, 0), Color(0.91, 0.88, 0.76), 0.0, 0.78)
 	if kind == "road_4lane":
 		for offset in [-0.14, 0.0, 0.14]:
 			_box(root, Vector3(0.045, 0.018, GRID), Vector3(offset, 0.113, 0), Color(0.96, 0.72, 0.12), 0.0, 0.48)
@@ -1394,7 +1417,7 @@ func _build_road_variant(root: Node3D, kind: String) -> void:
 				_box(root, Vector3(0.045, 0.018, 0.52), Vector3(x, 0.113, z), Color(0.92, 0.92, 0.86), 0.0, 0.5)
 	else:
 		for offset in [-0.075, 0.075]:
-			_box(root, Vector3(0.045, 0.018, GRID + 0.8), Vector3(offset, 0.112, 0), Color(0.96, 0.72, 0.12), 0.0, 0.48)
+			_box(root, Vector3(0.045, 0.018, GRID + 1.6), Vector3(offset, 0.112, 0), Color(0.96, 0.72, 0.12), 0.0, 0.48)
 		for z in [-2.55, -1.15, 1.15, 2.55]:
 			_box(root, Vector3(0.045, 0.018, 0.52), Vector3(-1.48, 0.113, z), Color(0.92, 0.92, 0.86), 0.0, 0.5)
 			_box(root, Vector3(0.045, 0.018, 0.52), Vector3(1.48, 0.113, z), Color(0.92, 0.92, 0.86), 0.0, 0.5)
