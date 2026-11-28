@@ -611,7 +611,7 @@ func _build_city_asset(root: Node3D, kind: String) -> void:
 
 func _orient_road_neighborhood(point: Vector3) -> void:
 	for offset in [Vector3.ZERO, Vector3(GRID, 0, 0), Vector3(-GRID, 0, 0), Vector3(0, 0, GRID), Vector3(0, 0, -GRID)]:
-		var tile_point := point + offset
+		var tile_point: Vector3 = point + (offset as Vector3)
 		var key := _cell_key(tile_point)
 		if not road_nodes.has(key):
 			continue
@@ -902,7 +902,7 @@ func _ground_model_on_foundation(root: Node3D, model: Node3D) -> void:
 	var lowest_y := INF
 	var pending: Array[Node] = [model]
 	while not pending.is_empty():
-		var current := pending.pop_back()
+		var current: Node = pending.pop_back()
 		if current is MeshInstance3D:
 			var mesh_node := current as MeshInstance3D
 			if mesh_node.mesh != null:
@@ -1059,8 +1059,8 @@ func _count_connected_homes(pipe_kind: String, facility_kind: String) -> int:
 			connected[source] = true
 			frontier.append(source)
 	while not frontier.is_empty():
-		var current := frontier.pop_front()
-		var parts := current.split(":")
+		var current: String = frontier.pop_front()
+		var parts: PackedStringArray = current.split(":")
 		if parts.size() != 2:
 			continue
 		var gx := int(parts[0])
