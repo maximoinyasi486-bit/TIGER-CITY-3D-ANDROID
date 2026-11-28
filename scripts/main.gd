@@ -62,6 +62,7 @@ var audio_manager: Node
 var player_level := 1
 var player_xp := 0
 var mission_index := 0
+var campaign_complete := false
 var mission_label: Label
 var level_label: Label
 var mission_claim_button: Button
@@ -96,6 +97,9 @@ func _ready() -> void:
 	_load_city()
 	_create_trains()
 	_refresh_stats()
+	if is_instance_valid(level_label):
+		level_label.text = "LEVEL %d / %d - XP %d" % [player_level, MAX_LEVEL, player_xp]
+	_show_tigress_mission()
 
 func _setup_environment() -> void:
 	var environment := Environment.new()
@@ -1113,6 +1117,7 @@ func _create_traffic() -> void:
 		vehicle.set_meta("next_road_key", _choose_next_road_key(start_key, "", index))
 		vehicle.set_meta("previous_road_key", "")
 		vehicle.set_meta("road_progress", 0.0)
+		vehicle.set_meta("home_road_key", start_key)
 		add_child(vehicle)
 		var asset_path: String = vehicle_paths[index]
 		if ResourceLoader.exists(asset_path):
@@ -1124,6 +1129,21 @@ func _create_traffic() -> void:
 		if vehicle.get_child_count() == 0:
 			_box(vehicle, Vector3(2.15, 0.48, 1.02), Vector3(0, 0.68, 0), Color(0.72, 0.12, 0.08))
 			_box(vehicle, Vector3(1.12, 0.48, 0.88), Vector3(-0.12, 1.12, 0), Color(0.10, 0.18, 0.23))
+		if index == 2:
+			_box(vehicle, Vector3(2.0, 0.12, 1.15), Vector3(-2.05, 0.48, 0), Color(0.10, 0.12, 0.14), 0.55, 0.45)
+			_box(vehicle, Vector3(2.55, 1.15, 1.18), Vector3(-2.25, 1.12, 0), Color(0.12, 0.34, 0.52), 0.25, 0.55)
+			for axle_x in [-3.05, -1.35]:
+				for wheel_z in [-0.62, 0.62]:
+					var trailer_wheel := MeshInstance3D.new()
+					var trailer_wheel_mesh := CylinderMesh.new()
+					trailer_wheel_mesh.top_radius = 0.27
+					trailer_wheel_mesh.bottom_radius = 0.27
+					trailer_wheel_mesh.height = 0.16
+					trailer_wheel.mesh = trailer_wheel_mesh
+					trailer_wheel.rotation.z = PI * 0.5
+					trailer_wheel.position = Vector3(axle_x, 0.35, wheel_z)
+					trailer_wheel.material_override = _material(Color(0.06, 0.06, 0.06))
+					vehicle.add_child(trailer_wheel)
 		traffic.append(vehicle)
 	_update_traffic(0.0)
 
@@ -1388,6 +1408,7 @@ func _save_city(show_message := true) -> void:
 		"player_level": player_level,
 		"player_xp": player_xp,
 		"mission_index": mission_index,
+		"campaign_complete": campaign_complete,
 		"items": placed_items,
 		"saved_at": Time.get_datetime_string_from_system()
 	}
@@ -1419,6 +1440,7 @@ func _load_city() -> void:
 	player_level = clampi(int(parsed.get("player_level", 1)), 1, MAX_LEVEL)
 	player_xp = maxi(0, int(parsed.get("player_xp", 0)))
 	mission_index = clampi(int(parsed.get("mission_index", 0)), 0, 49)
+	campaign_complete = bool(parsed.get("campaign_complete", false))
 	for entry in parsed.items:
 		if typeof(entry) == TYPE_DICTIONARY and entry.has("kind") and entry.has("x") and entry.has("z"):
 			var kind := str(entry.kind)
@@ -1429,7 +1451,7 @@ func _load_city() -> void:
 	_set_status("City loaded")
 
 func _mission_kind() -> String:
-	return MISSION_KINDS[mission_index % MISSION_KINDS.size()]
+	return MISSION_KINDS[mission_index % MISSION_KINDS.size()] if not campaign_complete else ""
 
 
 func _mission_target() -> int:
@@ -1437,6 +1459,8 @@ func _mission_target() -> int:
 
 
 func _mission_count() -> int:
+	if campaign_complete:
+		return 0
 	var total := 0
 	for entry in placed_items:
 		if str(entry.get("kind", "")) == _mission_kind():
@@ -1445,11 +1469,21 @@ func _mission_count() -> int:
 
 
 func _mission_description() -> String:
+	if campaign_complete:
+		return "ALL 50 MISSIONS COMPLETE. TIGRESS congratulates you, City Champion!"
 	var kind := _mission_kind().replace("_", " ").to_upper()
 	return "MISSION %02d / 50: TIGRESS asks you to build %d %s structures." % [mission_index + 1, _mission_target(), kind]
 
 
 func _show_tigress_mission() -> void:
+	if campaign_complete:
+		if is_instance_valid(mission_label):
+			mission_label.text = "TIGRESS - CAMPAIGN COMPLETE - ALL 50 MISSIONS"
+		if is_instance_valid(mission_claim_button):
+			mission_claim_button.disabled = true
+		if is_instance_valid(level_label):
+			level_label.text = "LEVEL %d / %d - COMPLETE" % [player_level, MAX_LEVEL]
+		return
 	var progress := mini(_mission_count(), _mission_target())
 	_set_status("TIGRESS: " + _mission_description() + " Progress " + str(progress) + "/" + str(_mission_target()))
 	if is_instance_valid(mission_label):
@@ -1468,11 +1502,14 @@ func _claim_tigress_mission() -> void:
 		return
 	var reward := 500 + mission_index * 75
 	money += reward
-	player_xp += 100 + mission_index * 10
-	while player_level < MAX_LEVEL and player_xp >= player_level * 250:
-		player_xp -= player_level * 250
+	player_xp += 1000 + mission_index * 25
+	while player_level < MAX_LEVEL and player_xp >= player_level * 30:
+		player_xp -= player_level * 30
 		player_level += 1
-	mission_index = mini(mission_index + 1, 49)
+	if mission_index >= 49:
+		campaign_complete = true
+	else:
+		mission_index += 1
 	if is_instance_valid(level_label):
 		level_label.text = "LEVEL %d / %d  •  XP %d" % [player_level, MAX_LEVEL, player_xp]
 	_play_sound("save")
