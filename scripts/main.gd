@@ -1625,25 +1625,32 @@ func _add_modern_building_finish(root: Node3D, style: String, paint: Color, heig
 		_box_material(root, Vector3(0.82, 0.22, 0.82), Vector3(1.28, height + 0.52, 1.18), concrete)
 
 func _create_traffic() -> void:
-	var vehicle_paths := [
-		"res://assets/models/vehicles_real/vehicle.sedan.glb",
-		"res://assets/models/vehicles_real/vehicle.bus.glb",
-		"res://assets/models/vehicles_real/vehicle.truck.glb",
-		"res://assets/models/vehicles_real/vehicle.suv.glb",
-		"res://assets/models/vehicles_real/vehicle.taxi.glb"
-	]
+	# Dense mixed traffic with a deliberate freight-truck presence for the city view.
+	# Truck assets are repeated as independent moving vehicles, not static decorations.
+	var vehicle_paths: Array[String] = []
+	for index in 8:
+		vehicle_paths.append("res://assets/models/vehicles_real/vehicle.truck.glb")
+	for index in 4:
+		vehicle_paths.append("res://assets/models/vehicles_real/vehicle.sedan.glb")
+	for index in 2:
+		vehicle_paths.append("res://assets/models/vehicles_real/vehicle.bus.glb")
+	for index in 2:
+		vehicle_paths.append("res://assets/models/vehicles_real/vehicle.suv.glb")
+	for index in 2:
+		vehicle_paths.append("res://assets/models/vehicles_real/vehicle.taxi.glb")
 	var road_keys: Array = road_network.keys()
 	road_keys.sort()
 	if road_keys.is_empty():
 		return
 	for index in vehicle_paths.size():
 		var vehicle := Node3D.new()
-		vehicle.name = "TrafficVehicle" + str(index + 1)
-		var start_key := str(road_keys[(index * maxi(1, road_keys.size() / 5)) % road_keys.size()])
+		vehicle.name = "TrafficVehicle_%02d_%s" % [index + 1, "Truck" if index < 8 else "RoadUser"]
+		var slot := int(float(index) * float(road_keys.size()) / float(vehicle_paths.size()))
+		var start_key := str(road_keys[slot % road_keys.size()])
 		vehicle.set_meta("road_key", start_key)
 		vehicle.set_meta("next_road_key", _choose_next_road_key(start_key, "", index))
 		vehicle.set_meta("previous_road_key", "")
-		vehicle.set_meta("road_progress", 0.0)
+		vehicle.set_meta("road_progress", fposmod(float(index) * 1.7, GRID))
 		vehicle.set_meta("home_road_key", start_key)
 		add_child(vehicle)
 		var model_path: String = vehicle_paths[index]
@@ -1655,11 +1662,11 @@ func _create_traffic() -> void:
 					_enhance_model_materials(model)
 					vehicle.add_child(model)
 		if vehicle.get_child_count() == 0:
-			var vehicle_kind := "car" if index in [0, 3] else ("bus" if index == 1 else "truck")
-			var vehicle_paints := [Color(0.72, 0.08, 0.045), Color(0.08, 0.30, 0.62), Color(0.84, 0.84, 0.80), Color(0.12, 0.42, 0.24), Color(0.90, 0.68, 0.12)]
-			_build_modern_vehicle(vehicle, vehicle_kind, vehicle_paints[index])
-
+			var vehicle_kind := "truck" if index < 8 else ("car" if index < 12 else ("bus" if index < 14 else "suv"))
+			var vehicle_paints := [Color(0.78, 0.78, 0.74), Color(0.12, 0.28, 0.42), Color(0.72, 0.12, 0.06), Color(0.18, 0.38, 0.22), Color(0.78, 0.58, 0.12)]
+			_build_modern_vehicle(vehicle, vehicle_kind, vehicle_paints[index % vehicle_paints.size()])
 		traffic.append(vehicle)
+	print("TRAFFIC_FLEET trucks=8 total=", traffic.size())
 	_update_traffic(0.0)
 
 func _choose_next_road_key(current_key: String, previous_key: String, vehicle_index: int) -> String:
