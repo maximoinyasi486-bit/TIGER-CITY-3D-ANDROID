@@ -19,6 +19,12 @@ func _capture_city() -> void:
 		push_error("Visual audit failed: gameplay camera is missing")
 		quit(1)
 		return
+	# Audit framing is deliberately wider and higher than the play camera:
+	# it shows both avenues, the rail corridor, starter architecture and the
+	# staged heavy-vehicle fleet in one readable production screenshot.
+	camera.position = Vector3(0.0, 38.0, 62.0)
+	camera.rotation_degrees = Vector3(-31.0, 0.0, 0.0)
+	camera.fov = 52.0
 	camera.make_current()
 	camera.force_update_transform()
 	print("VISUAL_AUDIT_CAMERA_CURRENT=", camera.current)
