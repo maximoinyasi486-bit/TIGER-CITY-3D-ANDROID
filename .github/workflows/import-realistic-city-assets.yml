@@ -32,14 +32,13 @@ jobs:
           for model in euro_apartment modern_midrise townhouse_row walkup_brick walkup_yellow; do fetch zones/r2 "$model"; done
           for model in tower_brick_point tower_glass_balcony tower_slab tower_twin; do fetch zones/r3 "$model"; done
           for model in ambulance backhoe_yellow bicycle bus coupe_navy coupe_yellow firetruck garbage_truck hatchback_green hatchback_red hatchback_white pickup_grey pickup_red police scooter sedan_blue sedan_red sedan_silver sedan_white suv_beige suv_black suv_grey taxi truck van_minibus van_white; do fetch vehicles_v2 "$model"; done
-          curl --fail --location --silent --show-error "$BASE/LICENSES/polyhaven.txt" -o assets/model_licenses/REAL-CITY-ASSET-PROVENANCE.txt
           cat > assets/model_licenses/REAL-CITY-ASSET-SOURCES.md <<'EOF'
           # Residential and road vehicle assets
 
           Imported from KunalSiyag/gridfall at pinned commit 97a546079c6368b6bc4623ac7fd2c331dbd39ec3.
-          Upstream provenance states the building/zone meshes and vehicles are procedurally
-          modelled. Building materials use Poly Haven CC0 textures. Vehicle geometry is
-          procedural, not scanned or official manufacturer-branded geometry.
+          The upstream repository identifies these as procedural city meshes and vehicle models.
+          Building materials are attributed to Poly Haven CC0 textures. Vehicle geometry is
+          procedural and is not represented as scanned or manufacturer-branded geometry.
 
           Source: https://github.com/KunalSiyag/gridfall/tree/97a546079c6368b6bc4623ac7fd2c331dbd39ec3/models/real
           CC0 texture license: https://creativecommons.org/publicdomain/zero/1.0/
@@ -50,7 +49,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/models/real_city assets/model_licenses/REAL-CITY-ASSET*
+          git add assets/models/real_city assets/model_licenses/REAL-CITY-ASSET-SOURCES.md
           if git diff --cached --quiet; then
             echo "Realistic city assets already present."
           else
