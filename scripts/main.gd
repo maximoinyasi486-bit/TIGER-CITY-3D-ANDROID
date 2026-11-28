@@ -36,6 +36,7 @@ var rail_network: Dictionary = {}
 var trains: Array[Node3D] = []
 var ships: Array[Node3D] = []
 var street_lights: Array[SpotLight3D] = []
+var surface_texture_cache: Dictionary = {}
 var placed_items: Array[Dictionary] = []
 var occupied: Dictionary = {}
 var status_label: Label
@@ -784,6 +785,17 @@ func _material(color: Color, metallic := 0.0, roughness := 0.72) -> StandardMate
 	mat.roughness = roughness
 	mat.uv1_triplanar = true
 	mat.uv1_scale = Vector3(1.8, 1.8, 1.8)
+	if roughness >= 0.65 and metallic < 0.2:
+		var texture_key := color.to_html(false)
+		if not surface_texture_cache.has(texture_key):
+			var pixels := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+			var seed_value := absi(hash(texture_key))
+			for py in 32:
+				for px in 32:
+					var grain := 0.91 + float((px * 17 + py * 31 + seed_value) % 19) / 100.0
+					pixels.set_pixel(px, py, Color(grain, grain, grain, 1.0))
+			surface_texture_cache[texture_key] = ImageTexture.create_from_image(pixels)
+		mat.albedo_texture = surface_texture_cache[texture_key]
 	return mat
 
 func _animate_city(delta: float) -> void:
@@ -1019,7 +1031,14 @@ func _update_traffic(delta: float) -> void:
 		if not road_network.has(next_key):
 			next_key = _choose_next_road_key(current_key, str(vehicle.get_meta("previous_road_key", "")), index)
 			vehicle.set_meta("next_road_key", next_key)
-		var progress := float(vehicle.get_meta("road_progress", 0.0)) + delta * (5.0 + float(index % 3) * 0.8)
+		var traffic_speed := 5.0 + float(index % 3) * 0.8
+		for other_index in traffic.size():
+			if other_index == index:
+				continue
+			var other_vehicle := traffic[other_index]
+			if is_instance_valid(other_vehicle) and vehicle.position.distance_to(other_vehicle.position) < 2.7:
+				traffic_speed = minf(traffic_speed, 1.4)
+		var progress := float(vehicle.get_meta("road_progress", 0.0)) + delta * traffic_speed
 		while progress >= GRID:
 			progress -= GRID
 			var old_key := current_key
@@ -1114,7 +1133,9 @@ func _update_city_services() -> void:
 func _refresh_stats() -> void:
 	_update_city_services()
 	if service_label:
-		service_label.text = "POWER %d%% | WATER %d%% | HEALTH %d%% | SCHOOL %d%% | SAFETY %d%% | WASTE %d%% | HAPPINESS %d%%" % [power_coverage, water_coverage, mini(100, int(float(_count_kind("clinic") * 100) / float(maxi(1, population)))), mini(100, int(float(_count_kind("school") * 100) / float(maxi(1, population)))), mini(100, int(float(_count_kind("police") * 120) / float(maxi(1, population)))), mini(100, int(float(_count_kind("waste") * 120) / float(maxi(1, population)))), city_happiness]
+		var homes := _count_kind("residential")
+		var sewer_coverage := 100 if homes == 0 else mini(100, int(float(_count_connected_homes("sewer", "waste")) / float(homes) * 100.0))
+		service_label.text = "POWER %d%% | WATER %d%% | SEWER %d%% | HEALTH %d%% | SCHOOL %d%% | SAFETY %d%% | WASTE %d%% | HAPPINESS %d%%" % [power_coverage, water_coverage, sewer_coverage, mini(100, int(float(_count_kind("clinic") * 100) / float(maxi(1, population)))), mini(100, int(float(_count_kind("school") * 100) / float(maxi(1, population)))), mini(100, int(float(_count_kind("police") * 120) / float(maxi(1, population)))), mini(100, int(float(_count_kind("waste") * 120) / float(maxi(1, population)))), city_happiness]
 	if money_label:
 		money_label.text = "  COINS: " + str(money)
 	if population_label:
