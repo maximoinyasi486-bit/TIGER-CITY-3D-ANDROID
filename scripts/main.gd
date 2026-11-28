@@ -164,33 +164,40 @@ func _make_terrain_texture() -> Texture2D:
 
 
 func _terrain_height(world_x: float, world_z: float) -> float:
+	# Deliberate landscape zones: flat buildable basin, rolling foothills,
+	# low valley corridors and distant mountain ridges.
 	var radius := Vector2(world_x, world_z).length()
-	var transition := clampf((radius - 44.0) / 76.0, 0.0, 1.0)
-	transition = transition * transition * (3.0 - 2.0 * transition)
-	var broad_value := terrain_broad_noise.get_noise_2d(world_x, world_z)
-	var ridge_value := 1.0 - absf(terrain_ridge_noise.get_noise_2d(world_x, world_z))
-	var distant_peak := maxf(0.0, broad_value + 0.18)
-	return -0.16 + transition * (1.8 + ridge_value * 10.0 + distant_peak * 13.0)
+	var broad := terrain_broad_noise.get_noise_2d(world_x, world_z)
+	var ridge := terrain_ridge_noise.get_noise_2d(world_x, world_z)
+	var build_edge := smoothstep(48.0, 82.0, radius)
+	var foothill := smoothstep(76.0, 122.0, radius)
+	var mountain_belt := smoothstep(126.0, 166.0, radius)
+	var valley_a := exp(-pow((world_x + 88.0) / 23.0, 2.0)) * exp(-pow((world_z - 6.0) / 105.0, 2.0))
+	var valley_b := exp(-pow((world_z + 112.0) / 21.0, 2.0)) * exp(-pow((world_x - 18.0) / 105.0, 2.0))
+	var rolling := (broad * 2.4 + ridge * 1.5) * foothill
+	var mountain_ridge := (1.0 - absf(ridge)) * 11.0 + maxf(0.0, broad + 0.12) * 8.0
+	var valley_cut := (valley_a + valley_b) * 5.0
+	return -0.16 + build_edge * (rolling + mountain_belt * mountain_ridge - valley_cut)
 
 func _terrain_color(height: float, world_x: float, world_z: float) -> Color:
-	# East-African highland palette: varied grass, red-brown earth, scrub and exposed stone.
+	# Biome palette keyed by landscape zone, with noise-driven natural variation.
+	var radius := Vector2(world_x, world_z).length()
 	var biome := terrain_biome_noise.get_noise_2d(world_x, world_z)
-	var fine := terrain_ridge_noise.get_noise_2d(world_x * 2.6, world_z * 2.6)
-	var grass := Color(0.24, 0.34, 0.16)
-	var lush_grass := Color(0.34, 0.43, 0.20)
-	var dry_grass := Color(0.48, 0.43, 0.25)
-	var red_earth := Color(0.48, 0.29, 0.18)
-	var ochre := Color(0.61, 0.43, 0.27)
-	var dark_rock := Color(0.30, 0.29, 0.26)
-	var pale_rock := Color(0.57, 0.53, 0.45)
-	var color := grass.lerp(lush_grass, clampf(0.48 + biome * 0.72, 0.0, 1.0))
-	color = color.lerp(dry_grass, clampf(0.28 + biome * 0.32 + fine * 0.22, 0.0, 0.82))
-	color = color.lerp(red_earth, clampf(0.16 + maxf(0.0, -biome) * 0.45, 0.0, 0.58))
-	color = color.lerp(ochre, clampf(0.12 + absf(fine) * 0.24, 0.0, 0.42))
-	if height > 7.0:
-		color = color.lerp(dark_rock, clampf((height - 7.0) / 18.0, 0.0, 0.78))
-	if height > 21.0:
-		color = color.lerp(pale_rock, clampf((height - 21.0) / 15.0, 0.0, 0.50))
+	var detail := terrain_ridge_noise.get_noise_2d(world_x * 2.6, world_z * 2.6)
+	var grass := Color(0.22, 0.34, 0.15).lerp(Color(0.36, 0.46, 0.22), clampf(0.5 + biome * 0.65, 0.0, 1.0))
+	var dry_grass := Color(0.43, 0.40, 0.24)
+	var red_soil := Color(0.48, 0.27, 0.16)
+	var rock := Color(0.32, 0.31, 0.28)
+	var pale_rock := Color(0.55, 0.52, 0.45)
+	var color := grass.lerp(dry_grass, clampf(0.22 + detail * 0.16, 0.0, 0.42))
+	color = color.lerp(red_soil, clampf(maxf(0.0, -biome) * 0.32 + maxf(0.0, detail) * 0.12, 0.0, 0.42))
+	# Keep the city basin green-brown and readable; foothills transition to scrub and stone.
+	if radius < 82.0:
+		color = Color(0.29, 0.37, 0.20).lerp(Color(0.42, 0.34, 0.22), clampf(absf(detail) * 0.3, 0.0, 0.35))
+	elif radius > 118.0:
+		color = color.lerp(rock, clampf((height - 5.0) / 22.0, 0.0, 0.62))
+	if height > 14.0:
+		color = color.lerp(pale_rock, clampf((height - 14.0) / 22.0, 0.0, 0.42))
 	return color
 
 func _create_terrain_mesh() -> void:
@@ -269,9 +276,9 @@ func _create_terrain_rock_assets() -> void:
 
 func _create_terrain_vegetation() -> void:
 	# Natural woodland belts on the outer hills; the central buildable district stays clear.
-	for index in range(104):
+	for index in range(176):
 		var angle := float(index) * 2.399963 + sin(float(index) * 1.71) * 0.18
-		var radius := 104.0 + float((index * 37) % 91)
+		var radius := 112.0 + float((index * 37) % 83)
 		var x := cos(angle) * radius
 		var z := sin(angle) * radius
 		var tree_root := Node3D.new()
@@ -358,10 +365,10 @@ func _setup_camera() -> void:
 	camera.name = "Camera3D"
 	# Raise the camera above street level and aim it at the city origin.
 	# The previous y=0 camera intersected the ground immediately, hiding the city.
-	camera.position = Vector3(0, 55, 86)
-	camera.rotation_degrees = Vector3(-29, 0, 0)
+	camera.position = Vector3(0, 38, 62)
+	camera.rotation_degrees = Vector3(-25, 0, 0)
 	camera.current = true
-	camera.fov = 50.0
+	camera.fov = 46.0
 	camera.near = 0.1
 	camera.far = 500.0
 	camera_pivot.add_child(camera)
