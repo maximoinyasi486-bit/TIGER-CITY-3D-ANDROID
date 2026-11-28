@@ -549,6 +549,7 @@ func _build_station(root: Node3D) -> void:
 		var station_scene := load(station_path) as PackedScene
 		if station_scene:
 			root.add_child(station_scene.instantiate())
+			_build_rail(root)
 			return
 	_box(root, Vector3(GRID, 0.18, GRID), Vector3(0, 0.08, 0), Color(0.31, 0.30, 0.28))
 	_box(root, Vector3(2.7, 1.2, 1.0), Vector3(0, 0.75, -0.85), Color(0.68, 0.69, 0.66))
