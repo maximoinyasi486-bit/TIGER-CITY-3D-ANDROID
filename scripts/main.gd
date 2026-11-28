@@ -525,7 +525,7 @@ func _setup_camera() -> void:
 	camera = Camera3D.new()
 	camera.name = "Camera3D"
 	camera.position = Vector3(0, 48, 68)
-	camera.rotation_degrees = Vector3(-34, 0, 0)
+	camera.rotation_degrees = Vector3(35, 0, 0)
 	camera.current = true
 	camera.fov = 58.0
 	camera.near = 0.1
@@ -957,7 +957,7 @@ func _current_pinch_midpoint() -> Vector2:
 
 func _apply_camera_drag(relative: Vector2) -> void:
 	camera_pivot.rotation.y -= relative.x * 0.0045
-	camera.rotation.x = clampf(camera.rotation.x - relative.y * 0.0032, deg_to_rad(-78), deg_to_rad(-24))
+	camera.rotation.x = clampf(camera.rotation.x - relative.y * 0.0032, deg_to_rad(18), deg_to_rad(72))
 
 func _pan_camera(relative: Vector2) -> void:
 	var distance := camera.position.length()
