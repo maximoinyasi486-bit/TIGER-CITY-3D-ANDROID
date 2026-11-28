@@ -37,7 +37,7 @@ func _capture_city() -> void:
 	var varied_pixels := 0
 	for y in range(0, screenshot.get_height(), 36):
 		for x in range(0, screenshot.get_width(), 36):
-			if screenshot.get_pixel(x, y).distance_to(first) > 0.035:
+			if (absf(screenshot.get_pixel(x, y).r - first.r) + absf(screenshot.get_pixel(x, y).g - first.g) + absf(screenshot.get_pixel(x, y).b - first.b)) > 0.06:
 				varied_pixels += 1
 	if varied_pixels < 20:
 		push_error("Visual audit failed: screenshot appears to contain only the clear colour")
