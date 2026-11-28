@@ -528,6 +528,12 @@ func _create_starting_district() -> void:
 				_build_building(prop, 4, Color(0.36, 0.61, 0.76), "shop")
 			"industrial":
 				_build_building(prop, 3, Color(0.59, 0.61, 0.62), "factory")
+			"skyscraper":
+				_build_building(prop, 12, Color(0.24, 0.38, 0.52), "tower")
+			"hospital":
+				_build_city_asset(prop, "hospital")
+			"school":
+				_build_city_asset(prop, "school")
 			"park":
 				_build_park(prop)
 			"tree":
