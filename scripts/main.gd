@@ -1792,8 +1792,16 @@ func _create_traffic() -> void:
 	for index in vehicle_paths.size():
 		var vehicle := Node3D.new()
 		vehicle.name = "TrafficVehicle_%02d_%s" % [index + 1, "Truck" if index < 8 else "RoadUser"]
-		var slot := int(float(index) * float(road_keys.size()) / float(vehicle_paths.size()))
-		var start_key := str(road_keys[slot % road_keys.size()])
+		# Keep the heavy fleet visible on the main east-west avenue at launch;
+		# cars and service vehicles use the north-south avenue. Both are real road tiles.
+		var start_key := ""
+		if index < 8:
+			start_key = _cell_key(Vector3(-28.0 + float(index) * 8.0, 0.0, 0.0))
+		else:
+			start_key = _cell_key(Vector3(0.0, 0.0, -36.0 + float(index - 8) * 4.0))
+		if not road_network.has(start_key):
+			var slot := int(float(index) * float(road_keys.size()) / float(vehicle_paths.size()))
+			start_key = str(road_keys[slot % road_keys.size()])
 		vehicle.set_meta("road_key", start_key)
 		vehicle.set_meta("next_road_key", _choose_next_road_key(start_key, "", index))
 		vehicle.set_meta("previous_road_key", "")
@@ -1808,6 +1816,7 @@ func _create_traffic() -> void:
 				if model:
 					_enhance_model_materials(model)
 					vehicle.add_child(model)
+					_normalize_vehicle_model(model, index < 8)
 		if vehicle.get_child_count() == 0:
 			var vehicle_kind := "truck" if index < 8 else ("car" if index < 12 else ("pickup" if index < 14 else ("bus" if index < 16 else ("suv" if index < 18 else "taxi"))))
 			var vehicle_paints := [Color(0.78, 0.78, 0.74), Color(0.12, 0.28, 0.42), Color(0.72, 0.12, 0.06), Color(0.18, 0.38, 0.22), Color(0.78, 0.58, 0.12)]
@@ -1815,6 +1824,32 @@ func _create_traffic() -> void:
 		traffic.append(vehicle)
 	print("TRAFFIC_FLEET trucks=8 total=", traffic.size())
 	_update_traffic(0.0)
+
+func _normalize_vehicle_model(model: Node3D, heavy_vehicle: bool) -> void:
+	# Imported vehicle packs use inconsistent authoring scales and origins.
+	# Fit each GLB to a predictable real-world road footprint and sit its wheels
+	# on the asphalt so HD assets remain visible instead of becoming tiny specks.
+	var bounds := AABB()
+	var has_bounds := false
+	var pending: Array[Node] = [model]
+	while not pending.is_empty():
+		var current: Node = pending.pop_back()
+		if current is MeshInstance3D:
+			var mesh_node := current as MeshInstance3D
+			if mesh_node.mesh != null:
+				var local_bounds: AABB = mesh_node.transform * mesh_node.get_aabb()
+				bounds = local_bounds if not has_bounds else bounds.merge(local_bounds)
+				has_bounds = true
+		for child in current.get_children():
+			pending.append(child)
+	if not has_bounds or bounds.size.x <= 0.001 or bounds.size.z <= 0.001:
+		return
+	var horizontal_length := maxf(bounds.size.x, bounds.size.z)
+	var target_length := 7.2 if heavy_vehicle else 3.8
+	var fit_scale := clampf(target_length / horizontal_length, 0.08, 12.0)
+	model.scale = Vector3.ONE * fit_scale
+	model.position = Vector3(-bounds.get_center().x * fit_scale, -bounds.position.y * fit_scale, -bounds.get_center().z * fit_scale)
+
 
 func _choose_next_road_key(current_key: String, previous_key: String, vehicle_index: int) -> String:
 	if not road_network.has(current_key):
