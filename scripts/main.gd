@@ -426,7 +426,7 @@ func _create_starting_roads() -> void:
 	for z in range(6, 11, 1):
 		_add_city_item("canal", Vector3(12.0 * GRID, 0, float(z) * GRID), false)
 	# Permanent starter rail corridor, parallel to the north-south avenue.
-	for z in range(-40, 41, 1):
+	for z in range(-60, 61, 1):
 		_add_city_item("rail", Vector3(3.0 * GRID, 0, float(z) * GRID), false)
 	# A permanent modern passenger station is placed directly on the starter rail.
 	_add_city_item("station", Vector3(3.0 * GRID, 0, -32.0), false)
@@ -2181,7 +2181,7 @@ func _create_trains() -> void:
 						_enhance_model_materials(coach_model)
 						_orient_asset_forward_x(coach_model)
 						_normalize_train_model(coach_model, 8.0)
-						coach_model.position.x = -13.0 * float(coach_index + 1)
+						coach_model.position.x = -9.4 * float(coach_index + 1)
 						train.add_child(coach_model)
 		else:
 			push_error("Required ten-car coach asset missing: " + coach_path)
@@ -2243,7 +2243,7 @@ func _choose_next_rail_key(current_key: String, previous_key: String, train_inde
 
 func _update_trains(delta: float) -> void:
 	# Single-track operating rule: keep a full train-length safety gap between consists.
-	const TRAIN_SAFE_GAP := 112.0
+	const TRAIN_SAFE_GAP := 115.0
 	for index in trains.size():
 		var train := trains[index]
 		var keys: Array = rail_network.keys()
@@ -2254,7 +2254,7 @@ func _update_trains(delta: float) -> void:
 		var current_key := str(train.get_meta("rail_key", ""))
 		if not rail_network.has(current_key):
 			# Spawn each of the three consists at a separate point on the starter rail.
-			var spawn_z := -132.0 + float(index) * 132.0
+			var spawn_z := -180.0 + float(index) * 180.0
 			var preferred_key := _cell_key(Vector3(12.0, 0.0, spawn_z))
 			keys.sort()
 			current_key = preferred_key if rail_network.has(preferred_key) else str(keys[mini(index * 5, keys.size() - 1)])
