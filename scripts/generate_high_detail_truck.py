@@ -109,9 +109,21 @@ for x in [-1.25,1.25]:
     for z in [-2.55,-2.15]: box("Perforated step insert",(.22,.025,.045),(x,1.09,z),black)
 # Compress trailer length to preserve a 7.2 m road footprint without flattening cab height.
 scene.apply_transform(np.diag([1.0,1.0,0.68,1.0]))
+# Merge the 500+ authored details into one mesh per PBR material. This keeps
+# the tyre tread, hardware and panel detail while avoiding hundreds of draw calls.
+material_lookup = {m.name:m for m in [blue,silver,rubber,glass,chrome,black,white,red,amber]}
+groups = {}
+for geometry in scene.geometry.values():
+    mat_name = geometry.visual.material.name
+    groups.setdefault(mat_name, []).append(geometry)
+optimized = trimesh.Scene()
+for mat_name, meshes in groups.items():
+    merged = trimesh.util.concatenate(meshes)
+    merged.visual = TextureVisuals(material=material_lookup[mat_name])
+    optimized.add_geometry(merged, geom_name=mat_name.replace(" ","_"), node_name=mat_name.replace(" ","_"))
 out="assets/models/vehicles_hd/vehicle.truck.high_detail.glb"
 os.makedirs(os.path.dirname(out),exist_ok=True)
-scene.export(out)
+optimized.export(out)
 check=trimesh.load(out,force="scene")
-assert len(check.geometry)>=500 and os.path.getsize(out)>100000
-print("Generated",out,"bytes=",os.path.getsize(out),"meshes=",len(check.geometry),"bounds=",check.bounds.tolist())
+assert len(check.geometry)>=8 and len(check.geometry)<=12 and os.path.getsize(out)>100000
+print("Generated",out,"bytes=",os.path.getsize(out),"material_meshes=",len(check.geometry),"source_parts=",sum(len(v) for v in groups.values()),"bounds=",check.bounds.tolist())
