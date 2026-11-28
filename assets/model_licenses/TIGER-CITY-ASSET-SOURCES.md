@@ -12,4 +12,4 @@ Upstream source: https://github.com/OxyHQ/GoWay/tree/4092a33b9ee3275d0e4823a4530
 Kenney asset pages: https://kenney.nl/assets/car-kit and https://kenney.nl/assets/train-kit
 CC0-1.0: https://creativecommons.org/publicdomain/zero/1.0/
 
-Note: these are lightweight, game-ready low-poly GLB models, not photogrammetry or photorealistic high-detail vehicles. They replace the hand-built placeholder meshes in traffic and train scenes.
+Note: the Kenney train-kit models are lightweight low-poly. Detailed rail alternatives are separately imported from emehtata/roadragetaxi pinned commit 4afc82435200c5931a0ab7b4ed4785a6aa2ad257; upstream SOURCES.md identifies Innerscene and Grab3D rail assets as CC0. Their exact model categories must be preserved (subway, locomotive, tram, regional coach); the tram is not a high-speed train.
