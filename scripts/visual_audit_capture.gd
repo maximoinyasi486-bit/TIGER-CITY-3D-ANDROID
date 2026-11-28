@@ -22,13 +22,21 @@ func _capture_city() -> void:
 	# Frame the complete straight starter rail corridor, not the unrelated default camera offset.
 	var camera_pivot := game.get_node("CameraPivot") as Node3D
 	camera_pivot.position = Vector3.ZERO
-	camera.position = Vector3(43.0, 39.0, 55.0)
-	camera.look_at(Vector3(12.0, 0.6, 0.0), Vector3.UP)
-	camera.fov = 58.0
+	# Use a high, orthographic audit view so all three consists along the starter
+	# corridor fit in frame and cannot be hidden by nearby buildings.
+	camera.position = Vector3(12.0, 78.0, 68.0)
+	camera.look_at(Vector3(12.0, 0.0, 0.0), Vector3.UP)
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.size = 112.0
+	camera.far = 500.0
 	camera.make_current()
 	camera.force_update_transform()
 	print("VISUAL_AUDIT_CAMERA_CURRENT=", camera.current)
-	print("VISUAL_AUDIT_CITY_ITEMS=", game.get_node("CityItems").get_child_count())
+	var city_items := game.get_node("CityItems")
+	print("VISUAL_AUDIT_CITY_ITEMS=", city_items.get_child_count())
+	# The audit is specifically for train placement and rail-following, so hide
+	# obstructing city structures without changing the saved game scene.
+	city_items.visible = false
 	# Stage all three real imported train models at separate, known nodes on the
 	# straight starter track so the audit proves each consist is visible and aligned.
 	var trains: Array = game.get("trains")
