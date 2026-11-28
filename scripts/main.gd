@@ -150,6 +150,7 @@ func _setup_world() -> void:
 	_create_terrain_detail()
 	_create_city_edge()
 	_create_starting_roads()
+	_create_starting_district()
 
 func _make_terrain_texture() -> Texture2D:
 	var image := Image.create(256, 256, false, Image.FORMAT_RGBA8)
@@ -205,6 +206,43 @@ func _create_starting_roads() -> void:
 	for z in range(-20, 21, 1):
 		_add_city_item("road", Vector3(0, 0, float(z) * GRID), false)
 
+func _create_starting_district() -> void:
+	# A small, non-owned visual starter neighbourhood makes the first launch
+	# feel like an inhabited city while keeping missions and the city economy
+	# tied to buildings the player actually constructs.
+	var district := Node3D.new()
+	district.name = "StarterDistrict"
+	city_items.add_child(district)
+	var placements := [
+		{"kind": "residential", "x": -4.0, "z": -4.0},
+		{"kind": "residential", "x": 4.0, "z": -4.0},
+		{"kind": "residential", "x": -4.0, "z": 4.0},
+		{"kind": "commercial", "x": 4.0, "z": 4.0},
+		{"kind": "commercial", "x": -8.0, "z": -4.0},
+		{"kind": "industrial", "x": 8.0, "z": -4.0},
+		{"kind": "park", "x": -8.0, "z": 4.0},
+		{"kind": "tree", "x": 8.0, "z": 4.0},
+		{"kind": "tree", "x": -12.0, "z": -4.0},
+		{"kind": "tree", "x": 12.0, "z": 4.0}
+	]
+	for placement in placements:
+		var prop := Node3D.new()
+		prop.name = "Starter_" + str(placement.kind).capitalize()
+		prop.position = Vector3(float(placement.x), 0, float(placement.z))
+		district.add_child(prop)
+		match str(placement.kind):
+			"residential":
+				_build_building(prop, 3, Color(0.77, 0.67, 0.48), "home")
+			"commercial":
+				_build_building(prop, 4, Color(0.36, 0.61, 0.76), "shop")
+			"industrial":
+				_build_building(prop, 3, Color(0.59, 0.61, 0.62), "factory")
+			"park":
+				_build_park(prop)
+			"tree":
+				_build_tree(prop)
+
+
 func _setup_camera() -> void:
 	camera_pivot = Node3D.new()
 	camera_pivot.name = "CameraPivot"
@@ -212,8 +250,10 @@ func _setup_camera() -> void:
 	add_child(camera_pivot)
 	camera = Camera3D.new()
 	camera.name = "Camera3D"
-	camera.position = Vector3(0, 0, 42)
-	camera.rotation_degrees = Vector3(-42, 0, 0)
+	# Raise the camera above street level and aim it at the city origin.
+	# The previous y=0 camera intersected the ground immediately, hiding the city.
+	camera.position = Vector3(0, 34, 42)
+	camera.rotation_degrees = Vector3(-39, 0, 0)
 	camera.current = true
 	camera.fov = 55.0
 	camera.near = 0.1
