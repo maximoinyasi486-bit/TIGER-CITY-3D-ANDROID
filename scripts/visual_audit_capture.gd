@@ -22,23 +22,19 @@ func _capture_city() -> void:
 	# Frame the complete straight starter rail corridor, not the unrelated default camera offset.
 	var camera_pivot := game.get_node("CameraPivot") as Node3D
 	camera_pivot.position = Vector3.ZERO
-	# Use a high, orthographic audit view so all three consists along the starter
-	# corridor fit in frame and cannot be hidden by nearby buildings.
-	# A near-vertical view follows the north-south rail corridor, keeping
-	# the three separated consists in frame without changing gameplay cameras.
-	camera.position = Vector3(12.0, 110.0, 0.0)
-	camera.look_at(Vector3(12.0, 0.0, 0.0), Vector3(0.0, 0.0, -1.0))
+	# Oblique 3D audit view shows trains, rail, buildings, roads and traffic together.
+	camera.position = Vector3(78.0, 108.0, 116.0)
+	camera.look_at(Vector3(0.0, 0.0, 0.0), Vector3.UP)
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 110.0
+	camera.size = 164.0
 	camera.far = 500.0
 	camera.make_current()
 	camera.force_update_transform()
 	print("VISUAL_AUDIT_CAMERA_CURRENT=", camera.current)
 	var city_items := game.get_node("CityItems")
 	print("VISUAL_AUDIT_CITY_ITEMS=", city_items.get_child_count())
-	# The audit is specifically for train placement and rail-following, so hide
-	# obstructing city structures without changing the saved game scene.
-	city_items.visible = false
+	# Keep the real city visible in the evidence capture.
+	city_items.visible = true
 	# Stage all three real imported train models at separate, known nodes on the
 	# straight starter track so the audit proves each consist is visible and aligned.
 	var trains: Array = game.get("trains")
@@ -64,7 +60,7 @@ func _capture_city() -> void:
 		train.set_meta("rail_progress", 0.0)
 		train.position = rail_network[rail_key]
 		train.visible = true
-		print("VISUAL_AUDIT_TRAIN index=", train_index, " name=", train.name, " rail_key=", rail_key, " position=", train.position, " mesh_count=", _count_mesh_instances(train))
+		print("VISUAL_AUDIT_TRAIN index=", train_index, " name=", train.name, " rail_key=", rail_key, " position=", train.position, " mesh_count=", _count_mesh_instances(train), " world_bounds=", _measure_node_bounds(train))
 	if not trains[0].visible or not trains[1].visible or not trains[2].visible:
 		push_error("Visual audit failed: all three trains are not visible")
 		quit(1)
@@ -109,6 +105,23 @@ func _capture_city() -> void:
 		return
 	print("VISUAL_AUDIT_IMAGE=", output_path, " SIZE=", screenshot.get_size(), " VARIED_SAMPLES=", varied_pixels)
 	quit(0)
+
+
+func _measure_node_bounds(node: Node3D) -> AABB:
+	var bounds := AABB()
+	var has_bounds := false
+	var pending: Array[Node] = [node]
+	while not pending.is_empty():
+		var current: Node = pending.pop_back()
+		if current is MeshInstance3D:
+			var mesh_node := current as MeshInstance3D
+			if mesh_node.mesh != null:
+				var world_bounds: AABB = mesh_node.global_transform * mesh_node.get_aabb()
+				bounds = world_bounds if not has_bounds else bounds.merge(world_bounds)
+				has_bounds = true
+		for child in current.get_children():
+			pending.append(child)
+	return bounds if has_bounds else AABB()
 
 
 func _count_mesh_instances(node: Node) -> int:
