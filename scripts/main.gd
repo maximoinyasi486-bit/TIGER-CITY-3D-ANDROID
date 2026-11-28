@@ -678,9 +678,14 @@ func _asset_scene_path(kind: String) -> String:
 		"commercial": return "res://assets/models/buildings/commercial.glb"
 		"industrial": return "res://assets/models/buildings/factory.glb"
 		"skyscraper": return "res://assets/models/buildings/skyscraper.glb"
-		"vehicle_car": return "res://assets/models/vehicles/car.glb"
-		"vehicle_bus": return "res://assets/models/vehicles/bus.glb"
-		"vehicle_truck": return "res://assets/models/vehicles/truck.glb"
+		"vehicle_car": return "res://assets/models/vehicles_real/vehicle.sedan.glb"
+		"vehicle_bus": return "res://assets/models/vehicles_real/vehicle.bus.glb"
+		"vehicle_truck": return "res://assets/models/vehicles_real/vehicle.truck.glb"
+		"vehicle_suv": return "res://assets/models/vehicles_real/vehicle.suv.glb"
+		"vehicle_taxi": return "res://assets/models/vehicles_real/vehicle.taxi.glb"
+		"train_passenger": return "res://assets/models/transit_real/train.commuter.glb"
+		"train_freight": return "res://assets/models/transit_real/train.double.glb"
+		"train_metro": return "res://assets/models/transit_real/metro.car.glb"
 		_:
 			if CITY_ASSET_SCENES.has(kind):
 				return ""
@@ -695,19 +700,18 @@ func _show_asset_preview(kind: String) -> void:
 	preview_root.name = "AssetPreviewRoot"
 	preview_subviewport.add_child(preview_root)
 	var asset: Node3D
-	if kind.begins_with("vehicle_"):
+	var asset_path := _asset_scene_path(kind)
+	if asset_path != "" and ResourceLoader.exists(asset_path):
+		var packed := load(asset_path) as PackedScene
+		if packed:
+			asset = packed.instantiate() as Node3D
+	elif kind.begins_with("vehicle_"):
 		asset = Node3D.new()
 		var vehicle_kind := kind.replace("vehicle_", "")
 		var vehicle_paint := Color(0.12, 0.34, 0.62) if vehicle_kind == "bus" else (Color(0.12, 0.34, 0.52) if vehicle_kind == "truck" else Color(0.72, 0.08, 0.045))
 		_build_modern_vehicle(asset, vehicle_kind, vehicle_paint)
-	else:
-		var asset_path := _asset_scene_path(kind)
-		if asset_path != "" and ResourceLoader.exists(asset_path):
-			var packed := load(asset_path) as PackedScene
-			if packed:
-				asset = packed.instantiate() as Node3D
-		elif CITY_ASSET_SCENES.has(kind):
-			asset = (CITY_ASSET_SCENES[kind] as PackedScene).instantiate() as Node3D
+	elif CITY_ASSET_SCENES.has(kind):
+		asset = (CITY_ASSET_SCENES[kind] as PackedScene).instantiate() as Node3D
 	if asset == null:
 		asset_preview_title.text = kind.replace("_", " ").to_upper() + " • NO MODEL PREVIEW"
 		return
@@ -1622,11 +1626,11 @@ func _add_modern_building_finish(root: Node3D, style: String, paint: Color, heig
 
 func _create_traffic() -> void:
 	var vehicle_paths := [
-		"res://assets/models/vehicles/car.glb",
-		"res://assets/models/vehicles/bus.glb",
-		"res://assets/models/vehicles/truck.glb",
-		"res://assets/models/vehicles/car.glb",
-		"res://assets/models/vehicles/bus.glb"
+		"res://assets/models/vehicles_real/vehicle.sedan.glb",
+		"res://assets/models/vehicles_real/vehicle.bus.glb",
+		"res://assets/models/vehicles_real/vehicle.truck.glb",
+		"res://assets/models/vehicles_real/vehicle.suv.glb",
+		"res://assets/models/vehicles_real/vehicle.taxi.glb"
 	]
 	var road_keys: Array = road_network.keys()
 	road_keys.sort()
@@ -1642,10 +1646,18 @@ func _create_traffic() -> void:
 		vehicle.set_meta("road_progress", 0.0)
 		vehicle.set_meta("home_road_key", start_key)
 		add_child(vehicle)
-		# Traffic now uses the same detailed modern vehicle family shown in the build catalogue.
-		var vehicle_kind := "car" if index in [0, 3] else ("bus" if index in [1, 4] else "truck")
-		var vehicle_paints := [Color(0.72, 0.08, 0.045), Color(0.08, 0.30, 0.62), Color(0.84, 0.84, 0.80), Color(0.12, 0.42, 0.24), Color(0.90, 0.68, 0.12)]
-		_build_modern_vehicle(vehicle, vehicle_kind, vehicle_paints[index])
+		var model_path: String = vehicle_paths[index]
+		if ResourceLoader.exists(model_path):
+			var model_scene := load(model_path) as PackedScene
+			if model_scene:
+				var model := model_scene.instantiate() as Node3D
+				if model:
+					_enhance_model_materials(model)
+					vehicle.add_child(model)
+		if vehicle.get_child_count() == 0:
+			var vehicle_kind := "car" if index in [0, 3] else ("bus" if index == 1 else "truck")
+			var vehicle_paints := [Color(0.72, 0.08, 0.045), Color(0.08, 0.30, 0.62), Color(0.84, 0.84, 0.80), Color(0.12, 0.42, 0.24), Color(0.90, 0.68, 0.12)]
+			_build_modern_vehicle(vehicle, vehicle_kind, vehicle_paints[index])
 
 		traffic.append(vehicle)
 	_update_traffic(0.0)
@@ -1682,7 +1694,11 @@ func _create_trains() -> void:
 		train.set_meta("rail_key", "")
 		train.set_meta("next_rail_key", "")
 		train.set_meta("rail_progress", float(index) * 1.15)
-		var train_path := "res://assets/models/transit/train.glb"
+		var train_path := "res://assets/models/transit_real/train.commuter.glb"
+		if index == 1:
+			train_path = "res://assets/models/transit_real/train.double.glb"
+		elif index == 2:
+			train_path = "res://assets/models/transit_real/metro.car.glb"
 		if ResourceLoader.exists(train_path):
 			var train_scene := load(train_path) as PackedScene
 			if train_scene:
