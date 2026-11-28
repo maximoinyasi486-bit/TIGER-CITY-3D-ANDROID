@@ -54,10 +54,22 @@ void fragment() {
 	vec3 soil = texture(dirt_albedo_tex, p * 0.82).rgb * vec3(0.96, 0.78, 0.60);
 	soil *= mix(0.82, 1.12, noise2(p * 24.0));
 	float rock_noise = fbm(p * 3.2 + 71.0);
-	vec3 rock = mix(vec3(0.16, 0.15, 0.13), vec3(0.39, 0.36, 0.31), rock_noise);
+	float strata = fbm(p * 1.15 + vec2(13.7, 4.2));
+	float rock_noise = fbm(p * 3.2 + 71.0);
+	vec3 rock = mix(vec3(0.105, 0.105, 0.10), vec3(0.43, 0.39, 0.33), rock_noise);
+	rock *= mix(0.72, 1.16, strata);
 	float cracks = smoothstep(0.42, 0.54, noise2(p * 11.0 + 18.0));
-	rock *= mix(0.76, 1.12, cracks);
+	rock *= mix(0.70, 1.15, cracks);
 	vec3 weights = max(biome_weights, vec3(0.0));
+	// Expose fractured stone on steep mountain faces while retaining grass and
+	// red-earth blends on gentler slopes. The height-field normals drive this.
+	float slope = 1.0 - clamp(abs(normalize(world_normal).y), 0.0, 1.0);
+	float cliff = smoothstep(0.20, 0.62, slope);
+	float altitude_rock = smoothstep(7.0, 34.0, world_position.y);
+	float exposed_rock = clamp(max(cliff * 0.82, altitude_rock * 0.72), 0.0, 0.88);
+	weights.b = max(weights.b, exposed_rock);
+	weights.r *= 1.0 - exposed_rock * 0.78;
+	weights.g *= 1.0 - exposed_rock * 0.48;
 	weights /= max(dot(weights, vec3(1.0)), 0.001);
 	ALBEDO = grass * weights.r + soil * weights.g + rock * weights.b;
 	vec3 grass_n = texture(grass_normal_tex, p).rgb;
