@@ -405,10 +405,6 @@ func _create_starting_roads() -> void:
 	# immediately in a fresh city without requiring the player to build track.
 	for z in range(-20, 21, 1):
 		_add_city_item("rail", Vector3(3.0 * GRID, 0, float(z) * GRID), false)
-	# A visible starter railway runs parallel to the main avenue so trains
-	# are present on first launch, not hidden until the player builds track.
-	for z in range(-10, 11, 1):
-		_add_city_item("rail", Vector3(12.0, 0, float(z) * GRID), false)
 
 func _create_starting_district() -> void:
 	# A small, non-owned visual starter neighbourhood makes the first launch
@@ -1939,18 +1935,22 @@ func _choose_next_road_key(current_key: String, previous_key: String, vehicle_in
 		var candidate := _cell_key(point + offset)
 		if road_network.has(candidate) and candidate != previous_key:
 			candidates.append(candidate)
-	if candidates.is_empty() and previous_key != "" and road_network.has(previous_key):
-		return previous_key
 	if candidates.is_empty():
-		for offset in offsets:
-			var candidate := _cell_key(point + offset)
-			if road_network.has(candidate):
-				candidates.append(candidate)
-	if candidates.is_empty():
-		return current_key
+		return previous_key if previous_key != "" and road_network.has(previous_key) else current_key
+	# Keep traffic on its current road axis at junctions. The old time-based
+	# random choice made cars change direction unpredictably and cross lanes.
+	if previous_key != "" and road_network.has(previous_key):
+		var incoming: Vector3 = (point - road_network[previous_key]).normalized()
+		var straight_candidates: Array[String] = []
+		for candidate in candidates:
+			var outgoing: Vector3 = (road_network[candidate] - point).normalized()
+			if incoming.dot(outgoing) > 0.85:
+				straight_candidates.append(candidate)
+		if not straight_candidates.is_empty():
+			straight_candidates.sort()
+			return straight_candidates[vehicle_index % straight_candidates.size()]
 	candidates.sort()
-	var choice := (vehicle_index + int(Time.get_ticks_msec() / 1000.0)) % candidates.size()
-	return candidates[choice]
+	return candidates[vehicle_index % candidates.size()]
 
 func _create_trains() -> void:
 	# Three train classes: passenger, freight and high-speed.
@@ -2087,12 +2087,30 @@ func _update_traffic(delta: float) -> void:
 			next_key = _choose_next_road_key(current_key, str(vehicle.get_meta("previous_road_key", "")), index)
 			vehicle.set_meta("next_road_key", next_key)
 		var traffic_speed := 5.0 + float(index % 3) * 0.8
+		var from_point: Vector3 = road_network[current_key]
+		var to_point: Vector3 = road_network[next_key] if road_network.has(next_key) else from_point
+		var travel_direction := (to_point - from_point).normalized()
 		for other_index in traffic.size():
 			if other_index == index:
 				continue
 			var other_vehicle := traffic[other_index]
-			if is_instance_valid(other_vehicle) and vehicle.position.distance_to(other_vehicle.position) < 2.7:
-				traffic_speed = minf(traffic_speed, 1.4)
+			if not is_instance_valid(other_vehicle):
+				continue
+			var separation := other_vehicle.position - vehicle.position
+			var forward_gap := separation.dot(travel_direction)
+			var lateral_gap := absf(separation.dot(Vector3(-travel_direction.z, 0.0, travel_direction.x)))
+			# Maintain a real following distance in the same lane; do not merely
+			# slow cars after their meshes have already overlapped.
+			if forward_gap > 0.0 and forward_gap < 5.2 and lateral_gap < 1.55:
+				traffic_speed = 0.0
+			# Junction occupancy: yield before entering a tile already occupied
+			# by cross traffic, preventing perpendicular cars from clipping.
+			var junction_key := next_key
+			if road_network.has(junction_key):
+				var junction_point: Vector3 = road_network[junction_key]
+				var nearby := other_vehicle.position.distance_to(junction_point)
+				if nearby < 2.8 and separation.length() < 4.8:
+					traffic_speed = 0.0
 		var progress := float(vehicle.get_meta("road_progress", 0.0)) + delta * traffic_speed
 		while progress >= GRID:
 			progress -= GRID
