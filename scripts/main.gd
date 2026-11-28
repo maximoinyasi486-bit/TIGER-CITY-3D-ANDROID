@@ -2045,7 +2045,7 @@ func _normalize_train_model(model: Node3D) -> void:
 	if bounds.size.length() <= 0.001:
 		return
 	var horizontal_length := maxf(bounds.size.x, bounds.size.z)
-	var fit_scale := clampf(17.0 / horizontal_length, 0.04, 8.0)
+	var fit_scale := clampf(12.0 / horizontal_length, 0.04, 8.0)
 	model.scale = Vector3.ONE * fit_scale
 	model.position = Vector3(-bounds.get_center().x * fit_scale, -bounds.position.y * fit_scale, -bounds.get_center().z * fit_scale)
 
