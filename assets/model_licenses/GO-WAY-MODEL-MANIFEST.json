@@ -1,0 +1,551 @@
+{
+  "version": 1,
+  "models": [
+    {
+      "key": "vehicle.hatchback",
+      "kind": "car",
+      "file": "vehicle.hatchback.glb",
+      "bytes": 18988,
+      "sha256": "91a22f098ee2eb062ab43e2ed1c914f0b0d9d613c0d2557ed5d8b10402917c73",
+      "triangles": {
+        "near": 952,
+        "far": 36
+      },
+      "size": [
+        1.78,
+        1.51,
+        3.9
+      ],
+      "licence": {
+        "spdx": "CC0-1.0",
+        "method": "third-party",
+        "author": "Kenney (www.kenney.nl)",
+        "source": "https://kenney.nl/assets/car-kit",
+        "credit": null,
+        "derivedFrom": [],
+        "verifiedAt": "2026-10-11",
+        "notes": "Car Kit 3.1, `hatchback-sports.glb`; CC0 per the kit’s License.txt and its page. Recoloured and rescaled, wheels redrawn low-poly and a simplified far level added by scripts/build-model-library.ts."
+      }
+    },
+    {
+      "key": "vehicle.sedan",
+      "kind": "car",
+      "file": "vehicle.sedan.glb",
+      "bytes": 17832,
+      "sha256": "4a12f1f1969881bd6f274528fe11f5bf392dc2c08c2ef822bc4d712bc1e32728",
+      "triangles": {
+        "near": 896,
+        "far": 36
+      },
+      "size": [
+        1.82,
+        1.58,
+        3.09
+      ],
+      "licence": {
+        "spdx": "CC0-1.0",
+        "method": "third-party",
+        "author": "Kenney (www.kenney.nl)",
+        "source": "https://kenney.nl/assets/car-kit",
+        "credit": null,
+        "derivedFrom": [],
+        "verifiedAt": "2026-10-11",
+        "notes": "Car Kit 3.1, `sedan.glb`; CC0 per the kit’s License.txt and its page. Recoloured and rescaled, wheels redrawn low-poly and a simplified far level added by scripts/build-model-library.ts."
+      }
+    },
+    {
+      "key": "vehicle.suv",
+      "kind": "car",
+      "file": "vehicle.suv.glb",
+      "bytes": 19388,
+      "sha256": "2105de767747e8a0b25361a967cd7966727ac4a9140c946489a1016cd58c2b8e",
+      "triangles": {
+        "near": 1054,
+        "far": 36
+      },
+      "size": [
+        1.9,
+        1.65,
+        3.58
+      ],
+      "licence": {
+        "spdx": "CC0-1.0",
+        "method": "third-party",
+        "author": "Kenney (www.kenney.nl)",
+        "source": "https://kenney.nl/assets/car-kit",
+        "credit": null,
+        "derivedFrom": [],
+        "verifiedAt": "2026-10-11",
+        "notes": "Car Kit 3.1, `suv.glb`; CC0 per the kit’s License.txt and its page. Recoloured and rescaled, wheels redrawn low-poly and a simplified far level added by scripts/build-model-library.ts."
+      }
+    },
+    {
+      "key": "vehicle.taxi",
+      "kind": "car",
+      "file": "vehicle.taxi.glb",
+      "bytes": 18404,
+      "sha256": "c658e96c46957061d3fee4f69c1220e4db0b6cca62d8a3b66b770afa240d7307",
+      "triangles": {
+        "near": 936,
+        "far": 36
+      },
+      "size": [
+        1.82,
+        1.82,
+        3.34
+      ],
+      "licence": {
+        "spdx": "CC0-1.0",
+        "method": "third-party",
+        "author": "Kenney (www.kenney.nl)",
+        "source": "https://kenney.nl/assets/car-kit",
+        "credit": null,
+        "derivedFrom": [],
+        "verifiedAt": "2026-10-11",
+        "notes": "Car Kit 3.1, `taxi.glb`; CC0 per the kit’s License.txt and its page. Recoloured and rescaled, wheels redrawn low-poly and a simplified far level added by scripts/build-model-library.ts."
+      }
+    },
+    {
+      "key": "vehicle.van",
+      "kind": "van",
+      "file": "vehicle.van.glb",
+      "bytes": 18576,
+      "sha256": "1c8a1c2e4e68ff7f0d0e8dd26c500ba3aa8544d3bd6a17154c1012ed198bca57",
+      "triangles": {
+        "near": 946,
+        "far": 36
+      },
+      "size": [
+        2,
+        1.8,
+        3.67
+      ],
+      "licence": {
+        "spdx": "CC0-1.0",
+        "method": "third-party",
+        "author": "Kenney (www.kenney.nl)",
+        "source": "https://kenney.nl/assets/car-kit",
+        "credit": null,
+        "derivedFrom": [],
+        "verifiedAt": "2026-10-11",
+        "notes": "Car Kit 3.1, `van.glb`; CC0 per the kit’s License.txt and its page. Recoloured and rescaled, wheels redrawn low-poly and a simplified far level added by scripts/build-model-library.ts."
+      }
+    },
+    {
+      "key": "vehicle.truck",
+      "kind": "truck",
+      "file": "vehicle.truck.glb",
+      "bytes": 18720,
+      "sha256": "2ae0e2b9f34621987119eab371ef07e0a04b91c678c744f8f947a284a528942a",
+      "triangles": {
+        "near": 956,
+        "far": 36
+      },
+      "size": [
+        2.3,
+        2.53,
+        4.98
+      ],
+      "licence": {
+        "spdx": "CC0-1.0",
+        "method": "third-party",
+        "author": "Kenney (www.kenney.nl)",
+        "source": "https://kenney.nl/assets/car-kit",
+        "credit": null,
+        "derivedFrom": [],
+        "verifiedAt": "2026-10-11",
+        "notes": "Car Kit 3.1, `delivery.glb`; CC0 per the kit’s License.txt and its page. Recoloured and rescaled, wheels redrawn low-poly and a simplified far level added by scripts/build-model-library.ts."
+      }
+    },
+    {
+      "key": "vehicle.bus",
+      "kind": "bus",
+      "file": "vehicle.bus.glb",
+      "bytes": 12140,
+      "sha256": "f9916af25ab37d4511eee9bfb794cd1beb6ecd9f38d098948f20b99a5132ca8d",
+      "triangles": {
+        "near": 540,
+        "far": 60
+      },
+      "size": [
+        2.69,
+        3.12,
+        12.03
+      ],
+      "licence": {
+        "spdx": "CC0-1.0",
+        "method": "procedural",
+        "author": "GoWay",
+        "source": "packages/frontend/scripts/library/bus.ts",
+        "credit": null,
+        "derivedFrom": [],
+        "verifiedAt": "2026-10-11",
+        "notes": "GoWay’s own geometry, drawn in the Kenney kits’ style so the fleet reads as one family."
+      }
+    },
+    {
+      "key": "vehicle.bus-double",
+      "kind": "bus",
+      "file": "vehicle.bus-double.glb",
+      "bytes": 13108,
+      "sha256": "a003578936e9ab341ebb08136aca513b81b3491f6adf21f34c15a897a9ed4f11",
+      "triangles": {
+        "near": 596,
+        "far": 84
+      },
+      "size": [
+        2.69,
+        4.32,
+        12.03
+      ],
+      "licence": {
+        "spdx": "CC0-1.0",
+        "method": "procedural",
+        "author": "GoWay",
+        "source": "packages/frontend/scripts/library/bus.ts",
+        "credit": null,
+        "derivedFrom": [],
+        "verifiedAt": "2026-10-11",
+        "notes": "GoWay’s own geometry, drawn in the Kenney kits’ style so the fleet reads as one family."
+      }
+    },
+    {
+      "key": "aircraft.airliner",
+      "kind": "aircraft",
+      "file": "aircraft.airliner.glb",
+      "bytes": 10888,
+      "sha256": "d35f9227b6ffb8d3db542d259ffec82221ebec01db035b5d4897f264c2b955f0",
+      "triangles": {
+        "near": 320,
+        "far": 136
+      },
+      "size": [
+        35.8,
+        11.8,
+        37.6
+      ],
+      "licence": {
+        "spdx": "CC0-1.0",
+        "method": "procedural",
+        "author": "GoWay",
+        "source": "packages/frontend/scripts/library/aircraft.ts",
+        "credit": null,
+        "derivedFrom": [],
+        "verifiedAt": "2026-10-11",
+        "notes": "GoWay’s own geometry, drawn in the Kenney kits’ style so the fleet reads as one family."
+      }
+    },
+    {
+      "key": "tram.modern",
+      "kind": "tram",
+      "file": "tram.modern.glb",
+      "bytes": 19764,
+      "sha256": "5d4cf9cb4c774150b5d46073e566c5a03955436ddb8fcbdfb2573d0007f9b801",
+      "triangles": {
+        "near": 890,
+        "far": 36
+      },
+      "size": [
+        2.4,
+        4.9,
+        5.72
+      ],
+      "licence": {
+        "spdx": "CC0-1.0",
+        "method": "third-party",
+        "author": "Kenney (www.kenney.nl)",
+        "source": "https://kenney.nl/assets/train-kit",
+        "credit": null,
+        "derivedFrom": [],
+        "verifiedAt": "2026-10-11",
+        "notes": "Train Kit 1.1, `train-tram-modern.glb`; CC0 per the kit’s License.txt and its page. Recoloured and rescaled, wheels redrawn low-poly and a simplified far level added by scripts/build-model-library.ts."
+      }
+    },
+    {
+      "key": "tram.classic",
+      "kind": "tram",
+      "file": "tram.classic.glb",
+      "bytes": 23076,
+      "sha256": "b7cf67aab607d2d24ec2ba4080c18927e058260ad2cb430e8b277bbd707147c3",
+      "triangles": {
+        "near": 1040,
+        "far": 36
+      },
+      "size": [
+        2.3,
+        4.64,
+        4.81
+      ],
+      "licence": {
+        "spdx": "CC0-1.0",
+        "method": "third-party",
+        "author": "Kenney (www.kenney.nl)",
+        "source": "https://kenney.nl/assets/train-kit",
+        "credit": null,
+        "derivedFrom": [],
+        "verifiedAt": "2026-10-11",
+        "notes": "Train Kit 1.1, `train-tram-classic.glb`; CC0 per the kit’s License.txt and its page. Recoloured and rescaled, wheels redrawn low-poly and a simplified far level added by scripts/build-model-library.ts."
+      }
+    },
+    {
+      "key": "train.commuter",
+      "kind": "train",
+      "file": "train.commuter.glb",
+      "bytes": 14452,
+      "sha256": "b3808b67c3534564112be7f7c07850d4137b3929753efcffc5b43e409ef9b614",
+      "triangles": {
+        "near": 522,
+        "far": 36
+      },
+      "size": [
+        2.9,
+        4.44,
+        6.33
+      ],
+      "licence": {
+        "spdx": "CC0-1.0",
+        "method": "third-party",
+        "author": "Kenney (www.kenney.nl)",
+        "source": "https://kenney.nl/assets/train-kit",
+        "credit": null,
+        "derivedFrom": [],
+        "verifiedAt": "2026-10-11",
+        "notes": "Train Kit 1.1, `train-electric-city-a.glb`; CC0 per the kit’s License.txt and its page. Recoloured and rescaled, wheels redrawn low-poly and a simplified far level added by scripts/build-model-library.ts."
+      }
+    },
+    {
+      "key": "train.double",
+      "kind": "train",
+      "file": "train.double.glb",
+      "bytes": 20384,
+      "sha256": "59a2f5dc870b37dc1bcdace3091fc500934d2e6cec1c795e8271f219fc18ebf6",
+      "triangles": {
+        "near": 837,
+        "far": 36
+      },
+      "size": [
+        2.9,
+        4.34,
+        5.64
+      ],
+      "licence": {
+        "spdx": "CC0-1.0",
+        "method": "third-party",
+        "author": "Kenney (www.kenney.nl)",
+        "source": "https://kenney.nl/assets/train-kit",
+        "credit": null,
+        "derivedFrom": [],
+        "verifiedAt": "2026-10-11",
+        "notes": "Train Kit 1.1, `train-electric-double-a.glb`; CC0 per the kit’s License.txt and its page. Recoloured and rescaled, wheels redrawn low-poly and a simplified far level added by scripts/build-model-library.ts."
+      }
+    },
+    {
+      "key": "metro.car",
+      "kind": "metro",
+      "file": "metro.car.glb",
+      "bytes": 20288,
+      "sha256": "717ef5a99ad9787804c52b60f049f92df480e2e7219fd4c575532eaaf2e12701",
+      "triangles": {
+        "near": 936,
+        "far": 36
+      },
+      "size": [
+        2.8,
+        3.26,
+        5.39
+      ],
+      "licence": {
+        "spdx": "CC0-1.0",
+        "method": "third-party",
+        "author": "Kenney (www.kenney.nl)",
+        "source": "https://kenney.nl/assets/train-kit",
+        "credit": null,
+        "derivedFrom": [],
+        "verifiedAt": "2026-10-11",
+        "notes": "Train Kit 1.1, `train-electric-subway-a.glb`; CC0 per the kit’s License.txt and its page. Recoloured and rescaled, wheels redrawn low-poly and a simplified far level added by scripts/build-model-library.ts."
+      }
+    },
+    {
+      "key": "vessel.tallship",
+      "kind": "vessel",
+      "file": "vessel.tallship.glb",
+      "bytes": 32368,
+      "sha256": "249d09dd27048cc86a8db73f9a13608f16681b0c37abedd3ea62c8a46aae81bf",
+      "triangles": {
+        "near": 1723,
+        "far": 36
+      },
+      "size": [
+        20.38,
+        42.3,
+        45
+      ],
+      "licence": {
+        "spdx": "CC0-1.0",
+        "method": "third-party",
+        "author": "Kenney (www.kenney.nl)",
+        "source": "https://kenney.nl/assets/watercraft-kit",
+        "credit": null,
+        "derivedFrom": [],
+        "verifiedAt": "2026-10-11",
+        "notes": "Watercraft Kit 2.1, `ship-small.glb`; CC0 per the kit’s License.txt and its page. Recoloured and rescaled, wheels redrawn low-poly and a simplified far level added by scripts/build-model-library.ts."
+      }
+    },
+    {
+      "key": "vessel.cargo",
+      "kind": "vessel",
+      "file": "vessel.cargo.glb",
+      "bytes": 23028,
+      "sha256": "f6a297c5c90c60cdc23a0e3bea7d0d7164891ecbdbebaf1503df44f2a5851c72",
+      "triangles": {
+        "near": 1060,
+        "far": 36
+      },
+      "size": [
+        44.56,
+        38.45,
+        120
+      ],
+      "licence": {
+        "spdx": "CC0-1.0",
+        "method": "third-party",
+        "author": "Kenney (www.kenney.nl)",
+        "source": "https://kenney.nl/assets/watercraft-kit",
+        "credit": null,
+        "derivedFrom": [],
+        "verifiedAt": "2026-10-11",
+        "notes": "Watercraft Kit 2.1, `ship-cargo-a.glb`; CC0 per the kit’s License.txt and its page. Recoloured and rescaled, wheels redrawn low-poly and a simplified far level added by scripts/build-model-library.ts."
+      }
+    },
+    {
+      "key": "vessel.liner",
+      "kind": "vessel",
+      "file": "vessel.liner.glb",
+      "bytes": 33372,
+      "sha256": "45d1a0d2055bf16cc5064b7024f622d99c4ec3c36b8c8524974d43b4f3fef672",
+      "triangles": {
+        "near": 1750,
+        "far": 36
+      },
+      "size": [
+        46.97,
+        88.16,
+        150
+      ],
+      "licence": {
+        "spdx": "CC0-1.0",
+        "method": "third-party",
+        "author": "Kenney (www.kenney.nl)",
+        "source": "https://kenney.nl/assets/watercraft-kit",
+        "credit": null,
+        "derivedFrom": [],
+        "verifiedAt": "2026-10-11",
+        "notes": "Watercraft Kit 2.1, `ship-ocean-liner-small.glb`; CC0 per the kit’s License.txt and its page. Recoloured and rescaled, wheels redrawn low-poly and a simplified far level added by scripts/build-model-library.ts."
+      }
+    },
+    {
+      "key": "vessel.tug",
+      "kind": "vessel",
+      "file": "vessel.tug.glb",
+      "bytes": 14044,
+      "sha256": "70f567dc6d2c19cde859040c1ba4e6e0f075c73cc4b3fefa9005767d4d35376a",
+      "triangles": {
+        "near": 471,
+        "far": 36
+      },
+      "size": [
+        12.86,
+        16.12,
+        25
+      ],
+      "licence": {
+        "spdx": "CC0-1.0",
+        "method": "third-party",
+        "author": "Kenney (www.kenney.nl)",
+        "source": "https://kenney.nl/assets/watercraft-kit",
+        "credit": null,
+        "derivedFrom": [],
+        "verifiedAt": "2026-10-11",
+        "notes": "Watercraft Kit 2.1, `boat-tug-a.glb`; CC0 per the kit’s License.txt and its page. Recoloured and rescaled, wheels redrawn low-poly and a simplified far level added by scripts/build-model-library.ts."
+      }
+    },
+    {
+      "key": "vessel.fishing",
+      "kind": "vessel",
+      "file": "vessel.fishing.glb",
+      "bytes": 10960,
+      "sha256": "2bbb5fa24ee68f2a64d08b049b080526a5a8c17421fb6ee9543dc74c648d19e2",
+      "triangles": {
+        "near": 237,
+        "far": 36
+      },
+      "size": [
+        5.53,
+        8.06,
+        12
+      ],
+      "licence": {
+        "spdx": "CC0-1.0",
+        "method": "third-party",
+        "author": "Kenney (www.kenney.nl)",
+        "source": "https://kenney.nl/assets/watercraft-kit",
+        "credit": null,
+        "derivedFrom": [],
+        "verifiedAt": "2026-10-11",
+        "notes": "Watercraft Kit 2.1, `boat-fishing-small.glb`; CC0 per the kit’s License.txt and its page. Recoloured and rescaled, wheels redrawn low-poly and a simplified far level added by scripts/build-model-library.ts."
+      }
+    },
+    {
+      "key": "vessel.sailboat",
+      "kind": "vessel",
+      "file": "vessel.sailboat.glb",
+      "bytes": 13188,
+      "sha256": "c22e6f9e003886d472df8ce7e3ef4322bc627f9831cf5ee1b6cae1ae8692a19a",
+      "triangles": {
+        "near": 386,
+        "far": 36
+      },
+      "size": [
+        4.73,
+        12.57,
+        10
+      ],
+      "licence": {
+        "spdx": "CC0-1.0",
+        "method": "third-party",
+        "author": "Kenney (www.kenney.nl)",
+        "source": "https://kenney.nl/assets/watercraft-kit",
+        "credit": null,
+        "derivedFrom": [],
+        "verifiedAt": "2026-10-11",
+        "notes": "Watercraft Kit 2.1, `boat-sail-a.glb`; CC0 per the kit’s License.txt and its page. Recoloured and rescaled, wheels redrawn low-poly and a simplified far level added by scripts/build-model-library.ts."
+      }
+    },
+    {
+      "key": "vessel.motorboat",
+      "kind": "vessel",
+      "file": "vessel.motorboat.glb",
+      "bytes": 9776,
+      "sha256": "c005ce0402150710b9dc1c56da4163f546ba7ff77b64f77cea7a670a102f1747",
+      "triangles": {
+        "near": 156,
+        "far": 36
+      },
+      "size": [
+        3.71,
+        3.12,
+        7
+      ],
+      "licence": {
+        "spdx": "CC0-1.0",
+        "method": "third-party",
+        "author": "Kenney (www.kenney.nl)",
+        "source": "https://kenney.nl/assets/watercraft-kit",
+        "credit": null,
+        "derivedFrom": [],
+        "verifiedAt": "2026-10-11",
+        "notes": "Watercraft Kit 2.1, `boat-speed-a.glb`; CC0 per the kit’s License.txt and its page. Recoloured and rescaled, wheels redrawn low-poly and a simplified far level added by scripts/build-model-library.ts."
+      }
+    }
+  ]
+}
