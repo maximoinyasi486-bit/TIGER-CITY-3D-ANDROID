@@ -2149,6 +2149,10 @@ func _create_trains() -> void:
 					_enhance_model_materials(train_model)
 					# Imported rail assets need the same forward axis and world scale as the track.
 					_orient_asset_forward_x(train_model)
+					# The HD locomotive GLB is authored along local +X, unlike the
+					# commuter/freight GLBs. Keep its long axis aligned to the Z rail.
+					if index == 2:
+						train_model.rotation.y = 0.0
 					_normalize_train_model(train_model)
 					train.add_child(train_model)
 		else:
