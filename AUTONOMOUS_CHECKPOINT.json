@@ -3,7 +3,7 @@
   "branch": "autonomous/production-roadmap",
   "status": "verification_blocked",
   "last_verified_sha": "e76889277f45be8370d1d950ef51ba2315cf48e4",
-  "last_verification_run_id": 46237835818,
+  "last_verification_run_id": 46237820659,
   "last_verification_conclusion": "cancelled",
   "pending_run_ids": [],
   "retry_policy": {
@@ -32,7 +32,7 @@
     "Deterministic road routing is fully verified by successful workflow run 46235702564. No Android APK export or physical-device QA was performed."
   ],
   "pending_verification_sha": null,
-  "last_verification_sha": "e7d1e23b6aba1822de43c7679c64847179f59ddb",
+  "last_verification_sha": "ebc876821d9b4745494c24b7e6d6b45e6be3498e",
   "last_run_attempt": 1,
   "last_successful_verification": "2026-11-29T07:06:25.371Z",
   "last_observed_steps": {
@@ -45,14 +45,30 @@
     "Autonomous recovery/checkpoint job": "success"
   },
   "last_observed_at": "2026-11-29T06:36:18Z",
-  "failed_jobs": [],
+  "failed_jobs": [
+    {
+      "name": "Record result and recover failed verification",
+      "html_url": "https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/46237820659/job/141267740300",
+      "failed_steps": [
+        "Record terminal result and retry safely"
+      ]
+    }
+  ],
   "last_implementation_sha": "65769569a8e7a3d2caf9cce075629a6287aaef86",
   "blocking_failure": {
-    "run_id": 46237835818,
-    "sha": "e7d1e23b6aba1822de43c7679c64847179f59ddb",
+    "run_id": 46237820659,
+    "sha": "ebc876821d9b4745494c24b7e6d6b45e6be3498e",
     "conclusion": "cancelled",
     "attempt": 1,
-    "failed_jobs": [],
+    "failed_jobs": [
+      {
+        "name": "Record result and recover failed verification",
+        "html_url": "https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/46237820659/job/141267740300",
+        "failed_steps": [
+          "Record terminal result and retry safely"
+        ]
+      }
+    ],
     "message": "Automatic retry limit reached or run was cancelled. Inspect the linked job logs, fix the cause and push a new commit."
   }
 }
