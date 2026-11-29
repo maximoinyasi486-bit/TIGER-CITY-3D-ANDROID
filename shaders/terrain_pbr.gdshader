@@ -61,16 +61,19 @@ void fragment() {
 	soil *= mix(0.58, 1.28, noise2(p * 24.0 + 3.1));
 	soil *= mix(vec3(0.82, 0.70, 0.56), vec3(1.18, 0.94, 0.70), soil_grain);
 
-	float rock_noise = fbm(p * 3.2 + 71.0);
-	float strata = fbm(p * 1.15 + vec2(13.7, 4.2));
-	float fissures = noise2(p * 15.0 + vec2(31.0, 7.0));
+	float slope = 1.0 - clamp(abs(normalize(world_normal).y), 0.0, 1.0);
+	// On steep faces the top-down projection smears the pattern vertically; blend to a
+	// side projection (oblique horizontal axis + height) so cliffs keep even detail.
+	vec2 rock_p = mix(p, vec2((world_position.x + world_position.z) * 0.7071, world_position.y) * world_tiling, smoothstep(0.2, 0.5, slope));
+	float rock_noise = fbm(rock_p * 3.2 + 71.0);
+	float strata = fbm(rock_p * 1.15 + vec2(13.7, 4.2));
+	float fissures = noise2(rock_p * 15.0 + vec2(31.0, 7.0));
 	vec3 rock = mix(vec3(0.105, 0.095, 0.082), vec3(0.48, 0.43, 0.36), rock_noise);
 	rock *= mix(0.58, 1.22, strata);
 	rock *= mix(0.68, 1.16, smoothstep(0.32, 0.72, fissures));
 	rock *= mix(0.82, 1.12, pebble_noise);
 
 	vec3 weights = max(biome_weights, vec3(0.0));
-	float slope = 1.0 - clamp(abs(normalize(world_normal).y), 0.0, 1.0);
 	float cliff = smoothstep(0.16, 0.52, slope);
 	float altitude_rock = smoothstep(5.0, 28.0, world_position.y);
 	float exposed_rock = clamp(max(cliff * 0.92, altitude_rock * 0.78), 0.0, 0.94);
