@@ -20,6 +20,12 @@ func _test_block_occupancy_and_signals() -> void:
 	assert(RailOperations.signal_state("1:0", "0:0", "train_a", occupancy) == "green")
 	assert(RailOperations.signal_state("0:0", "1:0", "train_b", occupancy) == "red")
 	assert(not RailOperations.can_enter_block("1:0", "0:0", "train_b", occupancy))
+	var duplicate_block := RailOperations.build_block_occupancy([
+		{"id": "train_a", "rail_key": "0:0", "next_rail_key": "1:0"},
+		{"id": "train_b", "rail_key": "1:0", "next_rail_key": "0:0"}
+	])
+	assert(not RailOperations.can_enter_block("0:0", "1:0", "train_a", duplicate_block), "both trains must see a multiply occupied block as unsafe")
+	assert(not RailOperations.can_enter_block("1:0", "0:0", "train_b", duplicate_block), "opposite-direction train must not overwrite the first block owner")
 
 func _test_switch_selection_and_fallback() -> void:
 	var graph := {
