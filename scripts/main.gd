@@ -1002,6 +1002,8 @@ func _show_all_buildings_catalogue() -> void:
 	for child in build_scroll.get_children():
 		if child != build_grid:
 			child.queue_free()
+	if is_instance_valid(build_grid):
+		build_grid.visible = true
 	_set_status("Building catalogue: all available categories.")
 
 
@@ -1010,7 +1012,10 @@ func _show_industries_catalogue() -> void:
 	if not is_instance_valid(build_scroll):
 		return
 	for child in build_scroll.get_children():
-		child.queue_free()
+		if child == build_grid:
+			build_grid.visible = false
+		else:
+			child.queue_free()
 	var catalogue := VBoxContainer.new()
 	catalogue.name = "IndustryCatalogue"
 	catalogue.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -3264,7 +3269,9 @@ func _district_capacity(kind: String) -> int:
 func _district_tax_base(kind: String) -> int:
 	var total := 0
 	for entry in placed_items:
-		if str(entry.get("kind", "")) != kind:
+		var entry_kind := str(entry.get("kind", ""))
+		var matches_kind := entry_kind == kind or (kind == "industrial" and entry_kind.begins_with("industrial_"))
+		if not matches_kind:
 			continue
 		var level := clampi(int(entry.get("level", 1)), 1, 3)
 		var base := 90 if kind == "commercial" else 130
@@ -3291,7 +3298,7 @@ func _land_value_at(point: Vector3) -> int:
 		score += 10
 	var industry_distance := 999.0
 	for item in placed_items:
-		if str(item.get("kind", "")) == "industrial":
+		if str(item.get("kind", "")).begins_with("industrial"):
 			industry_distance = minf(industry_distance, Vector2(point.x, point.z).distance_to(Vector2(float(item.x), float(item.z))))
 	if industry_distance <= 12.0:
 		score -= 12
@@ -3358,7 +3365,7 @@ func _update_selected_building_panel() -> void:
 		output = [12, 24, 40][level - 1]
 	elif kind == "commercial":
 		output = [8, 18, 32][level - 1]
-	elif kind == "industrial":
+	elif kind == "industrial" or kind.begins_with("industrial_"):
 		output = [18, 30, 48][level - 1]
 	var output_label := "Capacity/jobs: %d" % output if output > 0 else "Public service / infrastructure"
 	selected_item_panel.text = "%s • LEVEL %d/3\n%s\nLand value: %d/100 • Operation area: 8m plot" % [kind.replace("_", " ").to_upper(), level, output_label, _land_value_at(point)]
