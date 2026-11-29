@@ -1936,7 +1936,7 @@ func _rebuild_road_surface_network() -> void:
 	# terminates exactly on the tile boundary; matching neighbouring arms share
 	# that boundary, while intersections overlap into one connected paved area.
 	# Flat end caps prevent the rounded, scalloped cuts made by capsule rasterizing.
-	const SAMPLE := 0.075
+	const SAMPLE := 0.05
 	var covered: Dictionary = {}
 	for road_key in road_nodes.keys():
 		var road_node := road_nodes[road_key] as Node3D
