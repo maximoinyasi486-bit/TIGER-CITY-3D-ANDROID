@@ -10,12 +10,13 @@
     "max_attempts": 2,
     "retry_only_failed_jobs": true
   },
-  "next_milestone": "verify-save-integrity-regression-tests",
+  "next_milestone": "implement-deterministic-road-routing",
   "next_actions": [
-    "Monitor GitHub Actions run 46233932576 until terminal; inspect failed job logs and fix any issue before declaring save integrity verified.",
-    "On success, mark M0 save regression tests complete and record exact run ID and SHA.",
-    "Next implement deterministic shortest-path road routing in scripts/main.gd, with stable tie-breaking, no U-turns except dead ends and route invalidation after road removal.",
-    "Add headless road graph regression tests for straight roads, T-junctions, four-way junctions, loops and disconnected destinations.",
+    "Mark M0 save-integrity regression verification complete using successful GitHub Actions run 46233932576 on SHA 59aeb3132350bccb2326dd7b8e3d503269d2079e.",
+    "Inspect road graph construction, vehicle metadata and road-removal rebuild behavior before changing traffic routing.",
+    "Implement deterministic shortest-path routing across connected road cells with stable tie-breaking, no immediate U-turn except at dead ends, and route invalidation after road removal.",
+    "Add headless graph regression tests for straight roads, T-junctions, four-way junctions, loops and disconnected destinations.",
+    "Run the full Godot gameplay validation workflow; fix failures before beginning the next milestone.",
     "Then implement player-configurable bus routes, passenger demand, boarding/alighting and fares; next rail blocks/signals/switches/stations; then citizens, utilities, economy and services.",
     "Continue visual/mobile polish and verify Android APK/device readiness separately."
   ],
@@ -37,10 +38,11 @@
   "last_observed_steps": {
     "Python checkpoint state tests": "success",
     "Godot city save recovery regression tests": "success",
-    "Godot editor import": "pending",
-    "Gameplay smoke test": "pending",
-    "Visual audit screenshot": "pending",
-    "Artifact upload": "pending"
+    "Godot editor import and script/GLB validation": "success",
+    "Gameplay smoke test": "success",
+    "Visual audit screenshot": "success",
+    "Artifact upload": "success",
+    "Autonomous recovery/checkpoint job": "success"
   },
-  "last_observed_at": "2026-11-29T06:33:00Z"
+  "last_observed_at": "2026-11-29T06:36:18Z"
 }
