@@ -1983,7 +1983,7 @@ func _rebuild_road_surface_network() -> void:
 			var max_ix := ceili(max_x / SAMPLE)
 			var min_iz := floori(min_z / SAMPLE)
 			var max_iz := ceili(max_z / SAMPLE)
-		for iz in range(min_iz, max_iz):
+			for iz in range(min_iz, max_iz):
 				for ix in range(min_ix, max_ix):
 					var sample_point := Vector2((float(ix) + 0.5) * SAMPLE, (float(iz) + 0.5) * SAMPLE)
 					var relative := sample_point - center
