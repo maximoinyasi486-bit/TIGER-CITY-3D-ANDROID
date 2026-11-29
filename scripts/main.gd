@@ -16,6 +16,7 @@ const BusTransit = preload("res://scripts/bus_transit.gd")
 const RailOperations = preload("res://scripts/rail_operations.gd")
 const RailPassengers = preload("res://scripts/rail_passengers.gd")
 const RailTimetable = preload("res://scripts/rail_timetable.gd")
+const BuildingCatalog = preload("res://scripts/building_catalog.gd")
 const PLOT_SIZE := 8.0
 const PLOT_PRICE := 3500
 
@@ -30,7 +31,11 @@ const BUILD_COSTS := {
 	"roundabout": 1400, "water_pipe": 220, "sewer": 240, "culvert": 480,
 	"hospital": 6200, "school_campus": 5200, "fire_station": 4800, "water_tower": 3600,
 	"sewage_plant": 5600, "wind_turbine": 5200, "container_crane": 4400,
-	"excavator": 2800, "bus_stop": 900, "park_fountain": 1800, "power_transformer": 2400
+	"excavator": 2800, "bus_stop": 900, "park_fountain": 1800, "power_transformer": 2400,
+	"residential_midrise": 2800, "residential_highrise": 7200,
+	"commercial_office": 5200, "mall": 9800, "industrial_advanced": 6800,
+	"hotel": 10500, "stadium": 14500, "university": 11200,
+	"museum": 13800, "airport": 22000, "solar_plant": 8200
 }
 
 var money := 25000
@@ -706,6 +711,17 @@ func _setup_ui() -> void:
 	build_scroll.add_child(build_grid)
 	_add_tool(build_grid, "⌂\nHome", "residential")
 	_add_tool(build_grid, "🏙\nTower", "skyscraper")
+	_add_tool(build_grid, "🏘\nApartments", "residential_midrise")
+	_add_tool(build_grid, "🏢\nHigh-rise", "residential_highrise")
+	_add_tool(build_grid, "🏬\nOffices", "commercial_office")
+	_add_tool(build_grid, "🛍\nMall", "mall")
+	_add_tool(build_grid, "🏭\nAdvanced", "industrial_advanced")
+	_add_tool(build_grid, "🏨\nHotel", "hotel")
+	_add_tool(build_grid, "🏟\nStadium", "stadium")
+	_add_tool(build_grid, "🎓\nUniversity", "university")
+	_add_tool(build_grid, "🏛\nMuseum", "museum")
+	_add_tool(build_grid, "✈\nAirport", "airport")
+	_add_tool(build_grid, "☀\nSolar plant", "solar_plant")
 	_add_tool(build_grid, "▣\nShop", "commercial")
 	_add_tool(build_grid, "⚒\nFactory", "industrial")
 	_add_tool(build_grid, "⚡\nPower", "power")
@@ -1140,7 +1156,7 @@ func _place_item(kind: String, point: Vector3) -> void:
 	_set_status(kind.capitalize() + " built • -" + str(cost) + " coins")
 
 func _is_building_kind(kind: String) -> bool:
-	return kind in ["residential", "commercial", "industrial", "skyscraper", "hospital", "school", "school_campus", "police", "fire_station", "clinic", "power", "water", "waste", "water_tower", "sewage_plant", "container_crane"]
+	return BuildingCatalog.is_building(kind) or kind in ["residential", "commercial", "industrial", "skyscraper", "hospital", "school", "school_campus", "police", "fire_station", "clinic", "power", "water", "waste", "water_tower", "sewage_plant", "container_crane"]
 
 func _has_road_clearance(point: Vector3) -> bool:
 	# Check all eight neighbouring cells: road tiles include wide carriageways,
@@ -1156,6 +1172,9 @@ func _has_road_clearance(point: Vector3) -> bool:
 
 
 func _required_level(kind: String) -> int:
+	var catalog_level := BuildingCatalog.required_level(kind)
+	if BuildingCatalog.is_building(kind):
+		return catalog_level
 	match kind:
 		"rail", "station", "bus_stop":
 			return 4
@@ -1217,6 +1236,8 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 			_build_building(root, 3, Color(0.59, 0.61, 0.62), "factory")
 		"skyscraper":
 			_build_building(root, 12, Color(0.24, 0.38, 0.52), "tower")
+		"residential_midrise", "residential_highrise", "commercial_office", "mall", "industrial_advanced", "hotel", "stadium", "university", "museum", "airport", "solar_plant":
+			_build_progression_building(root, kind)
 		"park":
 			_build_park(root)
 		"tree":
@@ -1763,6 +1784,50 @@ func _build_harbor(root: Node3D) -> void:
 		_box(ship, Vector3(0.72, 0.08, 0.54), Vector3(-0.2, 0.62, 0), Color(0.82, 0.24, 0.12))
 	root.add_child(ship)
 	ships.append(ship)
+
+func _build_progression_building(root: Node3D, kind: String) -> void:
+	var profile: Dictionary = BuildingCatalog.profile(kind)
+	if profile.is_empty():
+		return
+	var floors := int(profile.get("floors", 2))
+	var paint: Color = profile.get("color", Color(0.55, 0.58, 0.62))
+	var style := str(profile.get("style", "civic"))
+	if style == "civic":
+		_build_civic_landmark(root, kind, floors, paint)
+	else:
+		_build_building(root, floors, paint, style)
+	root.set_meta("building_kind", kind)
+	root.set_meta("building_level", int(profile.get("level", 1)))
+	root.set_meta("building_capacity", int(profile.get("capacity", 0)))
+
+func _build_civic_landmark(root: Node3D, kind: String, floors: int, paint: Color) -> void:
+	var height := float(floors) * 1.9
+	_box(root, Vector3(6.2, 0.28, 6.2), Vector3(0, 0.14, 0), Color(0.34, 0.36, 0.37))
+	var footprint := Vector3(5.3, height, 4.8)
+	_box(root, footprint, Vector3(0, 0.28 + height * 0.5, 0), paint, 0.0, 0.32)
+	var glass := _material(Color(0.12, 0.27, 0.34), 0.25, 0.16)
+	for floor_index in range(maxi(1, floors)):
+		var y := 0.62 + float(floor_index) * 1.9
+		for side in 4:
+			var size := Vector3(0.72, 0.82, 0.06) if side < 2 else Vector3(0.06, 0.82, 0.72)
+			for window_index in 3:
+				var offset := -1.45 + float(window_index) * 1.45
+				var pos := Vector3(offset, y, -2.43 if side == 0 else 2.43) if side < 2 else Vector3(-2.68 if side == 2 else 2.68, y, offset)
+				_box_material(root, size, pos, glass)
+	if kind == "stadium":
+		var ring := TorusMesh.new()
+		ring.inner_radius = 2.1
+		ring.outer_radius = 2.8
+		var ring_node := MeshInstance3D.new()
+		ring_node.mesh = ring
+		ring_node.position.y = height + 0.5
+		ring_node.material_override = _material(Color(0.28, 0.43, 0.32))
+		root.add_child(ring_node)
+	elif kind == "airport":
+		_box(root, Vector3(8.0, 0.12, 2.0), Vector3(0, 0.24, -4.2), Color(0.25, 0.27, 0.29))
+	elif kind == "solar_plant":
+		for panel_index in range(5):
+			_box(root, Vector3(1.0, 0.08, 2.2), Vector3(-2.2 + float(panel_index) * 1.1, 0.65, -3.0), Color(0.08, 0.22, 0.38), 0.55, 0.2)
 
 func _build_building(root: Node3D, floors: int, paint: Color, style: String) -> void:
 	var asset_path := "res://assets/models/buildings/residential.glb"
