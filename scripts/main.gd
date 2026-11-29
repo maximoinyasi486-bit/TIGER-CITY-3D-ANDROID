@@ -611,22 +611,39 @@ func _create_mountain_building_pads() -> void:
 		city_items.add_child(marker)
 
 func _create_mountain_access_roads() -> void:
-	# Permanent, pre-laid contour road loop around the outer foothill/mountain district.
-	# Players can build on prepared plots beside it; the road itself is fixed infrastructure.
-	var placed_cells := {}
-	for angle_degrees in range(0, 360, 3):
+	# Build the contour road as a 4-connected grid path. The former method
+	# snapped independent points sampled every 3 degrees, then rotated each
+	# short tile to a circular tangent. That produced gaps, crossed kerbs and
+	# visually detached white fragments because adjacent tiles were not
+	# guaranteed to share an edge or a common heading.
+	var radius_cells := 20
+	var previous := Vector2i(radius_cells, 0)
+	var placed_cells: Dictionary = {}
+	for angle_degrees in range(0, 361, 2):
 		var angle := deg_to_rad(float(angle_degrees))
-		var raw := Vector3(cos(angle) * 80.0, 0.0, sin(angle) * 80.0)
-		var point := Vector3(snappedf(raw.x, GRID), 0.0, snappedf(raw.z, GRID))
-		var key := _cell_key(point)
-		if placed_cells.has(key) or road_network.has(key):
+		var target := Vector2i(roundi(cos(angle) * radius_cells), roundi(sin(angle) * radius_cells))
+		while previous != target:
+			var dx := target.x - previous.x
+			var dz := target.y - previous.y
+			# Advance one cardinal cell at a time, choosing the dominant remaining
+			# axis. Every generated road tile therefore has a real grid neighbour.
+			if abs(dx) >= abs(dz) and dx != 0:
+				previous.x += 1 if dx > 0 else -1
+			elif dz != 0:
+				previous.y += 1 if dz > 0 else -1
+			var key := str(previous.x) + ":" + str(previous.y)
+			if placed_cells.has(key) or road_network.has(key):
+				continue
+			placed_cells[key] = true
+			_add_city_item("road_2lane", Vector3(float(previous.x) * GRID, 0.0, float(previous.y) * GRID), false)
+	# Re-orient the completed path after all neighbours exist so corners and
+	# straight sections use the same cardinal grid as traffic routing.
+	for key in placed_cells.keys():
+		var parts := str(key).split(":")
+		if parts.size() != 2:
 			continue
-		placed_cells[key] = true
-		_add_city_item("road_2lane", point, false)
-		var road_node := city_items.get_child(city_items.get_child_count() - 1) as Node3D
-		if is_instance_valid(road_node):
-			var tangent_yaw := -angle + PI * 0.5
-			_align_road_to_terrain(road_node, point, tangent_yaw)
+		var point := Vector3(float(parts[0]) * GRID, 0.0, float(parts[1]) * GRID)
+		_orient_road_neighborhood(point)
 	_create_mountain_building_pads()
 	_set_status("Mountain access loop and marked hillside building pads prepared.")
 
@@ -1857,6 +1874,7 @@ func _road_asphalt_material() -> StandardMaterial3D:
 	# when the imported albedo texture is brighter than the target mobile display.
 	asphalt_material_cache.albedo_color = Color(0.14, 0.15, 0.16)
 	asphalt_material_cache.roughness = 0.91
+	asphalt_material_cache.cull_mode = BaseMaterial3D.CULL_DISABLED
 	asphalt_material_cache.metallic = 0.0
 	asphalt_material_cache.uv1_scale = Vector3(0.32, 0.32, 0.32)
 	return asphalt_material_cache
@@ -1887,6 +1905,12 @@ func _road_surface(root: Node3D, width: float, depth: float, at: Vector3) -> Mes
 	arrays[Mesh.ARRAY_VERTEX] = packed_vertices
 	var packed_uv := PackedVector2Array([Vector2(0, 0), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0), Vector2(0, 1), Vector2(1, 1)])
 	arrays[Mesh.ARRAY_TEX_UV] = packed_uv
+	# Supply explicit upward-facing normals. Without them the custom ArrayMesh
+	# can render with inconsistent lighting/culling on mobile Compatibility.
+	var packed_normals := PackedVector3Array()
+	for _vertex in packed_vertices:
+		packed_normals.append(Vector3.UP)
+	arrays[Mesh.ARRAY_NORMAL] = packed_normals
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	surface.mesh = mesh
 	surface.position = at
