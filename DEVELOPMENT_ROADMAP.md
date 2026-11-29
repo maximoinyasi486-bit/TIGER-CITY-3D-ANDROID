@@ -98,3 +98,10 @@ Deliver a stable, polished Android-first 3D city builder with deep construction,
 - No merge to `main`; no Android APK export or physical-device QA was performed.
 - Scope note: the current UI creates a route from the placed bus stops in deterministic sorted order; manual stop reordering and player-editable fare/capacity controls are not implemented yet. The current capacity (40) and fare (3 coins) are defaults, and passenger demand is a lightweight population-based simulation rather than a household-level origin/destination model.
 - **Next unfinished milestone:** rail blocks, signals, switches and station operations.
+
+## M5 visual audit diagnostics — implementation pending CI
+- Added deterministic 4-by-3 regional screenshot metrics and regression tests for missing, malformed, blank, undersized and varied captures.
+- CI now runs the analyzer regression suite and preserves screenshot/JSON evidence.
+- This is image-integrity and regional-variation QA, not semantic AI object recognition or autonomous source repair.
+- Verify the new workflow on this branch before marking the diagnostics milestone complete.
+- Full unattended screenshot-to-code-repair remains blocked on a configured vision-capable coding-agent runner; no paid API has been added.
