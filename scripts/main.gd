@@ -2486,7 +2486,10 @@ func _build_building(root: Node3D, floors: int, paint: Color, style: String) -> 
 			root.add_child(building_model)
 			_normalize_building_model(building_model, float(floors) * 2.35)
 			_ground_model_on_foundation(root, building_model)
-			var finish_height := float(floors) * 2.35
+			# Imported GLBs have different roof heights even after plot normalization.
+			# Anchor every procedural roof detail to the actual grounded mesh bounds,
+			# not the requested floor count (which left rooftop panels visibly floating).
+			var finish_height := _building_model_top_height(root, building_model)
 			_add_modern_building_finish(root, style, paint, finish_height)
 			if floors >= 7 or style == "tower":
 				_add_tower_glazing(root, finish_height)
@@ -2606,6 +2609,24 @@ func _ground_model_on_foundation(root: Node3D, model: Node3D) -> void:
 	if is_finite(lowest_y):
 		model.position.y += 0.20 - lowest_y
 
+
+func _building_model_top_height(root: Node3D, model: Node3D) -> float:
+	# Measure the imported model after normalization and foundation placement.
+	# The bounds are transformed into the building root's local space so roof
+	# equipment and glazing remain attached regardless of the source GLB origin.
+	var highest_y := 0.20
+	var pending: Array[Node] = [model]
+	while not pending.is_empty():
+		var current: Node = pending.pop_back()
+		if current is MeshInstance3D:
+			var mesh_node := current as MeshInstance3D
+			if mesh_node.mesh != null:
+				var local_transform := root.global_transform.affine_inverse() * mesh_node.global_transform
+				var bounds: AABB = local_transform * mesh_node.get_aabb()
+				highest_y = maxf(highest_y, bounds.position.y + bounds.size.y)
+		for child in current.get_children():
+			pending.append(child)
+	return highest_y
 
 func _build_service(root: Node3D, kind: String) -> void:
 	var base_color := Color(0.35, 0.43, 0.52)
