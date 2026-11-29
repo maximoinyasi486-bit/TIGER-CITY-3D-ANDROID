@@ -1737,15 +1737,18 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 		var rail_key := _cell_key(point)
 		var rail_height := _terrain_height(point.x, point.z) + 0.43
 		_align_rail_to_terrain(root, point)
-		# Grade-separated railway crossing: the train rises over the main road
-		# and descends back to ground level over a 32 m approach, never sharing
-		# the road surface or cutting through road traffic.
-		if kind == "rail" and absf(point.x - 3.0 * GRID) < 0.1 and absf(point.z) <= 40.0:
-			# Hold the track 4.4 m above the road corridor, then use a long,
-			# gradual approach so the starter dirt road can pass continuously below.
-			var rail_overpass_lift := 4.4 - maxf(0.0, absf(point.z) - 24.0) * 0.275
+		# The starter railway crosses the road on a continuous, smoothly graded
+		# viaduct. A long cubic easing ramp avoids the abrupt height jumps of the
+		# old per-tile lift and keeps the approach grade within a more believable range.
+		var rail_overpass_lift := 0.0
+		if kind == "rail" and absf(point.x - 3.0 * GRID) < 0.1 and absf(point.z) <= 90.0:
+			var ramp_t := clampf((absf(point.z) - 18.0) / 72.0, 0.0, 1.0)
+			var eased_ramp := ramp_t * ramp_t * (3.0 - 2.0 * ramp_t)
+			rail_overpass_lift = 4.4 * (1.0 - eased_ramp)
 			root.position.y += rail_overpass_lift
 			rail_height += rail_overpass_lift
+			if absf(point.z) <= 18.0:
+				_build_rail_viaduct(root, rail_overpass_lift)
 		rail_network[rail_key] = Vector3(point.x, rail_height, point.z)
 		if kind == "rail":
 			_create_rail_signal(root, rail_key)
@@ -2185,15 +2188,30 @@ func _build_rail(root: Node3D) -> void:
 	# Ballast bed, closely spaced sleepers, steel rails and fasteners.
 	# Slight overlap between adjacent ballast beds and rail lengths hides hairline
 	# seams when the track follows a changing terrain grade.
-	_box(root, Vector3(GRID + 0.28, 0.16, GRID + 0.28), Vector3(0, 0.02, 0), Color(0.31, 0.29, 0.25), 0.0, 0.96)
-	_box(root, Vector3(1.72, 0.12, GRID + 0.28), Vector3(0, 0.11, 0), Color(0.22, 0.22, 0.21), 0.0, 0.98)
+	_box(root, Vector3(GRID + 0.72, 0.16, GRID + 0.72), Vector3(0, 0.02, 0), Color(0.31, 0.29, 0.25), 0.0, 0.96)
+	_box(root, Vector3(1.72, 0.12, GRID + 0.72), Vector3(0, 0.11, 0), Color(0.22, 0.22, 0.21), 0.0, 0.98)
 	for z in [-1.85, -1.48, -1.11, -0.74, -0.37, 0.0, 0.37, 0.74, 1.11, 1.48, 1.85]:
 		_box(root, Vector3(1.72, 0.13, 0.19), Vector3(0, 0.20, z), Color(0.30, 0.22, 0.15), 0.04, 0.88)
 	for x in [-0.62, 0.62]:
-		_box(root, Vector3(0.15, 0.19, GRID + 0.28), Vector3(x, 0.32, 0), Color(0.62, 0.65, 0.67), 0.82, 0.24)
+		_box(root, Vector3(0.15, 0.19, GRID + 0.72), Vector3(x, 0.32, 0), Color(0.62, 0.65, 0.67), 0.82, 0.24)
 		for z in [-1.48, -0.74, 0.0, 0.74, 1.48]:
 			_box(root, Vector3(0.27, 0.055, 0.12), Vector3(x, 0.43, z), Color(0.32, 0.34, 0.35), 0.75, 0.3)
 
+
+func _build_rail_viaduct(root: Node3D, lift: float) -> void:
+	# Reinforced deck directly beneath the ballast, with paired piers that reach
+	# the local ground plane. The deck overlaps neighbouring spans to hide seams.
+	var concrete := _material(Color(0.48, 0.51, 0.52), 0.08, 0.88)
+	_box_material(root, Vector3(4.6, 0.52, GRID + 0.72), Vector3(0, -0.30, 0), concrete)
+	_box_material(root, Vector3(4.9, 0.18, 0.34), Vector3(0, -0.04, -GRID * 0.5), concrete)
+	_box_material(root, Vector3(4.9, 0.18, 0.34), Vector3(0, -0.04, GRID * 0.5), concrete)
+	var pier_height: float = maxf(1.0, lift + 0.02)
+	for x in [-1.55, 1.55]:
+		for z in [-GRID * 0.34, GRID * 0.34]:
+			_box_material(root, Vector3(0.62, pier_height, 0.62), Vector3(x, -pier_height * 0.5 - 0.02, z), concrete)
+	# Low parapets make the elevated span read as a railway bridge, not floating track.
+	for x in [-2.18, 2.18]:
+		_box_material(root, Vector3(0.16, 0.62, GRID + 0.72), Vector3(x, 0.10, 0), concrete)
 
 
 func _create_rail_signal(root: Node3D, rail_key: String) -> void:
