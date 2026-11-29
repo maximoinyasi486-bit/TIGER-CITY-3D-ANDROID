@@ -28,6 +28,10 @@ const BUILD_COSTS := {
 
 var money := 25000
 var population := 0
+var jobs_available := 0
+var employed_citizens := 0
+var unemployed_citizens := 0
+var employment_coverage := 100
 var income_per_minute := 0
 var expenses_per_minute := 0
 var city_happiness := 100
@@ -2615,10 +2619,10 @@ func _process(delta: float) -> void:
 		var factories := _count_kind("industrial")
 		population = residents * 12
 		_update_city_services()
-		# City budget: taxes are gross revenue; roads, transit and public services
-		# create recurring operating costs. Keep the net result visible to the mayor.
+		# Household tax revenue follows citizens who can actually find work.
+		# Commercial and industrial buildings also contribute business taxes.
 		var tax_multiplier := 0.35 + float(city_happiness) / 100.0 * 0.65
-		income_per_minute = int((shops * 90 + factories * 130 + residents * 25) * tax_multiplier)
+		income_per_minute = int((shops * 90 + factories * 130 + employed_citizens * 25) * tax_multiplier)
 		var road_cost := _count_kind("road") * 4 + _count_kind("road_2lane") * 6 + _count_kind("road_4lane") * 10 + _count_kind("dirt_road") * 2
 		var transit_cost := _count_kind("rail") * 8 + _count_kind("station") * 35 + _count_kind("bus_stop") * 12
 		# _count_kind() already includes upgraded equivalents (hospital, campus,
@@ -2658,6 +2662,12 @@ func _update_city_services() -> void:
 	var homes := _count_kind("residential")
 	var people := homes * 12
 	population = people
+	# Each shop supports eight jobs and each factory supports eighteen.
+	# Residents are workers; any remaining residents are counted as unemployed.
+	jobs_available = _count_kind("commercial") * 8 + _count_kind("industrial") * 18
+	employed_citizens = mini(people, jobs_available)
+	unemployed_citizens = maxi(0, people - employed_citizens)
+	employment_coverage = 100 if people == 0 else mini(100, int(float(employed_citizens) / float(people) * 100.0))
 	var power_capacity := _count_kind("power") * 120
 	var water_capacity := _count_kind("water") * 120
 	var connected_water_homes := _count_connected_homes("water_pipe", "water")
@@ -2674,6 +2684,7 @@ func _update_city_services() -> void:
 	sewer_coverage = sewer_network_score
 	var scores: Array[int] = [power_coverage, water_coverage, sewer_network_score]
 	if people > 0:
+		scores.append(employment_coverage)
 		scores.append(mini(100, int(float(health_capacity) / float(people) * 100.0)))
 		scores.append(mini(100, int(float(school_capacity) / float(people) * 100.0)))
 		scores.append(mini(100, int(float(police_capacity) / float(people) * 100.0)))
@@ -2691,7 +2702,7 @@ func _refresh_stats() -> void:
 	if money_label:
 		money_label.text = "  COINS: " + str(money) + "  |  TAX +%d/min  |  UPKEEP -%d/min" % [income_per_minute, expenses_per_minute]
 	if population_label:
-		population_label.text = "  PEOPLE: " + str(population)
+		population_label.text = "  PEOPLE: %d | JOBS: %d/%d | JOBLESS: %d" % [population, employed_citizens, jobs_available, unemployed_citizens]
 	var happiness_node := find_child("HappinessStatus", true, false)
 	if happiness_node is Label:
 		happiness_node.text = "HAPPINESS " + str(city_happiness) + "%"
