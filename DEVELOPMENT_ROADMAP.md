@@ -80,3 +80,11 @@ Deliver a stable, polished Android-first 3D city builder with deep construction,
 - Added the test to `.github/workflows/game-validation.yml`.
 - Implementation commits: `13cf12b` (traffic integration), `34e962d` (router module), `8300b40` (tests), `6576956` (CI integration).
 - Godot CI run [46235702564](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/46235702564) has passed resource-path validation, checkpoint tests, save-recovery tests and the new road-routing regression tests. Full editor import/GLB validation is still running; gameplay smoke test and visual audit have not started. Do not mark M2 verified until this run reaches a successful terminal conclusion.
+
+
+## M2 deterministic road routing — VERIFIED (2026-11-29)
+- Full GitHub Actions validation run [46235702564](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/46235702564) completed with conclusion `success` on implementation SHA `65769569a8e7a3d2caf9cce075629a6287aaef86`.
+- Confirmed passing steps: Godot 4.4.1 installation, resource-path validation, autonomous checkpoint tests, save-recovery regression tests, deterministic road-routing regression tests, full Godot editor import/script/GLB validation, gameplay smoke test, 3D visual audit screenshot, and artifact upload. The autonomous checkpoint/recovery job also succeeded.
+- Road routing tests cover straight, T-junction, four-way, loop, disconnected destination, route invalidation after road removal, deterministic tie-breaking and dead-end U-turn fallback.
+- No merge to `main`; no Android APK export or physical-device QA was performed.
+- **Next unfinished milestone:** player-configurable bus transit routes, passenger demand, boarding/alighting, capacity, fares and operating costs.
