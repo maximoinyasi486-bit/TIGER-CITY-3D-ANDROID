@@ -17,6 +17,7 @@
     "Add switches/junction routing, station stopping/dwell and multi-train scheduling while preserving existing train and freight behavior.",
     "Add headless regression tests for block occupancy, signal stopping/releasing, switch selection, station dwell, and multiple trains.",
     "Run full Godot 4.4.1 validation and fix actual failures before marking the rail milestone verified.",
+    "After rail work, add manual bus-stop ordering and editable fare/capacity controls; current bus route order is deterministic and fare/capacity use defaults.",
     "Do not merge to main; Android APK export and physical-device QA remain unverified."
   ],
   "human_approval_required_for": [
@@ -30,7 +31,8 @@
     "GitHub Actions validates code but does not author gameplay features.",
     "Routine commits on autonomous/production-roadmap are allowed; main merge, destructive data actions, security settings and release signing require human approval.",
     "Deterministic road routing is fully verified by successful workflow run 46235702564. No Android APK export or physical-device QA was performed.",
-    "Player-configurable bus transit is fully verified by successful workflow run 46237987510. No Android APK export or physical-device QA was performed."
+    "Player-configurable bus transit is fully verified by successful workflow run 46237987510. No Android APK export or physical-device QA was performed.",
+    "Bus transit scope limitation: route order is generated deterministically from placed bus stops; manual stop reordering and editable fare/capacity controls remain future work. Passenger demand is a simplified population-based estimate."
   ],
   "pending_verification_sha": null,
   "last_verification_sha": "b7a903aa4909ace7c5384c4b170a2ed9c1021a06",
