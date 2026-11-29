@@ -1,5 +1,6 @@
 extends SceneTree
 const BuildingCatalog = preload("res://scripts/building_catalog.gd")
+const MountainBuildingPlots = preload("res://scripts/mountain_building_plots.gd")
 
 func _initialize() -> void:
 	_test_catalog_integrity()
@@ -7,6 +8,7 @@ func _initialize() -> void:
 	_test_building_profiles()
 	_test_category_coverage()
 	_test_mountain_buildings()
+	_test_mountain_plot_layout()
 	print("BUILDING CATALOG TESTS PASSED")
 	quit()
 
@@ -49,6 +51,18 @@ func _test_category_coverage() -> void:
 	for category in minimums:
 		assert(BuildingCatalog.entries_for_category(category).size() >= int(minimums[category]), "Not enough entries in " + category)
 	assert(BuildingCatalog.CATALOG.size() >= 68, "Catalogue must contain broad SimCity-style variety")
+
+func _test_mountain_plot_layout() -> void:
+	var points := MountainBuildingPlots.candidate_points(4.0)
+	assert(points.size() == 24, "Mountain district should expose 24 deterministic candidate pads")
+	var keys := {}
+	for point in points:
+		var radius := Vector2(point.x, point.z).length()
+		assert(radius >= 64.0 and radius <= 96.0, "Mountain pad must remain inside the prepared hillside district")
+		var key := MountainBuildingPlots.cell_key(point, 4.0)
+		assert(not keys.has(key), "Mountain pad cells must be unique")
+		keys[key] = true
+	assert(MountainBuildingPlots.candidate_points(4.0) == points, "Mountain pad layout must be deterministic")
 
 func _test_mountain_buildings() -> void:
 	assert(BuildingCatalog.is_mountain_building("residential_cottage"))
