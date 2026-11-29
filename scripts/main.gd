@@ -1948,31 +1948,51 @@ func _rebuild_road_surface_network() -> void:
 		if road_kind not in ["road", "road_2lane", "road_4lane"]:
 			continue
 		var half_width := float(road_node.get_meta("road_width", 6.55)) * 0.5
-		var half_length := float(road_node.get_meta("road_length", GRID)) * 0.5
-		var min_x := INF
-		var max_x := -INF
-		var min_z := INF
-		var max_z := -INF
-		for local_corner in [
-			Vector3(-half_width, 0, -half_length), Vector3(half_width, 0, -half_length),
-			Vector3(-half_width, 0, half_length), Vector3(half_width, 0, half_length)
-		]:
-			var world_corner: Vector3 = road_node.global_transform * local_corner
-			min_x = minf(min_x, world_corner.x)
-			max_x = maxf(max_x, world_corner.x)
-			min_z = minf(min_z, world_corner.z)
-			max_z = maxf(max_z, world_corner.z)
-		var inverse_transform := road_node.global_transform.affine_inverse()
-		var min_ix := floori(min_x / SAMPLE) - 1
-		var max_ix := ceili(max_x / SAMPLE) + 1
-		var min_iz := floori(min_z / SAMPLE) - 1
-		var max_iz := ceili(max_z / SAMPLE) + 1
-		for iz in range(min_iz, max_iz):
-			for ix in range(min_ix, max_ix):
-				var world_point := Vector3((float(ix) + 0.5) * SAMPLE, road_node.global_position.y, (float(iz) + 0.5) * SAMPLE)
-				var local_point: Vector3 = inverse_transform * world_point
-				if absf(local_point.x) <= half_width and absf(local_point.z) <= half_length + SAMPLE * 0.5:
-					covered[str(ix) + ":" + str(iz)] = Vector2i(ix, iz)
+		var grid_x := roundi(road_node.global_position.x / GRID)
+		var grid_z := roundi(road_node.global_position.z / GRID)
+		var directions: Array[Vector3] = []
+		for direction in [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK]:
+			var neighbor_key := _cell_key(road_node.global_position + direction * GRID)
+			if road_network.has(neighbor_key):
+				directions.append(direction)
+		# Build one half-cell arm for every real graph connection. Adjacent
+		# nodes meet at the shared cell boundary; junctions become a true union
+		# of their connected arms instead of a single incorrectly oriented tile.
+		if directions.is_empty():
+			directions = [Vector3.FORWARD, Vector3.BACK]
+		elif directions.size() == 1:
+			# A dead-end road still occupies its final half-cell, but a T-junction
+			# never receives a phantom fourth arm.
+			directions.append(-directions[0])
+		for direction in directions:
+			var yaw := PI * 0.5 if absf(direction.x) > 0.5 else 0.0
+			var footprint_basis := Basis(Vector3.UP, yaw)
+			var footprint_center := road_node.global_position + direction * (GRID * 0.25)
+			var half_length := GRID * 0.25
+			var min_x := INF
+			var max_x := -INF
+			var min_z := INF
+			var max_z := -INF
+			for local_corner in [
+				Vector3(-half_width, 0, -half_length), Vector3(half_width, 0, -half_length),
+				Vector3(-half_width, 0, half_length), Vector3(half_width, 0, half_length)
+			]:
+				var world_corner: Vector3 = footprint_center + footprint_basis * local_corner
+				min_x = minf(min_x, world_corner.x)
+				max_x = maxf(max_x, world_corner.x)
+				min_z = minf(min_z, world_corner.z)
+				max_z = maxf(max_z, world_corner.z)
+			var inverse_basis := footprint_basis.inverse()
+			var min_ix := floori(min_x / SAMPLE) - 1
+			var max_ix := ceili(max_x / SAMPLE) + 1
+			var min_iz := floori(min_z / SAMPLE) - 1
+			var max_iz := ceili(max_z / SAMPLE) + 1
+			for iz in range(min_iz, max_iz):
+				for ix in range(min_ix, max_ix):
+					var world_point := Vector3((float(ix) + 0.5) * SAMPLE, road_node.global_position.y, (float(iz) + 0.5) * SAMPLE)
+					var local_point: Vector3 = inverse_basis * (world_point - footprint_center)
+					if absf(local_point.x) <= half_width and absf(local_point.z) <= half_length + SAMPLE * 0.5:
+						covered[str(ix) + ":" + str(iz)] = Vector2i(ix, iz)
 	var old_surface := city_items.get_node_or_null("ContinuousRoadNetworkSurface")
 	if is_instance_valid(old_surface):
 		city_items.remove_child(old_surface)
