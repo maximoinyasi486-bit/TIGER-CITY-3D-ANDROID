@@ -1533,11 +1533,13 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 		"hospital", "school", "school_campus", "police", "fire_station", "water_tower", "sewage_plant", "wind_turbine", "container_crane", "excavator", "bus_stop", "park_fountain", "power_transformer":
 			_build_city_asset(root, kind)
 		"residential":
-			_build_building(root, [3, 5, 7][item_level - 1], Color(0.77, 0.67, 0.48), "home")
-			root.scale = Vector3(1.0 + 0.05 * float(item_level - 1), 1.0, 1.0 + 0.05 * float(item_level - 1))
+			# Each upgrade is a visibly taller apartment tower, not a single-storey house.
+			_build_building(root, [4, 8, 12][item_level - 1], Color(0.77, 0.67, 0.48), "home")
+			root.scale = Vector3(1.0 + 0.06 * float(item_level - 1), 1.0, 1.0 + 0.06 * float(item_level - 1))
 		"commercial":
-			_build_building(root, [4, 6, 8][item_level - 1], Color(0.36, 0.61, 0.76), "shop")
-			root.scale = Vector3(1.0 + 0.05 * float(item_level - 1), 1.0, 1.0 + 0.05 * float(item_level - 1))
+			# Retail blocks grow into mid-rise offices and high-rise commercial towers.
+			_build_building(root, [4, 8, 12][item_level - 1], Color(0.36, 0.61, 0.76), "shop")
+			root.scale = Vector3(1.0 + 0.06 * float(item_level - 1), 1.0, 1.0 + 0.06 * float(item_level - 1))
 		"industrial":
 			_build_building(root, [3, 4, 5][item_level - 1], Color(0.59, 0.61, 0.62), "factory")
 			root.scale = Vector3(1.0 + 0.05 * float(item_level - 1), 1.0, 1.0 + 0.05 * float(item_level - 1))
@@ -2133,7 +2135,31 @@ func _build_building(root: Node3D, floors: int, paint: Color, style: String) -> 
 			]
 		asset_path = residential_variants[randi_range(0, residential_variants.size() - 1)]
 	elif style == "shop":
-		asset_path = "res://assets/models/buildings/commercial.glb"
+		# Use distinct authored GLB architecture at each upgrade tier.
+		if floors <= 4:
+			var retail_variants: Array[String] = [
+				"res://assets/models/real_city/commercial/corner_store.glb",
+				"res://assets/models/real_city/commercial/mini_mart.glb",
+				"res://assets/models/real_city/commercial/shop_row.glb",
+				"res://assets/models/real_city/commercial/cafe.glb"
+			]
+			asset_path = retail_variants[randi_range(0, retail_variants.size() - 1)]
+		elif floors <= 8:
+			var office_variants: Array[String] = [
+				"res://assets/models/real_city/commercial/office_loft.glb",
+				"res://assets/models/real_city/commercial/office_stone.glb",
+				"res://assets/models/real_city/commercial/office_ribbon.glb",
+				"res://assets/models/real_city/commercial/bank.glb"
+			]
+			asset_path = office_variants[randi_range(0, office_variants.size() - 1)]
+		else:
+			var tower_variants: Array[String] = [
+				"res://assets/models/real_city/commercial/office_glass.glb",
+				"res://assets/models/real_city/skyscrapers/sky_glass.glb",
+				"res://assets/models/real_city/skyscrapers/sky_grid.glb",
+				"res://assets/models/real_city/skyscrapers/sky_deco.glb"
+			]
+			asset_path = tower_variants[randi_range(0, tower_variants.size() - 1)]
 	elif style == "factory":
 		asset_path = "res://assets/models/buildings/factory.glb"
 	elif style == "tower":
