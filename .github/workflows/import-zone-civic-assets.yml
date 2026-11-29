@@ -1,0 +1,60 @@
+name: Import commercial, industrial, skyscraper and civic building models
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/import-zone-civic-assets.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  import-assets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Download pinned MIT/CC0-textured city models
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE="https://raw.githubusercontent.com/KunalSiyag/gridfall/97a546079c6368b6bc4623ac7fd2c331dbd39ec3/models/real"
+          fetch() {
+            local source_dir="$1" target_dir="$2" file="$3"
+            local target="assets/models/real_city/$target_dir/$file.glb"
+            local tmp="${target}.download"
+            mkdir -p "$(dirname "$target")"
+            curl --fail --location --silent --show-error --retry 3 --retry-all-errors \
+              "$BASE/$source_dir/$file.glb" --output "$tmp"
+            local bytes
+            bytes="$(stat -c%s "$tmp")"
+            if [ "$bytes" -le 10000 ]; then
+              echo "Invalid or truncated model: $target ($bytes bytes)" >&2
+              exit 1
+            fi
+            mv "$tmp" "$target"
+            echo "Verified $target ($bytes bytes)"
+          }
+          for m in shop_row corner_store mini_mart bank cafe; do fetch zones/c1 commercial "$m"; done
+          for m in office_loft office_glass office_stone office_ribbon; do fetch zones/c2 commercial "$m"; done
+          for m in warehouse_steel workshop_sawtooth depot_cladded storage_yard; do fetch zones/i1 industrial "$m"; done
+          for m in factory_brick factory_modern factory_steel plant_food; do fetch zones/i2 industrial "$m"; done
+          for m in sky_deco sky_octagon sky_glass sky_grid; do fetch zones/c3 skyscrapers "$m"; done
+          for m in hospital school police_station fire_station sewage_plant water_pump university; do fetch buildings civic "$m"; done
+          find assets/models/real_city/{commercial,industrial,skyscrapers,civic} -name '*.glb' | wc -l
+      - name: Commit imported models
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/models/real_city
+          if git diff --cached --quiet; then
+            echo "Models already present."
+          else
+            git commit -m "Import commercial, industrial, skyscraper and civic building models"
+            git push
+          fi
