@@ -129,10 +129,9 @@ jobs:
               checkpoint.last_successful_verification = new Date().toISOString();
               core.notice('Verification passed. The checkpoint is ready for the next development task.');
             } else if (runAttempt < Number(checkpoint.retry_policy?.max_attempts || 2)) {
-              checkpoint.status = 'verification_retry_requested';
+              checkpoint.status = 'verification_retry_pending';
               checkpoint.pending_run_ids = [...new Set([...checkpoint.pending_run_ids, runId])];
-              core.warning('Verification failed. Re-running failed jobs once; no failed result is being treated as success.');
-              await github.rest.actions.reRunFailedJobsForWorkflowRun({ owner, repo, run_id: runId });
+              core.warning('Verification failed. The completed-run recovery listener will inspect logs and request one retry when enabled on the default branch.');
             } else {
               checkpoint.status = 'verification_blocked';
               checkpoint.blocking_failure = {
