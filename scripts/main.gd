@@ -231,25 +231,9 @@ func _make_terrain_texture() -> Texture2D:
 	return ImageTexture.create_from_image(image)
 
 
-func _terrain_height(world_x: float, world_z: float) -> float:
-	# Deliberate landscape zones: flat buildable basin, rolling foothills,
-	# low valley corridors and distant mountain ridges.
-	var radius := Vector2(world_x, world_z).length()
-	var broad := terrain_broad_noise.get_noise_2d(world_x, world_z)
-	var ridge := terrain_ridge_noise.get_noise_2d(world_x, world_z)
-	var build_edge := smoothstep(42.0, 66.0, radius)
-	var foothill := smoothstep(58.0, 104.0, radius)
-	var mountain_belt := smoothstep(96.0, 148.0, radius)
-	var valley_a := exp(-pow((world_x + 82.0) / 25.0, 2.0)) * exp(-pow((world_z - 4.0) / 112.0, 2.0))
-	var valley_b := exp(-pow((world_z + 108.0) / 24.0, 2.0)) * exp(-pow((world_x - 20.0) / 112.0, 2.0))
-	var valley_c := exp(-pow((world_x - 106.0) / 27.0, 2.0)) * exp(-pow((world_z + 28.0) / 92.0, 2.0))
-	var rolling := (broad * 4.8 + ridge * 2.7) * foothill
-	var mountain_ridge := (1.0 - absf(ridge)) * 20.0 + maxf(0.0, broad + 0.12) * 13.0
-	var valley_cut := (valley_a + valley_b + valley_c) * 12.0
-	# Fine-scale erosion and ridgeline breakup, fading out across the flat city basin.
-	var erosion := terrain_ridge_noise.get_noise_2d(world_x * 1.55, world_z * 1.55) * 0.34
-	var micro_relief := terrain_broad_noise.get_noise_2d(world_x * 3.0, world_z * 3.0) * 0.09
-	return -0.16 + build_edge * (rolling + mountain_belt * mountain_ridge - valley_cut + (erosion + micro_relief) * foothill)
+func _terrain_height(_world_x: float, _world_z: float) -> float:
+	# The city map is intentionally level: no hills, ridges, valleys or mountain relief.
+	return -0.16
 
 func _terrain_slope(point: Vector3) -> float:
 	# Maximum local grade sampled around the plot, expressed as rise/run.
@@ -318,7 +302,7 @@ func _create_terrain_mesh() -> void:
 	surface.generate_normals()
 	var terrain_mesh := surface.commit()
 	var terrain := MeshInstance3D.new()
-	terrain.name = "EarthTerrain_Hills_Mountains"
+	terrain.name = "FlatCityGround"
 	terrain.mesh = terrain_mesh
 	var terrain_material := ShaderMaterial.new()
 	terrain_material.shader = preload("res://shaders/terrain_pbr.gdshader")
@@ -331,6 +315,8 @@ func _create_terrain_mesh() -> void:
 	add_child(terrain)
 
 func _create_terrain_rock_assets() -> void:
+	# Flat-city mode removes all mountain and rock outcrop props.
+	return
 	# Separate low-poly rock outcrops dress the mountain foothills.
 	var rock_positions := [
 		Vector2(-112, -76), Vector2(-145, -24), Vector2(-126, 94),
@@ -356,6 +342,8 @@ func _create_terrain_rock_assets() -> void:
 		add_child(outcrop)
 
 func _create_terrain_vegetation() -> void:
+	# Flat-city mode keeps the full terrain plane clear of hill-only woodland belts.
+	return
 	# Natural woodland belts on the outer hills; the central buildable district stays clear.
 	for index in range(360):
 		# Eight distinct woodland groves on outer slopes; keep the central buildable basin clear.
@@ -389,7 +377,7 @@ func _create_terrain_vegetation() -> void:
 				tree_root.add_child(shrub)
 
 func _initialize_starting_plots() -> void:
-	# A small 3x3 starter district is granted; all surrounding land must be purchased.
+	# A small starter district is granted; all surrounding land must be purchased.
 	for plot_x in range(23, 27):
 		for plot_z in range(23, 26):
 			owned_plots[str(plot_x) + ":" + str(plot_z)] = true
@@ -572,9 +560,7 @@ func _create_starting_roads() -> void:
 	# Permanent starter rail corridor continues from the city into the northern ridge.
 	for z in range(-40, 46, 1):
 		_add_city_item("rail", Vector3(3.0 * GRID, 0, float(z) * GRID), false)
-	# The line terminates at the mountain portal instead of running beyond the
-	# terrain boundary. The final 64 m are enclosed in a continuous rail tunnel.
-	_build_rail_tunnel_gallery(Vector3(3.0 * GRID, 0, 148.0), 64.0)
+	# Flat-map layout has no mountain portal; keep the starter railway open and grade-level.
 	# A permanent modern passenger station is placed directly on the starter rail.
 	_add_city_item("station", Vector3(3.0 * GRID, 0, -32.0), false)
 	_create_canal_boat()
@@ -583,8 +569,10 @@ func _create_starting_roads() -> void:
 
 
 func _create_mountain_building_pads() -> void:
+	# There are no mountain-only pads on the completely level city map.
+	mountain_building_pads.clear()
+	return
 	# Rank candidate pads by actual terrain elevation so plots land on the
-	# highest broad mountain shoulders/plateaus, not merely at a fixed radius.
 	mountain_building_pads.clear()
 	var candidates := MountainBuildingPlots.candidate_points(GRID)
 	candidates.sort_custom(func(a: Vector3, b: Vector3) -> bool:
@@ -1868,11 +1856,11 @@ func _road_asphalt_material() -> StandardMaterial3D:
 			var coarse := noise.get_noise_2d(float(x), float(y))
 			var grain := noise.get_noise_2d(float(x) * 3.7, float(y) * 3.7)
 			var speckle := noise.get_noise_2d(float(x) * 11.0, float(y) * 11.0)
-			var value := clampf(0.47 + coarse * 0.075 + grain * 0.038 + speckle * 0.018, 0.30, 0.66)
+			var value := clampf(0.61 + coarse * 0.055 + grain * 0.028 + speckle * 0.014, 0.48, 0.76)
 			image.set_pixel(x, y, Color(value, value * 1.012, value * 1.025, 1.0))
 	asphalt_material_cache = StandardMaterial3D.new()
-	# Use a mid-charcoal procedural asphalt albedo so the road remains visibly
-	# grey in daylight; retain the licensed PBR normal map for realistic grain.
+	# Use a lighter neutral-grey asphalt albedo so roads read as real daylight
+	# pavement instead of near-black strips; retain the PBR normal map for grain.
 	var asphalt_normal := load("res://assets/textures/terrain/asphalt_normal.jpg") as Texture2D
 	asphalt_material_cache.albedo_texture = ImageTexture.create_from_image(image)
 	if asphalt_normal != null:
@@ -1882,7 +1870,7 @@ func _road_asphalt_material() -> StandardMaterial3D:
 	# The albedo map already contains dark asphalt values. A low tint multiplies
 	# that map and crushes the road to near-black, so keep the tint near neutral.
 	# This preserves the texture while lifting the rendered surface to charcoal grey.
-	asphalt_material_cache.albedo_color = Color(0.88, 0.89, 0.90)
+	asphalt_material_cache.albedo_color = Color(0.98, 0.99, 1.0)
 	asphalt_material_cache.roughness = 0.91
 	asphalt_material_cache.cull_mode = BaseMaterial3D.CULL_DISABLED
 	asphalt_material_cache.metallic = 0.0
