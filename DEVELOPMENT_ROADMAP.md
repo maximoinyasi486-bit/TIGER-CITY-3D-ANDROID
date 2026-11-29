@@ -148,3 +148,11 @@ Deliver a stable, polished Android-first 3D city builder with deep construction,
 - Implementation commits: `31d48f0` (dashboard/tax UI), `2b4e75f` (tax happiness and save-state UI restoration).
 - CI verification and visual/mobile layout review are pending. Do not merge or mark verified until the Godot validation workflow passes.
 - Next: add dedicated zoning demand/land-value feedback and service/transport overlays, then validate build placement, zoning and control-center usability on Android aspect ratios.
+
+
+## M4/M5 — SimCity building progression and planning (2026-11-29 — verification pending)
+- Added building inspection by tapping a placed structure, a visible operation-area ring, level details, upgrade action through three levels and demolition/refund action.
+- Residential/commercial/industrial level 1–3 changes visual height and footprint scale, population/jobs capacity and business tax base. Older saves default missing building levels to 1.
+- Added demand indicators for residential/commercial/industrial and average land-value calculation affected by road access, parks, utility/service scores and nearby industrial buildings.
+- Added plot map modes for power, water, health and transit proximity. The current overlay is a distance-based planning aid and is not a claim of fully simulated service-network reach.
+- Pending validation. Next: real network-connected service coverage, safe building relocation, and career progression that starts with a small empty/locked land parcel and unlocks new plots/building families through Tigress tasks.
