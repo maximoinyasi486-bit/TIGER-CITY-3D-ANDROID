@@ -3,7 +3,7 @@
   "branch": "autonomous/production-roadmap",
   "status": "verification_blocked",
   "last_verified_sha": "b7a903aa4909ace7c5384c4b170a2ed9c1021a06",
-  "last_verification_run_id": 46240561876,
+  "last_verification_run_id": 46240597441,
   "last_verification_conclusion": "cancelled",
   "pending_run_ids": [
     46239870918,
@@ -38,7 +38,7 @@
     "Bus transit scope limitation: route order is generated deterministically from placed bus stops; manual stop reordering and editable fare/capacity controls remain future work. Passenger demand is a simplified population-based estimate."
   ],
   "pending_verification_sha": null,
-  "last_verification_sha": "0486b13a98266c62b03d6107e5a21e73098bda7b",
+  "last_verification_sha": "cc3dac254a716af78d38b326b2ff9a080a8db4f0",
   "last_run_attempt": 1,
   "last_successful_verification": "2026-11-29T07:30:08Z",
   "last_observed_steps": {
@@ -56,8 +56,8 @@
   "failed_jobs": [],
   "last_implementation_sha": "b7a903aa4909ace7c5384c4b170a2ed9c1021a06",
   "blocking_failure": {
-    "run_id": 46240561876,
-    "sha": "0486b13a98266c62b03d6107e5a21e73098bda7b",
+    "run_id": 46240597441,
+    "sha": "cc3dac254a716af78d38b326b2ff9a080a8db4f0",
     "conclusion": "cancelled",
     "attempt": 1,
     "failed_jobs": [],
