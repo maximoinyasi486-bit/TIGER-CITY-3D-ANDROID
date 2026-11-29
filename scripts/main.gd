@@ -1797,9 +1797,18 @@ func _orient_road_neighborhood(point: Vector3) -> void:
 func _align_road_to_terrain(road_node: Node3D, point: Vector3, yaw: float) -> void:
 	# Keep road tiles on the cardinal routing grid. Tilting the entire tile
 	# rotated its kerbs and sidewalks into the hillside, creating exposed shards.
-	# The asphalt ribbon itself samples the terrain height field vertex by vertex.
 	road_node.position.y = _terrain_height(point.x, point.z)
 	road_node.basis = Basis(Vector3.UP, yaw)
+	# Rebuild the terrain-conforming surface after its final cardinal heading is
+	# known; otherwise its sampled world heights would use the pre-rotation basis.
+	for child in road_node.get_children():
+		if child is MeshInstance3D and child.name == "TerrainConformingAsphalt":
+			var width := float(child.get_meta("road_width", 6.55))
+			var depth := float(child.get_meta("road_depth", GRID + 2.55))
+			var at: Vector3 = child.get_meta("road_origin", Vector3(0, 0.02, 0))
+			road_node.remove_child(child)
+			child.free()
+			_road_surface(road_node, width, depth, at)
 
 func _build_streetlight(root: Node3D) -> void:
 	# One detailed lamp at regular intervals keeps the road network readable
@@ -1915,6 +1924,9 @@ func _road_surface(root: Node3D, width: float, depth: float, at: Vector3) -> Mes
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	surface.mesh = mesh
 	surface.position = at
+	surface.set_meta("road_width", width)
+	surface.set_meta("road_depth", depth)
+	surface.set_meta("road_origin", at)
 	surface.material_override = _road_asphalt_material()
 	root.add_child(surface)
 	return surface
