@@ -21,6 +21,9 @@ const PLOT_PRICE := 3500
 
 const BUILD_COSTS := {
 	"residential": 1200, "commercial": 1800, "industrial": 2200,
+	"industrial_food": 2800, "industrial_brick": 3200, "industrial_modern": 4200,
+	"industrial_steel": 5600, "industrial_warehouse": 3800, "industrial_depot": 4600,
+	"industrial_workshop": 3400,
 	"road": 120, "park": 650, "tree": 180,
 	"power": 4200, "power_line": 220, "water": 3200, "clinic": 3800,
 	"school": 3400, "police": 3600, "waste": 2800,
@@ -50,6 +53,9 @@ var service_label: Label
 var current_mode := "residential"
 var placement_armed := false
 var move_selected_mode := false
+var build_grid: GridContainer
+var build_scroll: ScrollContainer
+var industry_catalogue_active := false
 var creative_mode := false
 var city_items: Node3D
 var camera_pivot: Node3D
@@ -788,11 +794,24 @@ func _setup_ui() -> void:
 	build_title.text = "BUILD CATALOGUE • 40+ ITEMS"
 	build_title.add_theme_color_override("font_color", Color(1.0, 0.82, 0.25))
 	side_col.add_child(build_title)
-	var build_scroll := ScrollContainer.new()
+	var catalogue_tabs := HBoxContainer.new()
+	side_col.add_child(catalogue_tabs)
+	var all_buildings_tab := Button.new()
+	all_buildings_tab.text = "ALL BUILDINGS"
+	all_buildings_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	all_buildings_tab.pressed.connect(_show_all_buildings_catalogue)
+	catalogue_tabs.add_child(all_buildings_tab)
+	var industry_tab := Button.new()
+	industry_tab.text = "🏭 INDUSTRIES"
+	industry_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	industry_tab.pressed.connect(_show_industries_catalogue)
+	catalogue_tabs.add_child(industry_tab)
+	build_scroll = ScrollContainer.new()
 	build_scroll.custom_minimum_size = Vector2(0, 320)
 	build_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	side_col.add_child(build_scroll)
-	var build_grid := GridContainer.new()
+	build_grid = GridContainer.new()
+	build_grid.name = "BuildCatalogueGrid"
 	build_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	build_grid.columns = 3
 	build_grid.add_theme_constant_override("h_separation", 5)
@@ -976,6 +995,112 @@ func _toggle_creative_mode() -> void:
 	_set_status("Free Build enabled: unlimited land and no level or coin restrictions." if creative_mode else "Career building enabled: land, level and coin rules apply.")
 	_play_ui_sound()
 
+func _show_all_buildings_catalogue() -> void:
+	industry_catalogue_active = false
+	if is_instance_valid(build_grid):
+		build_grid.visible = true
+	for child in build_scroll.get_children():
+		if child != build_grid:
+			child.queue_free()
+	_set_status("Building catalogue: all available categories.")
+
+
+func _show_industries_catalogue() -> void:
+	industry_catalogue_active = true
+	if not is_instance_valid(build_scroll):
+		return
+	for child in build_scroll.get_children():
+		child.queue_free()
+	var catalogue := VBoxContainer.new()
+	catalogue.name = "IndustryCatalogue"
+	catalogue.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	build_scroll.add_child(catalogue)
+	var intro := Label.new()
+	intro.text = "INDUSTRIAL ZONE • REAL 3D FACTORY MODELS\nUnlocked factories are selectable. Grey factories show the level required."
+	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	catalogue.add_child(intro)
+	var entries := [
+		{"kind": "industrial", "title": "BASIC FACTORY", "description": "Starter production plant", "level": 1},
+		{"kind": "industrial_food", "title": "FOOD PROCESSING", "description": "Food and consumer goods", "level": 3},
+		{"kind": "industrial_brick", "title": "BRICK FACTORY", "description": "Construction materials", "level": 5},
+		{"kind": "industrial_modern", "title": "MODERN FACTORY", "description": "Modern manufacturing", "level": 8},
+		{"kind": "industrial_warehouse", "title": "WAREHOUSE", "description": "Storage and distribution", "level": 10},
+		{"kind": "industrial_depot", "title": "INDUSTRIAL DEPOT", "description": "Freight and logistics", "level": 12},
+		{"kind": "industrial_steel", "title": "STEEL WORKS", "description": "Heavy industry", "level": 15},
+		{"kind": "industrial_workshop", "title": "ADVANCED WORKSHOP", "description": "Specialist manufacturing", "level": 18}
+	]
+	for entry in entries:
+		var kind := str(entry.kind)
+		var required := int(entry.level)
+		var unlocked := creative_mode or player_level >= required
+		var card := PanelContainer.new()
+		card.custom_minimum_size = Vector2(0, 164)
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		catalogue.add_child(card)
+		var card_row := HBoxContainer.new()
+		card_row.add_theme_constant_override("separation", 8)
+		card.add_child(card_row)
+		var thumb_frame := SubViewportContainer.new()
+		thumb_frame.custom_minimum_size = Vector2(112, 116)
+		thumb_frame.stretch = true
+		card_row.add_child(thumb_frame)
+		var thumb_view := SubViewport.new()
+		thumb_view.size = Vector2i(224, 232)
+		thumb_view.transparent_bg = false
+		thumb_view.render_target_update_mode = SubViewport.UPDATE_ONCE
+		thumb_frame.add_child(thumb_view)
+		var thumb_root := Node3D.new()
+		thumb_view.add_child(thumb_root)
+		var asset_path := _asset_scene_path(kind)
+		var model: Node3D
+		if asset_path != "" and ResourceLoader.exists(asset_path):
+			var packed := load(asset_path) as PackedScene
+			if packed:
+				model = packed.instantiate() as Node3D
+		if model == null:
+			model = Node3D.new()
+			_build_building(model, 4, Color(0.59, 0.61, 0.62), "factory")
+		else:
+			model.scale = Vector3.ONE * 0.34
+			_enhance_model_materials(model)
+		thumb_root.add_child(model)
+		var thumb_camera := Camera3D.new()
+		thumb_camera.position = Vector3(15.0, 10.0, 15.0)
+		thumb_camera.look_at(Vector3(0.0, 2.0, 0.0), Vector3.UP)
+		thumb_camera.fov = 42.0
+		thumb_root.add_child(thumb_camera)
+		thumb_camera.current = true
+		var thumb_light := DirectionalLight3D.new()
+		thumb_light.rotation_degrees = Vector3(-42, -28, 0)
+		thumb_light.light_energy = 1.35
+		thumb_root.add_child(thumb_light)
+		var details := VBoxContainer.new()
+		details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		details.add_theme_constant_override("separation", 3)
+		card_row.add_child(details)
+		var name_label := Label.new()
+		name_label.text = str(entry.title)
+		name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		details.add_child(name_label)
+		var desc_label := Label.new()
+		desc_label.text = str(entry.description)
+		desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		details.add_child(desc_label)
+		var level_label_card := Label.new()
+		level_label_card.text = "UNLOCKED • LEVEL %d+" % required if unlocked else "LOCKED • REACH LEVEL %d" % required
+		level_label_card.add_theme_color_override("font_color", Color(0.35, 0.88, 0.48) if unlocked else Color(0.72, 0.72, 0.72))
+		details.add_child(level_label_card)
+		var select_button := Button.new()
+		select_button.text = "SELECT / BUILD" if unlocked else "🔒 LOCKED"
+		select_button.disabled = not unlocked
+		select_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		select_button.pressed.connect(_on_build_tool_selected.bind(kind))
+		details.add_child(select_button)
+		if not unlocked:
+			card.modulate = Color(0.48, 0.48, 0.48, 0.82)
+	_set_status("Industry catalogue: %d of %d factories unlocked at city level %d." % [mini(8, maxi(0, player_level - 1) / 2 + 1), 8, player_level])
+
+
 func _on_build_tool_selected(mode: String) -> void:
 	if mode.begins_with("vehicle_") or mode.begins_with("preview_"):
 		_show_asset_preview(mode)
@@ -996,6 +1121,13 @@ func _asset_scene_path(kind: String) -> String:
 		"water_tower": return "res://assets/scenes/water_tower.tscn"
 		"commercial": return "res://assets/models/buildings/commercial.glb"
 		"industrial": return "res://assets/models/buildings/factory.glb"
+		"industrial_food": return "res://assets/models/real_city/industrial/plant_food.glb"
+		"industrial_brick": return "res://assets/models/real_city/industrial/factory_brick.glb"
+		"industrial_modern": return "res://assets/models/real_city/industrial/factory_modern.glb"
+		"industrial_steel": return "res://assets/models/real_city/industrial/factory_steel.glb"
+		"industrial_warehouse": return "res://assets/models/real_city/industrial/warehouse_steel.glb"
+		"industrial_depot": return "res://assets/models/real_city/industrial/depot_cladded.glb"
+		"industrial_workshop": return "res://assets/models/real_city/industrial/workshop_sawtooth.glb"
 		"skyscraper": return "res://assets/models/buildings/skyscraper.glb"
 		"vehicle_car": return "res://assets/models/vehicles_hd/vehicle.sedan.glb"
 		"vehicle_bus": return "res://assets/models/vehicles_hd/vehicle.bus.glb"
@@ -1297,7 +1429,7 @@ func _place_item(kind: String, point: Vector3) -> void:
 	_set_status(kind.capitalize() + " built • -" + str(cost) + " coins")
 
 func _is_building_kind(kind: String) -> bool:
-	return kind in ["residential", "commercial", "industrial", "skyscraper", "hospital", "school", "school_campus", "police", "fire_station", "clinic", "power", "water", "waste", "water_tower", "sewage_plant", "container_crane"]
+	return kind in ["residential", "commercial", "industrial", "industrial_food", "industrial_brick", "industrial_modern", "industrial_steel", "industrial_warehouse", "industrial_depot", "industrial_workshop", "skyscraper", "hospital", "school", "school_campus", "police", "fire_station", "clinic", "power", "water", "waste", "water_tower", "sewage_plant", "container_crane"]
 
 func _has_road_clearance(point: Vector3) -> bool:
 	# Check all eight neighbouring cells: road tiles include wide carriageways,
@@ -1324,6 +1456,20 @@ func _required_level(kind: String) -> int:
 			return 15
 		"skyscraper", "wind_turbine":
 			return 20
+		"industrial_food":
+			return 3
+		"industrial_brick":
+			return 5
+		"industrial_modern":
+			return 8
+		"industrial_warehouse":
+			return 10
+		"industrial_depot":
+			return 12
+		"industrial_steel":
+			return 15
+		"industrial_workshop":
+			return 18
 		"power_transformer", "park_fountain":
 			return 25
 	return 1
@@ -1383,6 +1529,8 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 		"industrial":
 			_build_building(root, [3, 4, 5][item_level - 1], Color(0.59, 0.61, 0.62), "factory")
 			root.scale = Vector3(1.0 + 0.05 * float(item_level - 1), 1.0, 1.0 + 0.05 * float(item_level - 1))
+		"industrial_food", "industrial_brick", "industrial_modern", "industrial_steel", "industrial_warehouse", "industrial_depot", "industrial_workshop":
+			_build_industrial_model(root, kind)
 		"skyscraper":
 			_build_building(root, 12, Color(0.24, 0.38, 0.52), "tower")
 		"park":
@@ -1423,6 +1571,24 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 	if record:
 		placed_items.append({"kind": kind, "x": point.x, "z": point.z})
 		_check_tigress_mission()
+
+func _build_industrial_model(root: Node3D, kind: String) -> void:
+	var path := _asset_scene_path(kind)
+	if path == "" or not ResourceLoader.exists(path):
+		_build_building(root, 4, Color(0.59, 0.61, 0.62), "factory")
+		return
+	var packed := load(path) as PackedScene
+	if packed == null:
+		_build_building(root, 4, Color(0.59, 0.61, 0.62), "factory")
+		return
+	var model := packed.instantiate() as Node3D
+	if model == null:
+		return
+	model.name = kind.capitalize()
+	model.scale = Vector3.ONE * 0.34
+	_enhance_model_materials(model)
+	root.add_child(model)
+
 
 func _build_city_asset(root: Node3D, kind: String) -> void:
 	if not CITY_ASSET_SCENES.has(kind):
@@ -3018,6 +3184,8 @@ func _count_kind(kind: String) -> int:
 		"power": accepted.append("wind_turbine")
 		"water": accepted.append("water_tower")
 		"waste": accepted.append("sewage_plant")
+		"industrial":
+			accepted.append_array(["industrial_food", "industrial_brick", "industrial_modern", "industrial_steel", "industrial_warehouse", "industrial_depot", "industrial_workshop"])
 	var count := 0
 	for entry in placed_items:
 		if str(entry.kind) in accepted:
@@ -3078,7 +3246,9 @@ func _update_city_services() -> void:
 func _district_capacity(kind: String) -> int:
 	var total := 0
 	for entry in placed_items:
-		if str(entry.get("kind", "")) != kind:
+		var entry_kind := str(entry.get("kind", ""))
+		var matches_kind := entry_kind == kind or (kind == "industrial" and entry_kind.begins_with("industrial_"))
+		if not matches_kind:
 			continue
 		var level := clampi(int(entry.get("level", 1)), 1, 3)
 		match kind:
