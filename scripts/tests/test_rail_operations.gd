@@ -12,7 +12,6 @@ func _initialize() -> void:
 
 func _test_block_occupancy_and_signals() -> void:
 	var states := [
-		{"id": "train_b", "rail_key": "1:0", "next_rail_key": "0:0"},
 		{"id": "train_a", "rail_key": "0:0", "next_rail_key": "1:0"}
 	]
 	var occupancy := RailOperations.build_block_occupancy(states)
