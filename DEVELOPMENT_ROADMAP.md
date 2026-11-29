@@ -88,3 +88,10 @@ Deliver a stable, polished Android-first 3D city builder with deep construction,
 - Road routing tests cover straight, T-junction, four-way, loop, disconnected destination, route invalidation after road removal, deterministic tie-breaking and dead-end U-turn fallback.
 - No merge to `main`; no Android APK export or physical-device QA was performed.
 - **Next unfinished milestone:** player-configurable bus transit routes, passenger demand, boarding/alighting, capacity, fares and operating costs.
+
+## M5 visual audit diagnostics — implementation pending CI
+- Added deterministic 4-by-3 regional screenshot metrics and regression tests for missing, malformed, blank, undersized and varied captures.
+- CI now runs the analyzer regression suite and preserves screenshot/JSON evidence.
+- This is image-integrity and regional-variation QA, not semantic AI object recognition or autonomous source repair.
+- Verify the new workflow on this branch before marking the diagnostics milestone complete.
+- Full unattended screenshot-to-code-repair remains blocked on a configured vision-capable coding-agent runner; no paid API has been added.

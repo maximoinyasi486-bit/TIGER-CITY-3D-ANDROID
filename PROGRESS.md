@@ -96,3 +96,11 @@ Active branch: `autonomous/production-roadmap`
 - The seven requested road-routing cases were included (straight, T, four-way, loop, disconnected destinations, road removal, stable deterministic selection), with an additional dead-end U-turn fallback assertion.
 - No merge to `main`; no APK/device test was run.
 - Next milestone: configurable bus routes and passenger operations (demand, boarding/alighting, capacity, fares and operating costs), followed by rail blocks/signals/switches/stations.
+
+## 2026-11-29 — Expanded screenshot diagnostics (CI verification pending)
+- Added a normalized 4-by-3 screenshot grid with per-region color diversity, channel variation and mean luminance metrics to help localize unusually flat image regions.
+- Added unit tests covering missing, unreadable, blank, too-small and visually varied synthetic screenshots.
+- Wired the tests into `game-validation.yml`; screenshot and machine-readable report remain CI artifacts.
+- Updated `VISUAL_AUTONOMOUS_AUDIT.md` to explain the capabilities and limitations accurately.
+- Branch: `autonomous/visual-audit-diagnostics`. Awaiting the branch workflow result; do not call this verified until CI passes.
+- The analyzer is not semantic AI and does not write code fixes. A persistent vision-capable coding-agent runner is still not configured; GitHub repository access itself is already connected.

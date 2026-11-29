@@ -98,6 +98,9 @@ jobs:
         run: |
           python -m pip install --disable-pip-version-check Pillow
           python scripts/analyze_visual_audit.py /tmp/tiger-city-visual-audit.png /tmp/tiger-city-visual-audit-report.json
+ 
+      - name: Test screenshot diagnostic analyzer
+        run: python -m unittest scripts/test_visual_audit.py
 
       - name: Upload visual audit evidence and machine report
         uses: actions/upload-artifact@v4
