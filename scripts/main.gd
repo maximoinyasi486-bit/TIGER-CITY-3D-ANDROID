@@ -1460,8 +1460,8 @@ func _pan_camera(relative: Vector2) -> void:
 		forward = forward.normalized()
 	camera_pivot.position -= right * relative.x * distance * 0.0011
 	camera_pivot.position += forward * relative.y * distance * 0.0011
-	camera_pivot.position.x = clampf(camera_pivot.position.x, -CITY_LIMIT, CITY_LIMIT)
-	camera_pivot.position.z = clampf(camera_pivot.position.z, -CITY_LIMIT, CITY_LIMIT)
+	camera_pivot.position.x = clampf(camera_pivot.position.x, -LAND_LIMIT, LAND_LIMIT)
+	camera_pivot.position.z = clampf(camera_pivot.position.z, -LAND_LIMIT, LAND_LIMIT)
 
 func _zoom_camera(amount: float) -> void:
 	var distance := camera.position.length()
@@ -1503,7 +1503,7 @@ func _place_at_screen_position(screen_position: Vector2) -> void:
 	point.x = snappedf(point.x, GRID)
 	point.z = snappedf(point.z, GRID)
 	point.y = _terrain_height(point.x, point.z)
-	if absf(point.x) > CITY_LIMIT - GRID or absf(point.z) > CITY_LIMIT - GRID:
+	if absf(point.x) > LAND_LIMIT - GRID or absf(point.z) > LAND_LIMIT - GRID:
 		_play_sound("error")
 		_set_status("Outside city boundary")
 		return
@@ -1564,7 +1564,7 @@ func _place_item(kind: String, point: Vector3) -> void:
 		return
 	if _is_building_kind(kind):
 		var slope := _terrain_slope(point)
-		var mountain_zone := Vector2(point.x, point.z).length() >= 64.0 and Vector2(point.x, point.z).length() <= 96.0
+		var mountain_zone := Vector2(point.x, point.z).length() >= 132.0 and Vector2(point.x, point.z).length() <= 204.0
 		if mountain_zone:
 			var mountain_ready := BuildingCatalog.is_mountain_building(kind) and mountain_building_pads.has(key) and slope <= 0.42
 			if not mountain_ready:
@@ -3733,7 +3733,7 @@ func _relocate_selected_building(raw_point: Vector3) -> void:
 	destination.x = snappedf(destination.x, GRID)
 	destination.z = snappedf(destination.z, GRID)
 	destination.y = _terrain_height(destination.x, destination.z)
-	if absf(destination.x) > CITY_LIMIT - GRID or absf(destination.z) > CITY_LIMIT - GRID:
+	if absf(destination.x) > LAND_LIMIT - GRID or absf(destination.z) > LAND_LIMIT - GRID:
 		_set_status("Destination is outside the city boundary.")
 		return
 	var old_item: Dictionary = placed_items[selected_item_index].duplicate(true)
