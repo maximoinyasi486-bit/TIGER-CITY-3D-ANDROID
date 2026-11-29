@@ -146,11 +146,11 @@ jobs:
               message: 'Update autonomous verification checkpoint',
               content: body, sha: file.sha, branch
             });
-            await core.summary
+            const summary = await core.summary
               .addHeading('TIGER CITY autonomous verification')
               .addTable([
                 [{data:'Run',header:true},{data:'SHA',header:true},{data:'Result',header:true},{data:'Attempt',header:true}],
                 [String(runId), sha, conclusion, String(runAttempt)]
-              ])
-              .addText('Checkpoint status: ' + checkpoint.status)
-              .write();
+              ]);
+            summary.addRaw('Checkpoint status: ' + checkpoint.status).addEOL();
+            await summary.write();
