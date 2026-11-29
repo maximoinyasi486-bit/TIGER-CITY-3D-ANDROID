@@ -2575,54 +2575,10 @@ func _update_traffic(delta: float) -> void:
 		if bool(vehicle.get_meta("public_bus", false)) and not bool(vehicle.get_meta("bus_route_active", false)):
 			speed = 0.0
 		if bool(vehicle.get_meta("public_bus", false)):
-			var last_stop_key := str(vehicle.get_meta("last_bus_stop_key", ""))
-			# Re-arm a stop after the bus has departed its curb, so it can serve
-			# the same stop again on the next loop instead of stopping only once.
-			if last_stop_key != "":
-				var last_stop_found := false
-				for previous_stop in placed_items:
-					if str(previous_stop.get("kind", "")) != "bus_stop":
-						continue
-					var previous_stop_key := _cell_key(Vector3(float(previous_stop.get("x", 0.0)), 0.0, float(previous_stop.get("z", 0.0))))
-					if previous_stop_key != last_stop_key:
-						continue
-					last_stop_found = true
-					var departure_distance := Vector2(vehicle.position.x - float(previous_stop.get("x", 0.0)), vehicle.position.z - float(previous_stop.get("z", 0.0))).length()
-					if departure_distance > 9.0:
-						vehicle.set_meta("last_bus_stop_key", "")
-					break
-				if not last_stop_found:
-					vehicle.set_meta("last_bus_stop_key", "")
 			var dwell_remaining := float(vehicle.get_meta("bus_dwell_remaining", 0.0))
 			if dwell_remaining > 0.0:
 				vehicle.set_meta("bus_dwell_remaining", maxf(0.0, dwell_remaining - delta))
 				speed = 0.0
-			else:
-				# Only serve stops connected to a road cell; isolated props do not
-				# interrupt traffic or falsely represent public-transit coverage.
-				for stop in placed_items:
-					if str(stop.get("kind", "")) != "bus_stop":
-						continue
-					var stop_x := float(stop.get("x", 0.0))
-					var stop_z := float(stop.get("z", 0.0))
-					var stop_cell := _grid_cell(stop_x, stop_z)
-					var stop_connected := false
-					for offset in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-						var adjacent_road_key := str(stop_cell.x + offset.x) + ":" + str(stop_cell.y + offset.y)
-						if road_network.has(adjacent_road_key):
-							stop_connected = true
-							break
-					if not stop_connected:
-						continue
-					var stop_key := _cell_key(Vector3(stop_x, 0.0, stop_z))
-					if stop_key == str(vehicle.get_meta("last_bus_stop_key", "")):
-						continue
-					var stop_distance := Vector2(vehicle.position.x - stop_x, vehicle.position.z - stop_z).length()
-					if stop_distance <= 4.8:
-						vehicle.set_meta("last_bus_stop_key", stop_key)
-						vehicle.set_meta("bus_dwell_remaining", 2.5)
-						speed = 0.0
-						break
 		var progress := float(vehicle.get_meta("road_progress", 0.0))
 		var proposed_progress := minf(GRID, progress + delta * speed)
 		var proposed_position := from_point.lerp(to_point, proposed_progress / GRID) + lane_vector
@@ -2903,7 +2859,7 @@ func _configure_bus_route() -> void:
 			if road_network.has(key):
 				candidates.append(key)
 		candidates.sort()
-		if not candidates.is_empty() and not stop_keys.has(stop_key):
+		if not candidates.is_empty() and not stop_keys.has(stop_key) and not road_keys.has(candidates[0]):
 			stop_keys.append(stop_key)
 			road_keys.append(candidates[0])
 	var route := BusTransit.create_route(1, stop_keys, road_keys)
