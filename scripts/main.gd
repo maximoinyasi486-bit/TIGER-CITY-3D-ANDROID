@@ -489,14 +489,9 @@ func _build_rail_tunnel_gallery(center: Vector3, length: float) -> void:
 		gallery.add_child(lamp)
 
 func _create_starting_district() -> void:
-	# A small, non-owned visual starter neighbourhood makes the first launch
-	# feel like an inhabited city while keeping missions and the city economy
-	# tied to buildings the player actually constructs.
-	var district := Node3D.new()
-	district.name = "StarterDistrict"
-	city_items.add_child(district)
-	# Starter buildings are deliberately set back from the central avenue,
-	# cross street and rail corridor; no building footprint sits on a road tile.
+	# The starter neighbourhood is real simulation data, not decorative scenery.
+	# This makes its homes, shops, workplaces and services participate in growth,
+	# employment, city services, missions and save/load from the first launch.
 	var placements := [
 		{"kind": "residential", "x": -8.0, "z": -8.0},
 		{"kind": "residential", "x": -8.0, "z": 8.0},
@@ -508,7 +503,6 @@ func _create_starting_district() -> void:
 		{"kind": "tree", "x": 16.0, "z": 8.0},
 		{"kind": "tree", "x": -32.0, "z": -8.0},
 		{"kind": "tree", "x": -32.0, "z": 8.0},
-		# Expanded starter neighbourhood: varied homes, shops and workplaces.
 		{"kind": "residential", "x": 8.0, "z": -8.0},
 		{"kind": "residential", "x": 8.0, "z": 8.0},
 		{"kind": "commercial", "x": 24.0, "z": -8.0},
@@ -529,28 +523,13 @@ func _create_starting_district() -> void:
 		{"kind": "park", "x": 48.0, "z": 16.0}
 	]
 	for placement in placements:
-		var prop := Node3D.new()
-		prop.name = "Starter_" + str(placement.kind).capitalize()
-		prop.position = Vector3(float(placement.x), 0, float(placement.z))
-		district.add_child(prop)
-		match str(placement.kind):
-			"residential":
-				_build_building(prop, 3, Color(0.77, 0.67, 0.48), "home")
-			"commercial":
-				_build_building(prop, 4, Color(0.36, 0.61, 0.76), "shop")
-			"industrial":
-				_build_building(prop, 3, Color(0.59, 0.61, 0.62), "factory")
-			"skyscraper":
-				_build_building(prop, 12, Color(0.24, 0.38, 0.52), "tower")
-			"hospital":
-				_build_city_asset(prop, "hospital")
-			"school":
-				_build_city_asset(prop, "school")
-			"park":
-				_build_park(prop)
-			"tree":
-				_build_tree(prop)
-
+		var kind := str(placement.kind)
+		var point := Vector3(float(placement.x), 0.0, float(placement.z))
+		_add_city_item(kind, point, false)
+		placed_items.append({"kind": kind, "x": point.x, "z": point.z})
+	# New residents begin at two-thirds occupancy; remaining capacity fills
+	# gradually as jobs, utilities and public services improve.
+	population = _count_kind("residential") * 8
 
 func _setup_camera() -> void:
 	camera_pivot = Node3D.new()
@@ -2618,7 +2597,8 @@ func _process(delta: float) -> void:
 		var residents := _count_kind("residential")
 		var shops := _count_kind("commercial")
 		var factories := _count_kind("industrial")
-		population = residents * 12
+		_update_city_services()
+		_simulate_population_growth()
 		_update_city_services()
 		# Household tax revenue follows citizens who can actually find work.
 		# Commercial and industrial buildings also contribute business taxes.
@@ -2661,8 +2641,12 @@ func _count_kind(kind: String) -> int:
 
 func _update_city_services() -> void:
 	var homes := _count_kind("residential")
-	var people := homes * 12
-	population = people
+	var population_capacity := homes * 12
+	if homes == 0:
+		population = 0
+	else:
+		population = clampi(population, 0, population_capacity)
+	var people := population
 	# Model a realistic working-age share: children and non-working residents
 	# are not incorrectly counted as unemployed job seekers.
 	var workforce := int(ceil(float(people) * 0.58))
@@ -2698,6 +2682,27 @@ func _update_city_services() -> void:
 	for score in scores:
 		total_score += score
 	city_happiness = int(float(total_score) / float(scores.size()))
+
+func _simulate_population_growth() -> void:
+	# Homes provide capacity; actual residents move in gradually instead of
+	# appearing instantly when a building is placed.
+	var capacity := _count_kind("residential") * 12
+	if capacity <= 0:
+		population = 0
+		return
+	if population >= capacity:
+		return
+	var happiness_factor := clampf(float(city_happiness - 25) / 75.0, 0.0, 1.0)
+	var employment_factor := clampf(float(employment_coverage - 20) / 80.0, 0.0, 1.0)
+	var demand := happiness_factor * employment_factor
+	if demand >= 0.08:
+		var available := capacity - population
+		var new_residents := maxi(1, int(ceil(float(available) * 0.012 * demand)))
+		population = mini(capacity, population + new_residents)
+	elif city_happiness < 18 and population > 0:
+		# Severe, sustained service failure causes a small population decline.
+		population = maxi(0, population - maxi(1, int(ceil(float(population) * 0.003))))
+
 
 func _count_transit_connected_homes() -> int:
 	# A home is transit-served when its adjacent road belongs to a connected
@@ -2756,6 +2761,7 @@ func _save_city(show_message := true) -> void:
 	var payload := {
 		"version": SAVE_VERSION,
 		"money": money,
+		"population": population,
 		"player_level": player_level,
 		"player_xp": player_xp,
 		"mission_index": mission_index,
@@ -2832,6 +2838,9 @@ func _load_city() -> void:
 			else:
 				skipped_items += 1
 	_rebuild_city()
+	# Preserve occupancy in current saves; migrate older saves to a sensible
+	# two-thirds occupancy without changing their existing buildings.
+	population = clampi(int(parsed.get("population", _count_kind("residential") * 8)), 0, _count_kind("residential") * 12)
 	_refresh_stats()
 	if skipped_items > 0:
 		push_warning("Save load skipped %d item(s) with unknown kind" % skipped_items)
