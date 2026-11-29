@@ -90,10 +90,10 @@ func _capture_city() -> void:
 	# Four targeted views replace the old single distant overview so road seams,
 	# bridge banks, building facades and rail/station alignment can be inspected.
 	var audit_views := [
-		{"name": "junction", "target": Vector3(0.0, 0.0, 0.0), "offset": Vector3(17.0, 17.0, 21.0), "size": 30.0},
-		{"name": "canal-bridge", "target": Vector3(0.0, 0.0, 40.0), "offset": Vector3(17.0, 15.0, 20.0), "size": 26.0},
-		{"name": "building-facades", "target": Vector3(-4.0, 1.0, -8.0), "offset": Vector3(13.0, 12.0, 16.0), "size": 22.0},
-		{"name": "rail-station", "target": Vector3(12.0, 1.0, -32.0), "offset": Vector3(19.0, 16.0, 22.0), "size": 32.0}
+		{"name": "junction", "target": Vector3(-4.0, 0.0, 0.0), "offset": Vector3(8.0, 10.0, 10.0), "size": 13.0},
+		{"name": "canal-bridge", "target": Vector3(0.0, 0.0, 40.0), "offset": Vector3(0.0, 10.0, 18.0), "size": 14.0},
+		{"name": "building-facades", "target": Vector3(-4.0, 1.0, -8.0), "offset": Vector3(9.0, 9.0, 12.0), "size": 17.0},
+		{"name": "rail-station", "target": Vector3(12.0, 1.0, -32.0), "offset": Vector3(11.0, 10.0, 13.0), "size": 20.0}
 	]
 	for view in audit_views:
 		camera.position = view.target + view.offset
