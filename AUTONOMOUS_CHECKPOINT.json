@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "branch": "autonomous/production-roadmap",
-  "status": "verification_pending",
+  "status": "verification_in_progress",
   "last_verified_sha": "e76889277f45be8370d1d950ef51ba2315cf48e4",
   "last_verification_run_id": 46233932576,
   "last_verification_conclusion": "pending",
@@ -35,5 +35,14 @@
   "pending_verification_sha": "59aeb3132350bccb2326dd7b8e3d503269d2079e",
   "last_verification_sha": "72c406b9a63fd62497ebe21602b9bf32eac9c78c",
   "last_run_attempt": 1,
-  "last_successful_verification": "2026-11-29T06:28:34.257Z"
+  "last_successful_verification": "2026-11-29T06:28:34.257Z",
+  "last_observed_steps": {
+    "Python checkpoint state tests": "success",
+    "Godot city save recovery regression tests": "success",
+    "Godot editor import": "pending",
+    "Gameplay smoke test": "pending",
+    "Visual audit screenshot": "pending",
+    "Artifact upload": "pending"
+  },
+  "last_observed_at": "2026-11-29T06:33:00Z"
 }
