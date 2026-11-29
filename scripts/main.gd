@@ -13,6 +13,7 @@ const SAVE_BACKUP_PATH := "user://tiger_city_save.bak"
 const CitySaveStore = preload("res://scripts/city_save_store.gd")
 const RoadRouter = preload("res://scripts/road_router.gd")
 const BusTransit = preload("res://scripts/bus_transit.gd")
+const RailOperations = preload("res://scripts/rail_operations.gd")
 const PLOT_SIZE := 8.0
 const PLOT_PRICE := 3500
 
@@ -57,6 +58,7 @@ var bus_routes: Array[Dictionary] = []
 var bus_fare_revenue: int = 0
 var road_nodes: Dictionary = {}
 var rail_network: Dictionary = {}
+var rail_switch_routes: Dictionary = {}
 var trains: Array[Node3D] = []
 var ships: Array[Node3D] = []
 var street_lights: Array[SpotLight3D] = []
@@ -2446,24 +2448,25 @@ func _build_metro_train(parent: Node3D) -> void:
 	parent.add_child(metro)
 
 func _choose_next_rail_key(current_key: String, previous_key: String, train_index: int) -> String:
-	if not rail_network.has(current_key):
-		return current_key
-	var point: Vector3 = rail_network[current_key]
-	var candidates: Array[String] = []
-	for offset in [Vector3(GRID, 0, 0), Vector3(-GRID, 0, 0), Vector3(0, 0, GRID), Vector3(0, 0, -GRID)]:
-		var candidate := _cell_key(point + offset)
-		if rail_network.has(candidate) and candidate != previous_key:
-			candidates.append(candidate)
-	if candidates.is_empty() and previous_key != "" and rail_network.has(previous_key):
-		return previous_key
-	if candidates.is_empty():
-		return current_key
-	candidates.sort()
-	return candidates[train_index % candidates.size()]
+	return RailOperations.choose_next_key(rail_network, current_key, previous_key, train_index, rail_switch_routes)
 
 func _update_trains(delta: float) -> void:
-	# Single-track operating rule: keep a full train-length safety gap between consists.
+	# Reserve occupied track blocks and identify station cells before moving any consist.
 	const TRAIN_SAFE_GAP := 44.0
+	var train_states: Array = []
+	for train_index in trains.size():
+		var state_train := trains[train_index]
+		train_states.append({
+			"id": str(train_index),
+			"rail_key": str(state_train.get_meta("rail_key", "")),
+			"next_rail_key": str(state_train.get_meta("next_rail_key", ""))
+		})
+	var block_occupancy := RailOperations.build_block_occupancy(train_states)
+	var station_keys: Dictionary = {}
+	if is_instance_valid(city_items):
+		for city_item in city_items.get_children():
+			if city_item.name == "Station":
+				station_keys[_cell_key(city_item.position)] = true
 	for index in trains.size():
 		var train := trains[index]
 		var keys: Array = rail_network.keys()
@@ -2485,10 +2488,26 @@ func _update_trains(delta: float) -> void:
 		if not rail_network.has(next_key):
 			next_key = _choose_next_rail_key(current_key, "", index)
 		var progress := float(train.get_meta("rail_progress", 0.0))
+		var station_stop_key := str(train.get_meta("station_stop_key", ""))
+		var station_dwell := float(train.get_meta("station_dwell_remaining", 0.0))
+		if station_keys.has(current_key):
+			if station_stop_key != current_key:
+				station_stop_key = current_key
+				station_dwell = RailOperations.start_station_dwell(5.0)
+			station_dwell = RailOperations.station_dwell_remaining(station_dwell, delta)
+		else:
+			station_stop_key = ""
+			station_dwell = 0.0
+		train.set_meta("station_stop_key", station_stop_key)
+		train.set_meta("station_dwell_remaining", station_dwell)
 		var a: Vector3 = rail_network[current_key]
 		var b: Vector3 = rail_network[next_key] if rail_network.has(next_key) else a
 		var direction := (b - a).normalized()
 		var speed := 7.0
+		var signal := RailOperations.signal_state(current_key, next_key, str(index), block_occupancy)
+		train.set_meta("signal_state", signal)
+		if signal == "red" or station_dwell > 0.0:
+			speed = 0.0
 		var candidate := a.lerp(b, minf(1.0, (progress + delta * speed) / GRID))
 		for other_index in trains.size():
 			if other_index == index:
