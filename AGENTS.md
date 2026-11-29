@@ -19,6 +19,14 @@ Build a polished, stable, Android-first 3D city-building game in Godot 4.4.1. Im
 - Keep all normal development on `autonomous/production-roadmap` or a dedicated feature branch based on it.
 - Do not merge unverified code or push directly to `main`.
 
+## Visual audit and repair
+- Every visual-audit PNG must be analyzed by `scripts/analyze_visual_audit.py`; upload both screenshot and JSON report.
+- Treat the analyzer as capture-integrity/render-sanity checks only. It is not semantic visual AI and cannot identify scene-level defects or prove their root causes.
+- Follow `VISUAL_AUTONOMOUS_AUDIT.md` for screenshot inspection, defect triage, source tracing, source-level repair, recapture and regression verification.
+- Never weaken screenshot thresholds, alter audit framing or remove scene content merely to make a visual check pass.
+- Do not claim unattended AI visual diagnosis or self-healing unless an actual vision-capable coding-agent runner is configured and active.
+- Preserve the no-paid-API requirement and the existing human-approval boundaries.
+
 ## Required verification
 - Add or update automated regression tests for every non-trivial gameplay/storage change.
 - Run relevant Godot headless tests, project import and gameplay smoke test.
