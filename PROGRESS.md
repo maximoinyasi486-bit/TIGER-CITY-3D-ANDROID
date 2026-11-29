@@ -127,3 +127,5 @@ Active branch: `autonomous/production-roadmap`
 - The visual-audit analyzer and regression tests were also added to this development branch to restore the full CI path after PR #7 exposed missing scripts on main.
 - Implementation SHA: `665e0be5a7196039f70917f144d5d7c79fbcf9c4`. CI has not yet completed on this SHA; do not mark the rail milestone verified.
 - Remaining rail scope: buildable/player-operable switch assets and UI, explicit signal visualization, station platform passenger operations, and multi-train timetable/scheduling. Existing 44 m train-spacing safeguard remains active. No Android APK/device QA performed.
+
+- CI found and fixed a GDScript parse error: renamed reserved identifier `signal` to `signal_aspect` in `scripts/main.gd`. Revalidation is required on the corrected head.
