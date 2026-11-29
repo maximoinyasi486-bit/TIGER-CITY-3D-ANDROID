@@ -78,6 +78,7 @@ jobs:
         run: godot --headless --path . --script res://scripts/tests/test_city_save_store.gd
       - name: Run deterministic road routing regression tests
         run: godot --headless --path . --script res://scripts/tests/test_road_router.gd
+
       - name: Run bus transit route and passenger regression tests
         run: godot --headless --path . --script res://scripts/tests/test_bus_transit.gd
 
@@ -96,12 +97,23 @@ jobs:
           sudo apt-get install -y xvfb
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --script res://scripts/visual_audit_capture.gd
 
-      - name: Upload 3D visual audit evidence
+      - name: Analyze screenshot integrity and render sanity
+        run: |
+          python -m pip install --disable-pip-version-check Pillow
+          python scripts/analyze_visual_audit.py /tmp/tiger-city-visual-audit.png /tmp/tiger-city-visual-audit-report.json
+ 
+      - name: Test screenshot diagnostic analyzer
+        run: python -m unittest scripts/test_visual_audit.py
+
+      - name: Upload visual audit evidence and machine report
         uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: tiger-city-3d-visual-audit
-          path: /tmp/tiger-city-visual-audit.png
-          if-no-files-found: error
+          path: |
+            /tmp/tiger-city-visual-audit.png
+            /tmp/tiger-city-visual-audit-report.json
+          if-no-files-found: warn
           retention-days: 14
 
   autonomous-orchestrator:
