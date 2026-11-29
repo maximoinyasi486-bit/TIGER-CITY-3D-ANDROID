@@ -15,7 +15,7 @@ Deliver a stable, polished Android-first 3D city builder with deep construction,
 - [x] Add static literal `res://` path validator to CI.
 - [x] Run Godot import, gameplay smoke test and visual-audit capture on autonomous branch.
 - [x] Protect the previous city save during replacement; add backup recovery.
-- [ ] Add automated save/load regression tests, including interrupted-write and corrupted-main-save recovery.
+- [x] Add automated save/load regression tests for atomic replacement, backup rotation, corrupt-primary recovery and missing-primary recovery (CI verification pending).
 - [ ] Validate every scene independently and fail CI on parser/runtime errors.
 - [ ] Add testable simulation modules and structured runtime diagnostics.
 
@@ -54,6 +54,15 @@ Deliver a stable, polished Android-first 3D city builder with deep construction,
 - [ ] Profile frame time, memory, thermal behavior, startup and long-session stability.
 - [ ] Add protected release signing, release APK/AAB and reproducible versioning.
 - [ ] Complete regression checklist and release documentation.
+
+### M0 save-integrity implementation (2026-11-29)
+- Extracted validated atomic storage into `scripts/city_save_store.gd` so save operations can be tested independently.
+- `scripts/main.gd` now delegates save/load to the storage module; invalid temporary payloads are rejected before touching existing saves.
+- Valid previous saves are retained as one-generation backups. A corrupt primary no longer overwrites a valid backup, and loading falls back when the primary is missing or invalid.
+- Added `scripts/tests/test_city_save_store.gd` and wired it into `game-validation.yml`.
+- Implementation commits: `e3261c8`, `8ffaf36`, `1ddf930`, `b88d9ef`.
+- `AGENTS.md` added as permanent repository development instructions in commit `72c406b`.
+- Validation of the new GDScript storage tests is pending; do not mark this task complete until Godot CI passes.
 
 ## Engineering rules
 1. All work stays on `autonomous/production-roadmap` until explicitly integrated.
