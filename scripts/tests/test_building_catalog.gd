@@ -5,6 +5,8 @@ func _initialize() -> void:
 	_test_catalog_integrity()
 	_test_progression_unlocks()
 	_test_building_profiles()
+	_test_category_coverage()
+	_test_mountain_buildings()
 	print("BUILDING CATALOG TESTS PASSED")
 	quit()
 
@@ -32,3 +34,25 @@ func _test_building_profiles() -> void:
 	assert(BuildingCatalog.is_building("university"))
 	assert(not BuildingCatalog.is_building("road"))
 	assert(BuildingCatalog.profile("hotel").get("floors", 0) == 12)
+
+func _test_category_coverage() -> void:
+	var minimums := {
+		"Residential": 10,
+		"Commercial": 10,
+		"Industrial": 8,
+		"Leisure": 8,
+		"Education": 6,
+		"Transport": 8,
+		"Public Services": 8,
+		"Utilities": 10
+	}
+	for category in minimums:
+		assert(BuildingCatalog.entries_for_category(category).size() >= int(minimums[category]), "Not enough entries in " + category)
+	assert(BuildingCatalog.CATALOG.size() >= 68, "Catalogue must contain broad SimCity-style variety")
+
+func _test_mountain_buildings() -> void:
+	assert(BuildingCatalog.is_mountain_building("residential_cottage"))
+	assert(BuildingCatalog.is_mountain_building("residential_villa"))
+	assert(BuildingCatalog.is_mountain_building("hotel"))
+	assert(BuildingCatalog.is_mountain_building("leisure_mountain_resort"))
+	assert(not BuildingCatalog.is_mountain_building("residential_highrise"))
