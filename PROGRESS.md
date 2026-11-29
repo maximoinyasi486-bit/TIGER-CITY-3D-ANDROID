@@ -145,3 +145,11 @@ Active branch: `autonomous/production-roadmap`
 - Added emissive 3D signal lenses that display red/green aspects from train block occupancy.
 - Added a Rail Switch Mode control to the City Control Center. Tapping a junction cycles among connected exits; switch choices are saved and restored with the city.
 - Added deterministic switch-cycle regression tests. Gameplay CI verification pending.
+
+
+## 2026-11-29 — Rail timetable and safe dispatch (implementation pending CI)
+- Added `scripts/rail_timetable.gd` with deterministic train headway calculation (18 seconds between service starts), countdown handling and next-block reservation checks.
+- Integrated per-train dispatch countdowns in `scripts/main.gd`. A train is held until its scheduled departure and until its next block is unoccupied by another train; existing red-signal and 44 m physical separation checks remain active.
+- Added `scripts/tests/test_rail_timetable.gd` for staggered headways, countdown clamping, occupied-block rejection, same-train reservation and free-block dispatch.
+- Added the timetable regression test to `.github/workflows/game-validation.yml`.
+- Branch: `autonomous/rail-timetable-dispatch`. Full Godot 4.4.1 CI is required before this work is considered verified or merged. Android APK export and physical-device QA remain unverified.
