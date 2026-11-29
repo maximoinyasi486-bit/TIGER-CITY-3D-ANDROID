@@ -123,3 +123,10 @@ Deliver a stable, polished Android-first 3D city builder with deep construction,
 - Regression coverage includes normal boarding/fare accounting, capacity overflow with waiting queue retention, and invalid/negative input clamping.
 - CI workflow now runs `scripts/tests/test_rail_passengers.gd`.
 - This is a first-pass station service simulation, not yet a full origin/destination model. Player-operated switches, visible signals and timetable dispatch remain unfinished.
+
+
+### M3 — Rail visual controls (2026-11-29)
+- [x] Add visible 3D two-aspect red/green signal lenses to player-built rail tiles.
+- [x] Add player-facing rail switch mode; tap a rail junction to cycle deterministic outgoing routes.
+- [x] Persist player switch selections in city saves and restore them on load.
+- [x] Add deterministic switch-cycle regression coverage; CI verification pending.

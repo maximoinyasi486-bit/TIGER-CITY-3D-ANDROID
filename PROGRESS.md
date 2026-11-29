@@ -138,3 +138,10 @@ Active branch: `autonomous/production-roadmap`
 - Added `scripts/tests/test_rail_passengers.gd` and wired it into the Godot gameplay validation workflow.
 - Verification is pending on this branch. Do not mark the feature complete or merge it until the full Godot 4.4.1 workflow passes.
 - Remaining rail work: player-operated switch controls and visible signals, improved passenger demand tied to local zoning, timetables and safe multi-train dispatch. Android APK export and physical-device QA remain unverified.
+
+
+### 2026-11-29 — Visible rail signals and player-operated switches
+- Started branch `autonomous/rail-visual-signals-switch-controls` from merged Rail Passenger Service baseline.
+- Added emissive 3D signal lenses that display red/green aspects from train block occupancy.
+- Added a Rail Switch Mode control to the City Control Center. Tapping a junction cycles among connected exits; switch choices are saved and restored with the city.
+- Added deterministic switch-cycle regression tests. Gameplay CI verification pending.

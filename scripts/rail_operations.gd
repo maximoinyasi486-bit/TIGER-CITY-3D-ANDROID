@@ -50,6 +50,27 @@ static func choose_next_key(rail_network: Dictionary, current_key: String, previ
 	candidates.sort()
 	return candidates[posmod(train_index, candidates.size())]
 
+static func switch_candidates(rail_network: Dictionary, current_key: String) -> Array[String]:
+	var candidates: Array[String] = []
+	if not rail_network.has(current_key):
+		return candidates
+	var point: Vector3 = rail_network[current_key]
+	for offset in [Vector3(4.0, 0, 0), Vector3(-4.0, 0, 0), Vector3(0, 0, 4.0), Vector3(0, 0, -4.0)]:
+		var candidate := str(roundi((point.x + offset.x) / 4.0)) + ":" + str(roundi((point.z + offset.z) / 4.0))
+		if rail_network.has(candidate):
+			candidates.append(candidate)
+	candidates.sort()
+	return candidates
+
+
+static func cycle_switch_route(rail_network: Dictionary, current_key: String, selected_key: String = "") -> String:
+	var candidates := switch_candidates(rail_network, current_key)
+	if candidates.size() < 2:
+		return ""
+	var current_index := candidates.find(selected_key)
+	return candidates[0] if current_index < 0 else candidates[(current_index + 1) % candidates.size()]
+
+
 static func station_dwell_remaining(current_remaining: float, delta: float, dwell_seconds: float = 5.0) -> float:
 	if current_remaining <= 0.0:
 		return 0.0
