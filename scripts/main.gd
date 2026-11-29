@@ -15,6 +15,7 @@ const RoadRouter = preload("res://scripts/road_router.gd")
 const BusTransit = preload("res://scripts/bus_transit.gd")
 const RailOperations = preload("res://scripts/rail_operations.gd")
 const RailPassengers = preload("res://scripts/rail_passengers.gd")
+const RailTimetable = preload("res://scripts/rail_timetable.gd")
 const PLOT_SIZE := 8.0
 const PLOT_PRICE := 3500
 
@@ -2454,6 +2455,7 @@ func _create_trains() -> void:
 		train.set_meta("rail_key", "")
 		train.set_meta("next_rail_key", "")
 		train.set_meta("rail_progress", float(index) * 20.0)
+		train.set_meta("dispatch_wait_remaining", RailTimetable.scheduled_delay(index, 18.0))
 		# Distinct detailed CC0 rail models: metro passenger unit, rail locomotive
 		# for freight, and the separately sourced detailed locomotive for express.
 		var train_path := "res://assets/models/transit_real/subway_train.glb"
@@ -2602,7 +2604,11 @@ func _update_trains(delta: float) -> void:
 		var signal_aspect := RailOperations.signal_state(current_key, next_key, str(index), block_occupancy)
 		train.set_meta("signal_state", signal_aspect)
 		_set_rail_signal_aspect(current_key, signal_aspect)
-		if signal_aspect == "red" or station_dwell > 0.0:
+		var dispatch_wait := RailTimetable.tick_wait(float(train.get_meta("dispatch_wait_remaining", 0.0)), delta)
+		train.set_meta("dispatch_wait_remaining", dispatch_wait)
+		var dispatch_allowed := RailTimetable.can_depart(dispatch_wait, current_key, next_key, str(index), block_occupancy)
+		train.set_meta("dispatch_state", "ready" if dispatch_allowed else "held")
+		if signal_aspect == "red" or station_dwell > 0.0 or not dispatch_allowed:
 			speed = 0.0
 		var candidate := a.lerp(b, minf(1.0, (progress + delta * speed) / GRID))
 		for other_index in trains.size():

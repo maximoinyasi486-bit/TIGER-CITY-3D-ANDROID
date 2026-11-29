@@ -88,6 +88,9 @@ jobs:
       - name: Run rail passenger boarding and alighting regression tests
         run: godot --headless --path . --script res://scripts/tests/test_rail_passengers.gd
 
+      - name: Run rail timetable and safe dispatch regression tests
+        run: godot --headless --path . --script res://scripts/tests/test_rail_timetable.gd
+
       - name: Import project and validate scripts and GLB assets
         run: |
           godot --version

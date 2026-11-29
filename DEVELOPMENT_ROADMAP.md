@@ -130,3 +130,11 @@ Deliver a stable, polished Android-first 3D city builder with deep construction,
 - [x] Add player-facing rail switch mode; tap a rail junction to cycle deterministic outgoing routes.
 - [x] Persist player switch selections in city saves and restore them on load.
 - [x] Add deterministic switch-cycle regression coverage; CI verification pending.
+
+
+### M3 — Timetable and safe multi-train dispatch
+- [x] Add deterministic 18-second headway staggering for the three train services.
+- [x] Hold a train until its timetable countdown expires and its next track block is available to it.
+- [x] Keep block occupancy ownership as the authority for opposing/same-block dispatch safety.
+- [x] Add headless regression coverage for headway calculation, countdown behavior, occupied-block rejection, owner re-entry and free-block dispatch.
+- [ ] Verify the integrated milestone with the full Godot 4.4.1 CI workflow before merging.
