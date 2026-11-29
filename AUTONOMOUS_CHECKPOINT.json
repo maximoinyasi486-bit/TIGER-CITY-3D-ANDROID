@@ -1,13 +1,11 @@
 {
   "schema_version": 1,
   "branch": "autonomous/production-roadmap",
-  "status": "verification_pending",
+  "status": "ready_for_development",
   "last_verified_sha": "e76889277f45be8370d1d950ef51ba2315cf48e4",
   "last_verification_run_id": 46235702564,
-  "last_verification_conclusion": "in_progress",
-  "pending_run_ids": [
-    46235702564
-  ],
+  "last_verification_conclusion": "success",
+  "pending_run_ids": [],
   "retry_policy": {
     "max_attempts": 2,
     "retry_only_failed_jobs": true
@@ -34,9 +32,9 @@
     "Road routing implementation is committed; the current full validation run has passed dedicated route tests but remains in progress at Godot editor import. Do not describe M2 as fully verified until the workflow is green."
   ],
   "pending_verification_sha": "65769569a8e7a3d2caf9cce075629a6287aaef86",
-  "last_verification_sha": "13cf12bdfb98cb0a7c254a9214901ac679080b08",
+  "last_verification_sha": "65769569a8e7a3d2caf9cce075629a6287aaef86",
   "last_run_attempt": 1,
-  "last_successful_verification": "2026-11-29T06:36:14.878Z",
+  "last_successful_verification": "2026-11-29T07:00:10.626Z",
   "last_observed_steps": {
     "Python checkpoint state tests": "success",
     "Godot city save recovery regression tests": "success",
