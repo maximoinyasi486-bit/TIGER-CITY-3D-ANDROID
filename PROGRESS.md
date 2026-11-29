@@ -110,3 +110,11 @@ Active branch: `autonomous/production-roadmap`
 - Verified implementation creates a route from the placed bus stops in deterministic sorted order and supports route reversal and service stop/start.
 - Manual stop reordering and player-editable fare/capacity controls remain future refinements; current defaults are capacity 40 and fare 3 coins.
 - Passenger demand is currently a lightweight population-based estimate, not household-level origin/destination demand.
+
+## 2026-11-29 — Expanded screenshot diagnostics (CI verification pending)
+- Added a normalized 4-by-3 screenshot grid with per-region color diversity, channel variation and mean luminance metrics to help localize unusually flat image regions.
+- Added unit tests covering missing, unreadable, blank, too-small and visually varied synthetic screenshots.
+- Wired the tests into `game-validation.yml`; screenshot and machine-readable report remain CI artifacts.
+- Updated `VISUAL_AUTONOMOUS_AUDIT.md` to explain the capabilities and limitations accurately.
+- Branch: `autonomous/visual-audit-diagnostics`. Awaiting the branch workflow result; do not call this verified until CI passes.
+- The analyzer is not semantic AI and does not write code fixes. A persistent vision-capable coding-agent runner is still not configured; GitHub repository access itself is already connected.
