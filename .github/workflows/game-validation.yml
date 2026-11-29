@@ -6,9 +6,21 @@ on:
       - main
       - 'feature/**'
       - 'autonomous/**'
+    paths-ignore:
+      - 'AUTONOMOUS_CHECKPOINT.json'
+      - 'AUTONOMOUS_LOOP.md'
+      - 'scripts/autonomous_loop_state.py'
+      - 'scripts/test_autonomous_loop_state.py'
+      - '.github/workflows/autonomous-*.yml'
   pull_request:
     branches:
       - main
+    paths-ignore:
+      - 'AUTONOMOUS_CHECKPOINT.json'
+      - 'AUTONOMOUS_LOOP.md'
+      - 'scripts/autonomous_loop_state.py'
+      - 'scripts/test_autonomous_loop_state.py'
+      - '.github/workflows/autonomous-*.yml'
 
 permissions:
   contents: read
