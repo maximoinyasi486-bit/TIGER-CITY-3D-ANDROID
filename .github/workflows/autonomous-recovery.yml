@@ -1,0 +1,99 @@
+name: Autonomous completed-run recovery
+
+on:
+  workflow_run:
+    workflows:
+      - Godot gameplay validation
+    types:
+      - completed
+    branches:
+      - 'autonomous/**'
+
+permissions:
+  contents: read
+
+jobs:
+  recover:
+    if: github.event.workflow_run.head_branch == 'autonomous/production-roadmap'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: write
+    steps:
+      - name: Inspect terminal result and retry failed jobs once
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const run = context.payload.workflow_run;
+            const branch = run.head_branch;
+            const runId = run.id;
+            const attempt = Number(run.run_attempt || 1);
+            const maxAttempts = 2;
+            const { data: jobs } = await github.rest.actions.listJobsForWorkflowRun({
+              owner, repo, run_id: runId, per_page: 100
+            });
+            const failedJobs = jobs.jobs
+              .filter(job => job.conclusion === 'failure')
+              .map(job => ({
+                name: job.name,
+                html_url: job.html_url,
+                failed_steps: (job.steps || [])
+                  .filter(step => step.conclusion === 'failure')
+                  .map(step => step.name)
+              }));
+            const path = 'AUTONOMOUS_CHECKPOINT.json';
+            const { data: file } = await github.rest.repos.getContent({
+              owner, repo, path, ref: branch
+            });
+            const checkpoint = JSON.parse(Buffer.from(file.content, 'base64').toString('utf8'));
+            checkpoint.last_verification_run_id = runId;
+            checkpoint.last_verification_sha = run.head_sha;
+            checkpoint.last_verification_conclusion = run.conclusion;
+            checkpoint.last_run_attempt = attempt;
+            checkpoint.pending_run_ids = (checkpoint.pending_run_ids || []).filter(id => id !== runId);
+            checkpoint.failed_jobs = failedJobs;
+            if (run.conclusion === 'success') {
+              checkpoint.status = 'ready_for_development';
+              checkpoint.last_successful_verification = new Date().toISOString();
+              delete checkpoint.blocking_failure;
+              core.notice('Verification passed; checkpoint is ready for the next milestone.');
+            } else if (['failure', 'timed_out'].includes(run.conclusion) && attempt < maxAttempts) {
+              checkpoint.status = 'verification_retry_requested';
+              checkpoint.pending_run_ids = [...new Set([...checkpoint.pending_run_ids, runId])];
+              core.warning('Terminal verification failed. Failed job/step names are recorded; retrying failed jobs once.');
+              await github.rest.actions.reRunFailedJobsForWorkflowRun({ owner, repo, run_id: runId });
+            } else {
+              checkpoint.status = 'verification_blocked';
+              checkpoint.blocking_failure = {
+                run_id: runId,
+                sha: run.head_sha,
+                conclusion: run.conclusion,
+                attempt,
+                failed_jobs: failedJobs,
+                message: 'Automatic retry limit reached or run was cancelled. Inspect the linked job logs, fix the cause and push a new commit.'
+              };
+              core.error('Verification remains blocked; no failed run was marked successful.');
+            }
+            const content = Buffer.from(JSON.stringify(checkpoint, null, 2) + '\n').toString('base64');
+            await github.rest.repos.createOrUpdateFileContents({
+              owner, repo, path,
+              message: 'Record completed autonomous verification result',
+              content, sha: file.sha, branch
+            });
+            const summary = await core.summary
+              .addHeading('TIGER CITY completed-run recovery')
+              .addTable([
+                [{data:'Run',header:true},{data:'SHA',header:true},{data:'Conclusion',header:true},{data:'Attempt',header:true}],
+                [String(runId), run.head_sha, String(run.conclusion), String(attempt)]
+              ]);
+            if (failedJobs.length) {
+              summary.addHeading('Failed jobs and steps');
+              for (const job of failedJobs) {
+                summary.addLink(job.name, job.html_url);
+                summary.addList(job.failed_steps.length ? job.failed_steps : ['No failed step detail returned']);
+              }
+            }
+            await summary.addText('Checkpoint status: ' + checkpoint.status).write();

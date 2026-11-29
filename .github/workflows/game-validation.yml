@@ -4,9 +4,31 @@ on:
   push:
     branches:
       - main
+      - 'feature/**'
+      - 'autonomous/**'
+    paths-ignore:
+      - 'AGENTS.md'
+      - 'DEVELOPMENT_ROADMAP.md'
+      - 'PROGRESS.md'
+      - 'AUTONOMOUS_DEVELOPMENT.md'
+      - 'AUTONOMOUS_CHECKPOINT.json'
+      - 'AUTONOMOUS_LOOP.md'
+      - 'scripts/autonomous_loop_state.py'
+      - 'scripts/test_autonomous_loop_state.py'
+      - '.github/workflows/autonomous-*.yml'
   pull_request:
     branches:
       - main
+    paths-ignore:
+      - 'AGENTS.md'
+      - 'DEVELOPMENT_ROADMAP.md'
+      - 'PROGRESS.md'
+      - 'AUTONOMOUS_DEVELOPMENT.md'
+      - 'AUTONOMOUS_CHECKPOINT.json'
+      - 'AUTONOMOUS_LOOP.md'
+      - 'scripts/autonomous_loop_state.py'
+      - 'scripts/test_autonomous_loop_state.py'
+      - '.github/workflows/autonomous-*.yml'
 
 permissions:
   contents: read
@@ -46,6 +68,15 @@ jobs:
             rm -f "$decoded"
           done
 
+      - name: Validate literal Godot resource paths
+        run: python scripts/validate_resource_paths.py
+
+      - name: Test autonomous checkpoint state transitions
+        run: python -m unittest scripts/test_autonomous_loop_state.py
+
+      - name: Run city save recovery regression tests
+        run: godot --headless --path . --script res://scripts/tests/test_city_save_store.gd
+
       - name: Import project and validate scripts and GLB assets
         run: |
           godot --version
@@ -68,3 +99,69 @@ jobs:
           path: /tmp/tiger-city-visual-audit.png
           if-no-files-found: error
           retention-days: 14
+
+  autonomous-orchestrator:
+    name: Record result and recover failed verification
+    needs: validate
+    if: always() && github.ref == 'refs/heads/autonomous/production-roadmap'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - name: Record terminal result and retry safely
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const runId = context.runId;
+            const runAttempt = Number(process.env.GITHUB_RUN_ATTEMPT || '1');
+            const sha = context.sha;
+            const conclusion = '${{ needs.validate.result }}';
+            const branch = context.ref.replace('refs/heads/', '');
+            if (branch !== 'autonomous/production-roadmap') {
+              core.info('Not the autonomous development branch; skipping checkpoint update.');
+              return;
+            }
+            const checkpointPath = 'AUTONOMOUS_CHECKPOINT.json';
+            const { data: file } = await github.rest.repos.getContent({
+              owner, repo, path: checkpointPath, ref: branch
+            });
+            const checkpoint = JSON.parse(Buffer.from(file.content, 'base64').toString('utf8'));
+            checkpoint.last_verification_run_id = runId;
+            checkpoint.last_verification_sha = sha;
+            checkpoint.last_verification_conclusion = conclusion;
+            checkpoint.last_run_attempt = runAttempt;
+            checkpoint.pending_run_ids = (checkpoint.pending_run_ids || []).filter(id => id !== runId);
+            if (conclusion === 'success') {
+              checkpoint.status = 'ready_for_development';
+              checkpoint.last_successful_verification = new Date().toISOString();
+              core.notice('Verification passed. The checkpoint is ready for the next development task.');
+            } else if (runAttempt < Number(checkpoint.retry_policy?.max_attempts || 2)) {
+              checkpoint.status = 'verification_retry_pending';
+              checkpoint.pending_run_ids = [...new Set([...checkpoint.pending_run_ids, runId])];
+              core.warning('Verification failed. The completed-run recovery listener will inspect logs and request one retry when enabled on the default branch.');
+            } else {
+              checkpoint.status = 'verification_blocked';
+              checkpoint.blocking_failure = {
+                run_id: runId, sha, conclusion, attempt: runAttempt,
+                message: 'Automatic retry limit reached. Inspect job logs and fix the cause before continuing.'
+              };
+              core.error('Verification remains blocked after the retry limit.');
+            }
+            const body = Buffer.from(JSON.stringify(checkpoint, null, 2) + '\n').toString('base64');
+            await github.rest.repos.createOrUpdateFileContents({
+              owner, repo, path: checkpointPath,
+              message: 'Update autonomous verification checkpoint',
+              content: body, sha: file.sha, branch
+            });
+            const summary = await core.summary
+              .addHeading('TIGER CITY autonomous verification')
+              .addTable([
+                [{data:'Run',header:true},{data:'SHA',header:true},{data:'Result',header:true},{data:'Attempt',header:true}],
+                [String(runId), sha, conclusion, String(runAttempt)]
+              ]);
+            summary.addRaw('Checkpoint status: ' + checkpoint.status).addEOL();
+            await summary.write();

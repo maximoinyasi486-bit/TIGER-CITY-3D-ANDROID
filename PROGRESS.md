@@ -1,0 +1,79 @@
+# TIGER CITY 3D — DEVELOPMENT PROGRESS
+
+Last updated: 2026-11-29  
+Active branch: `autonomous/production-roadmap`
+
+## Current verified baseline
+- Godot version: 4.4.1.
+- Project configuration: Godot config v5; main scene `res://scenes/main.tscn`; Compatibility renderer; landscape Android preset.
+- Asset inventory: 150 tracked files, 102 GLB models, 13 scenes, 4 GDScript files.
+- Static resource scan of the audited main script found 71 distinct resource paths and no missing path.
+- Main gameplay domains already present: construction/zoning, terrain, roads/rail, vehicles, buses, trains, ships, services, utilities, economy, population growth, missions, day/night, autosave, save/load and mobile controls.
+
+## Completed in this execution
+
+### 2026-11-29 — Audit and branch setup
+- Created `autonomous/production-roadmap` from audited baseline `146fcd61787163aa96cd38197a9edca2bd2daf10`.
+- Added `AUTONOMOUS_DEVELOPMENT.md` with repository audit, risk assessment and production roadmap.
+- Added `scripts/validate_resource_paths.py`.
+- Updated `.github/workflows/game-validation.yml` to run resource validation and include autonomous branches.
+- Validation run [46231198237](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/46231198237) completed **success**. Godot import, asset validation, gameplay smoke test, screenshot capture and artifact upload all passed.
+
+### 2026-11-29 — Save integrity improvement
+- Found a critical save replacement risk: previous implementation deleted the existing save after a rename failure, before proving the new temporary file could be finalized.
+- Updated `_save_city()` to preserve the old save as `tiger_city_save.bak`, install the new temporary save, restore the old save if finalization fails, and retain the backup if restoration itself fails.
+- Updated `_load_city()` to recover from the backup if the primary save is missing or invalid.
+- Commits:
+  - `03f98a1` — audit and initial roadmap.
+  - `b514273` — resource-path validator.
+  - `34f2c76` — CI integration; validation passed.
+  - `6311499` — safer save replacement.
+  - `2b68cb7` — save recovery fallback.
+- **Pending verification:** Godot parser/import/smoke test for commits `6311499` and `2b68cb7`.
+
+## Current work state
+| Area | Status | Evidence / next action |
+|---|---|---|
+| Static repository audit | Complete | `AUTONOMOUS_DEVELOPMENT.md` |
+| Dedicated branch | Complete | `autonomous/production-roadmap` |
+| Resource-path CI check | Passed | Run 46231198237 |
+| Godot import + gameplay smoke test | Passed on commit 34f2c76 | Re-run after save changes |
+| Save replacement protection | Implemented, awaiting CI | Validate error paths and parser |
+| Backup recovery | Implemented, awaiting CI | Add automated corruption/recovery test |
+| Traffic route planning | Not started | Inspect graph and implement/test path selection |
+| Bus passenger/route simulation | Not started | Design route data model compatible with saves |
+| Rail signaling/station operation | Not started | Implement block occupancy and stopping |
+| Android APK export | Not verified | Dispatch Android workflow and inspect artifact |
+| Physical Android testing | Blocked pending device | Requires real device access |
+| Release signing/AAB | Not started | Requires protected signing credentials |
+
+## Known limitations and blockers
+- No physical Android device is connected to this workflow.
+- Android build workflow is manual; current evidence does not establish a verified APK.
+- Release signing credentials are not available in repository automation.
+- Existing gameplay smoke test is short and does not yet exercise save corruption/recovery or all construction/transport edge cases.
+- Traffic currently follows deterministic road-neighbor selection, not destination-based pathfinding. Bus service is one bus with dwell behavior, not a passenger transit network. Rail has three moving consists but no signal/block/switch simulation.
+
+## Next independent tasks
+1. Verify save changes with Godot CI and fix any parser/runtime errors.
+2. Add save serialization/recovery regression coverage.
+3. Improve deterministic road routing and dead-end recovery, then add graph-focused validation.
+4. Expand bus route and passenger simulation.
+5. Keep roadmap/progress updated with each verified commit.
+
+
+## 2026-11-29 — Save integrity regression implementation (verification pending)
+- Added `scripts/city_save_store.gd`, a reusable storage module that validates temporary JSON before rotating the existing save, retains a one-generation known-good backup, and preserves a valid backup when the primary is corrupt.
+- Replaced the inline save/load file operations in `scripts/main.gd` with calls to `CitySaveStore.write_atomic()` and `CitySaveStore.read_best()`.
+- Added headless regression tests in `scripts/tests/test_city_save_store.gd` for first save, replacement/backup rotation, corrupt-primary recovery, overwrite of a corrupt primary without losing the good backup, missing-primary recovery and rejection of invalid primary/backup files.
+- Added the Godot regression test command to `.github/workflows/game-validation.yml`.
+- Added permanent development instructions in `AGENTS.md`.
+- Implementation commits: `e3261c8e447b7c47670ec1aece77c2e5b52da479`, `8ffaf36f59f22d68b98849bab42403fff07cbcdc`, `1ddf9309df309005cd8ec274feb7926defa3c610`, `b88d9ef90d62af31adab4fb93733aea34815441c`, `72c406b9a63fd62497ebe21602b9bf32eac9c78c`, `bc2e817ec19c1d8cae49265533a537e97674d311`, `59aeb3132350bccb2326dd7b8e3d503269d2079e`.
+- Validation run [46233932576](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/46233932576) is currently in progress on code SHA `59aeb3132350bccb2326dd7b8e3d503269d2079e`. The Python checkpoint tests and the new Godot city-save regression test step have both completed successfully. Godot editor import, gameplay smoke test, visual screenshot and artifact upload are still pending. Earlier runs for intermediate commits were cancelled by subsequent pushes, not passed or failed.
+- The Python checkpoint-state unit tests passed in an earlier CI run, but this does not verify the new GDScript save module.
+
+## Next task checkpoint
+1. Inspect run `46233932576` and wait for its terminal result. If it fails, inspect job logs, correct the GDScript parse/runtime/test failure and push a fix.
+2. Once save regression tests and the full Godot validation workflow pass, mark M0 save regression coverage complete and record the run ID.
+3. Next gameplay milestone: M2 destination-aware road routing. Inspect `_choose_next_road_key()`, `_update_traffic()`, road-network rebuild/update code and vehicle metadata. Implement a deterministic shortest-path planner over connected road cells with stable tie-breaking, no immediate U-turn unless a dead end, and route invalidation when roads are removed. Add headless graph tests for a straight segment, T-junction, four-way junction, loop and disconnected destination before integrating traffic.
+4. Keep bus passenger/route simulation, rail blocks/signals, deeper citizen/economy/service simulation, visual fixes and Android QA as later unfinished milestones.

@@ -9,6 +9,8 @@ const CITY_LIMIT := 96.0
 const SAVE_PATH := "user://tiger_city_save.json"
 const SAVE_VERSION := 4
 const SAVE_TMP_PATH := "user://tiger_city_save.tmp"
+const SAVE_BACKUP_PATH := "user://tiger_city_save.bak"
+const CitySaveStore = preload("res://scripts/city_save_store.gd")
 const PLOT_SIZE := 8.0
 const PLOT_PRICE := 3500
 
@@ -28,7 +30,13 @@ const BUILD_COSTS := {
 
 var money := 25000
 var population := 0
+var jobs_available := 0
+var employed_citizens := 0
+var unemployed_citizens := 0
+var employment_coverage := 100
+var transit_coverage := 0
 var income_per_minute := 0
+var expenses_per_minute := 0
 var city_happiness := 100
 var power_coverage := 100
 var water_coverage := 100
@@ -105,6 +113,10 @@ const CITY_ASSET_SCENES := {
 }
 
 func _ready() -> void:
+	# Android can synthesize mouse events from touch input. The game already
+	# handles InputEventScreenTouch directly; allowing both streams can place
+	# a building twice from one physical tap on some devices.
+	Input.emulate_mouse_from_touch = false
 	audio_manager = preload("res://scripts/audio_manager.gd").new()
 	audio_manager.name = "AudioManager"
 	add_child(audio_manager)
@@ -479,14 +491,9 @@ func _build_rail_tunnel_gallery(center: Vector3, length: float) -> void:
 		gallery.add_child(lamp)
 
 func _create_starting_district() -> void:
-	# A small, non-owned visual starter neighbourhood makes the first launch
-	# feel like an inhabited city while keeping missions and the city economy
-	# tied to buildings the player actually constructs.
-	var district := Node3D.new()
-	district.name = "StarterDistrict"
-	city_items.add_child(district)
-	# Starter buildings are deliberately set back from the central avenue,
-	# cross street and rail corridor; no building footprint sits on a road tile.
+	# The starter neighbourhood is real simulation data, not decorative scenery.
+	# This makes its homes, shops, workplaces and services participate in growth,
+	# employment, city services, missions and save/load from the first launch.
 	var placements := [
 		{"kind": "residential", "x": -8.0, "z": -8.0},
 		{"kind": "residential", "x": -8.0, "z": 8.0},
@@ -498,7 +505,6 @@ func _create_starting_district() -> void:
 		{"kind": "tree", "x": 16.0, "z": 8.0},
 		{"kind": "tree", "x": -32.0, "z": -8.0},
 		{"kind": "tree", "x": -32.0, "z": 8.0},
-		# Expanded starter neighbourhood: varied homes, shops and workplaces.
 		{"kind": "residential", "x": 8.0, "z": -8.0},
 		{"kind": "residential", "x": 8.0, "z": 8.0},
 		{"kind": "commercial", "x": 24.0, "z": -8.0},
@@ -519,28 +525,13 @@ func _create_starting_district() -> void:
 		{"kind": "park", "x": 48.0, "z": 16.0}
 	]
 	for placement in placements:
-		var prop := Node3D.new()
-		prop.name = "Starter_" + str(placement.kind).capitalize()
-		prop.position = Vector3(float(placement.x), 0, float(placement.z))
-		district.add_child(prop)
-		match str(placement.kind):
-			"residential":
-				_build_building(prop, 3, Color(0.77, 0.67, 0.48), "home")
-			"commercial":
-				_build_building(prop, 4, Color(0.36, 0.61, 0.76), "shop")
-			"industrial":
-				_build_building(prop, 3, Color(0.59, 0.61, 0.62), "factory")
-			"skyscraper":
-				_build_building(prop, 12, Color(0.24, 0.38, 0.52), "tower")
-			"hospital":
-				_build_city_asset(prop, "hospital")
-			"school":
-				_build_city_asset(prop, "school")
-			"park":
-				_build_park(prop)
-			"tree":
-				_build_tree(prop)
-
+		var kind := str(placement.kind)
+		var point := Vector3(float(placement.x), 0.0, float(placement.z))
+		_add_city_item(kind, point, false)
+		placed_items.append({"kind": kind, "x": point.x, "z": point.z})
+	# New residents begin at two-thirds occupancy; remaining capacity fills
+	# gradually as jobs, utilities and public services improve.
+	population = _count_kind("residential") * 8
 
 func _setup_camera() -> void:
 	camera_pivot = Node3D.new()
@@ -551,7 +542,9 @@ func _setup_camera() -> void:
 	add_child(camera_pivot)
 	camera = Camera3D.new()
 	camera.name = "Camera3D"
-	camera.position = Vector3(0, 48, 68)
+	# Start closer to the playable district so building facades, roads and
+	# rail details are readable on a phone without hiding the surrounding map.
+	camera.position = Vector3(0, 38, 54)
 	camera.rotation_degrees = Vector3(-35, 0, 0)
 	camera.current = true
 	camera.fov = 58.0
@@ -2220,6 +2213,10 @@ func _create_traffic() -> void:
 		vehicle.set_meta("previous_road_key", "")
 		vehicle.set_meta("road_progress", 0.0)
 		vehicle.set_meta("home_road_key", start_key)
+		# The bus shares the public road graph but observes passenger-stop dwell time.
+		vehicle.set_meta("public_bus", index == 8)
+		vehicle.set_meta("bus_dwell_remaining", 0.0)
+		vehicle.set_meta("last_bus_stop_key", "")
 		add_child(vehicle)
 		var model_path: String = vehicle_paths[index]
 		var vehicle_paints := [Color(0.78, 0.78, 0.74), Color(0.12, 0.28, 0.42), Color(0.72, 0.12, 0.06), Color(0.18, 0.38, 0.22), Color(0.78, 0.58, 0.12)]
@@ -2517,6 +2514,55 @@ func _update_traffic(delta: float) -> void:
 		var lane_offset := 0.92 if index % 2 == 0 else -0.92
 		var lane_vector := Vector3(-direction.z, 0.0, direction.x) * lane_offset
 		var speed := 5.0 + float(index % 3) * 0.8
+		if bool(vehicle.get_meta("public_bus", false)):
+			var last_stop_key := str(vehicle.get_meta("last_bus_stop_key", ""))
+			# Re-arm a stop after the bus has departed its curb, so it can serve
+			# the same stop again on the next loop instead of stopping only once.
+			if last_stop_key != "":
+				var last_stop_found := false
+				for previous_stop in placed_items:
+					if str(previous_stop.get("kind", "")) != "bus_stop":
+						continue
+					var previous_stop_key := _cell_key(Vector3(float(previous_stop.get("x", 0.0)), 0.0, float(previous_stop.get("z", 0.0))))
+					if previous_stop_key != last_stop_key:
+						continue
+					last_stop_found = true
+					var departure_distance := Vector2(vehicle.position.x - float(previous_stop.get("x", 0.0)), vehicle.position.z - float(previous_stop.get("z", 0.0))).length()
+					if departure_distance > 9.0:
+						vehicle.set_meta("last_bus_stop_key", "")
+					break
+				if not last_stop_found:
+					vehicle.set_meta("last_bus_stop_key", "")
+			var dwell_remaining := float(vehicle.get_meta("bus_dwell_remaining", 0.0))
+			if dwell_remaining > 0.0:
+				vehicle.set_meta("bus_dwell_remaining", maxf(0.0, dwell_remaining - delta))
+				speed = 0.0
+			else:
+				# Only serve stops connected to a road cell; isolated props do not
+				# interrupt traffic or falsely represent public-transit coverage.
+				for stop in placed_items:
+					if str(stop.get("kind", "")) != "bus_stop":
+						continue
+					var stop_x := float(stop.get("x", 0.0))
+					var stop_z := float(stop.get("z", 0.0))
+					var stop_cell := _grid_cell(stop_x, stop_z)
+					var stop_connected := false
+					for offset in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+						var adjacent_road_key := str(stop_cell.x + offset.x) + ":" + str(stop_cell.y + offset.y)
+						if road_network.has(adjacent_road_key):
+							stop_connected = true
+							break
+					if not stop_connected:
+						continue
+					var stop_key := _cell_key(Vector3(stop_x, 0.0, stop_z))
+					if stop_key == str(vehicle.get_meta("last_bus_stop_key", "")):
+						continue
+					var stop_distance := Vector2(vehicle.position.x - stop_x, vehicle.position.z - stop_z).length()
+					if stop_distance <= 4.8:
+						vehicle.set_meta("last_bus_stop_key", stop_key)
+						vehicle.set_meta("bus_dwell_remaining", 2.5)
+						speed = 0.0
+						break
 		var progress := float(vehicle.get_meta("road_progress", 0.0))
 		var proposed_progress := minf(GRID, progress + delta * speed)
 		var proposed_position := from_point.lerp(to_point, proposed_progress / GRID) + lane_vector
@@ -2606,11 +2652,21 @@ func _process(delta: float) -> void:
 		var residents := _count_kind("residential")
 		var shops := _count_kind("commercial")
 		var factories := _count_kind("industrial")
-		population = residents * 12
 		_update_city_services()
+		_simulate_population_growth()
+		_update_city_services()
+		# Household tax revenue follows citizens who can actually find work.
+		# Commercial and industrial buildings also contribute business taxes.
 		var tax_multiplier := 0.35 + float(city_happiness) / 100.0 * 0.65
-		income_per_minute = int((shops * 90 + factories * 130 + residents * 25) * tax_multiplier)
-		money += income_per_minute
+		income_per_minute = int((shops * 90 + factories * 130 + employed_citizens * 25) * tax_multiplier)
+		var road_cost := _count_kind("road") * 4 + _count_kind("road_2lane") * 6 + _count_kind("road_4lane") * 10 + _count_kind("dirt_road") * 2
+		var transit_cost := _count_kind("rail") * 8 + _count_kind("station") * 35 + _count_kind("bus_stop") * 12
+		# _count_kind() already includes upgraded equivalents (hospital, campus,
+		# wind turbine, water tower and sewage plant), so count each service once.
+		var utility_cost := _count_kind("power") * 55 + _count_kind("water") * 38 + _count_kind("waste") * 42 + _count_kind("sewer") * 3 + _count_kind("water_pipe") * 2
+		var public_service_cost := _count_kind("clinic") * 28 + _count_kind("school") * 24 + _count_kind("police") * 30 + _count_kind("fire_station") * 32
+		expenses_per_minute = road_cost + transit_cost + utility_cost + public_service_cost
+		money += income_per_minute - expenses_per_minute
 		_refresh_stats()
 	_update_daylight()
 
@@ -2640,8 +2696,19 @@ func _count_kind(kind: String) -> int:
 
 func _update_city_services() -> void:
 	var homes := _count_kind("residential")
-	var people := homes * 12
-	population = people
+	var population_capacity := homes * 12
+	if homes == 0:
+		population = 0
+	else:
+		population = clampi(population, 0, population_capacity)
+	var people := population
+	# Model a realistic working-age share: children and non-working residents
+	# are not incorrectly counted as unemployed job seekers.
+	var workforce := int(ceil(float(people) * 0.58))
+	jobs_available = _count_kind("commercial") * 8 + _count_kind("industrial") * 18
+	employed_citizens = mini(workforce, jobs_available)
+	unemployed_citizens = maxi(0, workforce - employed_citizens)
+	employment_coverage = 100 if workforce == 0 else mini(100, int(float(employed_citizens) / float(workforce) * 100.0))
 	var power_capacity := _count_kind("power") * 120
 	var water_capacity := _count_kind("water") * 120
 	var connected_water_homes := _count_connected_homes("water_pipe", "water")
@@ -2656,8 +2723,11 @@ func _update_city_services() -> void:
 	power_coverage = 100 if people == 0 else mini(100, int(float(power_capacity) / float(people) * 100.0))
 	water_coverage = 100 if people == 0 else mini(100, mini(int(float(water_capacity) / float(people) * 100.0), water_network_score))
 	sewer_coverage = sewer_network_score
+	transit_coverage = _count_transit_connected_homes() if homes > 0 else 100
 	var scores: Array[int] = [power_coverage, water_coverage, sewer_network_score]
 	if people > 0:
+		scores.append(employment_coverage)
+		scores.append(transit_coverage)
 		scores.append(mini(100, int(float(health_capacity) / float(people) * 100.0)))
 		scores.append(mini(100, int(float(school_capacity) / float(people) * 100.0)))
 		scores.append(mini(100, int(float(police_capacity) / float(people) * 100.0)))
@@ -2668,14 +2738,76 @@ func _update_city_services() -> void:
 		total_score += score
 	city_happiness = int(float(total_score) / float(scores.size()))
 
+func _simulate_population_growth() -> void:
+	# Homes provide capacity; actual residents move in gradually instead of
+	# appearing instantly when a building is placed.
+	var capacity := _count_kind("residential") * 12
+	if capacity <= 0:
+		population = 0
+		return
+	if population >= capacity:
+		return
+	var happiness_factor := clampf(float(city_happiness - 25) / 75.0, 0.0, 1.0)
+	var employment_factor := clampf(float(employment_coverage - 20) / 80.0, 0.0, 1.0)
+	var demand := happiness_factor * employment_factor
+	if demand >= 0.08:
+		var available := capacity - population
+		var new_residents := maxi(1, int(ceil(float(available) * 0.012 * demand)))
+		population = mini(capacity, population + new_residents)
+	elif city_happiness < 18 and population > 0:
+		# Severe, sustained service failure causes a small population decline.
+		population = maxi(0, population - maxi(1, int(ceil(float(population) * 0.003))))
+
+
+func _count_transit_connected_homes() -> int:
+	# A home is transit-served when its adjacent road belongs to a connected
+	# road network that reaches at least one bus stop.
+	var connected_roads: Dictionary = {}
+	var frontier: Array[String] = []
+	for item in placed_items:
+		if str(item.get("kind", "")) != "bus_stop":
+			continue
+		var stop_cell := _grid_cell(float(item.get("x", 0.0)), float(item.get("z", 0.0)))
+		for offset in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var road_key := str(stop_cell.x + offset.x) + ":" + str(stop_cell.y + offset.y)
+			if road_network.has(road_key) and not connected_roads.has(road_key):
+				connected_roads[road_key] = true
+				frontier.append(road_key)
+	var head := 0
+	while head < frontier.size():
+		var key: String = frontier[head]
+		head += 1
+		var parts := key.split(":")
+		if parts.size() != 2:
+			continue
+		var cell := Vector2i(int(parts[0]), int(parts[1]))
+		for offset in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var next_key := str(cell.x + offset.x) + ":" + str(cell.y + offset.y)
+			if road_network.has(next_key) and not connected_roads.has(next_key):
+				connected_roads[next_key] = true
+				frontier.append(next_key)
+	var homes := 0
+	var served := 0
+	for item in placed_items:
+		if str(item.get("kind", "")) != "residential":
+			continue
+		homes += 1
+		var home_cell := _grid_cell(float(item.get("x", 0.0)), float(item.get("z", 0.0)))
+		for offset in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var adjacent_key := str(home_cell.x + offset.x) + ":" + str(home_cell.y + offset.y)
+			if connected_roads.has(adjacent_key):
+				served += 1
+				break
+	return 100 if homes == 0 else mini(100, int(float(served) / float(homes) * 100.0))
+
 func _refresh_stats() -> void:
 	_update_city_services()
 	if service_label:
-		service_label.text = "POWER %d%% | WATER %d%% | SEWER %d%% | HEALTH %d%% | SCHOOL %d%% | SAFETY %d%% | WASTE %d%% | HAPPINESS %d%%" % [power_coverage, water_coverage, sewer_coverage, mini(100, int(float(_count_kind("clinic") * 100) / float(maxi(1, population)))), mini(100, int(float(_count_kind("school") * 100) / float(maxi(1, population)))), mini(100, int(float(_count_kind("police") * 120) / float(maxi(1, population)))), mini(100, int(float(_count_kind("waste") * 120) / float(maxi(1, population)))), city_happiness]
+		service_label.text = "POWER %d%% | WATER %d%% | SEWER %d%% | TRANSIT %d%% | HEALTH %d%% | SCHOOL %d%% | SAFETY %d%% | WASTE %d%% | HAPPINESS %d%%" % [power_coverage, water_coverage, sewer_coverage, transit_coverage, mini(100, int(float(_count_kind("clinic") * 100) / float(maxi(1, population)))), mini(100, int(float(_count_kind("school") * 100) / float(maxi(1, population)))), mini(100, int(float(_count_kind("police") * 120) / float(maxi(1, population)))), mini(100, int(float(_count_kind("waste") * 120) / float(maxi(1, population)))), city_happiness]
 	if money_label:
-		money_label.text = "  COINS: " + str(money)
+		money_label.text = "  COINS: " + str(money) + "  |  TAX +%d/min  |  UPKEEP -%d/min" % [income_per_minute, expenses_per_minute]
 	if population_label:
-		population_label.text = "  PEOPLE: " + str(population)
+		population_label.text = "  PEOPLE: %d | JOBS: %d/%d | JOBLESS: %d" % [population, employed_citizens, jobs_available, unemployed_citizens]
 	var happiness_node := find_child("HappinessStatus", true, false)
 	if happiness_node is Label:
 		happiness_node.text = "HAPPINESS " + str(city_happiness) + "%"
@@ -2684,6 +2816,7 @@ func _save_city(show_message := true) -> void:
 	var payload := {
 		"version": SAVE_VERSION,
 		"money": money,
+		"population": population,
 		"player_level": player_level,
 		"player_xp": player_xp,
 		"mission_index": mission_index,
@@ -2695,39 +2828,26 @@ func _save_city(show_message := true) -> void:
 		"owned_plots": owned_plots.keys(),
 		"saved_at": Time.get_datetime_string_from_system()
 	}
-	var file := FileAccess.open(SAVE_TMP_PATH, FileAccess.WRITE)
-	if file == null:
+	var result: Dictionary = CitySaveStore.write_atomic(payload, SAVE_PATH, SAVE_TMP_PATH, SAVE_BACKUP_PATH)
+	if not bool(result.get("ok", false)):
 		_play_sound("error")
-		_set_status("Save failed: " + str(FileAccess.get_open_error()))
+		_set_status("Save failed: " + str(result.get("error", "unknown storage error")))
 		return
-	file.store_string(JSON.stringify(payload))
-	file.close()
-	var dir := DirAccess.open("user://")
-	if dir == null or dir.rename(SAVE_TMP_PATH.get_file(), SAVE_PATH.get_file()) != OK:
-		# rename cannot overwrite on every platform: remove the old file first.
-		if dir != null and dir.file_exists(SAVE_PATH.get_file()):
-			dir.remove(SAVE_PATH.get_file())
-		if dir == null or dir.rename(SAVE_TMP_PATH.get_file(), SAVE_PATH.get_file()) != OK:
-			_play_sound("error")
-			_set_status("Save failed: could not finalize save file")
-			return
 	if show_message:
 		_play_sound("save")
 		_set_status("City saved successfully")
 
 func _load_city() -> void:
-	if not FileAccess.file_exists(SAVE_PATH):
-		_set_status("Welcome Mayor! Build your first district.")
+	var result: Dictionary = CitySaveStore.read_best(SAVE_PATH, SAVE_BACKUP_PATH)
+	if not bool(result.get("ok", false)):
+		if not FileAccess.file_exists(SAVE_PATH) and not FileAccess.file_exists(SAVE_BACKUP_PATH):
+			_set_status("Welcome Mayor! Build your first district.")
+		else:
+			_play_sound("error")
+			_set_status("Save data and recovery backup are invalid")
 		return
-	var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
-	if file == null:
-		_set_status("Could not open city save")
-		return
-	var parsed = JSON.parse_string(file.get_as_text())
-	if typeof(parsed) != TYPE_DICTIONARY or not parsed.has("items"):
-		_play_sound("error")
-		_set_status("Save data is invalid")
-		return
+	var parsed: Dictionary = result.get("data", {})
+	var recovered_backup := str(result.get("source", "")) == SAVE_BACKUP_PATH
 	placed_items.clear()
 	money = int(parsed.get("money", 25000))
 	player_level = clampi(int(parsed.get("player_level", 1)), 1, MAX_LEVEL)
@@ -2760,12 +2880,13 @@ func _load_city() -> void:
 			else:
 				skipped_items += 1
 	_rebuild_city()
+	population = clampi(int(parsed.get("population", _count_kind("residential") * 8)), 0, _count_kind("residential") * 12)
 	_refresh_stats()
 	if skipped_items > 0:
 		push_warning("Save load skipped %d item(s) with unknown kind" % skipped_items)
 		_set_status("City loaded (%d unknown item(s) skipped)" % skipped_items)
 	else:
-		_set_status("City loaded")
+		_set_status("City recovered from backup" if recovered_backup else "City loaded")
 
 func _mission_kind() -> String:
 	return MISSION_KINDS[mission_index % MISSION_KINDS.size()] if not campaign_complete else ""
