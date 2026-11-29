@@ -6,6 +6,7 @@ func _initialize() -> void:
 	_test_route_creation_and_stop_order()
 	_test_route_editing_and_reverse()
 	_test_boarding_alighting_capacity_and_fares()
+	_test_reachable_stops()
 	_test_cost_accounting()
 	print("BUS_TRANSIT_TESTS: PASS")
 	quit()
@@ -46,3 +47,10 @@ func _test_cost_accounting() -> void:
 	assert(BusTransit.operating_cost(route, 3) == 54, "Active bus must incur per-minute operating cost")
 	route["active"] = false
 	assert(BusTransit.operating_cost(route, 3) == 0, "Inactive bus must not incur operating costs")
+
+func _test_reachable_stops() -> void:
+	var route := BusTransit.create_route(1, ["a", "b", "c"], ["0:0", "1:0", "2:0"])
+	var graph := {"0:0": Vector3.ZERO, "1:0": Vector3(4, 0, 0), "2:0": Vector3(8, 0, 0)}
+	assert(BusTransit.is_route_reachable(route, graph), "All route stops must be connected by the road graph")
+	graph.erase("1:0")
+	assert(not BusTransit.is_route_reachable(route, graph), "A route with a removed/disconnected stop road must be rejected")
