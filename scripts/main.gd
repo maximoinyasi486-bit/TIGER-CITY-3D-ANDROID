@@ -81,6 +81,10 @@ var city_control_panel: PanelContainer
 var control_report_label: Label
 var tax_rate_label: Label
 var tax_rate_percent := 10
+var selected_item_index := -1
+var selected_item_panel: Label
+var selected_area_marker: MeshInstance3D
+var selected_upgrade_button: Button
 var asset_preview_title: Label
 var preview_subviewport: SubViewport
 var status_label: Label
@@ -787,9 +791,27 @@ func _setup_ui() -> void:
 	mission_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	side_col.add_child(mission_label)
 	var selected := Label.new()
-	selected.text = "SELECTED BUILDING"
+	selected.text = "SELECTED BUILDING • TAP A BUILDING TO INSPECT"
 	selected.add_theme_color_override("font_color", Color(1.0, 0.82, 0.25))
 	side_col.add_child(selected)
+	selected_item_panel = Label.new()
+	selected_item_panel.name = "SelectedBuildingDetails"
+	selected_item_panel.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	selected_item_panel.custom_minimum_size = Vector2(0, 74)
+	selected_item_panel.text = "No building selected"
+	side_col.add_child(selected_item_panel)
+	selected_upgrade_button = Button.new()
+	selected_upgrade_button.name = "UpgradeSelectedBuilding"
+	selected_upgrade_button.text = "UPGRADE SELECTED BUILDING"
+	selected_upgrade_button.disabled = true
+	selected_upgrade_button.pressed.connect(_upgrade_selected_building)
+	side_col.add_child(selected_upgrade_button)
+	var demolish_selected_button := Button.new()
+	demolish_selected_button.text = "DEMOLISH SELECTED BUILDING"
+	demolish_selected_button.disabled = true
+	demolish_selected_button.name = "DemolishSelectedBuilding"
+	demolish_selected_button.pressed.connect(_demolish_selected_building)
+	side_col.add_child(demolish_selected_button)
 	mode_label = Label.new()
 	mode_label.text = "MODE: RESIDENTIAL"
 	side_col.add_child(mode_label)
@@ -1103,6 +1125,9 @@ func _place_at_screen_position(screen_position: Vector2) -> void:
 		_apply_player_rail_switch(snapped_switch_point)
 		return
 	if not placement_armed:
+		var inspect_point: Variant = _intersect_terrain_ray(screen_position)
+		if inspect_point != null:
+			_select_city_item(inspect_point)
 		return
 	# Keep the selected tool locally, then consume the one-shot placement.
 	# A later screen tap cannot accidentally create a second building.
@@ -2876,7 +2901,7 @@ func _process(delta: float) -> void:
 		# Commercial and industrial buildings also contribute business taxes.
 		var tax_multiplier := 0.35 + float(city_happiness) / 100.0 * 0.65
 		var tax_policy_multiplier := float(tax_rate_percent) / 10.0
-		income_per_minute = int((shops * 90 + factories * 130 + employed_citizens * 25) * tax_multiplier * tax_policy_multiplier)
+		income_per_minute = int((_district_tax_base("commercial") + _district_tax_base("industrial") + employed_citizens * 25) * tax_multiplier * tax_policy_multiplier)
 		var road_cost := _count_kind("road") * 4 + _count_kind("road_2lane") * 6 + _count_kind("road_4lane") * 10 + _count_kind("dirt_road") * 2
 		var transit_cost := _count_kind("rail") * 8 + _count_kind("station") * 35 + _count_kind("bus_stop") * 12 + (BusTransit.operating_cost(bus_routes[0], 1) if not bus_routes.is_empty() else 0)
 		# _count_kind() already includes upgraded equivalents (hospital, campus,
@@ -2914,7 +2939,7 @@ func _count_kind(kind: String) -> int:
 
 func _update_city_services() -> void:
 	var homes := _count_kind("residential")
-	var population_capacity := homes * 12
+	var population_capacity := _district_capacity("residential")
 	if homes == 0:
 		population = 0
 	else:
@@ -2923,7 +2948,7 @@ func _update_city_services() -> void:
 	# Model a realistic working-age share: children and non-working residents
 	# are not incorrectly counted as unemployed job seekers.
 	var workforce := int(ceil(float(people) * 0.58))
-	jobs_available = _count_kind("commercial") * 8 + _count_kind("industrial") * 18
+	jobs_available = _district_capacity("commercial") * 1 + _district_capacity("industrial") * 1
 	employed_citizens = mini(workforce, jobs_available)
 	unemployed_citizens = maxi(0, workforce - employed_citizens)
 	employment_coverage = 100 if workforce == 0 else mini(100, int(float(employed_citizens) / float(workforce) * 100.0))
