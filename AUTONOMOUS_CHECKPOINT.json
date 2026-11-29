@@ -3,22 +3,25 @@
   "branch": "autonomous/production-roadmap",
   "status": "ready_for_development",
   "last_verified_sha": "b7a903aa4909ace7c5384c4b170a2ed9c1021a06",
-  "last_verification_run_id": 46237987510,
+  "last_verification_run_id": 46241225197,
   "last_verification_conclusion": "success",
-  "pending_run_ids": [],
+  "pending_run_ids": [
+    46240609439,
+    46240684043
+  ],
   "retry_policy": {
     "max_attempts": 2,
     "retry_only_failed_jobs": true
   },
   "next_milestone": "rail-blocks-signals-switches-stations",
   "next_actions": [
-    "Inspect current train, rail, station and road-network code before designing rail block occupancy.",
-    "Implement deterministic rail blocks and signal states that prevent conflicting train occupancy and collisions.",
-    "Add switches/junction routing, station stopping/dwell and multi-train scheduling while preserving existing train and freight behavior.",
-    "Add headless regression tests for block occupancy, signal stopping/releasing, switch selection, station dwell, and multiple trains.",
-    "Run full Godot 4.4.1 validation and fix actual failures before marking the rail milestone verified.",
-    "After rail work, add manual bus-stop ordering and editable fare/capacity controls; current bus route order is deterministic and fare/capacity use defaults.",
-    "Do not merge to main; Android APK export and physical-device QA remain unverified."
+    "Complete CI verification for the initial rail operations module and integration; fix any actual failures.",
+    "Implement buildable rail switches and player-facing switch selection/cycling controls.",
+    "Render visible red/green signal aspects and enforce safe block reservations at junctions.",
+    "Implement station passenger dwell/boarding and deterministic multi-train scheduling while preserving existing freight and train movement.",
+    "Add regression tests for switch placement/control, opposing occupancy, junction conflicts, station service and multi-train scheduling.",
+    "Run full Godot 4.4.1 validation and inspect visual audit evidence before marking the rail milestone verified.",
+    "Do not merge development changes to main without explicit approval; Android APK export and physical-device QA remain unverified."
   ],
   "human_approval_required_for": [
     "Merging into main",
@@ -32,12 +35,14 @@
     "Routine commits on autonomous/production-roadmap are allowed; main merge, destructive data actions, security settings and release signing require human approval.",
     "Deterministic road routing is fully verified by successful workflow run 46235702564. No Android APK export or physical-device QA was performed.",
     "Player-configurable bus transit is fully verified by successful workflow run 46237987510. No Android APK export or physical-device QA was performed.",
-    "Bus transit scope limitation: route order is generated deterministically from placed bus stops; manual stop reordering and editable fare/capacity controls remain future work. Passenger demand is a simplified population-based estimate."
+    "Bus transit scope limitation: route order is generated deterministically from placed bus stops; manual stop reordering and editable fare/capacity controls remain future work. Passenger demand is a simplified population-based estimate.",
+    "PR #7 merged as c0c3a70d937a7d24eae0812a1786f53a228e7916. Main CI initially failed because screenshot analyzer scripts were missing; scripts were added to main and CI run 46240403144 passed.",
+    "Rail operations implementation is in progress on autonomous/production-roadmap at 665e0be5a7196039f70917f144d5d7c79fbcf9c4; CI verification pending. Switch route selection exists as an integration API but buildable player-operated switch controls are not yet implemented."
   ],
-  "pending_verification_sha": null,
-  "last_verification_sha": "b7a903aa4909ace7c5384c4b170a2ed9c1021a06",
+  "pending_verification_sha": "665e0be5a7196039f70917f144d5d7c79fbcf9c4",
+  "last_verification_sha": "6323f7ffdd8eaba9f883d57bccdd0d644d9f38a8",
   "last_run_attempt": 1,
-  "last_successful_verification": "2026-11-29T07:30:08Z",
+  "last_successful_verification": "2026-11-29T08:13:08.815Z",
   "last_observed_steps": {
     "Python checkpoint state tests": "success",
     "Godot city save recovery regression tests": "success",
@@ -51,5 +56,5 @@
   },
   "last_observed_at": "2026-11-29T07:30:08Z",
   "failed_jobs": [],
-  "last_implementation_sha": "b7a903aa4909ace7c5384c4b170a2ed9c1021a06"
+  "last_implementation_sha": "665e0be5a7196039f70917f144d5d7c79fbcf9c4"
 }

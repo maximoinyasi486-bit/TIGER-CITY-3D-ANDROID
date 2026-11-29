@@ -35,7 +35,7 @@ permissions:
 
 concurrency:
   group: tiger-city-validation-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   validate:
@@ -81,6 +81,9 @@ jobs:
 
       - name: Run bus transit route and passenger regression tests
         run: godot --headless --path . --script res://scripts/tests/test_bus_transit.gd
+
+      - name: Run rail block, signal, switch and station regression tests
+        run: godot --headless --path . --script res://scripts/tests/test_rail_operations.gd
 
       - name: Import project and validate scripts and GLB assets
         run: |

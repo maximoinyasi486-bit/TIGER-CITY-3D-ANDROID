@@ -105,3 +105,12 @@ Deliver a stable, polished Android-first 3D city builder with deep construction,
 - This is image-integrity and regional-variation QA, not semantic AI object recognition or autonomous source repair.
 - Verify the new workflow on this branch before marking the diagnostics milestone complete.
 - Full unattended screenshot-to-code-repair remains blocked on a configured vision-capable coding-agent runner; no paid API has been added.
+
+
+## M3 rail operations — implementation in progress (2026-11-29)
+- Added `scripts/rail_operations.gd` with deterministic undirected track-block IDs, occupancy ownership, red/green signal decisions, switch-route selection with safe fallback, and station dwell timing.
+- Integrated block occupancy/signal state and five-second station dwell into `scripts/main.gd`; train routing now delegates to the rail operations module and accepts explicit switch-route selections through `rail_switch_routes`.
+- Added `scripts/tests/test_rail_operations.gd` for opposing train block occupancy, signal states, switch selection/fallback and station dwell. Added the test to Godot CI.
+- The visual-audit analyzer and regression tests were also added to this development branch to restore the full CI path after PR #7 exposed missing scripts on main.
+- Implementation SHA: `665e0be5a7196039f70917f144d5d7c79fbcf9c4`. CI has not yet completed on this SHA; do not mark the rail milestone verified.
+- Remaining rail scope: buildable/player-operable switch assets and UI, explicit signal visualization, station platform passenger operations, and multi-train timetable/scheduling. Existing 44 m train-spacing safeguard remains active. No Android APK/device QA performed.
