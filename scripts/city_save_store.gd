@@ -1,0 +1,84 @@
+extends RefCounted
+## Validated, recoverable city-save storage shared by gameplay and headless regression tests.
+
+static func _read_valid(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {}
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return {}
+	var parsed = JSON.parse_string(file.get_as_text())
+	file.close()
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return {}
+	if not parsed.has("items") or typeof(parsed.get("items")) != TYPE_ARRAY:
+		return {}
+	return parsed
+
+static func read_best(primary_path: String, backup_path: String) -> Dictionary:
+	var primary_data := _read_valid(primary_path)
+	if not primary_data.is_empty():
+		return {"ok": true, "data": primary_data, "source": primary_path, "recovered": false}
+	var backup_data := _read_valid(backup_path)
+	if not backup_data.is_empty():
+		return {"ok": true, "data": backup_data, "source": backup_path, "recovered": true}
+	return {"ok": false, "data": {}, "source": "", "recovered": false}
+
+static func write_atomic(payload: Dictionary, primary_path: String, temp_path: String, backup_path: String) -> Dictionary:
+	if not payload.has("items") or typeof(payload.get("items")) != TYPE_ARRAY:
+		return {"ok": false, "error": "refusing to write invalid city payload"}
+	var file := FileAccess.open(temp_path, FileAccess.WRITE)
+	if file == null:
+		return {"ok": false, "error": "cannot open temporary save (%s)" % error_string(FileAccess.get_open_error())}
+	file.store_string(JSON.stringify(payload))
+	file.close()
+	# Never rotate the current save until the newly written temporary file can be parsed.
+	if _read_valid(temp_path).is_empty():
+		return {"ok": false, "error": "temporary save failed validation"}
+	var directory := DirAccess.open(primary_path.get_base_dir())
+	if directory == null:
+		return {"ok": false, "error": "cannot access save directory"}
+	var primary_name := primary_path.get_file()
+	var temp_name := temp_path.get_file()
+	var backup_name := backup_path.get_file()
+	var primary_exists := directory.file_exists(primary_name)
+	var primary_valid := not _read_valid(primary_path).is_empty()
+	var backup_exists := directory.file_exists(backup_name)
+	var backup_valid := not _read_valid(backup_path).is_empty()
+	var rotated_primary := false
+	if primary_exists:
+		if primary_valid:
+			# The current primary is known-good, so it becomes the new one-generation backup.
+			if backup_exists:
+				var remove_backup_error := directory.remove(backup_name)
+				if remove_backup_error != OK:
+					return {"ok": false, "error": "cannot rotate old backup (%s)" % error_string(remove_backup_error)}
+			var rotate_error := directory.rename(primary_name, backup_name)
+			if rotate_error != OK:
+				return {"ok": false, "error": "cannot protect previous save (%s)" % error_string(rotate_error)}
+			rotated_primary = true
+		elif backup_valid:
+			# Preserve a valid backup; discard only the unreadable/corrupt primary.
+			var remove_corrupt_error := directory.remove(primary_name)
+			if remove_corrupt_error != OK:
+				return {"ok": false, "error": "cannot replace corrupt primary (%s)" % error_string(remove_corrupt_error)}
+		else:
+			# No known-good backup exists. Keep the corrupt primary as a recovery
+			# candidate, but do not treat it as valid when loading.
+			if backup_exists:
+				var remove_invalid_backup_error := directory.remove(backup_name)
+				if remove_invalid_backup_error != OK:
+					return {"ok": false, "error": "cannot clear invalid backup (%s)" % error_string(remove_invalid_backup_error)}
+			var preserve_error := directory.rename(primary_name, backup_name)
+			if preserve_error != OK:
+				return {"ok": false, "error": "cannot preserve old save (%s)" % error_string(preserve_error)}
+			rotated_primary = true
+	var finalize_error := directory.rename(temp_name, primary_name)
+	if finalize_error != OK:
+		if rotated_primary and directory.file_exists(backup_name) and not directory.file_exists(primary_name):
+			var restore_error := directory.rename(backup_name, primary_name)
+			if restore_error != OK:
+				return {"ok": false, "error": "new save failed (%s); previous save remains in backup (%s)" % [error_string(finalize_error), error_string(restore_error)]}
+		return {"ok": false, "error": "cannot finalize new save (%s)" % error_string(finalize_error)}
+	# Keep the previous known-good generation as a recovery point until the next successful save.
+	return {"ok": true, "error": "", "backup_retained": directory.file_exists(backup_name)}
