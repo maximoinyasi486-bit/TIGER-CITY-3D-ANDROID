@@ -1,12 +1,13 @@
 {
   "schema_version": 1,
   "branch": "autonomous/production-roadmap",
-  "status": "verification_blocked",
+  "status": "verification_retry_pending",
   "last_verified_sha": "b7a903aa4909ace7c5384c4b170a2ed9c1021a06",
-  "last_verification_run_id": 46240565205,
+  "last_verification_run_id": 46240508552,
   "last_verification_conclusion": "cancelled",
   "pending_run_ids": [
-    46239870918
+    46239870918,
+    46240508552
   ],
   "retry_policy": {
     "max_attempts": 2,
@@ -37,7 +38,7 @@
     "Bus transit scope limitation: route order is generated deterministically from placed bus stops; manual stop reordering and editable fare/capacity controls remain future work. Passenger demand is a simplified population-based estimate."
   ],
   "pending_verification_sha": null,
-  "last_verification_sha": "65e4f283074e232484a302ed9b17c6a44be7ce20",
+  "last_verification_sha": "7d85f48b5676e887cc4ea80b9b3f2d8c8cd99121",
   "last_run_attempt": 1,
   "last_successful_verification": "2026-11-29T07:30:08Z",
   "last_observed_steps": {
