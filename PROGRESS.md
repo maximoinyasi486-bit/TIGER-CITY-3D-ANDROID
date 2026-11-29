@@ -88,3 +88,11 @@ Active branch: `autonomous/production-roadmap`
 - Commits: `13cf12bdfb98cb0a7c254a9214901ac679080b08` (main integration), `34e962da96e38af079017c49b2cd51fd9e4234d9` (router), `8300b4062591060c4f3e4390e34e395d7c26fa9f` (tests), `65769569a8e7a3d2caf9cce075629a6287aaef86` (CI wiring).
 - Run [46235702564](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/46235702564): resource paths, checkpoint tests, save tests and road-routing tests all passed. At last check, Godot editor import/GLB validation was still in progress; gameplay smoke test and visual audit were pending. Full milestone verification is therefore pending.
 - No Android APK export or physical-device test was performed. No merge to `main` was made.
+
+
+## 2026-11-29 — Deterministic road routing VERIFIED
+- Full Godot 4.4.1 repository validation workflow passed: [run 46235702564](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/46235702564), conclusion `success`, implementation SHA `65769569a8e7a3d2caf9cce075629a6287aaef86`.
+- Passed dedicated road-routing graph tests, save-recovery tests, resource-path validation, checkpoint tests, Godot editor import and script/GLB validation, gameplay smoke test, visual audit screenshot and artifact upload. Autonomous checkpoint job passed too.
+- The seven requested road-routing cases were included (straight, T, four-way, loop, disconnected destinations, road removal, stable deterministic selection), with an additional dead-end U-turn fallback assertion.
+- No merge to `main`; no APK/device test was run.
+- Next milestone: configurable bus routes and passenger operations (demand, boarding/alighting, capacity, fares and operating costs), followed by rail blocks/signals/switches/stations.
