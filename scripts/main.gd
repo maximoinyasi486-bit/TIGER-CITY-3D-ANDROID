@@ -205,7 +205,9 @@ func _setup_world() -> void:
 	_create_terrain_mesh()
 	_create_terrain_rock_assets()
 	_create_terrain_vegetation()
-	_create_city_edge()
+	# Do not place a fixed-height curb along the city perimeter: the terrain
+	# is intentionally hilly there, so the old curb was buried in some places
+	# and exposed as broken black/white shards in others.
 	_initialize_starting_plots()
 	_create_plot_overlay()
 	_create_starting_roads()
