@@ -138,3 +138,13 @@ Deliver a stable, polished Android-first 3D city builder with deep construction,
 - [x] Keep block occupancy ownership as the authority for opposing/same-block dispatch safety.
 - [x] Add headless regression coverage for headway calculation, countdown behavior, occupied-block rejection, owner re-entry and free-block dispatch.
 - [ ] Verify the integrated milestone with the full Godot 4.4.1 CI workflow before merging.
+
+
+## M4 — SimCity-inspired city planning and control center (2026-11-29 — CI pending)
+- Added a live City Control Center overview with treasury, population, housing, employment/joblessness, residential/commercial/industrial district counts, road/bus/rail network counts, utility coverage, transit coverage, happiness, income/upkeep and a city growth status.
+- Added a player-adjustable city tax policy (5–20%, default 10%) to the management panel. Tax rate now scales tax income; rates above 10% reduce resident happiness while lower rates provide a small satisfaction bonus, creating a visible revenue-versus-growth trade-off.
+- Tax policy is persisted in the existing city save payload and restored for existing/new saves with a safe 10% default. Existing save format remains backward compatible.
+- The existing construction catalogue and placement modes remain intact; this is the first management layer, not a claim that all SimCity systems are complete.
+- Implementation commits: `31d48f0` (dashboard/tax UI), `2b4e75f` (tax happiness and save-state UI restoration).
+- CI verification and visual/mobile layout review are pending. Do not merge or mark verified until the Godot validation workflow passes.
+- Next: add dedicated zoning demand/land-value feedback and service/transport overlays, then validate build placement, zoning and control-center usability on Android aspect ratios.
