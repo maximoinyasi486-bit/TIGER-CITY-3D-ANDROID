@@ -1855,7 +1855,7 @@ func _road_asphalt_material() -> StandardMaterial3D:
 		asphalt_material_cache.normal_scale = 0.32
 	# Dark charcoal finish keeps the main carriageway visibly asphalt-black even
 	# when the imported albedo texture is brighter than the target mobile display.
-	asphalt_material_cache.albedo_color = Color(0.48, 0.49, 0.50)
+	asphalt_material_cache.albedo_color = Color(0.14, 0.15, 0.16)
 	asphalt_material_cache.roughness = 0.91
 	asphalt_material_cache.metallic = 0.0
 	asphalt_material_cache.uv1_scale = Vector3(0.32, 0.32, 0.32)
