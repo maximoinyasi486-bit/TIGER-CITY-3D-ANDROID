@@ -19,24 +19,33 @@ func _capture_city() -> void:
 		push_error("Visual audit failed: gameplay camera is missing")
 		quit(1)
 		return
-	# Frame the complete straight starter rail corridor, not the unrelated default camera offset.
 	var camera_pivot := game.get_node("CameraPivot") as Node3D
 	camera_pivot.position = Vector3.ZERO
-	# Oblique 3D audit view shows trains, rail, buildings, roads and traffic together.
-	camera.position = Vector3(78.0, 108.0, 116.0)
-	camera.look_at(Vector3(0.0, 0.0, 0.0), Vector3.UP)
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 112.0
 	camera.far = 500.0
 	camera.make_current()
 	camera.force_update_transform()
 	print("VISUAL_AUDIT_CAMERA_CURRENT=", camera.current)
 	var city_items := game.get_node("CityItems")
 	print("VISUAL_AUDIT_CITY_ITEMS=", city_items.get_child_count())
-	# Keep the real city visible in the evidence capture.
 	city_items.visible = true
-	# Stage all three real imported train models at separate, known nodes on the
-	# straight starter track so the audit proves each consist is visible and aligned.
+
+	# Create a controlled canal-crossing test fixture in the existing starter waterway.
+	# Remove only the three canal tiles occupied by the test bridge and its road approaches.
+	for child in city_items.get_children():
+		if child is Node3D and child.name == "Canal":
+			var canal_node := child as Node3D
+			if absf(canal_node.position.z - 40.0) < 0.1 and absf(canal_node.position.x) <= 4.1:
+				city_items.remove_child(canal_node)
+				canal_node.free()
+	game.call("_add_city_item", "road", Vector3(-8.0, 0.0, 40.0), false)
+	game.call("_add_city_item", "bridge", Vector3(-4.0, 0.0, 40.0), false)
+	game.call("_add_city_item", "bridge", Vector3(0.0, 0.0, 40.0), false)
+	game.call("_add_city_item", "bridge", Vector3(4.0, 0.0, 40.0), false)
+	game.call("_add_city_item", "road", Vector3(8.0, 0.0, 40.0), false)
+	game.call("_rebuild_road_surface_network")
+
+	# Stage the three imported trains on their actual starter rail nodes.
 	var trains: Array = game.get("trains")
 	var rail_network: Dictionary = game.get("rail_network")
 	var audit_z_positions := [-40.0, 0.0, 40.0]
@@ -77,33 +86,46 @@ func _capture_city() -> void:
 		push_error("Visual audit failed: expected 18 visible traffic models including 8 trucks")
 		quit(1)
 		return
-	for frame_index in range(12):
-		await process_frame
-		await RenderingServer.frame_post_draw
-	var viewport := root.get_viewport()
-	var screenshot := viewport.get_texture().get_image()
-	if screenshot.is_empty():
-		push_error("Visual audit failed: viewport returned an empty image")
-		quit(1)
-		return
-	# Reject a flat clear-colour capture: it is not visual evidence of the game.
-	var first := screenshot.get_pixel(8, 8)
-	var varied_pixels := 0
-	for y in range(0, screenshot.get_height(), 36):
-		for x in range(0, screenshot.get_width(), 36):
-			if (absf(screenshot.get_pixel(x, y).r - first.r) + absf(screenshot.get_pixel(x, y).g - first.g) + absf(screenshot.get_pixel(x, y).b - first.b)) > 0.06:
-				varied_pixels += 1
-	if varied_pixels < 20:
-		push_error("Visual audit failed: screenshot appears to contain only the clear colour")
-		quit(1)
-		return
-	var output_path := "/tmp/tiger-city-visual-audit.png"
-	var result := screenshot.save_png(output_path)
-	if result != OK:
-		push_error("Visual audit failed to save PNG: " + str(result))
-		quit(1)
-		return
-	print("VISUAL_AUDIT_IMAGE=", output_path, " SIZE=", screenshot.get_size(), " VARIED_SAMPLES=", varied_pixels)
+
+	# Four targeted views replace the old single distant overview so road seams,
+	# bridge banks, building facades and rail/station alignment can be inspected.
+	var audit_views := [
+		{"name": "junction", "target": Vector3(0.0, 0.0, 0.0), "offset": Vector3(17.0, 17.0, 21.0), "size": 30.0},
+		{"name": "canal-bridge", "target": Vector3(0.0, 0.0, 40.0), "offset": Vector3(17.0, 15.0, 20.0), "size": 26.0},
+		{"name": "building-facades", "target": Vector3(-4.0, 1.0, -8.0), "offset": Vector3(13.0, 12.0, 16.0), "size": 22.0},
+		{"name": "rail-station", "target": Vector3(12.0, 1.0, -32.0), "offset": Vector3(19.0, 16.0, 22.0), "size": 32.0}
+	]
+	for view in audit_views:
+		camera.position = view.target + view.offset
+		camera.look_at(view.target, Vector3.UP)
+		camera.size = float(view.size)
+		camera.make_current()
+		camera.force_update_transform()
+		for frame_index in range(4):
+			await process_frame
+			await RenderingServer.frame_post_draw
+		var screenshot := root.get_viewport().get_texture().get_image()
+		if screenshot.is_empty() or screenshot.get_width() < 320 or screenshot.get_height() < 180:
+			push_error("Visual audit failed: empty or undersized " + str(view.name) + " view")
+			quit(1)
+			return
+		var varied_pixels := 0
+		var first := screenshot.get_pixel(8, 8)
+		for y in range(0, screenshot.get_height(), 36):
+			for x in range(0, screenshot.get_width(), 36):
+				if (absf(screenshot.get_pixel(x, y).r - first.r) + absf(screenshot.get_pixel(x, y).g - first.g) + absf(screenshot.get_pixel(x, y).b - first.b)) > 0.06:
+					varied_pixels += 1
+		if varied_pixels < 20:
+			push_error("Visual audit failed: " + str(view.name) + " view appears blank")
+			quit(1)
+			return
+		var output_path := "/tmp/tiger-city-visual-audit-" + str(view.name) + ".png"
+		var result := screenshot.save_png(output_path)
+		if result != OK:
+			push_error("Visual audit failed to save " + str(view.name) + " PNG: " + str(result))
+			quit(1)
+			return
+		print("VISUAL_AUDIT_IMAGE=", output_path, " SIZE=", screenshot.get_size(), " VARIED_SAMPLES=", varied_pixels)
 	quit(0)
 
 
