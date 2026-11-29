@@ -2,19 +2,21 @@
 
 ## What runs automatically
 
-The `game-validation.yml` workflow now has two jobs:
+The `game-validation.yml` workflow has two jobs:
 
 1. `validate` imports the Godot project, validates literal resource paths, runs the headless gameplay smoke test, captures a visual-audit screenshot and uploads it as an artifact.
-2. `autonomous-orchestrator` runs after validation reaches a terminal result. It updates `AUTONOMOUS_CHECKPOINT.json` and, after a failed first attempt, asks GitHub Actions to rerun failed jobs only. The retry limit is two attempts. A second failure leaves the checkpoint in `verification_blocked`; it is never marked successful.
+2. `autonomous-orchestrator` records the validation job result and updates `AUTONOMOUS_CHECKPOINT.json`. It does not attempt to rerun the workflow while that workflow is still running.
 
-The orchestrator has `actions: write` and `contents: write` only on this workflow. The checkpoint and orchestration-only files are excluded from validation path triggers to prevent an infinite self-trigger loop. Gameplay and asset changes still trigger validation on `autonomous/**`.
+The separate `autonomous-recovery.yml` listens for the completed `Godot gameplay validation` workflow. After the whole run reaches a terminal result, it records failed job/step names and requests one retry of failed jobs only. A second failure leaves the checkpoint in `verification_blocked`; it is never marked successful. GitHub requires a `workflow_run` listener to exist on the repository's default branch. This listener is present on the autonomous branch but will not become active until that workflow is merged to the default branch. That merge is intentionally not performed automatically because it changes repository-level automation and permissions.
+
+The orchestrator/recovery jobs receive `actions: write` and `contents: write` only at job scope; the gameplay validation job retains read-only permissions. The checkpoint and orchestration-only files are excluded from validation path triggers to prevent an infinite self-trigger loop. Gameplay and asset changes still trigger validation on `autonomous/**`.
 
 ## Durable recovery
 
 - `AUTONOMOUS_CHECKPOINT.json` stores the active branch, last verified SHA, last run ID/conclusion, retry policy, next milestone, next tasks and actions requiring human approval.
 - `scripts/autonomous_loop_state.py` implements the local state transition rules.
 - `scripts/test_autonomous_loop_state.py` tests success, failure, rejection of non-terminal results and schema validation.
-- On a failed second attempt, inspect the workflow job logs, fix the source and push a new commit. The new push starts a fresh verification run.
+- Once the completed-run listener is active on the default branch, a failed first attempt is retried once after the original workflow has fully completed. On a failed second attempt, inspect the linked workflow job logs, fix the source and push a new commit.
 - On session restart, read this file and `AUTONOMOUS_CHECKPOINT.json` first, then inspect the last recorded run in GitHub Actions before editing code.
 
 ## Important execution boundary
