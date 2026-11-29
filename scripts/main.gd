@@ -1359,7 +1359,9 @@ func _road_asphalt_material() -> StandardMaterial3D:
 		asphalt_material_cache.normal_enabled = true
 		asphalt_material_cache.normal_texture = asphalt_normal
 		asphalt_material_cache.normal_scale = 0.32
-	asphalt_material_cache.albedo_color = Color(0.92, 0.92, 0.92)
+	# Dark charcoal finish keeps the main carriageway visibly asphalt-black even
+	# when the imported albedo texture is brighter than the target mobile display.
+	asphalt_material_cache.albedo_color = Color(0.48, 0.49, 0.50)
 	asphalt_material_cache.roughness = 0.91
 	asphalt_material_cache.metallic = 0.0
 	asphalt_material_cache.uv1_scale = Vector3(0.32, 0.32, 0.32)
@@ -2684,7 +2686,14 @@ func _update_traffic(delta: float) -> void:
 			vehicle.set_meta("route_revision", road_network_revision)
 		var previous_key := str(vehicle.get_meta("previous_road_key", ""))
 		var next_key := str(vehicle.get_meta("next_road_key", current_key))
-		if not road_network.has(next_key) or (route_revision != road_network_revision):
+		if not road_network.has(next_key) or next_key == current_key or (route_revision != road_network_revision):
+			next_key = _choose_next_road_key(current_key, previous_key, index, destination_key)
+			vehicle.set_meta("next_road_key", next_key)
+		# If a route became disconnected after construction/load, select a new
+		# reachable destination instead of leaving a vehicle stationary forever.
+		if next_key == current_key and not bool(vehicle.get_meta("public_bus", false)):
+			destination_key = _choose_traffic_destination(current_key, index, int(vehicle.get_meta("route_cycle", 0)) + 1)
+			vehicle.set_meta("destination_road_key", destination_key)
 			next_key = _choose_next_road_key(current_key, previous_key, index, destination_key)
 			vehicle.set_meta("next_road_key", next_key)
 		vehicle.visible = true
@@ -2714,9 +2723,19 @@ func _update_traffic(delta: float) -> void:
 				continue
 			var separation := other.position - vehicle.position
 			var forward_gap := separation.dot(direction)
-			var lateral_gap := absf(separation.dot(Vector3(-direction.z, 0.0, direction.x)))
-			# Following-distance rule: brake before the truck/car reaches the vehicle ahead.
-			if forward_gap > 0.0 and forward_gap < safe_gap and lateral_gap < 2.4:
+			var lateral_axis := Vector3(-direction.z, 0.0, direction.x)
+			var lateral_gap := absf(separation.dot(lateral_axis))
+			var other_current := str(other.get_meta("road_key", ""))
+			var other_next := str(other.get_meta("next_road_key", ""))
+			var other_direction := Vector3.ZERO
+			if road_network.has(other_current) and road_network.has(other_next):
+				var other_from: Vector3 = road_network[other_current]
+				var other_to: Vector3 = road_network[other_next]
+				other_direction = (other_to - other_from).normalized()
+			var same_flow := direction.dot(other_direction) > 0.72
+			# Opposing lanes must not brake one another: only apply headway to
+			# vehicles travelling in the same direction and occupying the same lane.
+			if same_flow and forward_gap > 0.0 and forward_gap < safe_gap and lateral_gap < 1.45:
 				speed = 0.0
 				break
 			# Only yield when both vehicles are competing for the same junction
