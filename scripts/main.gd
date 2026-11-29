@@ -11,6 +11,7 @@ const SAVE_VERSION := 4
 const SAVE_TMP_PATH := "user://tiger_city_save.tmp"
 const SAVE_BACKUP_PATH := "user://tiger_city_save.bak"
 const CitySaveStore = preload("res://scripts/city_save_store.gd")
+const RoadRouter = preload("res://scripts/road_router.gd")
 const PLOT_SIZE := 8.0
 const PLOT_PRICE := 3500
 
@@ -50,6 +51,7 @@ var camera_pivot: Node3D
 var camera: Camera3D
 var traffic: Array[Node3D] = []
 var road_network: Dictionary = {}
+var road_network_revision: int = 0
 var road_nodes: Dictionary = {}
 var rail_network: Dictionary = {}
 var trains: Array[Node3D] = []
@@ -1184,6 +1186,7 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 		var road_key := _cell_key(point)
 		var road_height := _terrain_height(point.x, point.z) + (0.83 if kind == "bridge" else 0.18)
 		road_network[road_key] = Vector3(point.x, road_height, point.z)
+		road_network_revision += 1
 		road_nodes[road_key] = root
 		_orient_road_neighborhood(point)
 		var grid_x := roundi(point.x / GRID)
@@ -2067,6 +2070,7 @@ func _rebuild_city() -> void:
 	_create_starting_roads()
 	for entry in placed_items:
 		_add_city_item(str(entry.kind), Vector3(float(entry.x), 0, float(entry.z)), false)
+	road_network_revision += 1
 
 func _vehicle_wheel(root: Node3D, at: Vector3, radius: float = 0.34) -> void:
 	var tire := MeshInstance3D.new()
@@ -2209,7 +2213,11 @@ func _create_traffic() -> void:
 			var slot := int(float(index) * float(road_keys.size()) / float(vehicle_paths.size()))
 			start_key = str(road_keys[slot % road_keys.size()])
 		vehicle.set_meta("road_key", start_key)
-		vehicle.set_meta("next_road_key", _choose_next_road_key(start_key, "", index))
+		vehicle.set_meta("route_cycle", 0)
+		var destination_key := _choose_traffic_destination(start_key, index, 0)
+		vehicle.set_meta("destination_road_key", destination_key)
+		vehicle.set_meta("route_revision", road_network_revision)
+		vehicle.set_meta("next_road_key", _choose_next_road_key(start_key, "", index, destination_key))
 		vehicle.set_meta("previous_road_key", "")
 		vehicle.set_meta("road_progress", 0.0)
 		vehicle.set_meta("home_road_key", start_key)
@@ -2302,32 +2310,37 @@ func _normalize_vehicle_model(model: Node3D, heavy_vehicle: bool) -> void:
 	model.position = Vector3(-bounds.get_center().x * fit_scale, -bounds.position.y * fit_scale, -bounds.get_center().z * fit_scale)
 
 
-func _choose_next_road_key(current_key: String, previous_key: String, vehicle_index: int) -> String:
+func _choose_traffic_destination(current_key: String, vehicle_index: int, route_cycle: int) -> String:
+	var keys: Array = road_network.keys()
+	keys.sort()
+	if keys.size() < 2 or not road_network.has(current_key):
+		return current_key
+	var start_index := posmod(vehicle_index * 7 + route_cycle * 11, keys.size())
+	for offset in keys.size():
+		var candidate := str(keys[(start_index + offset) % keys.size()])
+		if candidate == current_key:
+			continue
+		var path := RoadRouter.find_path(road_network, current_key, candidate)
+		if path.size() > 1:
+			return candidate
+	return current_key
+
+
+func _choose_next_road_key(current_key: String, previous_key: String, vehicle_index: int, destination_key: String = "") -> String:
 	if not road_network.has(current_key):
 		return current_key
-	var point: Vector3 = road_network[current_key]
-	var offsets := [Vector3(GRID, 0, 0), Vector3(-GRID, 0, 0), Vector3(0, 0, GRID), Vector3(0, 0, -GRID)]
-	var candidates: Array[String] = []
-	for offset in offsets:
-		var candidate := _cell_key(point + offset)
-		if road_network.has(candidate) and candidate != previous_key:
-			candidates.append(candidate)
-	if candidates.is_empty():
-		return previous_key if previous_key != "" and road_network.has(previous_key) else current_key
-	# Keep traffic on its current road axis at junctions. The old time-based
-	# random choice made cars change direction unpredictably and cross lanes.
-	if previous_key != "" and road_network.has(previous_key):
-		var incoming: Vector3 = (point - road_network[previous_key]).normalized()
-		var straight_candidates: Array[String] = []
-		for candidate in candidates:
-			var outgoing: Vector3 = (road_network[candidate] - point).normalized()
-			if incoming.dot(outgoing) > 0.85:
-				straight_candidates.append(candidate)
-		if not straight_candidates.is_empty():
-			straight_candidates.sort()
-			return straight_candidates[vehicle_index % straight_candidates.size()]
-	candidates.sort()
-	return candidates[vehicle_index % candidates.size()]
+	var destination := destination_key
+	if destination == "" or not road_network.has(destination):
+		destination = _choose_traffic_destination(current_key, vehicle_index, 0)
+	if destination == current_key:
+		return current_key
+	# Prefer a shortest path that does not immediately reverse. Only permit a
+	# U-turn when the previous node is the sole viable escape or topology changed.
+	var path := RoadRouter.find_path(road_network, current_key, destination, previous_key)
+	if path.size() < 2:
+		path = RoadRouter.find_path(road_network, current_key, destination)
+	return path[1] if path.size() > 1 else current_key
+
 
 func _create_trains() -> void:
 	# Three train classes: passenger, freight and high-speed.
@@ -2494,20 +2507,36 @@ func _update_traffic(delta: float) -> void:
 	for index in traffic.size():
 		var vehicle := traffic[index]
 		var current_key := str(vehicle.get_meta("road_key", ""))
+		if road_network.is_empty():
+			vehicle.visible = false
+			continue
 		if not road_network.has(current_key):
-			var keys: Array = road_network.keys()
-			if keys.is_empty():
-				vehicle.visible = false
-				continue
-			current_key = str(keys[0])
+			var nearest_key := ""
+			var nearest_distance := INF
+			for candidate_variant in road_network.keys():
+				var candidate := str(candidate_variant)
+				var candidate_distance := vehicle.position.distance_squared_to(road_network[candidate])
+				if candidate_distance < nearest_distance or (is_equal_approx(candidate_distance, nearest_distance) and candidate < nearest_key):
+					nearest_distance = candidate_distance
+					nearest_key = candidate
+			current_key = nearest_key
 			vehicle.set_meta("road_key", current_key)
-			vehicle.set_meta("next_road_key", _choose_next_road_key(current_key, "", index))
 			vehicle.set_meta("road_progress", 0.0)
-		vehicle.visible = true
+			vehicle.set_meta("previous_road_key", "")
+		var destination_key := str(vehicle.get_meta("destination_road_key", ""))
+		var route_revision := int(vehicle.get_meta("route_revision", -1))
+		if route_revision != road_network_revision or not road_network.has(destination_key):
+			if destination_key == "" or not road_network.has(destination_key) or RoadRouter.find_path(road_network, current_key, destination_key).is_empty():
+				var cycle := int(vehicle.get_meta("route_cycle", 0))
+				destination_key = _choose_traffic_destination(current_key, index, cycle)
+				vehicle.set_meta("destination_road_key", destination_key)
+			vehicle.set_meta("route_revision", road_network_revision)
+		var previous_key := str(vehicle.get_meta("previous_road_key", ""))
 		var next_key := str(vehicle.get_meta("next_road_key", current_key))
-		if not road_network.has(next_key):
-			next_key = _choose_next_road_key(current_key, str(vehicle.get_meta("previous_road_key", "")), index)
+		if not road_network.has(next_key) or (route_revision != road_network_revision):
+			next_key = _choose_next_road_key(current_key, previous_key, index, destination_key)
 			vehicle.set_meta("next_road_key", next_key)
+		vehicle.visible = true
 		var from_point: Vector3 = road_network[current_key]
 		var to_point: Vector3 = road_network[next_key] if road_network.has(next_key) else from_point
 		var direction := (to_point - from_point).normalized()
@@ -2598,7 +2627,14 @@ func _update_traffic(delta: float) -> void:
 			progress -= GRID
 			var old_key := current_key
 			current_key = next_key
-			next_key = _choose_next_road_key(current_key, old_key, index)
+			if current_key == destination_key:
+				var next_cycle := int(vehicle.get_meta("route_cycle", 0)) + 1
+				vehicle.set_meta("route_cycle", next_cycle)
+				destination_key = _choose_traffic_destination(current_key, index, next_cycle)
+				vehicle.set_meta("destination_road_key", destination_key)
+				route_revision = road_network_revision
+				vehicle.set_meta("route_revision", route_revision)
+			next_key = _choose_next_road_key(current_key, old_key, index, destination_key)
 			vehicle.set_meta("previous_road_key", old_key)
 			vehicle.set_meta("road_key", current_key)
 			vehicle.set_meta("next_road_key", next_key)
