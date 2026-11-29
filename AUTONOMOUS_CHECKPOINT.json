@@ -30,8 +30,9 @@
     "Signing or publishing a production release"
   ],
   "notes": [
-    "GitHub Actions can orchestrate verification and retries, but cannot author new gameplay code without a configured coding-agent runner.",
-    "No coding-agent credential or runner is assumed by this checkpoint."
+    "GitHub Actions orchestrates verification and checkpointing. The workflow_run retry listener must be merged to the repository default branch before GitHub activates it.",
+    "The current session cannot supply a continuously running coding-agent runner or model credentials; successful verification marks the branch ready for the next development task, not automatically implemented.",
+    "Routine tests do not require approval. Merging the workflow_run listener to main changes repository-level automation and write permissions and remains a human-approved action."
   ],
   "pending_verification_sha": "98e3f2710b146ebebdc7766881f3e67d4da67f0a"
 }
