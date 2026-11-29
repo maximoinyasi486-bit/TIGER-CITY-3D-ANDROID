@@ -105,3 +105,8 @@ Active branch: `autonomous/production-roadmap`
 - Full Godot 4.4.1 workflow [46237987510](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/46237987510) completed **success** on `b7a903aa4909ace7c5384c4b170a2ed9c1021a06`. All test, import, gameplay smoke-test and visual-audit steps passed.
 - No Android APK export, physical-device test or merge to `main`.
 - Next milestone: rail blocks, signals, switches, station stopping and train scheduling.
+
+### Bus transit scope and remaining refinements
+- Verified implementation creates a route from the placed bus stops in deterministic sorted order and supports route reversal and service stop/start.
+- Manual stop reordering and player-editable fare/capacity controls remain future refinements; current defaults are capacity 40 and fare 3 coins.
+- Passenger demand is currently a lightweight population-based estimate, not household-level origin/destination demand.
