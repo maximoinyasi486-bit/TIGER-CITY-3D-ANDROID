@@ -9,6 +9,7 @@ const CITY_LIMIT := 96.0
 const SAVE_PATH := "user://tiger_city_save.json"
 const SAVE_VERSION := 4
 const SAVE_TMP_PATH := "user://tiger_city_save.tmp"
+const SAVE_BACKUP_PATH := "user://tiger_city_save.bak"
 const PLOT_SIZE := 8.0
 const PLOT_PRICE := 3500
 
@@ -2834,14 +2835,36 @@ func _save_city(show_message := true) -> void:
 	file.store_string(JSON.stringify(payload))
 	file.close()
 	var dir := DirAccess.open("user://")
-	if dir == null or dir.rename(SAVE_TMP_PATH.get_file(), SAVE_PATH.get_file()) != OK:
-		# rename cannot overwrite on every platform: remove the old file first.
-		if dir != null and dir.file_exists(SAVE_PATH.get_file()):
-			dir.remove(SAVE_PATH.get_file())
-		if dir == null or dir.rename(SAVE_TMP_PATH.get_file(), SAVE_PATH.get_file()) != OK:
+	if dir == null:
+		_play_sound("error")
+		_set_status("Save failed: cannot access save directory")
+		return
+	# Preserve the last known-good save until the new temporary file is safely
+	# installed. Never delete the only valid save as an overwrite workaround.
+	var save_name := SAVE_PATH.get_file()
+	var temp_name := SAVE_TMP_PATH.get_file()
+	var backup_name := SAVE_BACKUP_PATH.get_file()
+	if dir.file_exists(backup_name):
+		dir.remove(backup_name)
+	var had_previous_save := dir.file_exists(save_name)
+	if had_previous_save:
+		var backup_error := dir.rename(save_name, backup_name)
+		if backup_error != OK:
 			_play_sound("error")
-			_set_status("Save failed: could not finalize save file")
+			_set_status("Save failed: could not protect previous save (%s)" % error_string(backup_error))
 			return
+	var finalize_error := dir.rename(temp_name, save_name)
+	if finalize_error != OK:
+		var recovery_message := ""
+		if had_previous_save:
+			var restore_error := dir.rename(backup_name, save_name)
+			if restore_error != OK:
+				recovery_message = " • backup retained as tiger_city_save.bak (%s)" % error_string(restore_error)
+		_play_sound("error")
+		_set_status("Save failed: could not finalize new save (%s)%s" % [error_string(finalize_error), recovery_message])
+		return
+	if had_previous_save and dir.file_exists(backup_name):
+		dir.remove(backup_name)
 	if show_message:
 		_play_sound("save")
 		_set_status("City saved successfully")
