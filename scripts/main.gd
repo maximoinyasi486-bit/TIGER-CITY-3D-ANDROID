@@ -7,11 +7,12 @@ extends Node3D
 const GRID := 4.0
 const CITY_LIMIT := 96.0
 const SAVE_PATH := "user://tiger_city_save.json"
-const SAVE_VERSION := 4
+const SAVE_VERSION := 5
 const SAVE_TMP_PATH := "user://tiger_city_save.tmp"
 const SAVE_BACKUP_PATH := "user://tiger_city_save.bak"
 const CitySaveStore = preload("res://scripts/city_save_store.gd")
 const RoadRouter = preload("res://scripts/road_router.gd")
+const BusTransit = preload("res://scripts/bus_transit.gd")
 const PLOT_SIZE := 8.0
 const PLOT_PRICE := 3500
 
@@ -52,6 +53,8 @@ var camera: Camera3D
 var traffic: Array[Node3D] = []
 var road_network: Dictionary = {}
 var road_network_revision: int = 0
+var bus_routes: Array[Dictionary] = []
+var bus_fare_revenue: int = 0
 var road_nodes: Dictionary = {}
 var rail_network: Dictionary = {}
 var trains: Array[Node3D] = []
@@ -742,6 +745,21 @@ func _setup_ui() -> void:
 	mode_label = Label.new()
 	mode_label.text = "MODE: RESIDENTIAL"
 	side_col.add_child(mode_label)
+	var transit_title := Label.new()
+	transit_title.text = "PUBLIC BUS TRANSIT"
+	side_col.add_child(transit_title)
+	var create_route_button := Button.new()
+	create_route_button.text = "CREATE ROUTE FROM BUS STOPS"
+	create_route_button.pressed.connect(_configure_bus_route)
+	side_col.add_child(create_route_button)
+	var reverse_route_button := Button.new()
+	reverse_route_button.text = "REVERSE BUS ROUTE"
+	reverse_route_button.pressed.connect(_reverse_bus_route)
+	side_col.add_child(reverse_route_button)
+	var stop_route_button := Button.new()
+	stop_route_button.text = "STOP BUS SERVICE"
+	stop_route_button.pressed.connect(_clear_bus_route)
+	side_col.add_child(stop_route_button)
 	service_label = Label.new()
 	service_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	side_col.add_child(service_label)
@@ -2225,6 +2243,8 @@ func _create_traffic() -> void:
 		vehicle.set_meta("public_bus", index == 8)
 		vehicle.set_meta("bus_dwell_remaining", 0.0)
 		vehicle.set_meta("last_bus_stop_key", "")
+		vehicle.set_meta("bus_route_active", false)
+		vehicle.set_meta("bus_passengers", 0)
 		add_child(vehicle)
 		var model_path: String = vehicle_paths[index]
 		var vehicle_paints := [Color(0.78, 0.78, 0.74), Color(0.12, 0.28, 0.42), Color(0.72, 0.12, 0.06), Color(0.18, 0.38, 0.22), Color(0.78, 0.58, 0.12)]
@@ -2524,6 +2544,15 @@ func _update_traffic(delta: float) -> void:
 			vehicle.set_meta("road_progress", 0.0)
 			vehicle.set_meta("previous_road_key", "")
 		var destination_key := str(vehicle.get_meta("destination_road_key", ""))
+		if bool(vehicle.get_meta("public_bus", false)) and not bus_routes.is_empty() and bool(bus_routes[0].get("active", false)):
+			var stop_count := (bus_routes[0].get("road_keys", []) as Array).size()
+			var stop_index := clampi(int(bus_routes[0].get("current_stop", 0)), 0, maxi(0, stop_count - 1))
+			if stop_count > 0:
+				destination_key = str(bus_routes[0]["road_keys"][stop_index])
+				vehicle.set_meta("destination_road_key", destination_key)
+			vehicle.set_meta("bus_route_active", stop_count > 0)
+		else:
+			vehicle.set_meta("bus_route_active", false)
 		var route_revision := int(vehicle.get_meta("route_revision", -1))
 		if route_revision != road_network_revision or not road_network.has(destination_key):
 			if destination_key == "" or not road_network.has(destination_key) or RoadRouter.find_path(road_network, current_key, destination_key).is_empty():
@@ -2543,6 +2572,8 @@ func _update_traffic(delta: float) -> void:
 		var lane_offset := 0.92 if index % 2 == 0 else -0.92
 		var lane_vector := Vector3(-direction.z, 0.0, direction.x) * lane_offset
 		var speed := 5.0 + float(index % 3) * 0.8
+		if bool(vehicle.get_meta("public_bus", false)) and not bool(vehicle.get_meta("bus_route_active", false)):
+			speed = 0.0
 		if bool(vehicle.get_meta("public_bus", false)):
 			var last_stop_key := str(vehicle.get_meta("last_bus_stop_key", ""))
 			# Re-arm a stop after the bus has departed its curb, so it can serve
@@ -2628,10 +2659,25 @@ func _update_traffic(delta: float) -> void:
 			var old_key := current_key
 			current_key = next_key
 			if current_key == destination_key:
-				var next_cycle := int(vehicle.get_meta("route_cycle", 0)) + 1
-				vehicle.set_meta("route_cycle", next_cycle)
-				destination_key = _choose_traffic_destination(current_key, index, next_cycle)
-				vehicle.set_meta("destination_road_key", destination_key)
+				if bool(vehicle.get_meta("public_bus", false)) and not bus_routes.is_empty() and bool(bus_routes[0].get("active", false)):
+					var route: Dictionary = bus_routes[0]
+					var onboard := int(route.get("passengers", 0))
+					var waiting := mini(12, maxi(0, int(population / maxi(1, (route.get("stop_keys", []) as Array).size() * 25))))
+					var service: Dictionary = BusTransit.serve_stop(route, waiting, int(onboard / 3))
+					route = service["route"]
+					bus_fare_revenue += int(service["revenue"])
+					money += int(service["revenue"])
+					vehicle.set_meta("bus_passengers", int(service["passengers"]))
+					route = BusTransit.advance_stop(route)
+					bus_routes[0] = route
+					destination_key = str(route["road_keys"][int(route["current_stop"])])
+					vehicle.set_meta("destination_road_key", destination_key)
+					vehicle.set_meta("bus_dwell_remaining", 3.0)
+				else:
+					var next_cycle := int(vehicle.get_meta("route_cycle", 0)) + 1
+					vehicle.set_meta("route_cycle", next_cycle)
+					destination_key = _choose_traffic_destination(current_key, index, next_cycle)
+					vehicle.set_meta("destination_road_key", destination_key)
 				route_revision = road_network_revision
 				vehicle.set_meta("route_revision", route_revision)
 			next_key = _choose_next_road_key(current_key, old_key, index, destination_key)
@@ -2696,7 +2742,7 @@ func _process(delta: float) -> void:
 		var tax_multiplier := 0.35 + float(city_happiness) / 100.0 * 0.65
 		income_per_minute = int((shops * 90 + factories * 130 + employed_citizens * 25) * tax_multiplier)
 		var road_cost := _count_kind("road") * 4 + _count_kind("road_2lane") * 6 + _count_kind("road_4lane") * 10 + _count_kind("dirt_road") * 2
-		var transit_cost := _count_kind("rail") * 8 + _count_kind("station") * 35 + _count_kind("bus_stop") * 12
+		var transit_cost := _count_kind("rail") * 8 + _count_kind("station") * 35 + _count_kind("bus_stop") * 12 + (BusTransit.operating_cost(bus_routes[0], 1) if not bus_routes.is_empty() else 0)
 		# _count_kind() already includes upgraded equivalents (hospital, campus,
 		# wind turbine, water tower and sewage plant), so count each service once.
 		var utility_cost := _count_kind("power") * 55 + _count_kind("water") * 38 + _count_kind("waste") * 42 + _count_kind("sewer") * 3 + _count_kind("water_pipe") * 2
@@ -2836,6 +2882,66 @@ func _count_transit_connected_homes() -> int:
 				break
 	return 100 if homes == 0 else mini(100, int(float(served) / float(homes) * 100.0))
 
+
+func _configure_bus_route() -> void:
+	var stop_keys: Array[String] = []
+	var road_keys: Array[String] = []
+	var stops: Array[Dictionary] = []
+	for item in placed_items:
+		if str(item.get("kind", "")) == "bus_stop":
+			stops.append(item)
+	stops.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return _cell_key(Vector3(float(a.get("x", 0.0)), 0.0, float(a.get("z", 0.0)))) < _cell_key(Vector3(float(b.get("x", 0.0)), 0.0, float(b.get("z", 0.0))))
+	)
+	for stop in stops:
+		var point := Vector3(float(stop.get("x", 0.0)), 0.0, float(stop.get("z", 0.0)))
+		var stop_key := _cell_key(point)
+		var cell := _grid_cell(point.x, point.z)
+		var candidates: Array[String] = []
+		for offset in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var key := str(cell.x + offset.x) + ":" + str(cell.y + offset.y)
+			if road_network.has(key):
+				candidates.append(key)
+		candidates.sort()
+		if not candidates.is_empty() and not stop_keys.has(stop_key):
+			stop_keys.append(stop_key)
+			road_keys.append(candidates[0])
+	var route := BusTransit.create_route(1, stop_keys, road_keys)
+	if route.is_empty() or not BusTransit.is_route_reachable(route, road_network):
+		_set_status("Bus route needs at least two connected bus stops beside the same road network")
+		return
+	bus_routes = [route]
+	for vehicle in traffic:
+		if bool(vehicle.get_meta("public_bus", false)):
+			vehicle.set_meta("destination_road_key", str(road_keys[0]))
+			vehicle.set_meta("route_revision", -1)
+			vehicle.set_meta("bus_route_active", true)
+			vehicle.set_meta("bus_dwell_remaining", 2.0)
+	_refresh_stats()
+	_set_status("Bus Route 01 created • %d stops • capacity 40 • fare 3 coins" % road_keys.size())
+	_save_city(false)
+
+func _reverse_bus_route() -> void:
+	if bus_routes.is_empty():
+		_set_status("Create a bus route first")
+		return
+	bus_routes[0] = BusTransit.reverse_route(bus_routes[0])
+	for vehicle in traffic:
+		if bool(vehicle.get_meta("public_bus", false)):
+			vehicle.set_meta("destination_road_key", str(bus_routes[0]["road_keys"][0]))
+			vehicle.set_meta("route_revision", -1)
+	_save_city(false)
+	_set_status("Bus route direction reversed")
+
+func _clear_bus_route() -> void:
+	bus_routes.clear()
+	for vehicle in traffic:
+		if bool(vehicle.get_meta("public_bus", false)):
+			vehicle.set_meta("bus_route_active", false)
+			vehicle.set_meta("bus_passengers", 0)
+	_save_city(false)
+	_set_status("Bus service stopped")
+
 func _refresh_stats() -> void:
 	_update_city_services()
 	if service_label:
@@ -2861,6 +2967,8 @@ func _save_city(show_message := true) -> void:
 		"creative_mode": creative_mode,
 		"day_clock": day_clock,
 		"items": placed_items,
+		"bus_routes": bus_routes,
+		"bus_fare_revenue": bus_fare_revenue,
 		"owned_plots": owned_plots.keys(),
 		"saved_at": Time.get_datetime_string_from_system()
 	}
@@ -2885,6 +2993,11 @@ func _load_city() -> void:
 	var parsed: Dictionary = result.get("data", {})
 	var recovered_backup := str(result.get("source", "")) == SAVE_BACKUP_PATH
 	placed_items.clear()
+	bus_routes.clear()
+	for saved_route in parsed.get("bus_routes", []):
+		if typeof(saved_route) == TYPE_DICTIONARY and saved_route.has("road_keys") and saved_route.has("stop_keys"):
+			bus_routes.append(saved_route.duplicate(true))
+	bus_fare_revenue = maxi(0, int(parsed.get("bus_fare_revenue", 0)))
 	money = int(parsed.get("money", 25000))
 	player_level = clampi(int(parsed.get("player_level", 1)), 1, MAX_LEVEL)
 	player_xp = maxi(0, int(parsed.get("player_xp", 0)))
