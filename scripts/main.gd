@@ -2870,17 +2870,32 @@ func _save_city(show_message := true) -> void:
 		_set_status("City saved successfully")
 
 func _load_city() -> void:
-	if not FileAccess.file_exists(SAVE_PATH):
-		_set_status("Welcome Mayor! Build your first district.")
-		return
-	var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	var load_path := SAVE_PATH
+	var recovered_backup := false
+	if not FileAccess.file_exists(load_path):
+		if FileAccess.file_exists(SAVE_BACKUP_PATH):
+			load_path = SAVE_BACKUP_PATH
+			recovered_backup = true
+		else:
+			_set_status("Welcome Mayor! Build your first district.")
+			return
+	var file := FileAccess.open(load_path, FileAccess.READ)
 	if file == null:
-		_set_status("Could not open city save")
+		_play_sound("error")
+		_set_status("Could not open city save or recovery backup")
 		return
 	var parsed = JSON.parse_string(file.get_as_text())
+	file.close()
+	if (typeof(parsed) != TYPE_DICTIONARY or not parsed.has("items")) and load_path == SAVE_PATH and FileAccess.file_exists(SAVE_BACKUP_PATH):
+		# If the newest save is corrupt, fall back to the previous known-good copy.
+		file = FileAccess.open(SAVE_BACKUP_PATH, FileAccess.READ)
+		if file != null:
+			parsed = JSON.parse_string(file.get_as_text())
+			file.close()
+			recovered_backup = true
 	if typeof(parsed) != TYPE_DICTIONARY or not parsed.has("items"):
 		_play_sound("error")
-		_set_status("Save data is invalid")
+		_set_status("Save data and recovery backup are invalid")
 		return
 	placed_items.clear()
 	money = int(parsed.get("money", 25000))
@@ -2922,7 +2937,7 @@ func _load_city() -> void:
 		push_warning("Save load skipped %d item(s) with unknown kind" % skipped_items)
 		_set_status("City loaded (%d unknown item(s) skipped)" % skipped_items)
 	else:
-		_set_status("City loaded")
+		_set_status("City recovered from backup" if recovered_backup else "City loaded")
 
 func _mission_kind() -> String:
 	return MISSION_KINDS[mission_index % MISSION_KINDS.size()] if not campaign_complete else ""
