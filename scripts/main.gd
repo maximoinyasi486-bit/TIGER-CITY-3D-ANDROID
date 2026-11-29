@@ -230,6 +230,13 @@ func _terrain_height(world_x: float, world_z: float) -> float:
 	var micro_relief := terrain_broad_noise.get_noise_2d(world_x * 3.0, world_z * 3.0) * 0.09
 	return -0.16 + build_edge * (rolling + mountain_belt * mountain_ridge - valley_cut + (erosion + micro_relief) * foothill)
 
+func _terrain_slope(point: Vector3) -> float:
+	# Maximum local grade sampled around the plot, expressed as rise/run.
+	var sample := 2.0
+	var dx := (_terrain_height(point.x + sample, point.z) - _terrain_height(point.x - sample, point.z)) / (sample * 2.0)
+	var dz := (_terrain_height(point.x, point.z + sample) - _terrain_height(point.x, point.z - sample)) / (sample * 2.0)
+	return Vector2(dx, dz).length()
+
 func _terrain_color(height: float, world_x: float, world_z: float) -> Color:
 	# RGB channels are biome blend weights consumed by the terrain PBR shader:
 	# R = grass, G = red earth/dirt, B = exposed rock.
@@ -473,6 +480,26 @@ func _create_starting_roads() -> void:
 	# A permanent modern passenger station is placed directly on the starter rail.
 	_add_city_item("station", Vector3(3.0 * GRID, 0, -32.0), false)
 	_create_canal_boat()
+	_create_mountain_access_roads()
+
+func _create_mountain_access_roads() -> void:
+	# Permanent, pre-laid contour road loop around the outer foothill/mountain district.
+	# Players can build on prepared plots beside it; the road itself is fixed infrastructure.
+	var placed_cells := {}
+	for angle_degrees in range(0, 360, 3):
+		var angle := deg_to_rad(float(angle_degrees))
+		var raw := Vector3(cos(angle) * 80.0, 0.0, sin(angle) * 80.0)
+		var point := Vector3(snappedf(raw.x, GRID), 0.0, snappedf(raw.z, GRID))
+		var key := _cell_key(point)
+		if placed_cells.has(key) or road_network.has(key):
+			continue
+		placed_cells[key] = true
+		_add_city_item("road_2lane", point, false)
+		var road_node := city_items.get_child(city_items.get_child_count() - 1) as Node3D
+		if is_instance_valid(road_node):
+			var tangent_yaw := -angle + PI * 0.5
+			_align_road_to_terrain(road_node, point, tangent_yaw)
+	_set_status("Mountain access loop prepared. Build only on safe, designated hillside plots.")
 
 func _build_rail_tunnel_gallery(center: Vector3, length: float) -> void:
 	var gallery := Node3D.new()
@@ -1140,11 +1167,25 @@ func _place_item(kind: String, point: Vector3) -> void:
 		_play_sound("error")
 		_set_status("Plot already occupied")
 		return
+	if _is_building_kind(kind):
+		var slope := _terrain_slope(point)
+		var mountain_zone := Vector2(point.x, point.z).length() >= 68.0 and Vector2(point.x, point.z).length() <= 92.0
+		var mountain_ready := BuildingCatalog.is_mountain_building(kind) and mountain_zone and slope <= 0.42
+		if slope > 0.20 and not mountain_ready:
+			_play_sound("error")
+			_set_status("This building needs flatter land. Choose a prepared mountain plot and a hillside-rated building.")
+			return
+		if mountain_zone and slope > 0.42:
+			_play_sound("error")
+			_set_status("Mountain slope is too steep or unstable for construction.")
+			return
 	if _is_building_kind(kind) and _has_road_clearance(point):
 		_play_sound("error")
 		_set_status("Cannot build on or directly beside a road. Leave a clear building setback.")
 		return
-	var cost: int = 0 if creative_mode or free_infrastructure else int(BUILD_COSTS.get(kind, 0))
+	var catalog_entry := BuildingCatalog.get_entry(kind)
+	var catalog_cost := int(catalog_entry.get("cost", BUILD_COSTS.get(kind, 0)))
+	var cost: int = 0 if creative_mode or free_infrastructure else catalog_cost
 	if money < cost:
 		_play_sound("error")
 		_set_status("Not enough coins")
@@ -1245,8 +1286,11 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 		"power", "water", "clinic", "waste":
 			_build_service(root, kind)
 		_:
-			root.queue_free()
-			return
+			if BuildingCatalog.is_building(kind):
+				_build_progression_building(root, kind)
+			else:
+				root.queue_free()
+				return
 	occupied[_cell_key(point)] = true
 	if kind in ["road", "road_2lane", "road_4lane", "dirt_road", "bridge", "roundabout"]:
 		var road_key := _cell_key(point)
