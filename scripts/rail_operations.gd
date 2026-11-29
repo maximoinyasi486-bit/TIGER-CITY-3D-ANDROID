@@ -7,6 +7,8 @@ static func block_id(from_key: String, to_key: String) -> String:
 	return endpoints[0] + "|" + endpoints[1]
 
 static func build_block_occupancy(train_states: Array) -> Dictionary:
+	# A block can be reported by more than one consist. Never overwrite an
+	# earlier owner: doing so can incorrectly turn an occupied block green.
 	var occupancy: Dictionary = {}
 	for state in train_states:
 		if not (state is Dictionary):
@@ -16,14 +18,21 @@ static func build_block_occupancy(train_states: Array) -> Dictionary:
 		var to_key := str(state.get("next_rail_key", ""))
 		if train_id.is_empty() or from_key.is_empty() or to_key.is_empty() or from_key == to_key:
 			continue
-		occupancy[block_id(from_key, to_key)] = train_id
+		var key := block_id(from_key, to_key)
+		var owners: Array = occupancy.get(key, [])
+		if not owners.has(train_id):
+			owners.append(train_id)
+		occupancy[key] = owners
 	return occupancy
 
 static func can_enter_block(from_key: String, to_key: String, train_id: String, occupancy: Dictionary) -> bool:
 	if from_key.is_empty() or to_key.is_empty() or from_key == to_key:
 		return false
-	var owner := str(occupancy.get(block_id(from_key, to_key), ""))
-	return owner.is_empty() or owner == train_id
+	var owners: Array = occupancy.get(block_id(from_key, to_key), [])
+	for owner in owners:
+		if str(owner) != train_id:
+			return false
+	return true
 
 static func signal_state(from_key: String, to_key: String, train_id: String, occupancy: Dictionary) -> String:
 	return "green" if can_enter_block(from_key, to_key, train_id, occupancy) else "red"
