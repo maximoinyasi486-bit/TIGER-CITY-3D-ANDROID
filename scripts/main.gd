@@ -221,8 +221,8 @@ func _terrain_height(world_x: float, world_z: float) -> float:
 	var mountain_ridge := (1.0 - absf(ridge)) * 20.0 + maxf(0.0, broad + 0.12) * 13.0
 	var valley_cut := (valley_a + valley_b + valley_c) * 12.0
 	# Fine-scale erosion and ridgeline breakup, fading out across the flat city basin.
-	var erosion := terrain_ridge_noise.get_noise_2d(world_x * 2.2, world_z * 2.2) * 0.72
-	var micro_relief := terrain_broad_noise.get_noise_2d(world_x * 4.8, world_z * 4.8) * 0.24
+	var erosion := terrain_ridge_noise.get_noise_2d(world_x * 1.55, world_z * 1.55) * 0.34
+	var micro_relief := terrain_broad_noise.get_noise_2d(world_x * 3.0, world_z * 3.0) * 0.09
 	return -0.16 + build_edge * (rolling + mountain_belt * mountain_ridge - valley_cut + (erosion + micro_relief) * foothill)
 
 func _terrain_color(height: float, world_x: float, world_z: float) -> Color:
@@ -279,6 +279,9 @@ func _create_terrain_mesh() -> void:
 				surface.set_color(_terrain_color(point.y, point.x, point.z))
 				surface.set_uv(Vector2(point.x / 34.0, point.z / 34.0))
 				surface.add_vertex(point)
+	# Weld identical grid vertices before normal generation so hills and slopes
+	# shade smoothly instead of looking like disconnected triangular panels.
+	surface.index()
 	surface.generate_normals()
 	var terrain_mesh := surface.commit()
 	var terrain := MeshInstance3D.new()
@@ -1586,13 +1589,15 @@ func _build_tunnel(root: Node3D) -> void:
 
 func _build_rail(root: Node3D) -> void:
 	# Ballast bed, closely spaced sleepers, steel rails and fasteners.
-	_box(root, Vector3(GRID, 0.16, GRID), Vector3(0, 0.02, 0), Color(0.31, 0.29, 0.25), 0.0, 0.96)
-	_box(root, Vector3(1.72, 0.12, GRID), Vector3(0, 0.11, 0), Color(0.22, 0.22, 0.21), 0.0, 0.98)
-	for z in [-1.75, -1.4, -1.05, -0.7, -0.35, 0.0, 0.35, 0.7, 1.05, 1.4, 1.75]:
+	# Slight overlap between adjacent ballast beds and rail lengths hides hairline
+	# seams when the track follows a changing terrain grade.
+	_box(root, Vector3(GRID + 0.28, 0.16, GRID + 0.28), Vector3(0, 0.02, 0), Color(0.31, 0.29, 0.25), 0.0, 0.96)
+	_box(root, Vector3(1.72, 0.12, GRID + 0.28), Vector3(0, 0.11, 0), Color(0.22, 0.22, 0.21), 0.0, 0.98)
+	for z in [-1.85, -1.48, -1.11, -0.74, -0.37, 0.0, 0.37, 0.74, 1.11, 1.48, 1.85]:
 		_box(root, Vector3(1.72, 0.13, 0.19), Vector3(0, 0.20, z), Color(0.30, 0.22, 0.15), 0.04, 0.88)
 	for x in [-0.62, 0.62]:
-		_box(root, Vector3(0.15, 0.19, GRID), Vector3(x, 0.32, 0), Color(0.62, 0.65, 0.67), 0.82, 0.24)
-		for z in [-1.45, -0.72, 0.0, 0.72, 1.45]:
+		_box(root, Vector3(0.15, 0.19, GRID + 0.28), Vector3(x, 0.32, 0), Color(0.62, 0.65, 0.67), 0.82, 0.24)
+		for z in [-1.48, -0.74, 0.0, 0.74, 1.48]:
 			_box(root, Vector3(0.27, 0.055, 0.12), Vector3(x, 0.43, z), Color(0.32, 0.34, 0.35), 0.75, 0.3)
 
 
