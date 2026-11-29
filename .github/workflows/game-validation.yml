@@ -91,6 +91,9 @@ jobs:
       - name: Run rail timetable and safe dispatch regression tests
         run: godot --headless --path . --script res://scripts/tests/test_rail_timetable.gd
 
+      - name: Run SimCity building catalogue and progression tests
+        run: godot --headless --path . --script res://scripts/tests/test_building_catalog.gd
+
       - name: Import project and validate scripts and GLB assets
         run: |
           godot --version
