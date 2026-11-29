@@ -77,3 +77,22 @@ Active branch: `autonomous/production-roadmap`
 2. Once save regression tests and the full Godot validation workflow pass, mark M0 save regression coverage complete and record the run ID.
 3. Next gameplay milestone: M2 destination-aware road routing. Inspect `_choose_next_road_key()`, `_update_traffic()`, road-network rebuild/update code and vehicle metadata. Implement a deterministic shortest-path planner over connected road cells with stable tie-breaking, no immediate U-turn unless a dead end, and route invalidation when roads are removed. Add headless graph tests for a straight segment, T-junction, four-way junction, loop and disconnected destination before integrating traffic.
 4. Keep bus passenger/route simulation, rail blocks/signals, deeper citizen/economy/service simulation, visual fixes and Android QA as later unfinished milestones.
+
+
+## 2026-11-29 — Deterministic road routing (implementation committed; full verification pending)
+- Replaced neighbor wandering with destination-aware shortest-path routing in `scripts/main.gd`, using the extracted `scripts/road_router.gd` graph planner.
+- Vehicles now choose deterministic reachable destinations, follow shortest paths, and select a new destination on arrival. Neighbor order is sorted to make equal-length route selection repeatable.
+- Route selection avoids the previous road where an alternate path exists; it permits a reverse step only when no route exists without that edge (dead end/topology change).
+- Added road-network revision tracking. Road additions/rebuilds invalidate route metadata; invalid current nodes are reanchored to the nearest surviving road, while stale destinations and next nodes are recalculated.
+- Added headless tests for straight, T, four-way, loop, disconnected destination, road removal, deterministic tie-breaking and dead-end fallback.
+- Commits: `13cf12bdfb98cb0a7c254a9214901ac679080b08` (main integration), `34e962da96e38af079017c49b2cd51fd9e4234d9` (router), `8300b4062591060c4f3e4390e34e395d7c26fa9f` (tests), `65769569a8e7a3d2caf9cce075629a6287aaef86` (CI wiring).
+- Run [46235702564](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/46235702564): resource paths, checkpoint tests, save tests and road-routing tests all passed. At last check, Godot editor import/GLB validation was still in progress; gameplay smoke test and visual audit were pending. Full milestone verification is therefore pending.
+- No Android APK export or physical-device test was performed. No merge to `main` was made.
+
+
+## 2026-11-29 — Deterministic road routing VERIFIED
+- Full Godot 4.4.1 repository validation workflow passed: [run 46235702564](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/46235702564), conclusion `success`, implementation SHA `65769569a8e7a3d2caf9cce075629a6287aaef86`.
+- Passed dedicated road-routing graph tests, save-recovery tests, resource-path validation, checkpoint tests, Godot editor import and script/GLB validation, gameplay smoke test, visual audit screenshot and artifact upload. Autonomous checkpoint job passed too.
+- The seven requested road-routing cases were included (straight, T, four-way, loop, disconnected destinations, road removal, stable deterministic selection), with an additional dead-end U-turn fallback assertion.
+- No merge to `main`; no APK/device test was run.
+- Next milestone: configurable bus routes and passenger operations (demand, boarding/alighting, capacity, fares and operating costs), followed by rail blocks/signals/switches/stations.

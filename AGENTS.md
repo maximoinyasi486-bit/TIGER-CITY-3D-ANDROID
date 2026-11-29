@@ -36,3 +36,42 @@ Build a polished, stable, Android-first 3D city-building game in Godot 4.4.1. Im
 - Routine code edits, commits to the development branch and successful tests need no user confirmation.
 - Human approval is required before merging to `main`, deleting repository data, changing repository permissions/secrets, signing a production release or publishing.
 - Do not claim long-running background execution unless a configured runner actually exists and is active.
+
+## Permanent full-production game vision
+
+TIGER CITY 3D is intended to become a complete, polished, Android-first 3D city-building and city-management simulation, aiming for the breadth and systemic depth associated with SimCity and Cities: Skylines. These games are quality and scope references, not a claim that every feature already exists. Build toward this vision incrementally while respecting this project's actual engine, assets, performance budget and schedule.
+
+### The player experience
+The player must be able to start or load a city, inspect and shape its terrain, plan districts, place and manage infrastructure and buildings, watch citizens and vehicles use the city, balance the budget, respond to problems, and grow a small settlement into a thriving city. Core interactions must be understandable and reliable on a touchscreen.
+
+### Production feature pillars
+1. **World and visuals:** coherent 3D terrain with meaningful elevation, hills, valleys, rocks, vegetation and visible water; consistent scale, lighting, day/night and weather where supported; roads, bridges, tunnels and rail that visibly connect to the terrain without floating, broken or buried segments.
+2. **Construction and planning:** clear build catalogue and selected-tool feedback; placement preview; grid/terrain-aware placement; roads and zoning; select, inspect, upgrade, move where supported, demolish, undo/redo; prevent accidental repeated placement from touch input.
+3. **Buildings and districts:** residential, commercial, industrial and special-use buildings with readable levels, capacity, demand and service needs; varied assets and sensible visual progression.
+4. **Citizens and simulation:** households and individual or aggregated citizens with homes, jobs, needs, destinations, travel and happiness; population and growth driven by actual city conditions, not disconnected counters.
+5. **Economy and jobs:** taxes, income, operating costs, budgets, business activity, employment, demand, land value and financially meaningful consequences; explainable indicators and alerts.
+6. **Road traffic:** connected road graph, destination-aware deterministic pathfinding, lanes and junction behavior, traffic density/congestion, vehicle spawning/despawning rules, parking/loading where feasible, and vehicles that remain grounded and follow valid routes.
+7. **Public and freight transport:** usable bus stops/routes, passenger boarding, fares and operating costs; railway stations, track connectivity, switches, signals/blocks and multiple trains; freight/logistics where feasible. Transport systems must connect to citizen and economic simulation.
+8. **Utilities and public services:** electricity, water, sewage, waste, healthcare, education, police, fire and emergency response, with coverage, capacity, operating costs and visible service consequences.
+9. **Environment and events:** pollution, noise, green space, traffic impacts, disasters and recovery systems where feasible; effects must be represented in simulation and management UI.
+10. **Management and information:** readable city overview, budgets, demand, service/utility overlays, citizen feedback/complaints, policies, objectives and useful alerts. Every panel must expose meaningful information and usable controls.
+11. **Persistence and reliability:** robust versioned save/load, autosave and recovery; preserve existing valid saves and test corruption/recovery paths.
+12. **Android production quality:** responsive touch-first UI, scalable layouts, stable frame rate, memory-conscious assets, sensible graphics settings, lifecycle handling, reliable pause/resume and save behavior, and a reproducible Android build. Physical-device testing is required before claiming device readiness.
+
+### Integration and quality gates
+- Treat the pillars as one interconnected simulation. A feature is not production-ready merely because a button, panel, visual prop or isolated demo exists.
+- For each feature, define player-facing behavior, simulation data, dependencies, UI feedback, failure cases, save compatibility, performance impact and automated tests.
+- Prioritize a playable vertical slice and complete core loops before adding superficial feature counts. Keep the project runnable after each milestone.
+- Use existing project systems and assets where appropriate; inspect before replacing. Do not introduce placeholder implementations that falsely present unfinished systems as complete.
+- For traffic, citizens, economy, services and transport, prefer deterministic, testable simulation logic separated from presentation where practical.
+- Test construction and management interactions on touch-sized controls and prevent accidental taps, duplicate placements and confusing selection states.
+- Maintain a feature-status distinction: planned, implemented, tested, verified, visually reviewed, Android-device tested and release-ready. Never promote a feature to a stronger status without evidence.
+- Do not copy proprietary assets, code or branding from reference games. Create original content and use legally usable assets.
+- Keep the no-additional-paid-API requirement: no paid external AI/API services, API keys or network-dependent runtime features.
+
+### Definition of done for a production milestone
+A milestone is complete only when its real gameplay behavior is implemented, integrated with dependent systems, covered by relevant automated regression tests, passes the repository validation workflow, and its limitations are documented. Visual quality and Android readiness require separate visual and physical-device evidence; CI success alone does not prove them.
+
+### Independent development priority
+When a milestone passes, continue with the next highest-priority unfinished dependency in the roadmap without asking the user to choose routine engineering steps. Stop and report only genuine blockers, required human approvals, unavailable credentials/devices, or execution/usage limits. Never claim continuous background work unless an active runner or agent task proves it.
+
