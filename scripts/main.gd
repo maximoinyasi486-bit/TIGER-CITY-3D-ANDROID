@@ -614,41 +614,13 @@ func _create_mountain_building_pads() -> void:
 		city_items.add_child(marker)
 
 func _create_mountain_access_roads() -> void:
-	# Build the contour road as a 4-connected grid path. The former method
-	# snapped independent points sampled every 3 degrees, then rotated each
-	# short tile to a circular tangent. That produced gaps, crossed kerbs and
-	# visually detached white fragments because adjacent tiles were not
-	# guaranteed to share an edge or a common heading.
-	var radius_cells := 20
-	var previous := Vector2i(radius_cells, 0)
-	var placed_cells: Dictionary = {}
-	for angle_degrees in range(0, 361, 2):
-		var angle := deg_to_rad(float(angle_degrees))
-		var target := Vector2i(roundi(cos(angle) * radius_cells), roundi(sin(angle) * radius_cells))
-		while previous != target:
-			var dx := target.x - previous.x
-			var dz := target.y - previous.y
-			# Advance one cardinal cell at a time, choosing the dominant remaining
-			# axis. Every generated road tile therefore has a real grid neighbour.
-			if abs(dx) >= abs(dz) and dx != 0:
-				previous.x += 1 if dx > 0 else -1
-			elif dz != 0:
-				previous.y += 1 if dz > 0 else -1
-			var key := str(previous.x) + ":" + str(previous.y)
-			if placed_cells.has(key) or road_network.has(key):
-				continue
-			placed_cells[key] = true
-			_add_city_item("road_2lane", Vector3(float(previous.x) * GRID, 0.0, float(previous.y) * GRID), false)
-	# Re-orient the completed path after all neighbours exist so corners and
-	# straight sections use the same cardinal grid as traffic routing.
-	for key in placed_cells.keys():
-		var parts := str(key).split(":")
-		if parts.size() != 2:
-			continue
-		var point := Vector3(float(parts[0]) * GRID, 0.0, float(parts[1]) * GRID)
-		_orient_road_neighborhood(point)
+	# Remove the old mountain-perimeter loop entirely. Its tight stair-step
+	# corners were producing detached-looking road fragments on steep terrain.
+	# The two continuous starter arterials already reach the outer terrain on
+	# the cardinal axes; keep those clean corridors and retain the hillside
+	# building-pad generation without stamping another jagged ring.
 	_create_mountain_building_pads()
-	_set_status("Mountain access loop and marked hillside building pads prepared.")
+	_set_status("Mountain building pads prepared; perimeter road loop removed.")
 
 func _build_rail_tunnel_gallery(center: Vector3, length: float) -> void:
 	var gallery := Node3D.new()
