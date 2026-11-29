@@ -736,19 +736,8 @@ func _setup_ui() -> void:
 	build_grid.add_theme_constant_override("h_separation", 5)
 	build_grid.add_theme_constant_override("v_separation", 5)
 	build_scroll.add_child(build_grid)
-	_add_tool(build_grid, "⌂\nHome", "residential")
-	_add_tool(build_grid, "🏙\nTower", "skyscraper")
-	_add_tool(build_grid, "🏘\nApartments", "residential_midrise")
-	_add_tool(build_grid, "🏢\nHigh-rise", "residential_highrise")
-	_add_tool(build_grid, "🏬\nOffices", "commercial_office")
-	_add_tool(build_grid, "🛍\nMall", "mall")
-	_add_tool(build_grid, "🏭\nAdvanced", "industrial_advanced")
-	_add_tool(build_grid, "🏨\nHotel", "hotel")
-	_add_tool(build_grid, "🏟\nStadium", "stadium")
-	_add_tool(build_grid, "🎓\nUniversity", "university")
-	_add_tool(build_grid, "🏛\nMuseum", "museum")
-	_add_tool(build_grid, "✈\nAirport", "airport")
-	_add_tool(build_grid, "☀\nSolar plant", "solar_plant")
+	for catalog_entry in BuildingCatalog.CATALOG:
+		_add_catalog_tool(build_grid, catalog_entry)
 	_add_tool(build_grid, "▣\nShop", "commercial")
 	_add_tool(build_grid, "⚒\nFactory", "industrial")
 	_add_tool(build_grid, "⚡\nPower", "power")
@@ -843,6 +832,25 @@ func _setup_ui() -> void:
 	happiness_label.name = "HappinessStatus"
 	happiness_label.text = "HAPPINESS 100%"
 	bottom_row.add_child(happiness_label)
+
+func _add_catalog_tool(parent: Control, entry: Dictionary) -> void:
+	var kind := str(entry.get("kind", ""))
+	var level := int(entry.get("level", 1))
+	var category := str(entry.get("category", "BUILD"))
+	var category_icon := "🏠" if category == "Residential" else "🏬" if category == "Commercial" else "🏭" if category == "Industrial" else "🌳" if category == "Leisure" else "🎓" if category == "Education" else "🚉" if category == "Transport" else "🚑" if category == "Public Services" else "⚡"
+	var button := Button.new()
+	button.text = category_icon + "\\n" + str(entry.get("name", kind)) + "\\nLV " + str(level)
+	button.custom_minimum_size = Vector2(78, 62)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.add_theme_font_size_override("font_size", 10)
+	var locked := not creative_mode and player_level < level
+	button.disabled = locked
+	if locked:
+		button.modulate = Color(0.48, 0.48, 0.48, 0.72)
+	button.tooltip_text = str(entry.get("name", kind)) + " • " + category + " • Unlock level " + str(level) + " • " + str(entry.get("cost", 0)) + " coins"
+	button.pressed.connect(_play_ui_sound)
+	button.pressed.connect(_on_build_tool_selected.bind(kind))
+	parent.add_child(button)
 
 func _add_tool(parent: Control, caption: String, mode: String) -> void:
 	var button := Button.new()
