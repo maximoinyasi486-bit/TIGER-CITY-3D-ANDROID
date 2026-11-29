@@ -1726,6 +1726,9 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 		road_network[road_key] = Vector3(point.x, road_height, point.z)
 		road_network_revision += 1
 		road_nodes[road_key] = root
+		root.set_meta("road_kind", kind)
+		root.set_meta("road_width", 8.5 if kind == "road_4lane" else 6.55)
+		root.set_meta("road_length", GRID)
 		_orient_road_neighborhood(point)
 		if record:
 			_rebuild_road_surface_network()
@@ -1935,34 +1938,53 @@ func _road_surface(root: Node3D, width: float, depth: float, at: Vector3) -> Mes
 	return surface
 
 func _rebuild_road_surface_network() -> void:
-	# Build the union of paved road footprints as one shared ground mesh. A
-	# 0.5 m raster emits each covered quad once, eliminating tile overlap,
-	# z-fighting and disconnected corners at bends and intersections.
+	# Rasterize each paved road using its true kind, width and final cardinal
+	# heading. The union is emitted once, so junctions and bends share vertices
+	# and never stack independent tile surfaces on top of one another.
 	const SAMPLE := 0.5
-	const HALF_WIDTH := 3.275
-	var covered: Dictionary = {}
+	var paved_roads: Array[Node3D] = []
+	var min_world := Vector2(INF, INF)
+	var max_world := Vector2(-INF, -INF)
 	for road_key in road_nodes.keys():
-		var road_node: Node3D = road_nodes[road_key]
+		var road_node := road_nodes[road_key] as Node3D
 		if not is_instance_valid(road_node):
 			continue
-		if not ["Road", "Road_2lane", "Road_4lane"].has(road_node.name):
+		var road_kind := str(road_node.get_meta("road_kind", ""))
+		if road_kind not in ["road", "road_2lane", "road_4lane"]:
 			continue
-		var min_x := floori((road_node.position.x - HALF_WIDTH) / SAMPLE)
-		var max_x := ceili((road_node.position.x + HALF_WIDTH) / SAMPLE)
-		var min_z := floori((road_node.position.z - HALF_WIDTH) / SAMPLE)
-		var max_z := ceili((road_node.position.z + HALF_WIDTH) / SAMPLE)
-		for iz in range(min_z, max_z):
-			var world_z := (float(iz) + 0.5) * SAMPLE
-			if absf(world_z - road_node.position.z) > HALF_WIDTH:
-				continue
-			for ix in range(min_x, max_x):
-				var world_x := (float(ix) + 0.5) * SAMPLE
-				if absf(world_x - road_node.position.x) <= HALF_WIDTH:
-					covered[str(ix) + ":" + str(iz)] = Vector2i(ix, iz)
+		paved_roads.append(road_node)
+		var half_width := float(road_node.get_meta("road_width", 6.55)) * 0.5
+		var half_length := float(road_node.get_meta("road_length", GRID)) * 0.5
+		for local_corner in [
+			Vector3(-half_width, 0, -half_length), Vector3(half_width, 0, -half_length),
+			Vector3(-half_width, 0, half_length), Vector3(half_width, 0, half_length)
+		]:
+			var world_corner: Vector3 = road_node.global_transform * local_corner
+			min_world.x = minf(min_world.x, world_corner.x)
+			min_world.y = minf(min_world.y, world_corner.z)
+			max_world.x = maxf(max_world.x, world_corner.x)
+			max_world.y = maxf(max_world.y, world_corner.z)
 	var old_surface := city_items.get_node_or_null("ContinuousRoadNetworkSurface")
 	if is_instance_valid(old_surface):
 		city_items.remove_child(old_surface)
 		old_surface.free()
+	if paved_roads.is_empty():
+		return
+	var min_ix := floori(min_world.x / SAMPLE) - 1
+	var max_ix := ceili(max_world.x / SAMPLE) + 1
+	var min_iz := floori(min_world.y / SAMPLE) - 1
+	var max_iz := ceili(max_world.y / SAMPLE) + 1
+	var covered: Dictionary = {}
+	for iz in range(min_iz, max_iz):
+		for ix in range(min_ix, max_ix):
+			var world_point := Vector3((float(ix) + 0.5) * SAMPLE, 0.0, (float(iz) + 0.5) * SAMPLE)
+			for road_node in paved_roads:
+				var local_point: Vector3 = road_node.global_transform.affine_inverse() * world_point
+				var half_width := float(road_node.get_meta("road_width", 6.55)) * 0.5
+				var half_length := float(road_node.get_meta("road_length", GRID)) * 0.5 + SAMPLE * 0.5
+				if absf(local_point.x) <= half_width and absf(local_point.z) <= half_length:
+					covered[str(ix) + ":" + str(iz)] = Vector2i(ix, iz)
+					break
 	if covered.is_empty():
 		return
 	var vertices := PackedVector3Array()
@@ -1986,11 +2008,10 @@ func _rebuild_road_surface_network() -> void:
 				var world_z := float(corner.y) * SAMPLE
 				var vertex_index := vertices.size()
 				vertex_lookup[vertex_key] = vertex_index
-				vertices.append(Vector3(world_x, _terrain_height(world_x, world_z) + 0.16, world_z))
+				vertices.append(Vector3(world_x, _terrain_height(world_x, world_z) + 0.19, world_z))
 				uvs.append(Vector2(world_x / 8.0, world_z / 8.0))
 				normals.append(Vector3.UP)
 			quad_indices.append(int(vertex_lookup[vertex_key]))
-		# Consistent upward-facing winding for the XZ ground plane.
 		indices.append_array(PackedInt32Array([
 			quad_indices[0], quad_indices[3], quad_indices[1],
 			quad_indices[0], quad_indices[2], quad_indices[3]
@@ -2008,7 +2029,6 @@ func _rebuild_road_surface_network() -> void:
 	surface.mesh = mesh
 	surface.material_override = _road_asphalt_material()
 	city_items.add_child(surface)
-
 
 func _build_road(root: Node3D) -> void:
 	# Asphalt is generated once for the whole paved network. Per-cell nodes
