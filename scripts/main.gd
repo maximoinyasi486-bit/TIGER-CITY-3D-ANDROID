@@ -435,9 +435,8 @@ func _create_starting_roads() -> void:
 	# Long, clearly visible laterite road on the near side of the starter district.
 	# Its local Z axis is rotated to follow the east-west road corridor.
 	for x in range(1, 17):
-		# Leave a clear rail right-of-way instead of laying dirt road over the track.
-		if x == 3:
-			continue
+		# Keep every grid cell present so the starter laterite road remains continuous.
+		# The railway is grade-separated at this crossing by the raised rail approach below.
 		_add_city_item("dirt_road", Vector3(float(x) * GRID, 0, 6.0 * GRID), false)
 		var dirt_segment := city_items.get_child(city_items.get_child_count() - 1) as Node3D
 		if is_instance_valid(dirt_segment):
@@ -1243,8 +1242,10 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 		# Grade-separated railway crossing: the train rises over the main road
 		# and descends back to ground level over a 32 m approach, never sharing
 		# the road surface or cutting through road traffic.
-		if kind == "rail" and absf(point.x - 3.0 * GRID) < 0.1 and absf(point.z) <= 16.0:
-			var rail_overpass_lift := 4.4 - absf(point.z) * 0.275
+		if kind == "rail" and absf(point.x - 3.0 * GRID) < 0.1 and absf(point.z) <= 40.0:
+			# Hold the track 4.4 m above the road corridor, then use a long,
+			# gradual approach so the starter dirt road can pass continuously below.
+			var rail_overpass_lift := 4.4 - maxf(0.0, absf(point.z) - 24.0) * 0.275
 			root.position.y += rail_overpass_lift
 			rail_height += rail_overpass_lift
 		rail_network[rail_key] = Vector3(point.x, rail_height, point.z)
