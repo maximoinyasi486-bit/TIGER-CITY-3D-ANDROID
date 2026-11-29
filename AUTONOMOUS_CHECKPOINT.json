@@ -1,11 +1,13 @@
 {
   "schema_version": 1,
   "branch": "autonomous/production-roadmap",
-  "status": "verification_pending",
+  "status": "verification_retry_pending",
   "last_verified_sha": "b7a903aa4909ace7c5384c4b170a2ed9c1021a06",
-  "last_verification_run_id": 46240508552,
-  "last_verification_conclusion": "cancelled",
-  "pending_run_ids": [],
+  "last_verification_run_id": 46240609439,
+  "last_verification_conclusion": "failure",
+  "pending_run_ids": [
+    46240609439
+  ],
   "retry_policy": {
     "max_attempts": 2,
     "retry_only_failed_jobs": true
@@ -37,7 +39,7 @@
     "Rail operations implementation is in progress on autonomous/production-roadmap at 665e0be5a7196039f70917f144d5d7c79fbcf9c4; CI verification pending. Switch route selection exists as an integration API but buildable player-operated switch controls are not yet implemented."
   ],
   "pending_verification_sha": "665e0be5a7196039f70917f144d5d7c79fbcf9c4",
-  "last_verification_sha": "7d85f48b5676e887cc4ea80b9b3f2d8c8cd99121",
+  "last_verification_sha": "665e0be5a7196039f70917f144d5d7c79fbcf9c4",
   "last_run_attempt": 1,
   "last_successful_verification": "2026-11-29T07:30:08Z",
   "last_observed_steps": {
