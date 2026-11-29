@@ -1944,7 +1944,7 @@ func _build_road_variant(root: Node3D, kind: String) -> void:
 		_box(root, Vector3(2.75, 0.055, GRID), Vector3(0, 0.075, 0), Color(0.48, 0.34, 0.21), 0.0, 0.98)
 		for x in [-0.78, 0.78]:
 			_box(root, Vector3(0.34, 0.035, GRID), Vector3(x, 0.105, 0), Color(0.25, 0.19, 0.13), 0.0, 1.0)
-		for z in [-2.7, -1.2, 0.3, 1.8, 3.0]:
+		for z in [-1.2, 1.2]:
 			_box(root, Vector3(2.45, 0.018, 0.12), Vector3(0, 0.115, z), Color(0.56, 0.41, 0.27), 0.0, 1.0)
 		for stone in 8:
 			var stone_mesh := MeshInstance3D.new()
