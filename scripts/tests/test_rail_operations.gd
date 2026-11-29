@@ -5,6 +5,7 @@ const RailOperations = preload("res://scripts/rail_operations.gd")
 func _initialize() -> void:
 	_test_block_occupancy_and_signals()
 	_test_switch_selection_and_fallback()
+	_test_forward_track_continuation()
 	_test_player_switch_cycle()
 	_test_station_dwell()
 	print("RAIL_OPERATIONS_TESTS_PASSED")
@@ -36,6 +37,22 @@ func _test_switch_selection_and_fallback() -> void:
 	assert(RailOperations.choose_next_key(graph, "0:0", "", 0, {"0:0": "0:1"}) == "0:1")
 	assert(RailOperations.choose_next_key(graph, "0:0", "0:1", 0, {"0:0": "0:1"}) != "0:1")
 	assert(RailOperations.choose_next_key(graph, "0:0", "", 0) == "0:-1")
+
+func _test_forward_track_continuation() -> void:
+	var straight_then_branch := {
+		"-1:0": Vector3(-4, 0, 0),
+		"0:0": Vector3(0, 0, 0),
+		"1:0": Vector3(4, 0, 0),
+		"0:1": Vector3(0, 0, 4),
+		"0:-1": Vector3(0, 0, -4)
+	}
+	assert(RailOperations.choose_next_key(straight_then_branch, "0:0", "-1:0", 0) == "1:0", "train must continue straight instead of choosing a side branch")
+	var bend_only := {
+		"-1:0": Vector3(-4, 0, 0),
+		"0:0": Vector3(0, 0, 0),
+		"0:1": Vector3(0, 0, 4)
+	}
+	assert(RailOperations.choose_next_key(bend_only, "0:0", "-1:0", 0) == "0:1", "train must follow the only forward bend rather than reverse")
 
 func _test_player_switch_cycle() -> void:
 	var graph := {
