@@ -32,7 +32,7 @@ Deliver a stable, polished Android-first 3D city builder with deep construction,
 - [ ] Add regression tests for disconnected roads, loops, T-junctions and four-way junctions.
 
 ### M3 — Public transport and rail
-- [ ] Add player-defined bus routes, ordered stops, passenger demand, boarding/alighting, capacity, fares and operating costs.
+- [x] Add player-defined bus routes, ordered stops, passenger demand, boarding/alighting, capacity, fares and operating costs. (implemented and CI-verified 2026-11-29; run 46237987510)
 - [ ] Add rail blocks, signals, switches, station stopping, multi-train scheduling and freight handling.
 - [ ] Verify train scale, track alignment, consist spacing and tunnel transitions with visual evidence.
 
@@ -88,6 +88,16 @@ Deliver a stable, polished Android-first 3D city builder with deep construction,
 - Road routing tests cover straight, T-junction, four-way, loop, disconnected destination, route invalidation after road removal, deterministic tie-breaking and dead-end U-turn fallback.
 - No merge to `main`; no Android APK export or physical-device QA was performed.
 - **Next unfinished milestone:** player-configurable bus transit routes, passenger demand, boarding/alighting, capacity, fares and operating costs.
+
+
+## M3 player-configurable bus transit — VERIFIED (2026-11-29)
+- Added `scripts/bus_transit.gd` with ordered route creation, duplicate-stop filtering, route reversal, cyclic stop advancement, reachable-road validation, passenger boarding/alighting, capacity enforcement, fare accounting and per-minute operating cost.
+- Integrated route creation from placed bus stops, reverse/stop service controls, bus route following and dwell at configured stops into `scripts/main.gd`. Passenger demand is simulated at stops, boarding fares are credited to city funds, operating cost is charged through transit upkeep, and route/revenue state is included in city save data.
+- Added `scripts/tests/test_bus_transit.gd` and wired it into Godot CI. Tests cover route validity/order/editing, reachability after road removal, boarding/alighting, capacity, fares and operating costs.
+- Full Godot 4.4.1 validation [run 46237987510](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/46237987510) completed with conclusion `success` on SHA `b7a903aa4909ace7c5384c4b170a2ed9c1021a06`. Resource validation, checkpoint tests, save recovery, road routing, bus transit tests, editor import/script/GLB validation, gameplay smoke test, 3D visual audit and artifact upload all passed.
+- No merge to `main`; no Android APK export or physical-device QA was performed.
+- Scope note: the current UI creates a route from the placed bus stops in deterministic sorted order; manual stop reordering and player-editable fare/capacity controls are not implemented yet. The current capacity (40) and fare (3 coins) are defaults, and passenger demand is a lightweight population-based simulation rather than a household-level origin/destination model.
+- **Next unfinished milestone:** rail blocks, signals, switches and station operations.
 
 ## M5 visual audit diagnostics — implementation pending CI
 - Added deterministic 4-by-3 regional screenshot metrics and regression tests for missing, malformed, blank, undersized and varied captures.

@@ -97,6 +97,20 @@ Active branch: `autonomous/production-roadmap`
 - No merge to `main`; no APK/device test was run.
 - Next milestone: configurable bus routes and passenger operations (demand, boarding/alighting, capacity, fares and operating costs), followed by rail blocks/signals/switches/stations.
 
+
+## 2026-11-29 — Player-configurable bus transit VERIFIED
+- Implemented `scripts/bus_transit.gd` and integrated configurable bus-stop routes into `scripts/main.gd`.
+- Added create/reverse/stop route controls, connected-road validation, passenger demand simulation, boarding/alighting, capacity 40, fare 3 coins, fare revenue, transit operating costs, and save/load persistence for bus routes and revenue.
+- Added `scripts/tests/test_bus_transit.gd` for route creation/order/reversal/looping, connected and disconnected stops, boarding/alighting, capacity, fare accounting and operating costs.
+- Full Godot 4.4.1 workflow [46237987510](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/46237987510) completed **success** on `b7a903aa4909ace7c5384c4b170a2ed9c1021a06`. All test, import, gameplay smoke-test and visual-audit steps passed.
+- No Android APK export, physical-device test or merge to `main`.
+- Next milestone: rail blocks, signals, switches, station stopping and train scheduling.
+
+### Bus transit scope and remaining refinements
+- Verified implementation creates a route from the placed bus stops in deterministic sorted order and supports route reversal and service stop/start.
+- Manual stop reordering and player-editable fare/capacity controls remain future refinements; current defaults are capacity 40 and fare 3 coins.
+- Passenger demand is currently a lightweight population-based estimate, not household-level origin/destination demand.
+
 ## 2026-11-29 — Expanded screenshot diagnostics (CI verification pending)
 - Added a normalized 4-by-3 screenshot grid with per-region color diversity, channel variation and mean luminance metrics to help localize unusually flat image regions.
 - Added unit tests covering missing, unreadable, blank, too-small and visually varied synthetic screenshots.

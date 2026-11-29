@@ -79,6 +79,9 @@ jobs:
       - name: Run deterministic road routing regression tests
         run: godot --headless --path . --script res://scripts/tests/test_road_router.gd
 
+      - name: Run bus transit route and passenger regression tests
+        run: godot --headless --path . --script res://scripts/tests/test_bus_transit.gd
+
       - name: Import project and validate scripts and GLB assets
         run: |
           godot --version

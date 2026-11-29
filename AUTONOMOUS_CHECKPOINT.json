@@ -2,21 +2,22 @@
   "schema_version": 1,
   "branch": "autonomous/production-roadmap",
   "status": "ready_for_development",
-  "last_verified_sha": "e76889277f45be8370d1d950ef51ba2315cf48e4",
-  "last_verification_run_id": 46236175335,
+  "last_verified_sha": "b7a903aa4909ace7c5384c4b170a2ed9c1021a06",
+  "last_verification_run_id": 46237987510,
   "last_verification_conclusion": "success",
   "pending_run_ids": [],
   "retry_policy": {
     "max_attempts": 2,
     "retry_only_failed_jobs": true
   },
-  "next_milestone": "player-configurable-bus-transit",
+  "next_milestone": "rail-blocks-signals-switches-stations",
   "next_actions": [
-    "Implement player-configurable bus routes using existing road graph and vehicle systems.",
-    "Add bus stops, passenger demand, boarding/alighting, vehicle capacity, fares and operating costs.",
-    "Add headless regression tests for route creation/editing, stop ordering, reachable stops, passenger boarding/alighting, capacity and fare accounting.",
-    "Run the full Godot 4.4.1 validation workflow and fix any actual failures before recording the milestone as verified.",
-    "Next after bus transit: rail blocks, signals, switches and stations.",
+    "Inspect current train, rail, station and road-network code before designing rail block occupancy.",
+    "Implement deterministic rail blocks and signal states that prevent conflicting train occupancy and collisions.",
+    "Add switches/junction routing, station stopping/dwell and multi-train scheduling while preserving existing train and freight behavior.",
+    "Add headless regression tests for block occupancy, signal stopping/releasing, switch selection, station dwell, and multiple trains.",
+    "Run full Godot 4.4.1 validation and fix actual failures before marking the rail milestone verified.",
+    "After rail work, add manual bus-stop ordering and editable fare/capacity controls; current bus route order is deterministic and fare/capacity use defaults.",
     "Do not merge to main; Android APK export and physical-device QA remain unverified."
   ],
   "human_approval_required_for": [
@@ -29,22 +30,26 @@
     "Codex Cloud coding-agent runtime is not exposed as an available tool in this session. Changes were made through the existing GitHub repository integration without an OpenAI API key or paid external API.",
     "GitHub Actions validates code but does not author gameplay features.",
     "Routine commits on autonomous/production-roadmap are allowed; main merge, destructive data actions, security settings and release signing require human approval.",
-    "Deterministic road routing is fully verified by successful workflow run 46235702564. No Android APK export or physical-device QA was performed."
+    "Deterministic road routing is fully verified by successful workflow run 46235702564. No Android APK export or physical-device QA was performed.",
+    "Player-configurable bus transit is fully verified by successful workflow run 46237987510. No Android APK export or physical-device QA was performed.",
+    "Bus transit scope limitation: route order is generated deterministically from placed bus stops; manual stop reordering and editable fare/capacity controls remain future work. Passenger demand is a simplified population-based estimate."
   ],
   "pending_verification_sha": null,
-  "last_verification_sha": "5caca96073221f09f083d6fd48472e4a7fb82cc8",
+  "last_verification_sha": "b7a903aa4909ace7c5384c4b170a2ed9c1021a06",
   "last_run_attempt": 1,
-  "last_successful_verification": "2026-11-29T07:06:25.371Z",
+  "last_successful_verification": "2026-11-29T07:30:08Z",
   "last_observed_steps": {
     "Python checkpoint state tests": "success",
     "Godot city save recovery regression tests": "success",
+    "Godot deterministic road routing regression tests": "success",
+    "Godot bus transit route and passenger regression tests": "success",
     "Godot editor import and script/GLB validation": "success",
     "Gameplay smoke test": "success",
     "Visual audit screenshot": "success",
     "Artifact upload": "success",
     "Autonomous recovery/checkpoint job": "success"
   },
-  "last_observed_at": "2026-11-29T06:36:18Z",
+  "last_observed_at": "2026-11-29T07:30:08Z",
   "failed_jobs": [],
-  "last_implementation_sha": "65769569a8e7a3d2caf9cce075629a6287aaef86"
+  "last_implementation_sha": "b7a903aa4909ace7c5384c4b170a2ed9c1021a06"
 }
