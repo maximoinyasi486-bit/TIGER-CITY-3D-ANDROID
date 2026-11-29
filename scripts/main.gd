@@ -1935,10 +1935,11 @@ func _road_surface(root: Node3D, width: float, depth: float, at: Vector3) -> Mes
 	return surface
 
 func _rebuild_road_surface_network() -> void:
-	# Rasterize each paved road using its true kind, width and final cardinal
-	# heading. The union is emitted once, so junctions and bends share vertices
-	# and never stack independent tile surfaces on top of one another.
-	const SAMPLE := 0.5
+	# Build the paved network as a union of round-ended road arms. Each arm is
+	# a capsule from the tile centre to the shared tile boundary. Neighbouring
+	# capsules overlap at that boundary, so junctions and bends have no clipped
+	# rectangular ends or gaps. A fine raster keeps the outer asphalt edge smooth.
+	const SAMPLE := 0.2
 	var covered: Dictionary = {}
 	for road_key in road_nodes.keys():
 		var road_node := road_nodes[road_key] as Node3D
@@ -1948,50 +1949,36 @@ func _rebuild_road_surface_network() -> void:
 		if road_kind not in ["road", "road_2lane", "road_4lane"]:
 			continue
 		var half_width := float(road_node.get_meta("road_width", 6.55)) * 0.5
-		var grid_x := roundi(road_node.global_position.x / GRID)
-		var grid_z := roundi(road_node.global_position.z / GRID)
 		var directions: Array[Vector3] = []
 		for direction in [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK]:
 			var neighbor_key := _cell_key(road_node.global_position + direction * GRID)
 			if road_network.has(neighbor_key):
 				directions.append(direction)
-		# Build one half-cell arm for every real graph connection. Adjacent
-		# nodes meet at the shared cell boundary; junctions become a true union
-		# of their connected arms instead of a single incorrectly oriented tile.
 		if directions.is_empty():
 			directions = [Vector3.FORWARD, Vector3.BACK]
 		elif directions.size() == 1:
-			# A dead-end road still occupies its final half-cell, but a T-junction
-			# never receives a phantom fourth arm.
+			# Preserve a full tile at a true dead end without adding phantom
+			# branches to T and four-way intersections.
 			directions.append(-directions[0])
 		for direction in directions:
-			var yaw := PI * 0.5 if absf(direction.x) > 0.5 else 0.0
-			var footprint_basis := Basis(Vector3.UP, yaw)
-			var footprint_center := road_node.global_position + direction * (GRID * 0.25)
-			var half_length := GRID * 0.25
-			var min_x := INF
-			var max_x := -INF
-			var min_z := INF
-			var max_z := -INF
-			for local_corner in [
-				Vector3(-half_width, 0, -half_length), Vector3(half_width, 0, -half_length),
-				Vector3(-half_width, 0, half_length), Vector3(half_width, 0, half_length)
-			]:
-				var world_corner: Vector3 = footprint_center + footprint_basis * local_corner
-				min_x = minf(min_x, world_corner.x)
-				max_x = maxf(max_x, world_corner.x)
-				min_z = minf(min_z, world_corner.z)
-				max_z = maxf(max_z, world_corner.z)
-			var inverse_basis := footprint_basis.inverse()
+			var segment_start := Vector2(road_node.global_position.x, road_node.global_position.z)
+			var segment_end := segment_start + Vector2(direction.x, direction.z) * (GRID * 0.5)
+			var min_x := minf(segment_start.x, segment_end.x) - half_width
+			var max_x := maxf(segment_start.x, segment_end.x) + half_width
+			var min_z := minf(segment_start.y, segment_end.y) - half_width
+			var max_z := maxf(segment_start.y, segment_end.y) + half_width
 			var min_ix := floori(min_x / SAMPLE) - 1
 			var max_ix := ceili(max_x / SAMPLE) + 1
 			var min_iz := floori(min_z / SAMPLE) - 1
 			var max_iz := ceili(max_z / SAMPLE) + 1
+			var segment := segment_end - segment_start
+			var segment_length_squared := maxf(segment.length_squared(), 0.0001)
 			for iz in range(min_iz, max_iz):
 				for ix in range(min_ix, max_ix):
-					var world_point := Vector3((float(ix) + 0.5) * SAMPLE, road_node.global_position.y, (float(iz) + 0.5) * SAMPLE)
-					var local_point: Vector3 = inverse_basis * (world_point - footprint_center)
-					if absf(local_point.x) <= half_width and absf(local_point.z) <= half_length + SAMPLE * 0.5:
+					var sample_point := Vector2((float(ix) + 0.5) * SAMPLE, (float(iz) + 0.5) * SAMPLE)
+					var along := clampf((sample_point - segment_start).dot(segment) / segment_length_squared, 0.0, 1.0)
+					var nearest := segment_start + segment * along
+					if sample_point.distance_squared_to(nearest) <= half_width * half_width:
 						covered[str(ix) + ":" + str(iz)] = Vector2i(ix, iz)
 	var old_surface := city_items.get_node_or_null("ContinuousRoadNetworkSurface")
 	if is_instance_valid(old_surface):
