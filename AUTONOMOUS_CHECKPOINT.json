@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
   "branch": "autonomous/production-roadmap",
-  "status": "verification_blocked",
+  "status": "ready_for_development",
   "last_verified_sha": "e76889277f45be8370d1d950ef51ba2315cf48e4",
-  "last_verification_run_id": 46237967539,
-  "last_verification_conclusion": "cancelled",
+  "last_verification_run_id": 46237987510,
+  "last_verification_conclusion": "success",
   "pending_run_ids": [],
   "retry_policy": {
     "max_attempts": 2,
@@ -32,9 +32,9 @@
     "Deterministic road routing is fully verified by successful workflow run 46235702564. No Android APK export or physical-device QA was performed."
   ],
   "pending_verification_sha": null,
-  "last_verification_sha": "f6fe01890cc0d01605770eb511e2ef985eb5ea4f",
+  "last_verification_sha": "b7a903aa4909ace7c5384c4b170a2ed9c1021a06",
   "last_run_attempt": 1,
-  "last_successful_verification": "2026-11-29T07:06:25.371Z",
+  "last_successful_verification": "2026-11-29T07:30:04.140Z",
   "last_observed_steps": {
     "Python checkpoint state tests": "success",
     "Godot city save recovery regression tests": "success",
