@@ -552,7 +552,7 @@ func _setup_camera() -> void:
 	camera = Camera3D.new()
 	camera.name = "Camera3D"
 	camera.position = Vector3(0, 48, 68)
-	camera.rotation_degrees = Vector3(35, 0, 0)
+	camera.rotation_degrees = Vector3(-35, 0, 0)
 	camera.current = true
 	camera.fov = 58.0
 	camera.near = 0.1
@@ -984,7 +984,7 @@ func _current_pinch_midpoint() -> Vector2:
 
 func _apply_camera_drag(relative: Vector2) -> void:
 	camera_pivot.rotation.y -= relative.x * 0.0045
-	camera.rotation.x = clampf(camera.rotation.x - relative.y * 0.0032, deg_to_rad(18), deg_to_rad(72))
+	camera.rotation.x = clampf(camera.rotation.x - relative.y * 0.0032, deg_to_rad(-72), deg_to_rad(-18))
 
 func _pan_camera(relative: Vector2) -> void:
 	var distance := camera.position.length()
@@ -1015,6 +1015,8 @@ func _place_at_screen_position(screen_position: Vector2) -> void:
 	current_mode = "select"
 	if is_instance_valid(mode_label):
 		mode_label.text = "MODE: CAMERA / SELECT"
+	if is_instance_valid(asset_preview_title):
+		asset_preview_title.text = "CAMERA MODE • HAKUNA JENGO LILILOCHAGULIWA"
 	var point_result: Variant = _intersect_terrain_ray(screen_position)
 	if point_result == null:
 		_set_status("Huwezi kujenga hapa: gusa sehemu ya ardhi inayoonekana.")
@@ -2020,7 +2022,7 @@ func _count_connected_homes(pipe_kind: String, facility_kind: String) -> int:
 		var cell := _grid_cell(float(item.get("x", 0.0)), float(item.get("z", 0.0)))
 		if item_kind == pipe_kind:
 			pipe_cells[cell] = true
-		elif item_kind == facility_kind:
+		elif item_kind == facility_kind or (facility_kind == "water" and item_kind == "water_tower") or (facility_kind == "waste" and item_kind == "sewage_plant"):
 			if not connected.has(cell):
 				connected[cell] = true
 				frontier.append(cell)
