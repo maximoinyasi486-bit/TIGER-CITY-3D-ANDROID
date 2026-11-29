@@ -1865,17 +1865,13 @@ func _road_asphalt_material() -> StandardMaterial3D:
 			var coarse := noise.get_noise_2d(float(x), float(y))
 			var grain := noise.get_noise_2d(float(x) * 3.7, float(y) * 3.7)
 			var speckle := noise.get_noise_2d(float(x) * 11.0, float(y) * 11.0)
-			var value := clampf(0.34 + coarse * 0.09 + grain * 0.045 + speckle * 0.022, 0.16, 0.52)
-			image.set_pixel(x, y, Color(value, value * 1.015, value * 1.035, 1.0))
+			var value := clampf(0.47 + coarse * 0.075 + grain * 0.038 + speckle * 0.018, 0.30, 0.66)
+			image.set_pixel(x, y, Color(value, value * 1.012, value * 1.025, 1.0))
 	asphalt_material_cache = StandardMaterial3D.new()
-	# Use the licensed Poly Haven asphalt PBR maps already in the project;
-	# retain the procedural grain as a fallback if a texture cannot be loaded.
-	var asphalt_albedo := load("res://assets/textures/terrain/asphalt_albedo.jpg") as Texture2D
+	# Use a mid-charcoal procedural asphalt albedo so the road remains visibly
+	# grey in daylight; retain the licensed PBR normal map for realistic grain.
 	var asphalt_normal := load("res://assets/textures/terrain/asphalt_normal.jpg") as Texture2D
-	if asphalt_albedo != null:
-		asphalt_material_cache.albedo_texture = asphalt_albedo
-	else:
-		asphalt_material_cache.albedo_texture = ImageTexture.create_from_image(image)
+	asphalt_material_cache.albedo_texture = ImageTexture.create_from_image(image)
 	if asphalt_normal != null:
 		asphalt_material_cache.normal_enabled = true
 		asphalt_material_cache.normal_texture = asphalt_normal
@@ -1940,7 +1936,7 @@ func _rebuild_road_surface_network() -> void:
 	# terminates exactly on the tile boundary; matching neighbouring arms share
 	# that boundary, while intersections overlap into one connected paved area.
 	# Flat end caps prevent the rounded, scalloped cuts made by capsule rasterizing.
-	const SAMPLE := 0.10
+	const SAMPLE := 0.075
 	var covered: Dictionary = {}
 	for road_key in road_nodes.keys():
 		var road_node := road_nodes[road_key] as Node3D
