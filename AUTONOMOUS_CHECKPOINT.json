@@ -10,14 +10,14 @@
     "max_attempts": 2,
     "retry_only_failed_jobs": true
   },
-  "next_milestone": "verify-deterministic-road-routing",
+  "next_milestone": "player-configurable-bus-transit",
   "next_actions": [
-    "Poll GitHub Actions run 46235702564 until it reaches a terminal conclusion.",
-    "If Godot editor import/GLB validation fails, inspect the failed job logs, fix the actual parser/import/runtime cause on autonomous/production-roadmap, and rerun the full workflow.",
-    "If import succeeds, confirm gameplay smoke test and visual audit screenshot/artifact upload also pass before marking deterministic road routing verified.",
-    "Once full verification succeeds, update PROGRESS.md and DEVELOPMENT_ROADMAP.md with the terminal run result and set this checkpoint to ready_for_development.",
-    "Next unfinished milestone after verified road routing: player-configurable bus routes, passenger demand, boarding/alighting, capacity, fares and operating costs; then rail blocks/signals/switches/stations.",
-    "Do not merge to main; no Android APK/device verification has been performed."
+    "Implement player-configurable bus routes using existing road graph and vehicle systems.",
+    "Add bus stops, passenger demand, boarding/alighting, vehicle capacity, fares and operating costs.",
+    "Add headless regression tests for route creation/editing, stop ordering, reachable stops, passenger boarding/alighting, capacity and fare accounting.",
+    "Run the full Godot 4.4.1 validation workflow and fix any actual failures before recording the milestone as verified.",
+    "Next after bus transit: rail blocks, signals, switches and stations.",
+    "Do not merge to main; Android APK export and physical-device QA remain unverified."
   ],
   "human_approval_required_for": [
     "Merging into main",
@@ -26,12 +26,12 @@
     "Signing or publishing a production release"
   ],
   "notes": [
-    "Codex Cloud coding-agent runtime is not exposed as an available tool in this session. Changes are being made through the existing GitHub repository integration without an OpenAI API key or paid external API.",
-    "GitHub Actions validates code but does not author gameplay features. Do not describe future tasks as started.",
-    "Routine code commits on autonomous/production-roadmap are allowed; main merge, destructive data actions, security settings and release signing require human approval.",
-    "Road routing implementation is committed; the current full validation run has passed dedicated route tests but remains in progress at Godot editor import. Do not describe M2 as fully verified until the workflow is green."
+    "Codex Cloud coding-agent runtime is not exposed as an available tool in this session. Changes were made through the existing GitHub repository integration without an OpenAI API key or paid external API.",
+    "GitHub Actions validates code but does not author gameplay features.",
+    "Routine commits on autonomous/production-roadmap are allowed; main merge, destructive data actions, security settings and release signing require human approval.",
+    "Deterministic road routing is fully verified by successful workflow run 46235702564. No Android APK export or physical-device QA was performed."
   ],
-  "pending_verification_sha": "65769569a8e7a3d2caf9cce075629a6287aaef86",
+  "pending_verification_sha": null,
   "last_verification_sha": "65769569a8e7a3d2caf9cce075629a6287aaef86",
   "last_run_attempt": 1,
   "last_successful_verification": "2026-11-29T07:00:30.041Z",
