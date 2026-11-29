@@ -583,22 +583,39 @@ func _create_starting_roads() -> void:
 
 
 func _create_mountain_building_pads() -> void:
-	# These are actual fixed 8 m building plots, not an unrestricted hillside band.
-	# Their outlines follow the terrain and only safe grades are exposed to the player.
+	# Rank candidate pads by actual terrain elevation so plots land on the
+	# highest broad mountain shoulders/plateaus, not merely at a fixed radius.
 	mountain_building_pads.clear()
-	for point in MountainBuildingPlots.candidate_points(GRID):
+	var candidates := MountainBuildingPlots.candidate_points(GRID)
+	candidates.sort_custom(func(a: Vector3, b: Vector3) -> bool:
+		return _terrain_height(a.x, a.z) > _terrain_height(b.x, b.z)
+	)
+	var accepted_points: Array[Vector3] = []
+	for point in candidates:
+		if accepted_points.size() >= 24:
+			break
 		var key := _cell_key(point)
 		if mountain_building_pads.has(key) or road_network.has(key):
 			continue
-		if _terrain_slope(point) > 0.34:
+		# Reject steep centers and uneven plot corners; the building footprint
+		# must sit on a genuinely buildable shelf of the large mountain.
+		if _terrain_slope(point) > 0.30:
 			continue
 		var pad_clearance := true
 		for corner in [Vector3(point.x - 3.35, 0.0, point.z - 3.35), Vector3(point.x + 3.35, 0.0, point.z - 3.35), Vector3(point.x + 3.35, 0.0, point.z + 3.35), Vector3(point.x - 3.35, 0.0, point.z + 3.35)]:
-			if _terrain_slope(corner) > 0.38:
+			if _terrain_slope(corner) > 0.34:
 				pad_clearance = false
 				break
 		if not pad_clearance:
 			continue
+		var separated := true
+		for previous in accepted_points:
+			if Vector2(point.x, point.z).distance_to(Vector2(previous.x, previous.z)) < 18.0:
+				separated = false
+				break
+		if not separated:
+			continue
+		accepted_points.append(point)
 		mountain_building_pads[key] = true
 		var outline := SurfaceTool.new()
 		outline.begin(Mesh.PRIMITIVE_LINES)
