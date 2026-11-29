@@ -76,6 +76,8 @@ jobs:
 
       - name: Run city save recovery regression tests
         run: godot --headless --path . --script res://scripts/tests/test_city_save_store.gd
+      - name: Run deterministic road routing regression tests
+        run: godot --headless --path . --script res://scripts/tests/test_road_router.gd
 
       - name: Import project and validate scripts and GLB assets
         run: |
