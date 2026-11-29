@@ -29,6 +29,7 @@ const BUILD_COSTS := {
 var money := 25000
 var population := 0
 var income_per_minute := 0
+var expenses_per_minute := 0
 var city_happiness := 100
 var power_coverage := 100
 var water_coverage := 100
@@ -2614,9 +2615,16 @@ func _process(delta: float) -> void:
 		var factories := _count_kind("industrial")
 		population = residents * 12
 		_update_city_services()
+		# City budget: taxes are gross revenue; roads, transit and public services
+		# create recurring operating costs. Keep the net result visible to the mayor.
 		var tax_multiplier := 0.35 + float(city_happiness) / 100.0 * 0.65
 		income_per_minute = int((shops * 90 + factories * 130 + residents * 25) * tax_multiplier)
-		money += income_per_minute
+		var road_cost := _count_kind("road") * 4 + _count_kind("road_2lane") * 6 + _count_kind("road_4lane") * 10 + _count_kind("dirt_road") * 2
+		var transit_cost := _count_kind("rail") * 8 + _count_kind("station") * 35 + _count_kind("bus_stop") * 12
+		var utility_cost := _count_kind("power") * 55 + _count_kind("water") * 38 + _count_kind("water_tower") * 24 + _count_kind("sewage_plant") * 42 + _count_kind("sewer") * 3 + _count_kind("water_pipe") * 2
+		var public_service_cost := _count_kind("clinic") * 28 + _count_kind("hospital") * 65 + _count_kind("school") * 24 + _count_kind("school_campus") * 38 + _count_kind("police") * 30 + _count_kind("fire_station") * 32 + _count_kind("waste") * 26
+		expenses_per_minute = road_cost + transit_cost + utility_cost + public_service_cost
+		money += income_per_minute - expenses_per_minute
 		_refresh_stats()
 	_update_daylight()
 
@@ -2679,7 +2687,7 @@ func _refresh_stats() -> void:
 	if service_label:
 		service_label.text = "POWER %d%% | WATER %d%% | SEWER %d%% | HEALTH %d%% | SCHOOL %d%% | SAFETY %d%% | WASTE %d%% | HAPPINESS %d%%" % [power_coverage, water_coverage, sewer_coverage, mini(100, int(float(_count_kind("clinic") * 100) / float(maxi(1, population)))), mini(100, int(float(_count_kind("school") * 100) / float(maxi(1, population)))), mini(100, int(float(_count_kind("police") * 120) / float(maxi(1, population)))), mini(100, int(float(_count_kind("waste") * 120) / float(maxi(1, population)))), city_happiness]
 	if money_label:
-		money_label.text = "  COINS: " + str(money)
+		money_label.text = "  COINS: " + str(money) + "  |  TAX +%d/min  |  UPKEEP -%d/min" % [income_per_minute, expenses_per_minute]
 	if population_label:
 		population_label.text = "  PEOPLE: " + str(population)
 	var happiness_node := find_child("HappinessStatus", true, false)
