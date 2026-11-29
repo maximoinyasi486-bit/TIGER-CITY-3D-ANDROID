@@ -1882,7 +1882,8 @@ func _road_asphalt_material() -> StandardMaterial3D:
 		asphalt_material_cache.normal_scale = 0.32
 	# Dark charcoal finish keeps the main carriageway visibly asphalt-black even
 	# when the imported albedo texture is brighter than the target mobile display.
-	asphalt_material_cache.albedo_color = Color(0.14, 0.15, 0.16)
+	# Medium charcoal asphalt: visible road texture without near-black clipping.
+	asphalt_material_cache.albedo_color = Color(0.38, 0.39, 0.40)
 	asphalt_material_cache.roughness = 0.91
 	asphalt_material_cache.cull_mode = BaseMaterial3D.CULL_DISABLED
 	asphalt_material_cache.metallic = 0.0
@@ -2007,9 +2008,15 @@ func _rebuild_road_surface_network() -> void:
 				var world_z := float(corner.y) * SAMPLE
 				var vertex_index := vertices.size()
 				vertex_lookup[vertex_key] = vertex_index
-				vertices.append(Vector3(world_x, _terrain_height(world_x, world_z) + 0.19, world_z))
+				var road_height := _terrain_height(world_x, world_z) + 0.19
+				vertices.append(Vector3(world_x, road_height, world_z))
 				uvs.append(Vector2(world_x / 8.0, world_z / 8.0))
-				normals.append(Vector3.UP)
+				# Match lighting to the real terrain grade in both travel axes.
+				# Flat normals made sloped road pieces look like detached panels.
+				var normal_sample := 0.35
+				var slope_x := (_terrain_height(world_x + normal_sample, world_z) - _terrain_height(world_x - normal_sample, world_z)) / (normal_sample * 2.0)
+				var slope_z := (_terrain_height(world_x, world_z + normal_sample) - _terrain_height(world_x, world_z - normal_sample)) / (normal_sample * 2.0)
+				normals.append(Vector3(-slope_x, 1.0, -slope_z).normalized())
 			quad_indices.append(int(vertex_lookup[vertex_key]))
 		indices.append_array(PackedInt32Array([
 			quad_indices[0], quad_indices[3], quad_indices[1],
