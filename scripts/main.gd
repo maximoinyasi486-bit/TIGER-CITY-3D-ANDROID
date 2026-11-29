@@ -78,6 +78,9 @@ var owned_plots: Dictionary = {}
 var plot_overlay: MeshInstance3D
 var asphalt_material_cache: StandardMaterial3D
 var city_control_panel: PanelContainer
+var control_report_label: Label
+var tax_rate_label: Label
+var tax_rate_percent := 10
 var asset_preview_title: Label
 var preview_subviewport: SubViewport
 var status_label: Label
@@ -657,6 +660,36 @@ func _setup_ui() -> void:
 	control_title.text = "CITY CONTROL CENTER"
 	control_title.add_theme_font_size_override("font_size", 17)
 	side_col.add_child(control_title)
+	var overview_title := Label.new()
+	overview_title.text = "CITY OVERVIEW • LIVE MANAGEMENT"
+	overview_title.add_theme_color_override("font_color", Color(1.0, 0.82, 0.25))
+	side_col.add_child(overview_title)
+	control_report_label = Label.new()
+	control_report_label.name = "CityManagementReport"
+	control_report_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	control_report_label.custom_minimum_size = Vector2(0, 142)
+	control_report_label.text = "Loading city statistics..."
+	side_col.add_child(control_report_label)
+	var tax_title := Label.new()
+	tax_title.text = "CITY TAX RATE"
+	side_col.add_child(tax_title)
+	tax_rate_label = Label.new()
+	tax_rate_label.name = "TaxRateLabel"
+	tax_rate_label.text = "10% • BALANCED"
+	side_col.add_child(tax_rate_label)
+	var tax_slider := HSlider.new()
+	tax_slider.name = "CityTaxRateSlider"
+	tax_slider.min_value = 5
+	tax_slider.max_value = 20
+	tax_slider.step = 1
+	tax_slider.value = tax_rate_percent
+	tax_slider.custom_minimum_size = Vector2(0, 24)
+	tax_slider.value_changed.connect(_on_tax_rate_changed)
+	side_col.add_child(tax_slider)
+	var tax_hint := Label.new()
+	tax_hint.text = "LOWER TAX: happier growth • HIGHER TAX: more revenue"
+	tax_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	side_col.add_child(tax_hint)
 	var switch_mode_button := Button.new()
 	switch_mode_button.name = "RailSwitchModeButton"
 	switch_mode_button.text = "RAIL SWITCH MODE: OFF"
@@ -813,7 +846,32 @@ func _add_tool(parent: Control, caption: String, mode: String) -> void:
 func _toggle_city_control_center() -> void:
 	if is_instance_valid(city_control_panel):
 		city_control_panel.visible = not city_control_panel.visible
+		if city_control_panel.visible:
+			_update_control_center_report()
 		_play_ui_sound()
+
+func _on_tax_rate_changed(value: float) -> void:
+	tax_rate_percent = clampi(roundi(value), 5, 20)
+	if is_instance_valid(tax_rate_label):
+		var policy := "LOW" if tax_rate_percent <= 7 else ("HIGH" if tax_rate_percent >= 16 else "BALANCED")
+		tax_rate_label.text = "%d%% • %s" % [tax_rate_percent, policy]
+	_update_control_center_report()
+	_set_status("City tax policy set to %d%%. Revenue and growth respond during the next economy cycle." % tax_rate_percent)
+	_play_ui_sound()
+
+func _update_control_center_report() -> void:
+	if not is_instance_valid(control_report_label):
+		return
+	_update_city_services()
+	var homes := _count_kind("residential")
+	var shops := _count_kind("commercial")
+	var factories := _count_kind("industrial")
+	var roads := _count_kind("road") + _count_kind("road_2lane") + _count_kind("road_4lane") + _count_kind("dirt_road")
+	var bus_count := _count_kind("bus_stop")
+	var rail_count := _count_kind("rail")
+	var workforce := employed_citizens + unemployed_citizens
+	var demand := "GROWTH READY" if city_happiness >= 70 and employment_coverage >= 60 else "NEEDS ATTENTION"
+	control_report_label.text = "TREASURY: %d coins\\nPOPULATION: %d  |  HOMES: %d\\nJOBS: %d/%d  |  JOBLESS: %d\\nDISTRICTS: %d homes • %d shops • %d industry\\nNETWORK: %d roads • %d bus stops • %d rail tiles\\nSERVICES: Power %d%% • Water %d%% • Sewer %d%%\\nTRANSIT: %d%%  |  HAPPINESS: %d%%\\nECONOMY: +%d / -%d coins per min\\nCITY STATUS: %s" % [money, population, homes, employed_citizens, workforce, unemployed_citizens, homes, shops, factories, roads, bus_count, rail_count, power_coverage, water_coverage, sewer_coverage, transit_coverage, city_happiness, income_per_minute, expenses_per_minute, demand]
 
 func _toggle_creative_mode() -> void:
 	creative_mode = not creative_mode
@@ -2817,7 +2875,8 @@ func _process(delta: float) -> void:
 		# Household tax revenue follows citizens who can actually find work.
 		# Commercial and industrial buildings also contribute business taxes.
 		var tax_multiplier := 0.35 + float(city_happiness) / 100.0 * 0.65
-		income_per_minute = int((shops * 90 + factories * 130 + employed_citizens * 25) * tax_multiplier)
+		var tax_policy_multiplier := float(tax_rate_percent) / 10.0
+		income_per_minute = int((shops * 90 + factories * 130 + employed_citizens * 25) * tax_multiplier * tax_policy_multiplier)
 		var road_cost := _count_kind("road") * 4 + _count_kind("road_2lane") * 6 + _count_kind("road_4lane") * 10 + _count_kind("dirt_road") * 2
 		var transit_cost := _count_kind("rail") * 8 + _count_kind("station") * 35 + _count_kind("bus_stop") * 12 + (BusTransit.operating_cost(bus_routes[0], 1) if not bus_routes.is_empty() else 0)
 		# _count_kind() already includes upgraded equivalents (hospital, campus,
@@ -3021,6 +3080,7 @@ func _clear_bus_route() -> void:
 
 func _refresh_stats() -> void:
 	_update_city_services()
+	_update_control_center_report()
 	if service_label:
 		service_label.text = "POWER %d%% | WATER %d%% | SEWER %d%% | TRANSIT %d%% | HEALTH %d%% | SCHOOL %d%% | SAFETY %d%% | WASTE %d%% | HAPPINESS %d%%" % [power_coverage, water_coverage, sewer_coverage, transit_coverage, mini(100, int(float(_count_kind("clinic") * 100) / float(maxi(1, population)))), mini(100, int(float(_count_kind("school") * 100) / float(maxi(1, population)))), mini(100, int(float(_count_kind("police") * 120) / float(maxi(1, population)))), mini(100, int(float(_count_kind("waste") * 120) / float(maxi(1, population)))), city_happiness]
 	if money_label:
@@ -3042,6 +3102,7 @@ func _save_city(show_message := true) -> void:
 		"campaign_complete": campaign_complete,
 		"freight_deliveries": freight_deliveries,
 		"creative_mode": creative_mode,
+		"tax_rate_percent": tax_rate_percent,
 		"day_clock": day_clock,
 		"items": placed_items,
 		"bus_routes": bus_routes,
@@ -3089,6 +3150,7 @@ func _load_city() -> void:
 	freight_deliveries = maxi(0, int(parsed.get("freight_deliveries", 0)))
 	# Version 4 added creative_mode and day_clock; older saves keep current defaults.
 	creative_mode = bool(parsed.get("creative_mode", creative_mode))
+	tax_rate_percent = clampi(int(parsed.get("tax_rate_percent", 10)), 5, 20)
 	day_clock = clampf(float(parsed.get("day_clock", day_clock)), 0.0, 1.0)
 	var creative_button := find_child("CreativeBuildToggle", true, false) as Button
 	if is_instance_valid(creative_button):
