@@ -555,7 +555,9 @@ func _setup_camera() -> void:
 	add_child(camera_pivot)
 	camera = Camera3D.new()
 	camera.name = "Camera3D"
-	camera.position = Vector3(0, 48, 68)
+	# Start closer to the playable district so building facades, roads and
+	# rail details are readable on a phone without hiding the surrounding map.
+	camera.position = Vector3(0, 38, 54)
 	camera.rotation_degrees = Vector3(-35, 0, 0)
 	camera.current = true
 	camera.fov = 58.0
