@@ -3,10 +3,11 @@
   "branch": "autonomous/production-roadmap",
   "status": "verification_retry_pending",
   "last_verified_sha": "e76889277f45be8370d1d950ef51ba2315cf48e4",
-  "last_verification_run_id": 46233834458,
+  "last_verification_run_id": 46233873553,
   "last_verification_conclusion": "cancelled",
   "pending_run_ids": [
-    46233834458
+    46233834458,
+    46233873553
   ],
   "retry_policy": {
     "max_attempts": 2,
@@ -35,7 +36,7 @@
     "Routine tests do not require approval. Merging the workflow_run listener to main changes repository-level automation and write permissions and remains a human-approved action."
   ],
   "pending_verification_sha": "012a0f115c245a18b649ce94c655b8e4319b02fb",
-  "last_verification_sha": "e3261c8e447b7c47670ec1aece77c2e5b52da479",
+  "last_verification_sha": "1ddf9309df309005cd8ec274feb7926defa3c610",
   "last_run_attempt": 1,
   "last_successful_verification": "2026-11-29T06:28:34.257Z"
 }
