@@ -70,3 +70,13 @@ Deliver a stable, polished Android-first 3D city builder with deep construction,
 3. Every change gets a commit, automated validation and an entry in `PROGRESS.md`.
 4. A passing headless smoke test is not equivalent to visual QA or physical-device QA.
 5. Never claim Android export, device compatibility or release readiness without the corresponding artifact/test evidence.
+
+
+## M2 deterministic road-routing implementation (2026-11-29 — verification pending)
+- Added `scripts/road_router.gd`: deterministic breadth-first shortest-path search over the orthogonal road-cell graph, with sorted-neighbor tie-breaking and optional first-step exclusion to avoid unnecessary U-turns.
+- Integrated destination selection and route following into `scripts/main.gd`. Vehicles now receive stable destinations, follow shortest paths, select another reachable destination after arrival, and recalculate when the road-network revision changes.
+- On topology changes, invalid current/next nodes are reanchored/replanned safely; an unreachable destination returns an empty route and the vehicle selects a reachable destination or safely holds position if no alternative exists.
+- Added `scripts/tests/test_road_router.gd` covering straight roads, T-junction, four-way junction, loop, disconnected destinations, road removal, deterministic tie-breaking and dead-end U-turn fallback.
+- Added the test to `.github/workflows/game-validation.yml`.
+- Implementation commits: `13cf12b` (traffic integration), `34e962d` (router module), `8300b40` (tests), `6576956` (CI integration).
+- Godot CI run [46235702564](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/46235702564) has passed resource-path validation, checkpoint tests, save-recovery tests and the new road-routing regression tests. Full editor import/GLB validation is still running; gameplay smoke test and visual audit have not started. Do not mark M2 verified until this run reaches a successful terminal conclusion.
