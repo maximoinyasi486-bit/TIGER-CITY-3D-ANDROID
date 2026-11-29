@@ -11,10 +11,6 @@ on:
       - 'DEVELOPMENT_ROADMAP.md'
       - 'PROGRESS.md'
       - 'AUTONOMOUS_DEVELOPMENT.md'
-      - 'AGENTS.md'
-      - 'DEVELOPMENT_ROADMAP.md'
-      - 'PROGRESS.md'
-      - 'AUTONOMOUS_DEVELOPMENT.md'
       - 'AUTONOMOUS_CHECKPOINT.json'
       - 'AUTONOMOUS_LOOP.md'
       - 'scripts/autonomous_loop_state.py'
@@ -24,6 +20,10 @@ on:
     branches:
       - main
     paths-ignore:
+      - 'AGENTS.md'
+      - 'DEVELOPMENT_ROADMAP.md'
+      - 'PROGRESS.md'
+      - 'AUTONOMOUS_DEVELOPMENT.md'
       - 'AUTONOMOUS_CHECKPOINT.json'
       - 'AUTONOMOUS_LOOP.md'
       - 'scripts/autonomous_loop_state.py'
