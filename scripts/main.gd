@@ -2985,6 +2985,193 @@ func _update_city_services() -> void:
 	var low_tax_bonus := maxi(0, 10 - tax_rate_percent)
 	city_happiness = clampi(base_happiness - tax_pressure + low_tax_bonus, 0, 100)
 
+func _district_capacity(kind: String) -> int:
+	var total := 0
+	for entry in placed_items:
+		if str(entry.get("kind", "")) != kind:
+			continue
+		var level := clampi(int(entry.get("level", 1)), 1, 3)
+		match kind:
+			"residential":
+				total += [12, 24, 40][level - 1]
+			"commercial":
+				total += [8, 18, 32][level - 1]
+			"industrial":
+				total += [18, 30, 48][level - 1]
+	return total
+
+
+func _district_tax_base(kind: String) -> int:
+	var total := 0
+	for entry in placed_items:
+		if str(entry.get("kind", "")) != kind:
+			continue
+		var level := clampi(int(entry.get("level", 1)), 1, 3)
+		var base := 90 if kind == "commercial" else 130
+		total += base * [1, 2, 3][level - 1]
+	return total
+
+
+func _land_value_at(point: Vector3) -> int:
+	var score := 35
+	var nearest_road := 999.0
+	for road_point in road_network.values():
+		nearest_road = minf(nearest_road, Vector2(point.x, point.z).distance_to(Vector2(road_point.x, road_point.z)))
+	if nearest_road <= GRID * 2.0:
+		score += 18
+	elif nearest_road <= GRID * 4.0:
+		score += 8
+	var service_score := int((power_coverage + water_coverage + sewer_coverage + transit_coverage + city_happiness) / 25)
+	score += service_score
+	var nearest_park := 999.0
+	for item in placed_items:
+		if str(item.get("kind", "")) == "park":
+			nearest_park = minf(nearest_park, Vector2(point.x, point.z).distance_to(Vector2(float(item.x), float(item.z))))
+	if nearest_park <= 16.0:
+		score += 10
+	var industry_distance := 999.0
+	for item in placed_items:
+		if str(item.get("kind", "")) == "industrial":
+			industry_distance = minf(industry_distance, Vector2(point.x, point.z).distance_to(Vector2(float(item.x), float(item.z))))
+	if industry_distance <= 12.0:
+		score -= 12
+	return clampi(score, 0, 100)
+
+
+func _city_demand(kind: String) -> int:
+	var homes := _count_kind("residential")
+	var shops := _count_kind("commercial")
+	var factories := _count_kind("industrial")
+	match kind:
+		"residential":
+			return clampi(52 + int((employment_coverage - 50) * 0.45) + int((city_happiness - 50) * 0.40) - homes * 3, 0, 100)
+		"commercial":
+			return clampi(45 + int(float(population) / 5.0) - shops * 7 + int((employment_coverage - 50) * 0.25), 0, 100)
+		"industrial":
+			return clampi(40 + int(float(unemployed_citizens) / 3.0) - factories * 6 + int((100 - transit_coverage) * 0.12), 0, 100)
+	return 0
+
+
+func _select_city_item(point: Vector3) -> void:
+	var best_index := -1
+	var best_distance := 5.8
+	for index in placed_items.size():
+		var entry: Dictionary = placed_items[index]
+		var distance := Vector2(point.x, point.z).distance_to(Vector2(float(entry.get("x", 0.0)), float(entry.get("z", 0.0))))
+		if distance < best_distance:
+			best_distance = distance
+			best_index = index
+	if best_index < 0:
+		selected_item_index = -1
+		_update_selected_building_panel()
+		_set_status("Tap a building to inspect its level, operation area and upgrade options.")
+		return
+	selected_item_index = best_index
+	_update_selected_building_panel()
+	_show_selected_operation_area()
+	var item: Dictionary = placed_items[selected_item_index]
+	_set_status("Selected %s • Level %d • Land value %d/100" % [str(item.kind).capitalize(), int(item.get("level", 1)), _land_value_at(Vector3(float(item.x), 0, float(item.z)))])
+	_play_ui_sound()
+
+
+func _update_selected_building_panel() -> void:
+	var valid := selected_item_index >= 0 and selected_item_index < placed_items.size()
+	if not is_instance_valid(selected_item_panel):
+		return
+	if not valid:
+		selected_item_panel.text = "No building selected"
+		if is_instance_valid(selected_upgrade_button):
+			selected_upgrade_button.disabled = true
+		var demolish := find_child("DemolishSelectedBuilding", true, false) as Button
+		if is_instance_valid(demolish):
+			demolish.disabled = true
+		return
+	var item: Dictionary = placed_items[selected_item_index]
+	var kind := str(item.get("kind", "building"))
+	var level := clampi(int(item.get("level", 1)), 1, 3)
+	var point := Vector3(float(item.get("x", 0.0)), 0.0, float(item.get("z", 0.0)))
+	var output := _district_capacity(kind) if kind in ["residential", "commercial", "industrial"] else 0
+	var output_label := "Capacity/jobs: %d" % output if output > 0 else "Public service / infrastructure"
+	selected_item_panel.text = "%s • LEVEL %d/3\n%s\nLand value: %d/100 • Operation area: 8m plot" % [kind.replace("_", " ").to_upper(), level, output_label, _land_value_at(point)]
+	if is_instance_valid(selected_upgrade_button):
+		selected_upgrade_button.disabled = level >= 3 or (not creative_mode and money < _upgrade_cost(item))
+	var demolish_button := find_child("DemolishSelectedBuilding", true, false) as Button
+	if is_instance_valid(demolish_button):
+		demolish_button.disabled = false
+
+
+func _upgrade_cost(item: Dictionary) -> int:
+	var kind := str(item.get("kind", ""))
+	return int(float(BUILD_COSTS.get(kind, 500)) * (0.8 + float(int(item.get("level", 1))) * 0.65))
+
+
+func _upgrade_selected_building() -> void:
+	if selected_item_index < 0 or selected_item_index >= placed_items.size():
+		return
+	var item: Dictionary = placed_items[selected_item_index]
+	var level := clampi(int(item.get("level", 1)), 1, 3)
+	if level >= 3:
+		_set_status("This building has reached maximum level 3.")
+		return
+	var cost := _upgrade_cost(item)
+	if not creative_mode and money < cost:
+		_set_status("Not enough coins to upgrade. Required: %d" % cost)
+		return
+	if not creative_mode:
+		money -= cost
+	item["level"] = level + 1
+	placed_items[selected_item_index] = item
+	_rebuild_city()
+	_show_selected_operation_area()
+	_update_selected_building_panel()
+	_refresh_stats()
+	_save_city(false)
+	_set_status("%s upgraded to LEVEL %d. Capacity, footprint and tax output increased." % [str(item.kind).capitalize(), level + 1])
+	_play_sound("build")
+
+
+func _demolish_selected_building() -> void:
+	if selected_item_index < 0 or selected_item_index >= placed_items.size():
+		return
+	var item: Dictionary = placed_items[selected_item_index]
+	var refund := int(float(BUILD_COSTS.get(str(item.kind), 0)) * 0.5 * float(int(item.get("level", 1))))
+	money += refund
+	placed_items.remove_at(selected_item_index)
+	selected_item_index = -1
+	_rebuild_city()
+	_update_selected_building_panel()
+	_refresh_stats()
+	_save_city(false)
+	_set_status("Building demolished • %d coins refunded." % refund)
+	_play_sound("demolish")
+
+
+func _show_selected_operation_area() -> void:
+	if is_instance_valid(selected_area_marker):
+		selected_area_marker.queue_free()
+		selected_area_marker = null
+	if selected_item_index < 0 or selected_item_index >= placed_items.size():
+		return
+	var item: Dictionary = placed_items[selected_item_index]
+	selected_area_marker = MeshInstance3D.new()
+	selected_area_marker.name = "SelectedBuildingOperationArea"
+	var ring := TorusMesh.new()
+	ring.inner_radius = 4.05
+	ring.outer_radius = 4.22
+	ring.rings = 4
+	ring.ring_segments = 48
+	selected_area_marker.mesh = ring
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.15, 0.95, 0.55, 0.92)
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	selected_area_marker.material_override = material
+	var x := float(item.get("x", 0.0))
+	var z := float(item.get("z", 0.0))
+	selected_area_marker.position = Vector3(x, _terrain_height(x, z) + 0.12, z)
+	city_items.add_child(selected_area_marker)
+
+
 func _simulate_population_growth() -> void:
 	# Homes provide capacity; actual residents move in gradually instead of
 	# appearing instantly when a building is placed.
