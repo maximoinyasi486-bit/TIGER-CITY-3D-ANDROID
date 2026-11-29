@@ -1542,6 +1542,20 @@ func _place_item(kind: String, point: Vector3) -> void:
 		_set_status("TIGRESS: " + kind.replace("_", " ") + " unlocks at level " + str(required_level))
 		return
 	var key := _cell_key(point)
+	# When a road is placed through a canal cell, convert that cell into a
+	# grade-level road bridge instead of rejecting the placement or paving water.
+	if kind in ["road", "road_2lane", "road_4lane"] and occupied.has(key):
+		var water_tile: Node3D = null
+		for child in city_items.get_children():
+			if child is Node3D and str(child.name).to_lower() == "canal" and _cell_key(child.position) == key:
+				water_tile = child
+				break
+		if is_instance_valid(water_tile):
+			city_items.remove_child(water_tile)
+			water_tile.free()
+			occupied.erase(key)
+			kind = "bridge"
+			free_infrastructure = true
 	if not creative_mode and not free_infrastructure and not _is_plot_owned(point):
 		_play_sound("error")
 		_set_status("Land not owned. Select BUY LAND and purchase this plot first.")
@@ -1550,19 +1564,10 @@ func _place_item(kind: String, point: Vector3) -> void:
 		_play_sound("error")
 		_set_status("Plot already occupied")
 		return
-	if _is_building_kind(kind):
-		var slope := _terrain_slope(point)
-		var mountain_zone := Vector2(point.x, point.z).length() >= 132.0 and Vector2(point.x, point.z).length() <= 204.0
-		if mountain_zone:
-			var mountain_ready := BuildingCatalog.is_mountain_building(kind) and mountain_building_pads.has(key) and slope <= 0.42
-			if not mountain_ready:
-				_play_sound("error")
-				_set_status("Mountain construction is limited to marked, safe pads and hillside-compatible buildings.")
-				return
-		elif slope > 0.20:
-			_play_sound("error")
-			_set_status("This building needs flatter land. Choose a marked mountain pad or a flatter city plot.")
-			return
+	if _is_building_kind(kind) and _terrain_slope(point) > 0.02:
+		_play_sound("error")
+		_set_status("This plot is not level enough for construction.")
+		return
 	if _is_building_kind(kind) and _has_road_clearance(point):
 		_play_sound("error")
 		_set_status("Cannot build on or directly beside a road. Leave a clear building setback.")
@@ -1707,7 +1712,7 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 	occupied[_cell_key(point)] = true
 	if kind in ["road", "road_2lane", "road_4lane", "dirt_road", "bridge", "roundabout"]:
 		var road_key := _cell_key(point)
-		var road_height := _terrain_height(point.x, point.z) + (0.83 if kind == "bridge" else 0.18)
+		var road_height := _terrain_height(point.x, point.z) + 0.18
 		road_network[road_key] = Vector3(point.x, road_height, point.z)
 		road_network_revision += 1
 		road_nodes[road_key] = root
@@ -1934,7 +1939,7 @@ func _rebuild_road_surface_network() -> void:
 		if not is_instance_valid(road_node):
 			continue
 		var road_kind := str(road_node.get_meta("road_kind", ""))
-		if road_kind not in ["road", "road_2lane", "road_4lane"]:
+		if road_kind not in ["road", "road_2lane", "road_4lane", "bridge"]:
 			continue
 		var half_width := float(road_node.get_meta("road_width", 6.55)) * 0.5
 		var directions: Array[Vector3] = []
@@ -2285,19 +2290,19 @@ func _build_canal(root: Node3D) -> void:
 		_box(root, Vector3(0.10, 0.32, GRID), Vector3(side * 1.37, 0.10, 0), Color(0.42, 0.43, 0.40), 0.0, 0.9)
 
 func _build_bridge(root: Node3D) -> void:
-	# Repeatable reinforced concrete bridge deck with continuous edge barriers,
-	# visible bearings and deep piers that reach down towards the valley floor.
-	var concrete := _material(Color(0.39, 0.42, 0.43), 0.12, 0.82)
-	var barrier := _material(Color(0.68, 0.70, 0.69), 0.18, 0.66)
-	_box_material(root, Vector3(GRID, 0.34, GRID), Vector3(0, 0.68, 0), concrete)
-	_box_material(root, Vector3(GRID, 0.12, 0.28), Vector3(0, 0.94, -1.84), barrier)
-	_box_material(root, Vector3(GRID, 0.12, 0.28), Vector3(0, 0.94, 1.84), barrier)
+	# Road bridge deck meets the surrounding road at the same finished height.
+	# Reinforced piers descend into the canal bed; parapets remain outside the lanes.
+	var concrete := _material(Color(0.56, 0.58, 0.58), 0.08, 0.84)
+	var barrier := _material(Color(0.72, 0.74, 0.72), 0.12, 0.68)
+	_box_material(root, Vector3(GRID, 0.30, GRID), Vector3(0, 0.0, 0), concrete)
+	_box_material(root, Vector3(GRID, 0.16, 0.22), Vector3(0, 0.22, -1.88), barrier)
+	_box_material(root, Vector3(GRID, 0.16, 0.22), Vector3(0, 0.22, 1.88), barrier)
 	for x in [-1.35, 1.35]:
-		for z in [-1.35, 1.35]:
-			_box_material(root, Vector3(0.52, 2.8, 0.52), Vector3(x, -0.78, z), concrete)
-	_box(root, Vector3(0.12, 0.025, GRID), Vector3(0, 0.87, 0), Color(0.96, 0.78, 0.18))
+		_box_material(root, Vector3(0.48, 1.55, 0.48), Vector3(x, -0.82, 0), concrete)
+	for offset in [-0.075, 0.075]:
+		_box(root, Vector3(0.045, 0.018, GRID), Vector3(offset, 0.17, 0), Color(0.96, 0.78, 0.18))
 	for x in [-1.55, 1.55]:
-		_box(root, Vector3(0.10, 0.10, GRID), Vector3(x, 1.08, 0), Color(0.88, 0.89, 0.86))
+		_box(root, Vector3(0.10, 0.10, GRID), Vector3(x, 0.30, 0), Color(0.88, 0.89, 0.86))
 
 func _build_station(root: Node3D) -> void:
 	# Modern elevated concourse with a long covered platform beside the through track.
