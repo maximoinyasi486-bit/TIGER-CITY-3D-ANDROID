@@ -105,6 +105,10 @@ const CITY_ASSET_SCENES := {
 }
 
 func _ready() -> void:
+	# Android can synthesize mouse events from touch input. The game already
+	# handles InputEventScreenTouch directly; allowing both streams can place
+	# a building twice from one physical tap on some devices.
+	Input.emulate_mouse_from_touch = false
 	audio_manager = preload("res://scripts/audio_manager.gd").new()
 	audio_manager.name = "AudioManager"
 	add_child(audio_manager)
