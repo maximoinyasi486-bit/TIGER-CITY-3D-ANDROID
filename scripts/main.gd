@@ -471,7 +471,7 @@ func _service_map_connected_cells() -> Dictionary:
 		if facilities.has(kind):
 			if road_based:
 				for offset in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-					var adjacent := cell + offset
+					var adjacent: Vector2i = cell + offset
 					if road_network.has(str(adjacent.x) + ":" + str(adjacent.y)) and not network_cells.has(adjacent):
 						network_cells[adjacent] = true
 						frontier.append(adjacent)
@@ -483,7 +483,7 @@ func _service_map_connected_cells() -> Dictionary:
 		var current: Vector2i = frontier[head]
 		head += 1
 		for offset in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-			var next_cell := current + offset
+			var next_cell: Vector2i = current + offset
 			if network_cells.has(next_cell) or not available.has(next_cell):
 				continue
 			network_cells[next_cell] = true
@@ -3538,7 +3538,7 @@ func _count_road_connected_homes(facility_kinds: Array[String]) -> int:
 			continue
 		var cell := _grid_cell(float(item.get("x", 0.0)), float(item.get("z", 0.0)))
 		for offset in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-			var adjacent := cell + offset
+			var adjacent: Vector2i = cell + offset
 			var key := str(adjacent.x) + ":" + str(adjacent.y)
 			if road_network.has(key) and not connected_roads.has(adjacent):
 				connected_roads[adjacent] = true
@@ -3548,7 +3548,7 @@ func _count_road_connected_homes(facility_kinds: Array[String]) -> int:
 		var cell: Vector2i = frontier[head]
 		head += 1
 		for offset in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-			var next_cell := cell + offset
+			var next_cell: Vector2i = cell + offset
 			var next_key := str(next_cell.x) + ":" + str(next_cell.y)
 			if road_network.has(next_key) and not connected_roads.has(next_cell):
 				connected_roads[next_cell] = true
@@ -3861,8 +3861,8 @@ func _unlock_adjacent_plot() -> bool:
 		var px := int(parts[0])
 		var pz := int(parts[1])
 		for offset in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-			var nx := px + offset.x
-			var nz := pz + offset.y
+			var nx: int = px + offset.x
+			var nz: int = pz + offset.y
 			var key := str(nx) + ":" + str(nz)
 			if nx >= 0 and nz >= 0 and nx < int(CITY_LIMIT * 2.0 / PLOT_SIZE) and nz < int(CITY_LIMIT * 2.0 / PLOT_SIZE) and not owned_plots.has(key) and not candidates.has(key):
 				candidates.append(key)
