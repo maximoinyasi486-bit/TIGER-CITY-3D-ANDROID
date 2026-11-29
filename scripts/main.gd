@@ -2930,6 +2930,19 @@ func _add_modern_building_finish(root: Node3D, style: String, paint: Color, heig
 	_box_material(root, Vector3(3.82, 0.12, 3.82), Vector3(0, 0.23, 0), concrete)
 	_box_material(root, Vector3(1.18, 1.72, 0.08), Vector3(0, 1.02, -1.94), glass)
 	_box_material(root, Vector3(1.38, 0.10, 0.10), Vector3(0, 1.92, -1.94), metal)
+	# Wrap realistic glazing around all four elevations, not only the street face.
+	# Repeated floor bands and slim mullions give mid-rise buildings a readable scale.
+	var facade_floors := maxi(1, int(height / 2.35))
+	for floor_index in range(facade_floors):
+		var floor_y := 0.78 + float(floor_index) * 2.35
+		for side_sign in [-1.0, 1.0]:
+			_box_material(root, Vector3(0.72, 0.96, 0.07), Vector3(side_sign * 1.94, floor_y, -0.72), glass)
+			_box_material(root, Vector3(0.72, 0.96, 0.07), Vector3(side_sign * 1.94, floor_y, 0.72), glass)
+			_box_material(root, Vector3(0.07, 0.96, 0.72), Vector3(side_sign * 0.72, floor_y, 1.94), glass)
+		_box_material(root, Vector3(3.96, 0.055, 0.055), Vector3(0, floor_y - 0.58, -1.98), metal)
+	# A clean parapet and rooftop plant make the silhouette feel finished.
+	_box_material(root, Vector3(4.02, 0.16, 0.14), Vector3(0, height + 0.22, -1.96), metal)
+	_box_material(root, Vector3(0.78, 0.34, 0.62), Vector3(1.25, height + 0.48, 1.15), concrete)
 	if style == "tower":
 		for x in [-1.72, -0.88, 0.0, 0.88, 1.72]:
 			_box_material(root, Vector3(0.045, height * 0.92, 0.06), Vector3(x, height * 0.50 + 0.30, -1.88), metal)
