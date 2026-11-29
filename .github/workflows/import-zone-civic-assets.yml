@@ -56,5 +56,6 @@ jobs:
             echo "Models already present."
           else
             git commit -m "Import commercial, industrial, skyscraper and civic building models"
-            git push
+            git pull --rebase origin main
+            git push origin HEAD:main
           fi
