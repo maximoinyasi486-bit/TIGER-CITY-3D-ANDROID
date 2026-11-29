@@ -893,7 +893,14 @@ func _update_control_center_report() -> void:
 	var rail_count := _count_kind("rail")
 	var workforce := employed_citizens + unemployed_citizens
 	var demand := "GROWTH READY" if city_happiness >= 70 and employment_coverage >= 60 else "NEEDS ATTENTION"
-	control_report_label.text = "TREASURY: %d coins\nPOPULATION: %d  |  HOMES: %d\nJOBS: %d/%d  |  JOBLESS: %d\nDISTRICTS: %d homes • %d shops • %d industry\nNETWORK: %d roads • %d bus stops • %d rail tiles\nSERVICES: Power %d%% • Water %d%% • Sewer %d%%\nTRANSIT: %d%%  |  HAPPINESS: %d%%\nECONOMY: +%d / -%d coins per min\nCITY STATUS: %s" % [money, population, homes, employed_citizens, workforce, unemployed_citizens, homes, shops, factories, roads, bus_count, rail_count, power_coverage, water_coverage, sewer_coverage, transit_coverage, city_happiness, income_per_minute, expenses_per_minute, demand]
+	var land_total := 0
+	var land_count := 0
+	for item in placed_items:
+		if str(item.get("kind", "")) in ["residential", "commercial", "industrial"]:
+			land_total += _land_value_at(Vector3(float(item.get("x", 0.0)), 0.0, float(item.get("z", 0.0))))
+			land_count += 1
+	var average_land_value := int(float(land_total) / float(maxi(1, land_count)))
+	control_report_label.text = "TREASURY: %d coins\nPOPULATION: %d  |  HOMES: %d\nJOBS: %d/%d  |  JOBLESS: %d\nDISTRICTS: %d homes • %d shops • %d industry\nDEMAND R/C/I: %d%% / %d%% / %d%%\nLAND VALUE: %d/100 average\nNETWORK: %d roads • %d bus stops • %d rail tiles\nSERVICES: Power %d%% • Water %d%% • Sewer %d%%\nTRANSIT: %d%%  |  HAPPINESS: %d%%\nECONOMY: +%d / -%d coins per min\nCITY STATUS: %s" % [money, population, homes, employed_citizens, workforce, unemployed_citizens, homes, shops, factories, _city_demand("residential"), _city_demand("commercial"), _city_demand("industrial"), average_land_value, roads, bus_count, rail_count, power_coverage, water_coverage, sewer_coverage, transit_coverage, city_happiness, income_per_minute, expenses_per_minute, demand]
 
 func _toggle_creative_mode() -> void:
 	creative_mode = not creative_mode
@@ -1261,6 +1268,12 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 	root.name = kind.capitalize()
 	root.position = Vector3(point.x, _terrain_height(point.x, point.z), point.z)
 	city_items.add_child(root)
+	var item_level := 1
+	for saved_entry in placed_items:
+		if str(saved_entry.get("kind", "")) == kind and is_equal_approx(float(saved_entry.get("x", 99999.0)), point.x) and is_equal_approx(float(saved_entry.get("z", 99999.0)), point.z):
+			item_level = clampi(int(saved_entry.get("level", 1)), 1, 3)
+			break
+	root.set_meta("building_level", item_level)
 	match kind:
 		"road":
 			_build_road(root)
@@ -1291,11 +1304,14 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 		"hospital", "school", "school_campus", "police", "fire_station", "water_tower", "sewage_plant", "wind_turbine", "container_crane", "excavator", "bus_stop", "park_fountain", "power_transformer":
 			_build_city_asset(root, kind)
 		"residential":
-			_build_building(root, 3, Color(0.77, 0.67, 0.48), "home")
+			_build_building(root, [3, 5, 7][item_level - 1], Color(0.77, 0.67, 0.48), "home")
+			root.scale = Vector3(1.0 + 0.08 * float(item_level - 1), 1.0, 1.0 + 0.08 * float(item_level - 1))
 		"commercial":
-			_build_building(root, 4, Color(0.36, 0.61, 0.76), "shop")
+			_build_building(root, [4, 6, 8][item_level - 1], Color(0.36, 0.61, 0.76), "shop")
+			root.scale = Vector3(1.0 + 0.08 * float(item_level - 1), 1.0, 1.0 + 0.08 * float(item_level - 1))
 		"industrial":
-			_build_building(root, 3, Color(0.59, 0.61, 0.62), "factory")
+			_build_building(root, [3, 4, 5][item_level - 1], Color(0.59, 0.61, 0.62), "factory")
+			root.scale = Vector3(1.0 + 0.08 * float(item_level - 1), 1.0, 1.0 + 0.08 * float(item_level - 1))
 		"skyscraper":
 			_build_building(root, 12, Color(0.24, 0.38, 0.52), "tower")
 		"park":
