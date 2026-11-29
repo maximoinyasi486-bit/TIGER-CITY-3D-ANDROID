@@ -96,3 +96,12 @@ Active branch: `autonomous/production-roadmap`
 - The seven requested road-routing cases were included (straight, T, four-way, loop, disconnected destinations, road removal, stable deterministic selection), with an additional dead-end U-turn fallback assertion.
 - No merge to `main`; no APK/device test was run.
 - Next milestone: configurable bus routes and passenger operations (demand, boarding/alighting, capacity, fares and operating costs), followed by rail blocks/signals/switches/stations.
+
+
+## 2026-11-29 — Player-configurable bus transit VERIFIED
+- Implemented `scripts/bus_transit.gd` and integrated configurable bus-stop routes into `scripts/main.gd`.
+- Added create/reverse/stop route controls, connected-road validation, passenger demand simulation, boarding/alighting, capacity 40, fare 3 coins, fare revenue, transit operating costs, and save/load persistence for bus routes and revenue.
+- Added `scripts/tests/test_bus_transit.gd` for route creation/order/reversal/looping, connected and disconnected stops, boarding/alighting, capacity, fare accounting and operating costs.
+- Full Godot 4.4.1 workflow [46237987510](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/46237987510) completed **success** on `b7a903aa4909ace7c5384c4b170a2ed9c1021a06`. All test, import, gameplay smoke-test and visual-audit steps passed.
+- No Android APK export, physical-device test or merge to `main`.
+- Next milestone: rail blocks, signals, switches, station stopping and train scheduling.
