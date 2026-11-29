@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
   "branch": "autonomous/production-roadmap",
-  "status": "verification_retry_pending",
+  "status": "ready_for_development",
   "last_verified_sha": "b7a903aa4909ace7c5384c4b170a2ed9c1021a06",
-  "last_verification_run_id": 46240684043,
-  "last_verification_conclusion": "failure",
+  "last_verification_run_id": 46241225197,
+  "last_verification_conclusion": "success",
   "pending_run_ids": [
     46240609439,
     46240684043
@@ -40,9 +40,9 @@
     "Rail operations implementation is in progress on autonomous/production-roadmap at 665e0be5a7196039f70917f144d5d7c79fbcf9c4; CI verification pending. Switch route selection exists as an integration API but buildable player-operated switch controls are not yet implemented."
   ],
   "pending_verification_sha": "665e0be5a7196039f70917f144d5d7c79fbcf9c4",
-  "last_verification_sha": "c9875a735716fafd3ccb3f61937e859e93a9e27a",
+  "last_verification_sha": "6323f7ffdd8eaba9f883d57bccdd0d644d9f38a8",
   "last_run_attempt": 1,
-  "last_successful_verification": "2026-11-29T07:30:08Z",
+  "last_successful_verification": "2026-11-29T08:12:51.319Z",
   "last_observed_steps": {
     "Python checkpoint state tests": "success",
     "Godot city save recovery regression tests": "success",
