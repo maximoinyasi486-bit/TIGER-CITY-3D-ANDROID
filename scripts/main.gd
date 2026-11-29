@@ -54,7 +54,7 @@ var sewer_coverage := 100
 var service_label: Label
 var current_mode := "residential"
 var placement_armed := false
-var creative_mode := true
+var creative_mode := false
 var city_items: Node3D
 var camera_pivot: Node3D
 var camera: Camera3D
@@ -848,6 +848,8 @@ func _add_catalog_tool(parent: Control, entry: Dictionary) -> void:
 	if locked:
 		button.modulate = Color(0.48, 0.48, 0.48, 0.72)
 	button.tooltip_text = str(entry.get("name", kind)) + " • " + category + " • Unlock level " + str(level) + " • " + str(entry.get("cost", 0)) + " coins"
+	button.add_to_group("catalog_build_button")
+	button.set_meta("catalog_level", level)
 	button.pressed.connect(_play_ui_sound)
 	button.pressed.connect(_on_build_tool_selected.bind(kind))
 	parent.add_child(button)
@@ -3161,7 +3163,16 @@ func _clear_bus_route() -> void:
 	_save_city(false)
 	_set_status("Bus service stopped")
 
+func _refresh_catalog_unlocks() -> void:
+	for node in get_tree().get_nodes_in_group("catalog_build_button"):
+		if node is Button:
+			var level := int(node.get_meta("catalog_level", 1))
+			var locked := not creative_mode and player_level < level
+			node.disabled = locked
+			node.modulate = Color(0.48, 0.48, 0.48, 0.72) if locked else Color.WHITE
+
 func _refresh_stats() -> void:
+	_refresh_catalog_unlocks()
 	_update_city_services()
 	if service_label:
 		service_label.text = "POWER %d%% | WATER %d%% | SEWER %d%% | TRANSIT %d%% | HEALTH %d%% | SCHOOL %d%% | SAFETY %d%% | WASTE %d%% | HAPPINESS %d%%" % [power_coverage, water_coverage, sewer_coverage, transit_coverage, mini(100, int(float(_count_kind("clinic") * 100) / float(maxi(1, population)))), mini(100, int(float(_count_kind("school") * 100) / float(maxi(1, population)))), mini(100, int(float(_count_kind("police") * 120) / float(maxi(1, population)))), mini(100, int(float(_count_kind("waste") * 120) / float(maxi(1, population)))), city_happiness]
