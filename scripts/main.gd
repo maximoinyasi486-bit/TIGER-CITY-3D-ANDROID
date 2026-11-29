@@ -1734,7 +1734,7 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 		# viaduct. A long cubic easing ramp avoids the abrupt height jumps of the
 		# old per-tile lift and keeps the approach grade within a more believable range.
 		var rail_overpass_lift := 0.0
-		if kind == "rail" and absf(point.x - 3.0 * GRID) < 0.1 and absf(point.z) <= 90.0:
+		if kind in ["rail", "station"] and absf(point.x - 3.0 * GRID) < 0.1 and absf(point.z) <= 90.0:
 			var ramp_t := clampf((absf(point.z) - 18.0) / 72.0, 0.0, 1.0)
 			var eased_ramp := ramp_t * ramp_t * (3.0 - 2.0 * ramp_t)
 			rail_overpass_lift = 4.4 * (1.0 - eased_ramp)
@@ -2290,48 +2290,51 @@ func _build_canal(root: Node3D) -> void:
 		_box(root, Vector3(0.10, 0.32, GRID), Vector3(side * 1.37, 0.10, 0), Color(0.42, 0.43, 0.40), 0.0, 0.9)
 
 func _build_bridge(root: Node3D) -> void:
-	# Full-width reinforced deck matches the continuous 6.55 m asphalt ribbon.
-	# Parapets run parallel to traffic on both sides; bridge ends stay unobstructed
-	# so the deck joins the road approaches without a transverse wall or curb.
+	# The shared road-network mesh supplies the asphalt continuously across
+	# this tile. This node contributes only the structural deck and side rails.
+	# Keep the structure aligned to the road's local Z axis; neighbourhood
+	# orientation rotates the complete bridge for east-west crossings.
 	var concrete := _material(Color(0.56, 0.58, 0.58), 0.08, 0.84)
 	var barrier := _material(Color(0.72, 0.74, 0.72), 0.12, 0.68)
 	var deck_width := 6.55
-	var deck_length := GRID + 0.48
-	_box_material(root, Vector3(deck_width, 0.30, deck_length), Vector3(0, 0.0, 0), concrete)
+	var deck_length := GRID + 0.12
+	_box_material(root, Vector3(deck_width, 0.24, deck_length),
+		Vector3(0.0, -0.035, 0.0), concrete)
 	for side in [-1.0, 1.0]:
-		_box_material(root, Vector3(0.22, 0.58, deck_length), Vector3(side * 3.16, 0.39, 0), barrier)
-	# Two reinforced supports sit below the deck, outside the clear vehicle lanes.
-	for x in [-2.35, 2.35]:
-		_box_material(root, Vector3(0.62, 1.55, 0.62), Vector3(x, -0.82, 0), concrete)
-	for offset in [-0.075, 0.075]:
-		_box(root, Vector3(0.045, 0.018, GRID), Vector3(offset, 0.17, 0), Color(0.96, 0.78, 0.18))
-	for x in [-2.82, 2.82]:
-		_box(root, Vector3(0.10, 0.10, GRID), Vector3(x, 0.30, 0), Color(0.88, 0.89, 0.86))
+		_box_material(root, Vector3(0.16, 0.48, deck_length),
+			Vector3(side * 3.18, 0.325, 0.0), barrier)
+	# Short abutment seats support the deck without tall piers protruding
+	# through the canal bed or creating a false transverse wall.
+	for side in [-1.0, 1.0]:
+		_box_material(root, Vector3(0.72, 0.46, 0.42),
+			Vector3(side * 2.35, -0.36, 0.0), concrete)
+
 
 func _build_station(root: Node3D) -> void:
-	# Modern elevated concourse with a long covered platform beside the through track.
+	# Compact single-platform station for the grade-separated starter line.
+	# The through track remains clear; passenger facilities sit on its east side.
 	var concrete := _material(Color(0.58, 0.61, 0.62), 0.12, 0.82)
 	var dark_metal := _material(Color(0.10, 0.16, 0.21), 0.72, 0.28)
 	var glazing := _material(Color(0.055, 0.22, 0.30, 0.72), 0.35, 0.12)
 	glazing.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_box_material(root, Vector3(7.4, 0.30, 18.0), Vector3(3.25, 0.35, 0.0), concrete)
-	_box_material(root, Vector3(7.1, 0.12, 18.0), Vector3(3.25, 0.56, 0.0), _material(Color(0.28, 0.31, 0.32), 0.1, 0.92))
-	# Platform edge safety strip and tactile warning tiles.
-	_box(root, Vector3(0.24, 0.035, 17.4), Vector3(-0.42, 0.75, 0.0), Color(0.96, 0.72, 0.12))
-	for z in range(-8, 9, 2):
-		_box(root, Vector3(0.38, 0.045, 0.72), Vector3(-0.12, 0.77, float(z)), Color(0.88, 0.84, 0.66))
-	# Glass passenger concourse, roof canopy, columns and LED information board.
-	_box_material(root, Vector3(4.8, 2.4, 6.0), Vector3(5.0, 1.85, -5.2), glazing)
-	_box_material(root, Vector3(5.2, 0.24, 6.5), Vector3(5.0, 3.18, -5.2), dark_metal)
-	for x in [1.0, 5.4]:
-		for z in [-8.0, -1.0, 7.0]:
-			_box_material(root, Vector3(0.16, 3.0, 0.16), Vector3(x, 1.95, z), dark_metal)
-	_box_material(root, Vector3(7.8, 0.22, 18.8), Vector3(3.25, 3.52, 0.0), dark_metal)
-	_box(root, Vector3(3.8, 0.58, 0.10), Vector3(5.0, 2.25, -2.0), Color(0.025, 0.12, 0.19))
-	_box(root, Vector3(3.2, 0.28, 0.08), Vector3(5.0, 2.28, -1.92), Color(0.12, 0.78, 0.88), 0.0, 0.25)
-	_box(root, Vector3(0.8, 0.42, 0.12), Vector3(3.25, 4.02, -9.35), Color(0.02, 0.10, 0.16))
-	_box(root, Vector3(0.58, 0.18, 0.14), Vector3(3.25, 4.04, -9.26), Color(0.95, 0.76, 0.18))
+	_box_material(root, Vector3(4.8, 0.28, 12.0),
+		Vector3(3.0, 0.34, 0.0), concrete)
+	_box_material(root, Vector3(4.55, 0.10, 11.7),
+		Vector3(3.0, 0.53, 0.0), _material(Color(0.28, 0.31, 0.32), 0.1, 0.92))
+	# Platform safety strip runs parallel to the rails.
+	_box(root, Vector3(0.18, 0.035, 11.4), Vector3(0.62, 0.68, 0.0), Color(0.96, 0.72, 0.12))
+	for z in range(-5, 6, 2):
+		_box(root, Vector3(0.30, 0.04, 0.42), Vector3(0.88, 0.70, float(z)), Color(0.88, 0.84, 0.66))
+	# Small glazed waiting room and a proportionate canopy, fully supported.
+	_box_material(root, Vector3(3.0, 2.05, 3.8), Vector3(4.0, 1.72, -2.6), glazing)
+	_box_material(root, Vector3(3.45, 0.18, 4.25), Vector3(4.0, 2.84, -2.6), dark_metal)
+	for x in [2.45, 5.55]:
+		for z in [-4.35, -0.85]:
+			_box_material(root, Vector3(0.12, 2.65, 0.12), Vector3(x, 1.55, z), dark_metal)
+	_box(root, Vector3(2.25, 0.42, 0.08), Vector3(4.0, 2.05, -0.58), Color(0.025, 0.12, 0.19))
+	_box(root, Vector3(1.85, 0.18, 0.06), Vector3(4.0, 2.08, -0.48), Color(0.12, 0.78, 0.88), 0.0, 0.25)
 	_build_rail(root)
+
 
 func _create_canal_boat() -> void:
 	var boat := Node3D.new()
@@ -2490,9 +2493,10 @@ func _build_building(root: Node3D, floors: int, paint: Color, style: String) -> 
 			# Anchor every procedural roof detail to the actual grounded mesh bounds,
 			# not the requested floor count (which left rooftop panels visibly floating).
 			var finish_height := _building_model_top_height(root, building_model)
+			# Imported GLBs already contain their authored facade detail. Avoid
+			# stamping fixed-coordinate glazing over models with different footprints;
+			# it creates detached dark panels on narrow towers and apartments.
 			_add_modern_building_finish(root, style, paint, finish_height)
-			if floors >= 7 or style == "tower":
-				_add_tower_glazing(root, finish_height)
 			_box(root, Vector3(1.35, 0.045, 0.72), Vector3(0, 0.225, -2.12), Color(0.58, 0.57, 0.52), 0.0, 0.9)
 			return
 	var height := float(floors) * 2.35
@@ -2947,44 +2951,20 @@ func _build_modern_vehicle(root: Node3D, kind: String, paint: Color) -> void:
 				for z in [-0.80, 0.80]:
 					_vehicle_wheel(root, Vector3(x, 0.36, z), 0.29)
 
-func _add_modern_building_finish(root: Node3D, style: String, paint: Color, height: float) -> void:
-	var glass := _material(Color(0.08, 0.20, 0.27), 0.38, 0.12)
-	var metal := _material(Color(0.22, 0.25, 0.28), 0.72, 0.28)
+func _add_modern_building_finish(root: Node3D, style: String, _paint: Color, height: float) -> void:
+	# Imported building meshes have their own windows, facade bands and roof
+	# silhouette. Keep only a compact rooftop service unit within the centre
+	# of the normalized footprint; no fixed-width panels are allowed to float
+	# beyond the actual GLB facade.
 	var concrete := _material(Color(0.68, 0.68, 0.64), 0.0, 0.88)
-	# Finished podium, glazed entrance, facade fins and rooftop equipment.
-	_box_material(root, Vector3(3.82, 0.12, 3.82), Vector3(0, 0.23, 0), concrete)
-	_box_material(root, Vector3(1.18, 1.72, 0.08), Vector3(0, 1.02, -1.94), glass)
-	_box_material(root, Vector3(1.38, 0.10, 0.10), Vector3(0, 1.92, -1.94), metal)
-	# Wrap realistic glazing around all four elevations, not only the street face.
-	# Repeated floor bands and slim mullions give mid-rise buildings a readable scale.
-	var facade_floors := maxi(1, int(height / 2.35))
-	for floor_index in range(facade_floors):
-		var floor_y := 0.78 + float(floor_index) * 2.35
-		for side_sign in [-1.0, 1.0]:
-			_box_material(root, Vector3(0.72, 0.96, 0.07), Vector3(side_sign * 1.94, floor_y, -0.72), glass)
-			_box_material(root, Vector3(0.72, 0.96, 0.07), Vector3(side_sign * 1.94, floor_y, 0.72), glass)
-			_box_material(root, Vector3(0.07, 0.96, 0.72), Vector3(side_sign * 0.72, floor_y, 1.94), glass)
-		_box_material(root, Vector3(3.96, 0.055, 0.055), Vector3(0, floor_y - 0.58, -1.98), metal)
-	# A clean parapet and rooftop plant make the silhouette feel finished.
-	_box_material(root, Vector3(4.02, 0.16, 0.14), Vector3(0, height + 0.22, -1.96), metal)
-	_box_material(root, Vector3(0.78, 0.34, 0.62), Vector3(1.25, height + 0.48, 1.15), concrete)
-	if style == "tower":
-		for x in [-1.72, -0.88, 0.0, 0.88, 1.72]:
-			_box_material(root, Vector3(0.045, height * 0.92, 0.06), Vector3(x, height * 0.50 + 0.30, -1.88), metal)
-		_box_material(root, Vector3(3.92, 0.18, 3.92), Vector3(0, height + 0.34, 0), metal)
-		for x in [-1.15, 1.15]:
-			_box_material(root, Vector3(0.65, 0.22, 0.65), Vector3(x, height + 0.54, 0.65), concrete)
-	elif style == "factory":
-		for x in [-1.2, 1.2]:
-			_box_material(root, Vector3(0.18, 2.2, 0.18), Vector3(x, 1.35, -1.70), metal)
-		_box_material(root, Vector3(1.10, 0.28, 1.10), Vector3(0.9, height + 0.55, 0.8), metal)
-	else:
-		for floor_index in range(maxi(1, int(height / 2.35))):
-			var y := 0.70 + float(floor_index) * 2.35
-			for x in [-1.05, 1.05]:
-				_box_material(root, Vector3(0.72, 0.92, 0.07), Vector3(x, y, -1.90), glass)
-				_box_material(root, Vector3(0.80, 0.07, 0.18), Vector3(x, y - 0.52, -1.96), metal)
-		_box_material(root, Vector3(0.82, 0.22, 0.82), Vector3(1.28, height + 0.52, 1.18), concrete)
+	var metal := _material(Color(0.22, 0.25, 0.28), 0.72, 0.28)
+	var plant_width := 0.72 if style == "tower" else 0.58
+	var plant_depth := 0.62 if style == "tower" else 0.48
+	_box_material(root, Vector3(plant_width, 0.28, plant_depth),
+		Vector3(0.0, height + 0.14, 0.0), concrete)
+	_box_material(root, Vector3(plant_width * 0.72, 0.08, plant_depth * 0.72),
+		Vector3(0.0, height + 0.32, 0.0), metal)
+
 
 func _create_traffic() -> void:
 	# Detailed mixed fleet: cars, taxis, trucks, buses, emergency and service vehicles.
