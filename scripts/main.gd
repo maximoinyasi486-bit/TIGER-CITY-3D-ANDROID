@@ -939,13 +939,41 @@ func _setup_ui() -> void:
 	happiness_label.text = "HAPPINESS 100%"
 	bottom_row.add_child(happiness_label)
 
+func _catalogue_stylebox(fill: Color, border_color: Color, border_width: int = 1) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = fill
+	style.border_color = border_color
+	style.set_border_width_all(border_width)
+	style.set_corner_radius_all(9)
+	style.content_margin_left = 7.0
+	style.content_margin_right = 7.0
+	style.content_margin_top = 6.0
+	style.content_margin_bottom = 6.0
+	return style
+
+
+func _style_catalogue_card(control: Control, highlighted: bool = false) -> void:
+	var edge := Color(0.12, 0.78, 1.0, 0.95) if highlighted else Color(0.25, 0.43, 0.58, 0.95)
+	control.add_theme_stylebox_override("panel", _catalogue_stylebox(Color(0.035, 0.105, 0.17, 0.96), edge, 2 if highlighted else 1))
+
+
 func _add_tool(parent: Control, caption: String, mode: String) -> void:
+	# Shared SimCity-inspired card language for every build category, not only
+	# the dedicated industry catalogue: deep blue glass, cyan edge and clear
+	# touch targets. The 3D simulation continues to use imported GLB materials.
 	var button := Button.new()
 	button.text = caption
-	button.custom_minimum_size = Vector2(62, 52)
+	button.custom_minimum_size = Vector2(72, 76)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	button.add_theme_font_size_override("font_size", 12)
+	button.add_theme_color_override("font_color", Color(0.94, 0.97, 1.0))
+	button.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 1.0))
+	button.add_theme_color_override("font_pressed_color", Color(0.72, 0.94, 1.0))
+	button.add_theme_stylebox_override("normal", _catalogue_stylebox(Color(0.035, 0.12, 0.20, 0.96), Color(0.12, 0.42, 0.61), 1))
+	button.add_theme_stylebox_override("hover", _catalogue_stylebox(Color(0.055, 0.22, 0.34, 1.0), Color(0.12, 0.82, 1.0), 2))
+	button.add_theme_stylebox_override("pressed", _catalogue_stylebox(Color(0.02, 0.30, 0.44, 1.0), Color(0.20, 0.88, 1.0), 2))
+	button.add_theme_stylebox_override("disabled", _catalogue_stylebox(Color(0.12, 0.15, 0.19, 0.88), Color(0.28, 0.32, 0.37), 1))
 	button.pressed.connect(_play_ui_sound)
 	button.pressed.connect(_on_build_tool_selected.bind(mode))
 	parent.add_child(button)
@@ -1041,6 +1069,7 @@ func _show_industries_catalogue() -> void:
 		var card := PanelContainer.new()
 		card.custom_minimum_size = Vector2(0, 164)
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_style_catalogue_card(card, unlocked)
 		catalogue.add_child(card)
 		var card_row := HBoxContainer.new()
 		card_row.add_theme_constant_override("separation", 8)
