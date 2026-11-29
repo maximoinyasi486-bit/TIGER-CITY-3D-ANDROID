@@ -56,8 +56,25 @@ static func choose_next_key(rail_network: Dictionary, current_key: String, previ
 		return previous_key
 	if candidates.is_empty():
 		return current_key
+	# Keep a train moving forward along the existing track direction. At a
+	# junction, choose the continuation with the smallest heading change;
+	# do not pick a branch by array order (which made trains zig-zag randomly).
+	if not previous_key.is_empty() and rail_network.has(previous_key):
+		var previous_point: Vector3 = rail_network[previous_key]
+		var incoming := (point - previous_point).normalized()
+		var best_candidate := candidates[0]
+		var best_alignment := -INF
+		for candidate_key in candidates:
+			var candidate_point: Vector3 = rail_network[candidate_key]
+			var outgoing := (candidate_point - point).normalized()
+			var alignment := incoming.dot(outgoing)
+			if alignment > best_alignment:
+				best_alignment = alignment
+				best_candidate = candidate_key
+		return best_candidate
+	# Initial dispatch: choose a stable direction, not a train-index-dependent turn.
 	candidates.sort()
-	return candidates[posmod(train_index, candidates.size())]
+	return candidates[0]
 
 static func switch_candidates(rail_network: Dictionary, current_key: String) -> Array[String]:
 	var candidates: Array[String] = []
