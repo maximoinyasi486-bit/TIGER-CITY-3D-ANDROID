@@ -871,7 +871,7 @@ func _update_control_center_report() -> void:
 	var rail_count := _count_kind("rail")
 	var workforce := employed_citizens + unemployed_citizens
 	var demand := "GROWTH READY" if city_happiness >= 70 and employment_coverage >= 60 else "NEEDS ATTENTION"
-	control_report_label.text = "TREASURY: %d coins\\nPOPULATION: %d  |  HOMES: %d\\nJOBS: %d/%d  |  JOBLESS: %d\\nDISTRICTS: %d homes • %d shops • %d industry\\nNETWORK: %d roads • %d bus stops • %d rail tiles\\nSERVICES: Power %d%% • Water %d%% • Sewer %d%%\\nTRANSIT: %d%%  |  HAPPINESS: %d%%\\nECONOMY: +%d / -%d coins per min\\nCITY STATUS: %s" % [money, population, homes, employed_citizens, workforce, unemployed_citizens, homes, shops, factories, roads, bus_count, rail_count, power_coverage, water_coverage, sewer_coverage, transit_coverage, city_happiness, income_per_minute, expenses_per_minute, demand]
+	control_report_label.text = "TREASURY: %d coins\nPOPULATION: %d  |  HOMES: %d\nJOBS: %d/%d  |  JOBLESS: %d\nDISTRICTS: %d homes • %d shops • %d industry\nNETWORK: %d roads • %d bus stops • %d rail tiles\nSERVICES: Power %d%% • Water %d%% • Sewer %d%%\nTRANSIT: %d%%  |  HAPPINESS: %d%%\nECONOMY: +%d / -%d coins per min\nCITY STATUS: %s" % [money, population, homes, employed_citizens, workforce, unemployed_citizens, homes, shops, factories, roads, bus_count, rail_count, power_coverage, water_coverage, sewer_coverage, transit_coverage, city_happiness, income_per_minute, expenses_per_minute, demand]
 
 func _toggle_creative_mode() -> void:
 	creative_mode = not creative_mode
@@ -2954,7 +2954,11 @@ func _update_city_services() -> void:
 	var total_score := 0
 	for score in scores:
 		total_score += score
-	city_happiness = int(float(total_score) / float(scores.size()))
+	var base_happiness := int(float(total_score) / float(scores.size()))
+	# SimCity-style tax pressure: higher rates increase revenue but reduce resident satisfaction.
+	var tax_pressure := maxi(0, tax_rate_percent - 10) * 2
+	var low_tax_bonus := maxi(0, 10 - tax_rate_percent)
+	city_happiness = clampi(base_happiness - tax_pressure + low_tax_bonus, 0, 100)
 
 func _simulate_population_growth() -> void:
 	# Homes provide capacity; actual residents move in gradually instead of
@@ -3081,6 +3085,12 @@ func _clear_bus_route() -> void:
 func _refresh_stats() -> void:
 	_update_city_services()
 	_update_control_center_report()
+	if is_instance_valid(tax_rate_label):
+		var policy := "LOW" if tax_rate_percent <= 7 else ("HIGH" if tax_rate_percent >= 16 else "BALANCED")
+		tax_rate_label.text = "%d%% • %s" % [tax_rate_percent, policy]
+	var tax_slider := find_child("CityTaxRateSlider", true, false) as HSlider
+	if is_instance_valid(tax_slider):
+		tax_slider.set_value_no_signal(tax_rate_percent)
 	if service_label:
 		service_label.text = "POWER %d%% | WATER %d%% | SEWER %d%% | TRANSIT %d%% | HEALTH %d%% | SCHOOL %d%% | SAFETY %d%% | WASTE %d%% | HAPPINESS %d%%" % [power_coverage, water_coverage, sewer_coverage, transit_coverage, mini(100, int(float(_count_kind("clinic") * 100) / float(maxi(1, population)))), mini(100, int(float(_count_kind("school") * 100) / float(maxi(1, population)))), mini(100, int(float(_count_kind("police") * 120) / float(maxi(1, population)))), mini(100, int(float(_count_kind("waste") * 120) / float(maxi(1, population)))), city_happiness]
 	if money_label:
