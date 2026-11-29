@@ -1,11 +1,13 @@
 {
   "schema_version": 1,
   "branch": "autonomous/production-roadmap",
-  "status": "ready_for_development",
+  "status": "verification_retry_pending",
   "last_verified_sha": "e76889277f45be8370d1d950ef51ba2315cf48e4",
-  "last_verification_run_id": 46233932576,
-  "last_verification_conclusion": "success",
-  "pending_run_ids": [],
+  "last_verification_run_id": 46235695315,
+  "last_verification_conclusion": "cancelled",
+  "pending_run_ids": [
+    46235695315
+  ],
   "retry_policy": {
     "max_attempts": 2,
     "retry_only_failed_jobs": true
@@ -32,7 +34,7 @@
     "Routine code commits on autonomous/production-roadmap are allowed; main merge, destructive data actions, security settings and release signing require human approval."
   ],
   "pending_verification_sha": "59aeb3132350bccb2326dd7b8e3d503269d2079e",
-  "last_verification_sha": "59aeb3132350bccb2326dd7b8e3d503269d2079e",
+  "last_verification_sha": "13cf12bdfb98cb0a7c254a9214901ac679080b08",
   "last_run_attempt": 1,
   "last_successful_verification": "2026-11-29T06:36:14.878Z",
   "last_observed_steps": {
