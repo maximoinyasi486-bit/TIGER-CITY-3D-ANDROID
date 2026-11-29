@@ -17,6 +17,7 @@ const RailOperations = preload("res://scripts/rail_operations.gd")
 const RailPassengers = preload("res://scripts/rail_passengers.gd")
 const RailTimetable = preload("res://scripts/rail_timetable.gd")
 const BuildingCatalog = preload("res://scripts/building_catalog.gd")
+const MountainBuildingPlots = preload("res://scripts/mountain_building_plots.gd")
 const PLOT_SIZE := 8.0
 const PLOT_PRICE := 3500
 
@@ -80,6 +81,7 @@ var terrain_biome_noise: FastNoiseLite
 var placed_items: Array[Dictionary] = []
 var occupied: Dictionary = {}
 var owned_plots: Dictionary = {}
+var mountain_building_pads: Dictionary = {}
 var plot_overlay: MeshInstance3D
 var asphalt_material_cache: StandardMaterial3D
 var city_control_panel: PanelContainer
@@ -482,6 +484,39 @@ func _create_starting_roads() -> void:
 	_create_canal_boat()
 	_create_mountain_access_roads()
 
+
+func _create_mountain_building_pads() -> void:
+	# These are actual fixed 8 m building plots, not an unrestricted hillside band.
+	# Their outlines follow the terrain and only safe grades are exposed to the player.
+	mountain_building_pads.clear()
+	for point in MountainBuildingPlots.candidate_points(GRID):
+		var key := _cell_key(point)
+		if mountain_building_pads.has(key) or road_network.has(key):
+			continue
+		if _terrain_slope(point) > 0.42:
+			continue
+		mountain_building_pads[key] = true
+		var outline := SurfaceTool.new()
+		outline.begin(Mesh.PRIMITIVE_LINES)
+		var half := 3.35
+		var corners := [
+			Vector3(point.x - half, _terrain_height(point.x - half, point.z - half) + 0.24, point.z - half),
+			Vector3(point.x + half, _terrain_height(point.x + half, point.z - half) + 0.24, point.z - half),
+			Vector3(point.x + half, _terrain_height(point.x + half, point.z + half) + 0.24, point.z + half),
+			Vector3(point.x - half, _terrain_height(point.x - half, point.z + half) + 0.24, point.z + half)
+		]
+		for edge in range(4):
+			outline.add_vertex(corners[edge])
+			outline.add_vertex(corners[(edge + 1) % 4])
+		var marker := MeshInstance3D.new()
+		marker.name = "MountainBuildingPad_" + key.replace(":", "_")
+		marker.mesh = outline.commit()
+		var material := StandardMaterial3D.new()
+		material.albedo_color = Color(0.30, 0.92, 0.48, 0.95)
+		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		marker.material_override = material
+		city_items.add_child(marker)
+
 func _create_mountain_access_roads() -> void:
 	# Permanent, pre-laid contour road loop around the outer foothill/mountain district.
 	# Players can build on prepared plots beside it; the road itself is fixed infrastructure.
@@ -499,7 +534,8 @@ func _create_mountain_access_roads() -> void:
 		if is_instance_valid(road_node):
 			var tangent_yaw := -angle + PI * 0.5
 			_align_road_to_terrain(road_node, point, tangent_yaw)
-	_set_status("Mountain access loop prepared. Build only on safe, designated hillside plots.")
+	_create_mountain_building_pads()
+	_set_status("Mountain access loop and marked hillside building pads prepared.")
 
 func _build_rail_tunnel_gallery(center: Vector3, length: float) -> void:
 	var gallery := Node3D.new()
@@ -1179,15 +1215,16 @@ func _place_item(kind: String, point: Vector3) -> void:
 		return
 	if _is_building_kind(kind):
 		var slope := _terrain_slope(point)
-		var mountain_zone := Vector2(point.x, point.z).length() >= 68.0 and Vector2(point.x, point.z).length() <= 92.0
-		var mountain_ready := BuildingCatalog.is_mountain_building(kind) and mountain_zone and slope <= 0.42
-		if slope > 0.20 and not mountain_ready:
+		var mountain_zone := Vector2(point.x, point.z).length() >= 64.0 and Vector2(point.x, point.z).length() <= 96.0
+		if mountain_zone:
+			var mountain_ready := BuildingCatalog.is_mountain_building(kind) and mountain_building_pads.has(key) and slope <= 0.42
+			if not mountain_ready:
+				_play_sound("error")
+				_set_status("Mountain construction is limited to marked, safe pads and hillside-compatible buildings.")
+				return
+		elif slope > 0.20:
 			_play_sound("error")
-			_set_status("This building needs flatter land. Choose a prepared mountain plot and a hillside-rated building.")
-			return
-		if mountain_zone and slope > 0.42:
-			_play_sound("error")
-			_set_status("Mountain slope is too steep or unstable for construction.")
+			_set_status("This building needs flatter land. Choose a marked mountain pad or a flatter city plot.")
 			return
 	if _is_building_kind(kind) and _has_road_clearance(point):
 		_play_sound("error")
