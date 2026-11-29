@@ -2621,8 +2621,10 @@ func _process(delta: float) -> void:
 		income_per_minute = int((shops * 90 + factories * 130 + residents * 25) * tax_multiplier)
 		var road_cost := _count_kind("road") * 4 + _count_kind("road_2lane") * 6 + _count_kind("road_4lane") * 10 + _count_kind("dirt_road") * 2
 		var transit_cost := _count_kind("rail") * 8 + _count_kind("station") * 35 + _count_kind("bus_stop") * 12
-		var utility_cost := _count_kind("power") * 55 + _count_kind("water") * 38 + _count_kind("water_tower") * 24 + _count_kind("sewage_plant") * 42 + _count_kind("sewer") * 3 + _count_kind("water_pipe") * 2
-		var public_service_cost := _count_kind("clinic") * 28 + _count_kind("hospital") * 65 + _count_kind("school") * 24 + _count_kind("school_campus") * 38 + _count_kind("police") * 30 + _count_kind("fire_station") * 32 + _count_kind("waste") * 26
+		# _count_kind() already includes upgraded equivalents (hospital, campus,
+		# wind turbine, water tower and sewage plant), so count each service once.
+		var utility_cost := _count_kind("power") * 55 + _count_kind("water") * 38 + _count_kind("waste") * 42 + _count_kind("sewer") * 3 + _count_kind("water_pipe") * 2
+		var public_service_cost := _count_kind("clinic") * 28 + _count_kind("school") * 24 + _count_kind("police") * 30 + _count_kind("fire_station") * 32
 		expenses_per_minute = road_cost + transit_cost + utility_cost + public_service_cost
 		money += income_per_minute - expenses_per_minute
 		_refresh_stats()
