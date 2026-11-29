@@ -1963,4 +1963,3 @@ func _build_road_variant(root: Node3D, kind: String) -> void:
 	else:
 		for offset in [-0.075, 0.075]:
 			_box(root, Vector3(0.045, 0.018, GRID), Vector3(offset, 0.17, 0), Color(0.96, 0.72, 0.12), 0.0, 0.48)
-)
