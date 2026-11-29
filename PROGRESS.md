@@ -129,3 +129,12 @@ Active branch: `autonomous/production-roadmap`
 - Remaining rail scope: buildable/player-operable switch assets and UI, explicit signal visualization, station platform passenger operations, and multi-train timetable/scheduling. Existing 44 m train-spacing safeguard remains active. No Android APK/device QA performed.
 
 - CI found and fixed a GDScript parse error: renamed reserved identifier `signal` to `signal_aspect` in `scripts/main.gd`. Revalidation is required on the corrected head.
+
+
+## M3 rail passenger station service — implementation in progress (2026-11-29)
+- Added `scripts/rail_passengers.gd` for deterministic station passenger exchange: waiting queues, train capacity, boarding, alighting and fare revenue.
+- Integrated the exchange into train station arrivals in `scripts/main.gd`. Passenger demand scales with city population, each train has a 180-passenger capacity, each boarding fare is 2 coins, and waiting passengers remain at the station when capacity is full.
+- Station waiting queues and cumulative rail fare revenue are included in city save/load data; train passenger counts are held as runtime train metadata.
+- Added `scripts/tests/test_rail_passengers.gd` and wired it into the Godot gameplay validation workflow.
+- Verification is pending on this branch. Do not mark the feature complete or merge it until the full Godot 4.4.1 workflow passes.
+- Remaining rail work: player-operated switch controls and visible signals, improved passenger demand tied to local zoning, timetables and safe multi-train dispatch. Android APK export and physical-device QA remain unverified.

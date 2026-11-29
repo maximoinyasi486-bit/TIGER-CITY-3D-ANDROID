@@ -114,3 +114,12 @@ Deliver a stable, polished Android-first 3D city builder with deep construction,
 - The visual-audit analyzer and regression tests were also added to this development branch to restore the full CI path after PR #7 exposed missing scripts on main.
 - Implementation SHA: `665e0be5a7196039f70917f144d5d7c79fbcf9c4`. CI has not yet completed on this SHA; do not mark the rail milestone verified.
 - Remaining rail scope: buildable/player-operable switch assets and UI, explicit signal visualization, station platform passenger operations, and multi-train timetable/scheduling. Existing 44 m train-spacing safeguard remains active. No Android APK/device QA performed.
+
+
+## M3 rail passenger station service (2026-11-29 — CI verification pending)
+- Added deterministic passenger exchange at station arrivals: passenger queues, capacity-limited boarding, alighting and fare accounting.
+- Current baseline: 180 passengers per train, population-scaled station demand (3–12 per arrival), 25% alighting per stop and 2 coins per boarded passenger.
+- Waiting queues and rail fare revenue are persisted in the city save. Train onboard passenger counts remain runtime state.
+- Regression coverage includes normal boarding/fare accounting, capacity overflow with waiting queue retention, and invalid/negative input clamping.
+- CI workflow now runs `scripts/tests/test_rail_passengers.gd`.
+- This is a first-pass station service simulation, not yet a full origin/destination model. Player-operated switches, visible signals and timetable dispatch remain unfinished.

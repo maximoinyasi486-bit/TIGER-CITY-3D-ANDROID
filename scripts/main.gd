@@ -14,6 +14,7 @@ const CitySaveStore = preload("res://scripts/city_save_store.gd")
 const RoadRouter = preload("res://scripts/road_router.gd")
 const BusTransit = preload("res://scripts/bus_transit.gd")
 const RailOperations = preload("res://scripts/rail_operations.gd")
+const RailPassengers = preload("res://scripts/rail_passengers.gd")
 const PLOT_SIZE := 8.0
 const PLOT_PRICE := 3500
 
@@ -59,6 +60,8 @@ var bus_fare_revenue: int = 0
 var road_nodes: Dictionary = {}
 var rail_network: Dictionary = {}
 var rail_switch_routes: Dictionary = {}
+var rail_station_waiting: Dictionary = {}
+var rail_fare_revenue: int = 0
 var trains: Array[Node3D] = []
 var ships: Array[Node3D] = []
 var street_lights: Array[SpotLight3D] = []
@@ -2494,6 +2497,18 @@ func _update_trains(delta: float) -> void:
 			if station_stop_key != current_key:
 				station_stop_key = current_key
 				station_dwell = RailOperations.start_station_dwell(5.0)
+				# Each arrival exchanges passengers once. Demand scales modestly with
+				# city population; onboard capacity and fares are enforced centrally.
+				var waiting := maxi(0, int(rail_station_waiting.get(current_key, 0)))
+				var onboard := maxi(0, int(train.get_meta("passengers_onboard", 0)))
+				var demand := clampi(int(population / 20), 3, 12)
+				var alight_count := int(round(float(onboard) * 0.25))
+				var exchange := RailPassengers.process_station_visit(waiting, onboard, 180, demand, alight_count, 2)
+				rail_station_waiting[current_key] = int(exchange.waiting)
+				train.set_meta("passengers_onboard", int(exchange.onboard))
+				train.set_meta("last_boarded", int(exchange.boarded))
+				train.set_meta("last_alighted", int(exchange.alighted))
+				rail_fare_revenue += int(exchange.fare_revenue)
 			station_dwell = RailOperations.station_dwell_remaining(station_dwell, delta)
 		else:
 			station_stop_key = ""
@@ -2944,6 +2959,8 @@ func _save_city(show_message := true) -> void:
 		"items": placed_items,
 		"bus_routes": bus_routes,
 		"bus_fare_revenue": bus_fare_revenue,
+		"rail_station_waiting": rail_station_waiting,
+		"rail_fare_revenue": rail_fare_revenue,
 		"owned_plots": owned_plots.keys(),
 		"saved_at": Time.get_datetime_string_from_system()
 	}
@@ -2973,6 +2990,8 @@ func _load_city() -> void:
 		if typeof(saved_route) == TYPE_DICTIONARY and saved_route.has("road_keys") and saved_route.has("stop_keys"):
 			bus_routes.append(saved_route.duplicate(true))
 	bus_fare_revenue = maxi(0, int(parsed.get("bus_fare_revenue", 0)))
+	rail_station_waiting = parsed.get("rail_station_waiting", {}) if parsed.get("rail_station_waiting", {}) is Dictionary else {}
+	rail_fare_revenue = maxi(0, int(parsed.get("rail_fare_revenue", 0)))
 	money = int(parsed.get("money", 25000))
 	player_level = clampi(int(parsed.get("player_level", 1)), 1, MAX_LEVEL)
 	player_xp = maxi(0, int(parsed.get("player_xp", 0)))
