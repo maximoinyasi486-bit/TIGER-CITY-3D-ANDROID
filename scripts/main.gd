@@ -767,7 +767,7 @@ func _setup_ui() -> void:
 	side_col.add_child(cancel_build_button)
 	var creative_button := Button.new()
 	creative_button.name = "CreativeBuildToggle"
-	creative_button.text = "FREE BUILD: ON"
+	creative_button.text = "FREE BUILD: ON" if creative_mode else "CAREER MODE: ON"
 	creative_button.custom_minimum_size = Vector2(0, 42)
 	creative_button.pressed.connect(_toggle_creative_mode)
 	side_col.add_child(creative_button)
