@@ -1747,7 +1747,7 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 			rail_overpass_lift = 4.4 * (1.0 - eased_ramp)
 			root.position.y += rail_overpass_lift
 			rail_height += rail_overpass_lift
-			if absf(point.z) <= 18.0:
+			if rail_overpass_lift >= 0.55:
 				_build_rail_viaduct(root, rail_overpass_lift)
 		rail_network[rail_key] = Vector3(point.x, rail_height, point.z)
 		if kind == "rail":
@@ -2207,8 +2207,9 @@ func _build_rail_viaduct(root: Node3D, lift: float) -> void:
 	_box_material(root, Vector3(4.9, 0.18, 0.34), Vector3(0, -0.04, GRID * 0.5), concrete)
 	var pier_height: float = maxf(1.0, lift + 0.02)
 	for x in [-1.55, 1.55]:
-		for z in [-GRID * 0.34, GRID * 0.34]:
-			_box_material(root, Vector3(0.62, pier_height, 0.62), Vector3(x, -pier_height * 0.5 - 0.02, z), concrete)
+		_box_material(root, Vector3(0.62, pier_height, 0.62), Vector3(x, -pier_height * 0.5 - 0.02, 0), concrete)
+	# A transverse pier cap ties the two columns into one recognisable support bent.
+	_box_material(root, Vector3(4.0, 0.30, 0.82), Vector3(0, -0.18, 0), concrete)
 	# Low parapets make the elevated span read as a railway bridge, not floating track.
 	for x in [-2.18, 2.18]:
 		_box_material(root, Vector3(0.16, 0.62, GRID + 0.72), Vector3(x, 0.10, 0), concrete)
