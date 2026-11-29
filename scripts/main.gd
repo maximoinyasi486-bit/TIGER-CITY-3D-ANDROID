@@ -1355,13 +1355,13 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 			_build_city_asset(root, kind)
 		"residential":
 			_build_building(root, [3, 5, 7][item_level - 1], Color(0.77, 0.67, 0.48), "home")
-			root.scale = Vector3(1.0 + 0.08 * float(item_level - 1), 1.0, 1.0 + 0.08 * float(item_level - 1))
+			root.scale = Vector3(1.0 + 0.05 * float(item_level - 1), 1.0, 1.0 + 0.05 * float(item_level - 1))
 		"commercial":
 			_build_building(root, [4, 6, 8][item_level - 1], Color(0.36, 0.61, 0.76), "shop")
-			root.scale = Vector3(1.0 + 0.08 * float(item_level - 1), 1.0, 1.0 + 0.08 * float(item_level - 1))
+			root.scale = Vector3(1.0 + 0.05 * float(item_level - 1), 1.0, 1.0 + 0.05 * float(item_level - 1))
 		"industrial":
 			_build_building(root, [3, 4, 5][item_level - 1], Color(0.59, 0.61, 0.62), "factory")
-			root.scale = Vector3(1.0 + 0.08 * float(item_level - 1), 1.0, 1.0 + 0.08 * float(item_level - 1))
+			root.scale = Vector3(1.0 + 0.05 * float(item_level - 1), 1.0, 1.0 + 0.05 * float(item_level - 1))
 		"skyscraper":
 			_build_building(root, 12, Color(0.24, 0.38, 0.52), "tower")
 		"park":
@@ -3156,7 +3156,13 @@ func _update_selected_building_panel() -> void:
 	var kind := str(item.get("kind", "building"))
 	var level := clampi(int(item.get("level", 1)), 1, 3)
 	var point := Vector3(float(item.get("x", 0.0)), 0.0, float(item.get("z", 0.0)))
-	var output := _district_capacity(kind) if kind in ["residential", "commercial", "industrial"] else 0
+	var output := 0
+	if kind == "residential":
+		output = [12, 24, 40][level - 1]
+	elif kind == "commercial":
+		output = [8, 18, 32][level - 1]
+	elif kind == "industrial":
+		output = [18, 30, 48][level - 1]
 	var output_label := "Capacity/jobs: %d" % output if output > 0 else "Public service / infrastructure"
 	selected_item_panel.text = "%s • LEVEL %d/3\n%s\nLand value: %d/100 • Operation area: 8m plot" % [kind.replace("_", " ").to_upper(), level, output_label, _land_value_at(point)]
 	if is_instance_valid(selected_upgrade_button):
