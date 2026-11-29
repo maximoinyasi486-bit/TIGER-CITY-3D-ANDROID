@@ -22,7 +22,7 @@ const PLOT_PRICE := 3500
 const BUILD_COSTS := {
 	"residential": 1200, "commercial": 1800, "industrial": 2200,
 	"road": 120, "park": 650, "tree": 180,
-	"power": 4200, "water": 3200, "clinic": 3800,
+	"power": 4200, "power_line": 220, "water": 3200, "clinic": 3800,
 	"school": 3400, "police": 3600, "waste": 2800,
 	"road_2lane": 180, "road_4lane": 320, "dirt_road": 80, "tunnel": 2400,
 	"rail": 520, "drainage": 260, "harbor": 6500,
@@ -49,7 +49,8 @@ var sewer_coverage := 100
 var service_label: Label
 var current_mode := "residential"
 var placement_armed := false
-var creative_mode := true
+var move_selected_mode := false
+var creative_mode := false
 var city_items: Node3D
 var camera_pivot: Node3D
 var camera: Camera3D
@@ -398,6 +399,7 @@ func _create_plot_overlay() -> void:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var plot_count := int((CITY_LIMIT * 2.0) / PLOT_SIZE)
+	var connected_service_cells := _service_map_connected_cells() if service_map_mode != "OFF" else {}
 	for plot_x in plot_count:
 		for plot_z in plot_count:
 			var x0 := -CITY_LIMIT + float(plot_x) * PLOT_SIZE + 0.12
@@ -408,7 +410,7 @@ func _create_plot_overlay() -> void:
 			var plot_center := Vector3((x0 + x1) * 0.5, 0.0, (z0 + z1) * 0.5)
 			var tint := Color(0.20, 0.68, 0.28, 0.13) if owned_plots.has(key) else Color(0.78, 0.55, 0.16, 0.10)
 			if service_map_mode != "OFF":
-				tint = _service_map_plot_color(plot_center)
+				tint = _service_map_plot_color(plot_center, connected_service_cells)
 			for vertex in [Vector3(x0, 0.045, z0), Vector3(x1, 0.045, z0), Vector3(x1, 0.045, z1), Vector3(x0, 0.045, z0), Vector3(x1, 0.045, z1), Vector3(x0, 0.045, z1)]:
 				surface.set_color(tint)
 				surface.add_vertex(vertex)
@@ -429,37 +431,71 @@ func _cycle_service_map() -> void:
 	if is_instance_valid(service_map_button):
 		service_map_button.text = "SERVICE MAP: " + service_map_mode
 	_update_plot_overlay()
-	_set_status("Service map %s • indicative proximity coverage, not a live utility-network simulation." % service_map_mode)
+	_set_status("Service map %s • green plots connect to the relevant pipe or road network." % service_map_mode)
 
 
-func _service_map_plot_color(point: Vector3) -> Color:
-	var accepted: Array[String] = []
-	var radius := 40.0
+func _service_map_connected_cells() -> Dictionary:
+	var network_cells: Dictionary = {}
+	var frontier: Array[Vector2i] = []
+	var network_kind := ""
+	var facilities: Array[String] = []
+	var road_based := false
 	match service_map_mode:
 		"POWER":
-			accepted = ["power", "wind_turbine", "power_transformer"]
-			radius = 52.0
+			network_kind = "power_line"
+			facilities = ["power", "wind_turbine", "power_transformer"]
 		"WATER":
-			accepted = ["water", "water_tower", "water_pipe"]
-			radius = 36.0
+			network_kind = "water_pipe"
+			facilities = ["water", "water_tower"]
 		"HEALTH":
-			accepted = ["clinic", "hospital"]
-			radius = 48.0
+			road_based = true
+			facilities = ["clinic", "hospital"]
 		"TRANSIT":
-			accepted = ["bus_stop", "station"]
-			radius = 42.0
+			road_based = true
+			facilities = ["bus_stop", "station"]
 		_:
-			return Color(0.20, 0.68, 0.28, 0.13) if owned_plots.has(_plot_key(point)) else Color(0.78, 0.55, 0.16, 0.10)
-	var nearest := 99999.0
+			return network_cells
+	var available: Dictionary = {}
 	for item in placed_items:
-		if str(item.get("kind", "")) in accepted:
-			nearest = minf(nearest, Vector2(point.x, point.z).distance_to(Vector2(float(item.get("x", 0.0)), float(item.get("z", 0.0)))))
-	if nearest <= radius:
-		return Color(0.10, 0.82, 0.30, 0.32)
-	if nearest <= radius * 1.7:
-		return Color(0.96, 0.68, 0.12, 0.28)
-	return Color(0.86, 0.18, 0.14, 0.25)
+		var kind := str(item.get("kind", ""))
+		var cell := _grid_cell(float(item.get("x", 0.0)), float(item.get("z", 0.0)))
+		var item_key := _cell_key(Vector3(float(item.get("x", 0.0)), 0.0, float(item.get("z", 0.0))))
+		if kind == network_kind or (road_based and road_network.has(item_key)):
+			available[cell] = true
+		if facilities.has(kind):
+			if road_based:
+				for offset in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+					var adjacent := cell + offset
+					if road_network.has(str(adjacent.x) + ":" + str(adjacent.y)) and not network_cells.has(adjacent):
+						network_cells[adjacent] = true
+						frontier.append(adjacent)
+			else:
+				network_cells[cell] = true
+				frontier.append(cell)
+	var head := 0
+	while head < frontier.size():
+		var current: Vector2i = frontier[head]
+		head += 1
+		for offset in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var next_cell := current + offset
+			if network_cells.has(next_cell) or not available.has(next_cell):
+				continue
+			network_cells[next_cell] = true
+			frontier.append(next_cell)
+	return network_cells
 
+
+func _service_map_plot_color(point: Vector3, connected_cells: Dictionary) -> Color:
+	var plot_cell := _grid_cell(point.x, point.z)
+	var connected := connected_cells.has(plot_cell)
+	if not connected:
+		for offset in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			if connected_cells.has(plot_cell + offset):
+				connected = true
+				break
+	if connected:
+		return Color(0.10, 0.82, 0.30, 0.32)
+	return Color(0.86, 0.18, 0.14, 0.25)
 
 func _update_plot_overlay() -> void:
 	if not is_instance_valid(plot_overlay):
@@ -555,46 +591,19 @@ func _build_rail_tunnel_gallery(center: Vector3, length: float) -> void:
 		gallery.add_child(lamp)
 
 func _create_starting_district() -> void:
-	# The starter neighbourhood is real simulation data, not decorative scenery.
-	# This makes its homes, shops, workplaces and services participate in growth,
-	# employment, city services, missions and save/load from the first launch.
+	# Career begins with a compact neighbourhood inside the granted 3x3 starter plots.
+	# The rest of the city remains empty until the mayor expands it.
 	var placements := [
 		{"kind": "residential", "x": -8.0, "z": -8.0},
-		{"kind": "residential", "x": -8.0, "z": 8.0},
-		{"kind": "residential", "x": -16.0, "z": -8.0},
-		{"kind": "commercial", "x": -16.0, "z": 8.0},
-		{"kind": "commercial", "x": -24.0, "z": -8.0},
-		{"kind": "industrial", "x": -24.0, "z": 8.0},
-		{"kind": "park", "x": 16.0, "z": -8.0},
-		{"kind": "tree", "x": 16.0, "z": 8.0},
-		{"kind": "tree", "x": -32.0, "z": -8.0},
-		{"kind": "tree", "x": -32.0, "z": 8.0},
 		{"kind": "residential", "x": 8.0, "z": -8.0},
-		{"kind": "residential", "x": 8.0, "z": 8.0},
-		{"kind": "commercial", "x": 24.0, "z": -8.0},
-		{"kind": "residential", "x": 24.0, "z": 8.0},
-		{"kind": "commercial", "x": 32.0, "z": -8.0},
-		{"kind": "industrial", "x": 32.0, "z": 8.0},
-		{"kind": "residential", "x": 40.0, "z": -8.0},
-		{"kind": "commercial", "x": 40.0, "z": 8.0},
-		{"kind": "residential", "x": 48.0, "z": -8.0},
-		{"kind": "industrial", "x": 48.0, "z": 8.0},
-		{"kind": "residential", "x": -40.0, "z": -8.0},
-		{"kind": "commercial", "x": -40.0, "z": 8.0},
-		{"kind": "residential", "x": -48.0, "z": -8.0},
-		{"kind": "commercial", "x": -48.0, "z": 8.0},
-		{"kind": "skyscraper", "x": 40.0, "z": 16.0},
-		{"kind": "hospital", "x": -40.0, "z": 16.0},
-		{"kind": "school", "x": -48.0, "z": 16.0},
-		{"kind": "park", "x": 48.0, "z": 16.0}
+		{"kind": "commercial", "x": -8.0, "z": 8.0},
+		{"kind": "park", "x": 8.0, "z": 8.0}
 	]
 	for placement in placements:
 		var kind := str(placement.kind)
 		var point := Vector3(float(placement.x), 0.0, float(placement.z))
 		_add_city_item(kind, point, false)
-		placed_items.append({"kind": kind, "x": point.x, "z": point.z})
-	# New residents begin at two-thirds occupancy; remaining capacity fills
-	# gradually as jobs, utilities and public services improve.
+		placed_items.append({"kind": kind, "x": point.x, "z": point.z, "level": 1})
 	population = _count_kind("residential") * 8
 
 func _setup_camera() -> void:
@@ -794,6 +803,7 @@ func _setup_ui() -> void:
 	_add_tool(build_grid, "▣\nShop", "commercial")
 	_add_tool(build_grid, "⚒\nFactory", "industrial")
 	_add_tool(build_grid, "⚡\nPower", "power")
+	_add_tool(build_grid, "〰\nPower line", "power_line")
 	_add_tool(build_grid, "💧\nWater", "water")
 	_add_tool(build_grid, "✚\nClinic", "clinic")
 	_add_tool(build_grid, "▤\nSchool", "school")
@@ -850,6 +860,12 @@ func _setup_ui() -> void:
 	selected_item_panel.custom_minimum_size = Vector2(0, 74)
 	selected_item_panel.text = "No building selected"
 	side_col.add_child(selected_item_panel)
+	var move_selected_button := Button.new()
+	move_selected_button.name = "MoveSelectedBuilding"
+	move_selected_button.text = "MOVE SELECTED BUILDING"
+	move_selected_button.disabled = true
+	move_selected_button.pressed.connect(_begin_move_selected_building)
+	side_col.add_child(move_selected_button)
 	selected_upgrade_button = Button.new()
 	selected_upgrade_button.name = "UpgradeSelectedBuilding"
 	selected_upgrade_button.text = "UPGRADE SELECTED BUILDING"
@@ -1184,7 +1200,10 @@ func _place_at_screen_position(screen_position: Vector2) -> void:
 	if not placement_armed:
 		var inspect_point: Variant = _intersect_terrain_ray(screen_position)
 		if inspect_point != null:
-			_select_city_item(inspect_point)
+			if move_selected_mode:
+				_relocate_selected_building(inspect_point)
+			else:
+				_select_city_item(inspect_point)
 		return
 	# Keep the selected tool locally, then consume the one-shot placement.
 	# A later screen tap cannot accidentally create a second building.
@@ -1297,7 +1316,7 @@ func _required_level(kind: String) -> int:
 	match kind:
 		"rail", "station", "bus_stop":
 			return 4
-		"road_4lane", "bridge", "water_pipe", "sewer":
+		"road_4lane", "bridge", "water_pipe", "sewer", "power_line":
 			return 7
 		"hospital", "fire_station", "school", "water_tower":
 			return 10
@@ -1343,6 +1362,8 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 			_build_bridge(root)
 		"roundabout":
 			_build_roundabout(root)
+		"power_line":
+			_build_utility_pipe(root, Color(0.95, 0.78, 0.12))
 		"water_pipe":
 			_build_utility_pipe(root, Color(0.08, 0.38, 0.82))
 		"sewer":
@@ -3019,17 +3040,20 @@ func _update_city_services() -> void:
 	unemployed_citizens = maxi(0, workforce - employed_citizens)
 	employment_coverage = 100 if workforce == 0 else mini(100, int(float(employed_citizens) / float(workforce) * 100.0))
 	var power_capacity := _count_kind("power") * 120
+	var connected_power_homes := _count_connected_homes("power_line", "power")
 	var water_capacity := _count_kind("water") * 120
 	var connected_water_homes := _count_connected_homes("water_pipe", "water")
 	var connected_sewer_homes := _count_connected_homes("sewer", "waste")
 	var water_network_score := 100 if homes == 0 else mini(100, int(float(connected_water_homes) / float(homes) * 100.0))
 	var sewer_network_score := 100 if homes == 0 else mini(100, int(float(connected_sewer_homes) / float(homes) * 100.0))
-	var health_capacity := _count_kind("clinic") * 100
+	var health_capacity := _count_kind("clinic") * 100 + _count_kind("hospital") * 260
+	var health_network_score := _count_road_connected_homes(["clinic", "hospital"])
 	var school_capacity := _count_kind("school") * 100
 	var police_capacity := _count_kind("police") * 120
 	var fire_capacity := _count_kind("fire_station") * 120
 	var waste_capacity := _count_kind("waste") * 120
-	power_coverage = 100 if people == 0 else mini(100, int(float(power_capacity) / float(people) * 100.0))
+	var power_network_score := 100 if homes == 0 else mini(100, int(float(connected_power_homes) / float(homes) * 100.0))
+	power_coverage = 100 if people == 0 else mini(100, mini(int(float(power_capacity) / float(people) * 100.0), power_network_score))
 	water_coverage = 100 if people == 0 else mini(100, mini(int(float(water_capacity) / float(people) * 100.0), water_network_score))
 	sewer_coverage = sewer_network_score
 	transit_coverage = _count_transit_connected_homes() if homes > 0 else 100
@@ -3037,7 +3061,7 @@ func _update_city_services() -> void:
 	if people > 0:
 		scores.append(employment_coverage)
 		scores.append(transit_coverage)
-		scores.append(mini(100, int(float(health_capacity) / float(people) * 100.0)))
+		scores.append(mini(100, mini(int(float(health_capacity) / float(people) * 100.0), health_network_score)))
 		scores.append(mini(100, int(float(school_capacity) / float(people) * 100.0)))
 		scores.append(mini(100, int(float(police_capacity) / float(people) * 100.0)))
 		scores.append(mini(100, int(float(fire_capacity) / float(people) * 100.0)))
@@ -3148,6 +3172,9 @@ func _update_selected_building_panel() -> void:
 		selected_item_panel.text = "No building selected"
 		if is_instance_valid(selected_upgrade_button):
 			selected_upgrade_button.disabled = true
+		var move_button := find_child("MoveSelectedBuilding", true, false) as Button
+		if is_instance_valid(move_button):
+			move_button.disabled = true
 		var demolish := find_child("DemolishSelectedBuilding", true, false) as Button
 		if is_instance_valid(demolish):
 			demolish.disabled = true
@@ -3167,9 +3194,68 @@ func _update_selected_building_panel() -> void:
 	selected_item_panel.text = "%s • LEVEL %d/3\n%s\nLand value: %d/100 • Operation area: 8m plot" % [kind.replace("_", " ").to_upper(), level, output_label, _land_value_at(point)]
 	if is_instance_valid(selected_upgrade_button):
 		selected_upgrade_button.disabled = level >= 3 or (not creative_mode and money < _upgrade_cost(item))
+	var move_button := find_child("MoveSelectedBuilding", true, false) as Button
+	if is_instance_valid(move_button):
+		move_button.disabled = not _is_building_kind(kind)
 	var demolish_button := find_child("DemolishSelectedBuilding", true, false) as Button
 	if is_instance_valid(demolish_button):
 		demolish_button.disabled = false
+
+
+func _begin_move_selected_building() -> void:
+	if selected_item_index < 0 or selected_item_index >= placed_items.size():
+		return
+	var item: Dictionary = placed_items[selected_item_index]
+	if not _is_building_kind(str(item.get("kind", ""))):
+		_set_status("Only buildings can be moved. Roads and network infrastructure must be rebuilt.")
+		return
+	move_selected_mode = true
+	placement_armed = false
+	current_mode = "select"
+	if is_instance_valid(mode_label):
+		mode_label.text = "MODE: MOVE BUILDING • TAP DESTINATION"
+	_set_status("Choose an empty owned plot. The building is kept safe until the destination is valid.")
+
+
+func _relocate_selected_building(raw_point: Vector3) -> void:
+	move_selected_mode = false
+	if selected_item_index < 0 or selected_item_index >= placed_items.size():
+		_set_status("Select a building before moving it.")
+		return
+	var destination := raw_point
+	destination.x = snappedf(destination.x, GRID)
+	destination.z = snappedf(destination.z, GRID)
+	destination.y = _terrain_height(destination.x, destination.z)
+	if absf(destination.x) > CITY_LIMIT - GRID or absf(destination.z) > CITY_LIMIT - GRID:
+		_set_status("Destination is outside the city boundary.")
+		return
+	var old_item: Dictionary = placed_items[selected_item_index].duplicate(true)
+	var old_point := Vector3(float(old_item.get("x", 0.0)), 0.0, float(old_item.get("z", 0.0)))
+	if _cell_key(old_point) == _cell_key(destination):
+		_set_status("The building is already at that location.")
+		return
+	if not creative_mode and not _is_plot_owned(destination):
+		_set_status("Destination plot is locked. Complete a Tigress mission or buy the land first.")
+		return
+	if occupied.has(_cell_key(destination)):
+		_set_status("Destination is occupied. Choose an empty plot.")
+		return
+	if _has_road_clearance(destination):
+		_set_status("Destination is too close to a road. Choose a clear building plot.")
+		return
+	# Validate first, then move atomically while preserving type and upgrade level.
+	placed_items.remove_at(selected_item_index)
+	old_item["x"] = destination.x
+	old_item["z"] = destination.z
+	placed_items.append(old_item)
+	selected_item_index = placed_items.size() - 1
+	_rebuild_city()
+	_show_selected_operation_area()
+	_update_selected_building_panel()
+	_refresh_stats()
+	_save_city(false)
+	_play_sound("build")
+	_set_status("%s moved. Level %d and building data preserved." % [str(old_item.get("kind", "Building")).capitalize(), int(old_item.get("level", 1))])
 
 
 func _upgrade_cost(item: Dictionary) -> int:
@@ -3540,13 +3626,36 @@ func _claim_tigress_mission() -> void:
 		campaign_complete = true
 	else:
 		mission_index += 1
+	var unlocked_plot := _unlock_adjacent_plot()
 	if is_instance_valid(level_label):
 		level_label.text = "LEVEL %d / %d  •  XP %d" % [player_level, MAX_LEVEL, player_xp]
 	_play_sound("save")
 	_refresh_stats()
 	_show_tigress_mission()
-	_set_status("TIGRESS: Mission complete! +" + str(reward) + " coins. New assignment unlocked.")
+	_set_status("TIGRESS: Mission complete! +" + str(reward) + " coins. " + ("A new plot is unlocked. " if unlocked_plot else "") + "City level now controls building unlocks.")
 	_save_city(false)
+
+
+func _unlock_adjacent_plot() -> bool:
+	var candidates: Array[String] = []
+	for owned_key in owned_plots.keys():
+		var parts := str(owned_key).split(":")
+		if parts.size() != 2:
+			continue
+		var px := int(parts[0])
+		var pz := int(parts[1])
+		for offset in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var nx := px + offset.x
+			var nz := pz + offset.y
+			var key := str(nx) + ":" + str(nz)
+			if nx >= 0 and nz >= 0 and nx < int(CITY_LIMIT * 2.0 / PLOT_SIZE) and nz < int(CITY_LIMIT * 2.0 / PLOT_SIZE) and not owned_plots.has(key) and not candidates.has(key):
+				candidates.append(key)
+	candidates.sort()
+	if candidates.is_empty():
+		return false
+	owned_plots[candidates[0]] = true
+	_update_plot_overlay()
+	return true
 
 
 func _play_sound(kind: String) -> void:
