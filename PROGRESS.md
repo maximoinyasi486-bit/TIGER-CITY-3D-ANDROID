@@ -60,3 +60,20 @@ Active branch: `autonomous/production-roadmap`
 3. Improve deterministic road routing and dead-end recovery, then add graph-focused validation.
 4. Expand bus route and passenger simulation.
 5. Keep roadmap/progress updated with each verified commit.
+
+
+## 2026-11-29 — Save integrity regression implementation (verification pending)
+- Added `scripts/city_save_store.gd`, a reusable storage module that validates temporary JSON before rotating the existing save, retains a one-generation known-good backup, and preserves a valid backup when the primary is corrupt.
+- Replaced the inline save/load file operations in `scripts/main.gd` with calls to `CitySaveStore.write_atomic()` and `CitySaveStore.read_best()`.
+- Added headless regression tests in `scripts/tests/test_city_save_store.gd` for first save, replacement/backup rotation, corrupt-primary recovery, overwrite of a corrupt primary without losing the good backup, missing-primary recovery and rejection of invalid primary/backup files.
+- Added the Godot regression test command to `.github/workflows/game-validation.yml`.
+- Added permanent development instructions in `AGENTS.md`.
+- Implementation commits: `e3261c8e447b7c47670ec1aece77c2e5b52da479`, `8ffaf36f59f22d68b98849bab42403fff07cbcdc`, `1ddf9309df309005cd8ec274feb7926defa3c610`, `b88d9ef90d62af31adab4fb93733aea34815441c`, `72c406b9a63fd62497ebe21602b9bf32eac9c78c`, `bc2e817ec19c1d8cae49265533a537e97674d311`, `59aeb3132350bccb2326dd7b8e3d503269d2079e`.
+- The last relevant validation run is `46233932576`; it is pending at the time of this checkpoint. Earlier runs for intermediate commits were cancelled by subsequent pushes, not passed or failed.
+- The Python checkpoint-state unit tests passed in an earlier CI run, but this does not verify the new GDScript save module.
+
+## Next task checkpoint
+1. Inspect run `46233932576` and wait for its terminal result. If it fails, inspect job logs, correct the GDScript parse/runtime/test failure and push a fix.
+2. Once save regression tests and the full Godot validation workflow pass, mark M0 save regression coverage complete and record the run ID.
+3. Next gameplay milestone: M2 destination-aware road routing. Inspect `_choose_next_road_key()`, `_update_traffic()`, road-network rebuild/update code and vehicle metadata. Implement a deterministic shortest-path planner over connected road cells with stable tie-breaking, no immediate U-turn unless a dead end, and route invalidation when roads are removed. Add headless graph tests for a straight segment, T-junction, four-way junction, loop and disconnected destination before integrating traffic.
+4. Keep bus passenger/route simulation, rail blocks/signals, deeper citizen/economy/service simulation, visual fixes and Android QA as later unfinished milestones.
