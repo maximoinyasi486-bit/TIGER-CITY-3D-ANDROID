@@ -23,8 +23,7 @@ on:
       - '.github/workflows/autonomous-*.yml'
 
 permissions:
-  contents: write
-  actions: write
+  contents: read
 
 concurrency:
   group: tiger-city-validation-${{ github.ref }}
@@ -64,6 +63,9 @@ jobs:
       - name: Validate literal Godot resource paths
         run: python scripts/validate_resource_paths.py
 
+      - name: Test autonomous checkpoint state transitions
+        run: python -m unittest scripts/test_autonomous_loop_state.py
+
       - name: Import project and validate scripts and GLB assets
         run: |
           godot --version
@@ -93,6 +95,9 @@ jobs:
     if: always() && github.ref == 'refs/heads/autonomous/production-roadmap'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: write
     steps:
       - name: Record terminal result and retry safely
         uses: actions/github-script@v7
