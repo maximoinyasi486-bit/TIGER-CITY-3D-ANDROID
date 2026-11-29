@@ -6,6 +6,7 @@ extends Node3D
 
 const GRID := 4.0
 const CITY_LIMIT := 96.0
+const LAND_LIMIT := 200.0
 const SAVE_PATH := "user://tiger_city_save.json"
 const SAVE_VERSION := 5
 const SAVE_TMP_PATH := "user://tiger_city_save.tmp"
@@ -394,8 +395,8 @@ func _initialize_starting_plots() -> void:
 			owned_plots[str(plot_x) + ":" + str(plot_z)] = true
 
 func _plot_key(point: Vector3) -> String:
-	var plot_x := clampi(floori((point.x + CITY_LIMIT) / PLOT_SIZE), 0, int((CITY_LIMIT * 2.0) / PLOT_SIZE) - 1)
-	var plot_z := clampi(floori((point.z + CITY_LIMIT) / PLOT_SIZE), 0, int((CITY_LIMIT * 2.0) / PLOT_SIZE) - 1)
+	var plot_x := clampi(floori((point.x + LAND_LIMIT) / PLOT_SIZE), 0, int((LAND_LIMIT * 2.0) / PLOT_SIZE) - 1)
+	var plot_z := clampi(floori((point.z + LAND_LIMIT) / PLOT_SIZE), 0, int((LAND_LIMIT * 2.0) / PLOT_SIZE) - 1)
 	return str(plot_x) + ":" + str(plot_z)
 
 func _is_plot_owned(point: Vector3) -> bool:
@@ -423,20 +424,20 @@ func _create_plot_overlay() -> void:
 	plot_overlay.name = "LandOwnershipOverlay"
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var plot_count := int((CITY_LIMIT * 2.0) / PLOT_SIZE)
+	var plot_count := int((LAND_LIMIT * 2.0) / PLOT_SIZE)
 	var connected_service_cells := _service_map_connected_cells() if service_map_mode != "OFF" else {}
 	for plot_x in plot_count:
 		for plot_z in plot_count:
-			var x0 := -CITY_LIMIT + float(plot_x) * PLOT_SIZE + 0.12
+			var x0 := -LAND_LIMIT + float(plot_x) * PLOT_SIZE + 0.12
 			var x1 := x0 + PLOT_SIZE - 0.24
-			var z0 := -CITY_LIMIT + float(plot_z) * PLOT_SIZE + 0.12
+			var z0 := -LAND_LIMIT + float(plot_z) * PLOT_SIZE + 0.12
 			var z1 := z0 + PLOT_SIZE - 0.24
 			var key := str(plot_x) + ":" + str(plot_z)
 			var plot_center := Vector3((x0 + x1) * 0.5, 0.0, (z0 + z1) * 0.5)
 			var tint := Color(0.20, 0.68, 0.28, 0.13) if owned_plots.has(key) else Color(0.78, 0.55, 0.16, 0.10)
 			if service_map_mode != "OFF":
 				tint = _service_map_plot_color(plot_center, connected_service_cells)
-			for vertex in [Vector3(x0, 0.045, z0), Vector3(x1, 0.045, z0), Vector3(x1, 0.045, z1), Vector3(x0, 0.045, z0), Vector3(x1, 0.045, z1), Vector3(x0, 0.045, z1)]:
+			for vertex in [Vector3(x0, _terrain_height(x0, z0) + 0.12, z0), Vector3(x1, _terrain_height(x1, z0) + 0.12, z0), Vector3(x1, _terrain_height(x1, z1) + 0.12, z1), Vector3(x0, _terrain_height(x0, z0) + 0.12, z0), Vector3(x1, _terrain_height(x1, z1) + 0.12, z1), Vector3(x0, _terrain_height(x0, z1) + 0.12, z1)]:
 				surface.set_color(tint)
 				surface.add_vertex(vertex)
 	var mesh := surface.commit()
@@ -589,7 +590,14 @@ func _create_mountain_building_pads() -> void:
 		var key := _cell_key(point)
 		if mountain_building_pads.has(key) or road_network.has(key):
 			continue
-		if _terrain_slope(point) > 0.42:
+		if _terrain_slope(point) > 0.34:
+			continue
+		var pad_clearance := true
+		for corner in [Vector3(point.x - 3.35, 0.0, point.z - 3.35), Vector3(point.x + 3.35, 0.0, point.z - 3.35), Vector3(point.x + 3.35, 0.0, point.z + 3.35), Vector3(point.x - 3.35, 0.0, point.z + 3.35)]:
+			if _terrain_slope(corner) > 0.38:
+				pad_clearance = false
+				break
+		if not pad_clearance:
 			continue
 		mountain_building_pads[key] = true
 		var outline := SurfaceTool.new()
@@ -4178,7 +4186,7 @@ func _unlock_adjacent_plot() -> bool:
 			var nx: int = px + offset.x
 			var nz: int = pz + offset.y
 			var key := str(nx) + ":" + str(nz)
-			if nx >= 0 and nz >= 0 and nx < int(CITY_LIMIT * 2.0 / PLOT_SIZE) and nz < int(CITY_LIMIT * 2.0 / PLOT_SIZE) and not owned_plots.has(key) and not candidates.has(key):
+			if nx >= 0 and nz >= 0 and nx < int(LAND_LIMIT * 2.0 / PLOT_SIZE) and nz < int(LAND_LIMIT * 2.0 / PLOT_SIZE) and not owned_plots.has(key) and not candidates.has(key):
 				candidates.append(key)
 	candidates.sort()
 	if candidates.is_empty():
