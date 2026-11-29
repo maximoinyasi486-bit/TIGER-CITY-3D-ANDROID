@@ -2504,9 +2504,9 @@ func _update_trains(delta: float) -> void:
 		var b: Vector3 = rail_network[next_key] if rail_network.has(next_key) else a
 		var direction := (b - a).normalized()
 		var speed := 7.0
-		var signal := RailOperations.signal_state(current_key, next_key, str(index), block_occupancy)
-		train.set_meta("signal_state", signal)
-		if signal == "red" or station_dwell > 0.0:
+		var signal_aspect := RailOperations.signal_state(current_key, next_key, str(index), block_occupancy)
+		train.set_meta("signal_state", signal_aspect)
+		if signal_aspect == "red" or station_dwell > 0.0:
 			speed = 0.0
 		var candidate := a.lerp(b, minf(1.0, (progress + delta * speed) / GRID))
 		for other_index in trains.size():
