@@ -839,7 +839,7 @@ func _add_catalog_tool(parent: Control, entry: Dictionary) -> void:
 	var category := str(entry.get("category", "BUILD"))
 	var category_icon := "🏠" if category == "Residential" else "🏬" if category == "Commercial" else "🏭" if category == "Industrial" else "🌳" if category == "Leisure" else "🎓" if category == "Education" else "🚉" if category == "Transport" else "🚑" if category == "Public Services" else "⚡"
 	var button := Button.new()
-	button.text = category_icon + "\\n" + str(entry.get("name", kind)) + "\\nLV " + str(level)
+	button.text = category_icon + "\n" + str(entry.get("name", kind)) + "\nLV " + str(level)
 	button.custom_minimum_size = Vector2(78, 62)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.add_theme_font_size_override("font_size", 10)
