@@ -1,40 +1,43 @@
-# TIGER CITY 3D — Autonomous visual-audit and repair protocol
+# TIGER CITY 3D — Visual audit diagnostics and repair workflow
 
-## What is automated now
+## Automated checks implemented
 
-Every Godot gameplay validation run on `main`, `feature/**` and `autonomous/**` captures a real 3D gameplay screenshot. The workflow then runs `scripts/analyze_visual_audit.py` and uploads the PNG plus a machine-readable JSON report as the `tiger-city-3d-visual-audit` artifact.
+On every applicable push and pull-request validation, GitHub Actions:
 
-The analyzer detects capture/render failures that can be measured without an AI service:
-- missing or unreadable PNG;
-- unexpectedly small screenshot;
-- near-blank/flat-color capture;
-- very low color diversity, channel variation or image entropy.
+1. Starts the Godot project and captures a gameplay screenshot.
+2. Runs `scripts/analyze_visual_audit.py` against the PNG.
+3. Checks capture existence/readability, minimum resolution, color diversity, channel variation, dominant-color ratio and image entropy.
+4. Divides the screenshot into a 4-by-3 grid and records each region's normalized bounds, unique-color count, channel variation and mean luminance. This gives a reviewer a reproducible clue about *where* the image is unusually flat; it does not label objects or prove a defect.
+5. Runs `scripts/test_visual_audit.py`, which verifies missing, malformed, blank, undersized and varied synthetic captures.
+6. Uploads the screenshot and JSON diagnostic report as the `tiger-city-3d-visual-audit` artifact (14-day retention).
 
-Each finding includes a severity, stable diagnostic code, likely source area and next debugging action. A critical/error finding fails the validation job. The artifact is retained for 14 days.
+Critical capture failures fail validation. The regional metrics are diagnostic evidence only and do not independently fail the build, because sky, water, terrain and UI panels can legitimately have low-variation regions.
 
-## Required AI visual-review and self-repair procedure
+## Visual defect review and source repair
 
-A vision-capable coding agent (for example, a user-started Codex Cloud task) must, for each new artifact:
+A vision-capable coding agent must inspect the actual PNG and project files before claiming semantic defects. Its required procedure is:
 
-1. Open the actual PNG, not just the JSON summary.
-2. Review the city at full resolution and identify visible defects: floating/sunken roads or buildings, broken terrain intersections, missing/duplicated meshes, wrong scale, clipping, z-fighting, poor camera framing, unreadable/overlapping mobile UI, lighting/material errors, vehicle/rail alignment and visual inconsistency.
-3. For every defect, record screenshot region, severity, reproduction conditions, affected scene/node/resource/script, likely root cause and confidence. Separate confirmed causes from hypotheses.
-4. Trace the affected scene/resource to the responsible GDScript, transform, material, imported GLB, camera, layout or simulation data. Do not change unrelated systems based only on visual correlation.
-5. Implement the smallest durable source fix. Do not hide a defect by changing the audit camera, deleting content, weakening thresholds or adding screenshot-specific hacks.
-6. Add a regression check where practical. Capture a new screenshot after the fix and compare before/after evidence.
-7. Run Godot import, relevant tests, gameplay smoke test, screenshot analyzer and full CI. Inspect the new PNG again. Repeat until the issue is fixed or a genuine blocker is documented.
-8. Update `PROGRESS.md` and the checkpoint with evidence, commit SHA, run ID, defect status and any remaining limitation.
+1. Open the full-resolution screenshot, not just the JSON.
+2. Identify visible issues such as floating/sunken roads or buildings, terrain intersections, missing/duplicated meshes, wrong scale, clipping, z-fighting, camera framing, UI overlap, lighting/material errors and vehicle/rail alignment.
+3. Record region, severity, reproduction conditions, affected scene/node/resource/script and confidence. Distinguish confirmed causes from hypotheses.
+4. Trace the suspected defect into the scene, GDScript, transforms, materials, imported GLB, camera, UI layout or simulation data.
+5. Make the smallest durable source fix. Never hide defects by changing the audit camera, deleting content, weakening checks or adding screenshot-only hacks.
+6. Add a regression test where practical; recapture and compare the before/after screenshots.
+7. Run the relevant tests, Godot import, gameplay smoke test and complete CI. Inspect the new screenshot again.
+8. Update `PROGRESS.md` with evidence, commit SHA, workflow run and remaining limitations.
 
-## Capability boundary — do not misrepresent
+## Capability boundary
 
-The Python analyzer is deterministic image-integrity/render-sanity QA. It is **not** a vision model and cannot reliably understand scene semantics or infer a true code root cause from pixels. It must not claim that buildings are floating, roads are disconnected or UI is unreadable unless a human/vision-capable agent has inspected the screenshot and corroborated the finding in project data.
+The Python code is deterministic image QA, not a semantic vision model. It cannot reliably recognize buildings, roads, vehicles or UI elements, and cannot infer a confirmed code root cause from pixels. GitHub Actions can capture, measure, test, fail and preserve evidence; this workflow does not independently author or commit a source-code repair.
 
-GitHub Actions can capture screenshots, run checks, fail a build and store evidence. It does not author fixes. This repository currently has no configured vision-model endpoint, Codex Cloud runner/action, agent credentials or autonomous code-authoring worker. Therefore full AI screenshot interpretation and automatic source-code repair cannot run unattended from this workflow yet. Do not add a paid API key or external paid service to solve this. To complete that final layer, configure an approved Codex Cloud/vision-capable agent runner with narrowly scoped repository access and budget/rate limits; until then, start a Codex Cloud task manually and provide it the artifact plus this protocol.
+GitHub repository access is already connected and is sufficient for repository inspection, code changes, branches, commits and pull requests. The remaining missing capability is a continuously running, vision-capable coding-agent runner that can consume each screenshot artifact, edit the repository and repeat verification. No such runner or approved vision endpoint is configured in this repository's workflow. This implementation adds no paid API or external paid service and does not pretend that a local heuristic is AI.
 
-## Safety rules
+Until a real runner is available, a user-started Codex/vision-capable coding task can use the workflow artifact and this protocol to perform the semantic review and repair. Do not claim unattended AI self-healing until that agent runner has actually executed a full screenshot-to-fix-to-retest cycle.
 
-- Keep generated changes on `autonomous/visual-self-healing` or a dedicated development branch.
+## Safety and release boundaries
+
+- Work on `autonomous/visual-audit-diagnostics` or another dedicated development branch.
 - Never auto-merge to `main`, delete project assets/saves, alter secrets/permissions, or publish a release.
-- Preserve source assets and known-good saves.
-- A passing image sanity report is not a semantic visual pass, physical Android QA or release certification.
-- If evidence is ambiguous, report uncertainty rather than inventing a root cause.
+- Preserve known-good saves and source assets.
+- A passing image sanity report is not semantic visual approval, physical Android QA or release certification.
+- If evidence is ambiguous, state uncertainty rather than inventing a root cause.
