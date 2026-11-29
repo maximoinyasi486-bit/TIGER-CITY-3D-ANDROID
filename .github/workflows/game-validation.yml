@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - 'feature/**'
+      - 'autonomous/**'
   pull_request:
     branches:
       - main
@@ -46,6 +47,9 @@ jobs:
             mv "$temp" "$file"
             rm -f "$decoded"
           done
+
+      - name: Validate literal Godot resource paths
+        run: python scripts/validate_resource_paths.py
 
       - name: Import project and validate scripts and GLB assets
         run: |
