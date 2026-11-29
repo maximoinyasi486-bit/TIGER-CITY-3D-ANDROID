@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "branch": "autonomous/production-roadmap",
+  "status": "ready_for_development",
+  "last_verified_sha": "e76889277f45be8370d1d950ef51ba2315cf48e4",
+  "last_verification_run_id": 46231809056,
+  "last_verification_conclusion": "success",
+  "pending_run_ids": [],
+  "retry_policy": {
+    "max_attempts": 2,
+    "retry_only_failed_jobs": true
+  },
+  "next_milestone": "save-integrity-regression-tests",
+  "next_actions": [
+    "Add automated save/load regression coverage for missing and corrupt primary saves and valid backup recovery.",
+    "Harden backup rotation so a corrupt primary cannot overwrite a known-good backup.",
+    "Implement and test deterministic destination-aware road routing.",
+    "Expand bus routes and passenger simulation.",
+    "Implement rail blocks, signals, switches and station stops.",
+    "Expand utilities, economy, citizen simulation, terrain, water, bridges, tunnels and mobile UX.",
+    "Build and inspect Android APK; physical-device QA remains a separate requirement.",
+    "Prepare signed release/AAB only after protected signing credentials are supplied."
+  ],
+  "human_approval_required_for": [
+    "Merging into main",
+    "Deleting repository data or production saves",
+    "Changing repository secrets, permissions or security settings",
+    "Signing or publishing a production release"
+  ],
+  "notes": [
+    "GitHub Actions can orchestrate verification and retries, but cannot author new gameplay code without a configured coding-agent runner.",
+    "No coding-agent credential or runner is assumed by this checkpoint."
+  ]
+}
