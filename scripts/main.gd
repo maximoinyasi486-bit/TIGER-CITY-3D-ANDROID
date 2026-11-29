@@ -3589,7 +3589,7 @@ func _load_city() -> void:
 		if typeof(entry) == TYPE_DICTIONARY and entry.has("kind") and entry.has("x") and entry.has("z"):
 			var kind := str(entry.kind)
 			if BUILD_COSTS.has(kind):
-				placed_items.append({"kind": kind, "x": float(entry.x), "z": float(entry.z)})
+				placed_items.append({"kind": kind, "x": float(entry.x), "z": float(entry.z), "level": clampi(int(entry.get("level", 1)), 1, 3)})
 			else:
 				skipped_items += 1
 	_rebuild_city()
