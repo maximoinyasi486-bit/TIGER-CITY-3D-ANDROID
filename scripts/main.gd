@@ -21,8 +21,11 @@ const PLOT_PRICE := 3500
 
 const BUILD_COSTS := {
 	"residential": 1200, "commercial": 1800, "industrial": 2200,
+	"industrial_food": 2800, "industrial_brick": 3200, "industrial_modern": 4200,
+	"industrial_steel": 5600, "industrial_warehouse": 3800, "industrial_depot": 4600,
+	"industrial_workshop": 3400,
 	"road": 120, "park": 650, "tree": 180,
-	"power": 4200, "water": 3200, "clinic": 3800,
+	"power": 4200, "power_line": 220, "water": 3200, "clinic": 3800,
 	"school": 3400, "police": 3600, "waste": 2800,
 	"road_2lane": 180, "road_4lane": 320, "dirt_road": 80, "tunnel": 2400,
 	"rail": 520, "drainage": 260, "harbor": 6500,
@@ -49,7 +52,11 @@ var sewer_coverage := 100
 var service_label: Label
 var current_mode := "residential"
 var placement_armed := false
-var creative_mode := true
+var move_selected_mode := false
+var build_grid: GridContainer
+var build_scroll: ScrollContainer
+var industry_catalogue_active := false
+var creative_mode := false
 var city_items: Node3D
 var camera_pivot: Node3D
 var camera: Camera3D
@@ -78,6 +85,15 @@ var owned_plots: Dictionary = {}
 var plot_overlay: MeshInstance3D
 var asphalt_material_cache: StandardMaterial3D
 var city_control_panel: PanelContainer
+var control_report_label: Label
+var tax_rate_label: Label
+var tax_rate_percent := 10
+var selected_item_index := -1
+var selected_item_panel: Label
+var selected_area_marker: MeshInstance3D
+var service_map_mode := "OFF"
+var service_map_button: Button
+var selected_upgrade_button: Button
 var asset_preview_title: Label
 var preview_subviewport: SubViewport
 var status_label: Label
@@ -389,6 +405,7 @@ func _create_plot_overlay() -> void:
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var plot_count := int((CITY_LIMIT * 2.0) / PLOT_SIZE)
+	var connected_service_cells := _service_map_connected_cells() if service_map_mode != "OFF" else {}
 	for plot_x in plot_count:
 		for plot_z in plot_count:
 			var x0 := -CITY_LIMIT + float(plot_x) * PLOT_SIZE + 0.12
@@ -396,7 +413,10 @@ func _create_plot_overlay() -> void:
 			var z0 := -CITY_LIMIT + float(plot_z) * PLOT_SIZE + 0.12
 			var z1 := z0 + PLOT_SIZE - 0.24
 			var key := str(plot_x) + ":" + str(plot_z)
+			var plot_center := Vector3((x0 + x1) * 0.5, 0.0, (z0 + z1) * 0.5)
 			var tint := Color(0.20, 0.68, 0.28, 0.13) if owned_plots.has(key) else Color(0.78, 0.55, 0.16, 0.10)
+			if service_map_mode != "OFF":
+				tint = _service_map_plot_color(plot_center, connected_service_cells)
 			for vertex in [Vector3(x0, 0.045, z0), Vector3(x1, 0.045, z0), Vector3(x1, 0.045, z1), Vector3(x0, 0.045, z0), Vector3(x1, 0.045, z1), Vector3(x0, 0.045, z1)]:
 				surface.set_color(tint)
 				surface.add_vertex(vertex)
@@ -409,6 +429,79 @@ func _create_plot_overlay() -> void:
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	plot_overlay.material_override = mat
 	add_child(plot_overlay)
+
+func _cycle_service_map() -> void:
+	var modes := ["OFF", "POWER", "WATER", "HEALTH", "TRANSIT"]
+	var index := modes.find(service_map_mode)
+	service_map_mode = modes[(index + 1) % modes.size()]
+	if is_instance_valid(service_map_button):
+		service_map_button.text = "SERVICE MAP: " + service_map_mode
+	_update_plot_overlay()
+	_set_status("Service map %s • green plots connect to the relevant pipe or road network." % service_map_mode)
+
+
+func _service_map_connected_cells() -> Dictionary:
+	var network_cells: Dictionary = {}
+	var frontier: Array[Vector2i] = []
+	var network_kind := ""
+	var facilities: Array[String] = []
+	var road_based := false
+	match service_map_mode:
+		"POWER":
+			network_kind = "power_line"
+			facilities = ["power", "wind_turbine", "power_transformer"]
+		"WATER":
+			network_kind = "water_pipe"
+			facilities = ["water", "water_tower"]
+		"HEALTH":
+			road_based = true
+			facilities = ["clinic", "hospital"]
+		"TRANSIT":
+			road_based = true
+			facilities = ["bus_stop", "station"]
+		_:
+			return network_cells
+	var available: Dictionary = {}
+	for item in placed_items:
+		var kind := str(item.get("kind", ""))
+		var cell := _grid_cell(float(item.get("x", 0.0)), float(item.get("z", 0.0)))
+		var item_key := _cell_key(Vector3(float(item.get("x", 0.0)), 0.0, float(item.get("z", 0.0))))
+		if kind == network_kind or (road_based and road_network.has(item_key)):
+			available[cell] = true
+		if facilities.has(kind):
+			if road_based:
+				for offset in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+					var adjacent: Vector2i = cell + offset
+					if road_network.has(str(adjacent.x) + ":" + str(adjacent.y)) and not network_cells.has(adjacent):
+						network_cells[adjacent] = true
+						frontier.append(adjacent)
+			else:
+				network_cells[cell] = true
+				frontier.append(cell)
+	var head := 0
+	while head < frontier.size():
+		var current: Vector2i = frontier[head]
+		head += 1
+		for offset in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var next_cell: Vector2i = current + offset
+			if network_cells.has(next_cell) or not available.has(next_cell):
+				continue
+			network_cells[next_cell] = true
+			frontier.append(next_cell)
+	return network_cells
+
+
+func _service_map_plot_color(point: Vector3, connected_cells: Dictionary) -> Color:
+	var plot_cell := _grid_cell(point.x, point.z)
+	var connected := connected_cells.has(plot_cell)
+	if not connected:
+		for offset in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			if connected_cells.has(plot_cell + offset):
+				connected = true
+				break
+	if connected:
+		return Color(0.10, 0.82, 0.30, 0.32)
+	return Color(0.86, 0.18, 0.14, 0.25)
 
 func _update_plot_overlay() -> void:
 	if not is_instance_valid(plot_overlay):
@@ -504,46 +597,19 @@ func _build_rail_tunnel_gallery(center: Vector3, length: float) -> void:
 		gallery.add_child(lamp)
 
 func _create_starting_district() -> void:
-	# The starter neighbourhood is real simulation data, not decorative scenery.
-	# This makes its homes, shops, workplaces and services participate in growth,
-	# employment, city services, missions and save/load from the first launch.
+	# Career begins with a compact neighbourhood inside the granted 3x3 starter plots.
+	# The rest of the city remains empty until the mayor expands it.
 	var placements := [
 		{"kind": "residential", "x": -8.0, "z": -8.0},
-		{"kind": "residential", "x": -8.0, "z": 8.0},
-		{"kind": "residential", "x": -16.0, "z": -8.0},
-		{"kind": "commercial", "x": -16.0, "z": 8.0},
-		{"kind": "commercial", "x": -24.0, "z": -8.0},
-		{"kind": "industrial", "x": -24.0, "z": 8.0},
-		{"kind": "park", "x": 16.0, "z": -8.0},
-		{"kind": "tree", "x": 16.0, "z": 8.0},
-		{"kind": "tree", "x": -32.0, "z": -8.0},
-		{"kind": "tree", "x": -32.0, "z": 8.0},
 		{"kind": "residential", "x": 8.0, "z": -8.0},
-		{"kind": "residential", "x": 8.0, "z": 8.0},
-		{"kind": "commercial", "x": 24.0, "z": -8.0},
-		{"kind": "residential", "x": 24.0, "z": 8.0},
-		{"kind": "commercial", "x": 32.0, "z": -8.0},
-		{"kind": "industrial", "x": 32.0, "z": 8.0},
-		{"kind": "residential", "x": 40.0, "z": -8.0},
-		{"kind": "commercial", "x": 40.0, "z": 8.0},
-		{"kind": "residential", "x": 48.0, "z": -8.0},
-		{"kind": "industrial", "x": 48.0, "z": 8.0},
-		{"kind": "residential", "x": -40.0, "z": -8.0},
-		{"kind": "commercial", "x": -40.0, "z": 8.0},
-		{"kind": "residential", "x": -48.0, "z": -8.0},
-		{"kind": "commercial", "x": -48.0, "z": 8.0},
-		{"kind": "skyscraper", "x": 40.0, "z": 16.0},
-		{"kind": "hospital", "x": -40.0, "z": 16.0},
-		{"kind": "school", "x": -48.0, "z": 16.0},
-		{"kind": "park", "x": 48.0, "z": 16.0}
+		{"kind": "commercial", "x": -12.0, "z": -8.0},
+		{"kind": "park", "x": 12.0, "z": -8.0}
 	]
 	for placement in placements:
 		var kind := str(placement.kind)
 		var point := Vector3(float(placement.x), 0.0, float(placement.z))
 		_add_city_item(kind, point, false)
-		placed_items.append({"kind": kind, "x": point.x, "z": point.z})
-	# New residents begin at two-thirds occupancy; remaining capacity fills
-	# gradually as jobs, utilities and public services improve.
+		placed_items.append({"kind": kind, "x": point.x, "z": point.z, "level": 1})
 	population = _count_kind("residential") * 8
 
 func _setup_camera() -> void:
@@ -657,6 +723,42 @@ func _setup_ui() -> void:
 	control_title.text = "CITY CONTROL CENTER"
 	control_title.add_theme_font_size_override("font_size", 17)
 	side_col.add_child(control_title)
+	var overview_title := Label.new()
+	overview_title.text = "CITY OVERVIEW • LIVE MANAGEMENT"
+	overview_title.add_theme_color_override("font_color", Color(1.0, 0.82, 0.25))
+	side_col.add_child(overview_title)
+	control_report_label = Label.new()
+	control_report_label.name = "CityManagementReport"
+	control_report_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	control_report_label.custom_minimum_size = Vector2(0, 142)
+	control_report_label.text = "Loading city statistics..."
+	side_col.add_child(control_report_label)
+	var tax_title := Label.new()
+	tax_title.text = "CITY TAX RATE"
+	side_col.add_child(tax_title)
+	tax_rate_label = Label.new()
+	tax_rate_label.name = "TaxRateLabel"
+	tax_rate_label.text = "10% • BALANCED"
+	side_col.add_child(tax_rate_label)
+	var tax_slider := HSlider.new()
+	tax_slider.name = "CityTaxRateSlider"
+	tax_slider.min_value = 5
+	tax_slider.max_value = 20
+	tax_slider.step = 1
+	tax_slider.value = tax_rate_percent
+	tax_slider.custom_minimum_size = Vector2(0, 24)
+	tax_slider.value_changed.connect(_on_tax_rate_changed)
+	side_col.add_child(tax_slider)
+	var tax_hint := Label.new()
+	tax_hint.text = "LOWER TAX: happier growth • HIGHER TAX: more revenue"
+	tax_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	side_col.add_child(tax_hint)
+	service_map_button = Button.new()
+	service_map_button.name = "ServiceCoverageMapButton"
+	service_map_button.text = "SERVICE MAP: OFF"
+	service_map_button.custom_minimum_size = Vector2(0, 42)
+	service_map_button.pressed.connect(_cycle_service_map)
+	side_col.add_child(service_map_button)
 	var switch_mode_button := Button.new()
 	switch_mode_button.name = "RailSwitchModeButton"
 	switch_mode_button.text = "RAIL SWITCH MODE: OFF"
@@ -671,7 +773,7 @@ func _setup_ui() -> void:
 	side_col.add_child(cancel_build_button)
 	var creative_button := Button.new()
 	creative_button.name = "CreativeBuildToggle"
-	creative_button.text = "FREE BUILD: ON"
+	creative_button.text = "FREE BUILD: ON" if creative_mode else "CAREER MODE: ON"
 	creative_button.custom_minimum_size = Vector2(0, 42)
 	creative_button.pressed.connect(_toggle_creative_mode)
 	side_col.add_child(creative_button)
@@ -692,11 +794,24 @@ func _setup_ui() -> void:
 	build_title.text = "BUILD CATALOGUE • 40+ ITEMS"
 	build_title.add_theme_color_override("font_color", Color(1.0, 0.82, 0.25))
 	side_col.add_child(build_title)
-	var build_scroll := ScrollContainer.new()
+	var catalogue_tabs := HBoxContainer.new()
+	side_col.add_child(catalogue_tabs)
+	var all_buildings_tab := Button.new()
+	all_buildings_tab.text = "ALL BUILDINGS"
+	all_buildings_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	all_buildings_tab.pressed.connect(_show_all_buildings_catalogue)
+	catalogue_tabs.add_child(all_buildings_tab)
+	var industry_tab := Button.new()
+	industry_tab.text = "🏭 INDUSTRIES"
+	industry_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	industry_tab.pressed.connect(_show_industries_catalogue)
+	catalogue_tabs.add_child(industry_tab)
+	build_scroll = ScrollContainer.new()
 	build_scroll.custom_minimum_size = Vector2(0, 320)
 	build_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	side_col.add_child(build_scroll)
-	var build_grid := GridContainer.new()
+	build_grid = GridContainer.new()
+	build_grid.name = "BuildCatalogueGrid"
 	build_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	build_grid.columns = 3
 	build_grid.add_theme_constant_override("h_separation", 5)
@@ -707,6 +822,7 @@ func _setup_ui() -> void:
 	_add_tool(build_grid, "▣\nShop", "commercial")
 	_add_tool(build_grid, "⚒\nFactory", "industrial")
 	_add_tool(build_grid, "⚡\nPower", "power")
+	_add_tool(build_grid, "〰\nPower line", "power_line")
 	_add_tool(build_grid, "💧\nWater", "water")
 	_add_tool(build_grid, "✚\nClinic", "clinic")
 	_add_tool(build_grid, "▤\nSchool", "school")
@@ -754,9 +870,33 @@ func _setup_ui() -> void:
 	mission_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	side_col.add_child(mission_label)
 	var selected := Label.new()
-	selected.text = "SELECTED BUILDING"
+	selected.text = "SELECTED BUILDING • TAP A BUILDING TO INSPECT"
 	selected.add_theme_color_override("font_color", Color(1.0, 0.82, 0.25))
 	side_col.add_child(selected)
+	selected_item_panel = Label.new()
+	selected_item_panel.name = "SelectedBuildingDetails"
+	selected_item_panel.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	selected_item_panel.custom_minimum_size = Vector2(0, 74)
+	selected_item_panel.text = "No building selected"
+	side_col.add_child(selected_item_panel)
+	var move_selected_button := Button.new()
+	move_selected_button.name = "MoveSelectedBuilding"
+	move_selected_button.text = "MOVE SELECTED BUILDING"
+	move_selected_button.disabled = true
+	move_selected_button.pressed.connect(_begin_move_selected_building)
+	side_col.add_child(move_selected_button)
+	selected_upgrade_button = Button.new()
+	selected_upgrade_button.name = "UpgradeSelectedBuilding"
+	selected_upgrade_button.text = "UPGRADE SELECTED BUILDING"
+	selected_upgrade_button.disabled = true
+	selected_upgrade_button.pressed.connect(_upgrade_selected_building)
+	side_col.add_child(selected_upgrade_button)
+	var demolish_selected_button := Button.new()
+	demolish_selected_button.text = "DEMOLISH SELECTED BUILDING"
+	demolish_selected_button.disabled = true
+	demolish_selected_button.name = "DemolishSelectedBuilding"
+	demolish_selected_button.pressed.connect(_demolish_selected_building)
+	side_col.add_child(demolish_selected_button)
 	mode_label = Label.new()
 	mode_label.text = "MODE: RESIDENTIAL"
 	side_col.add_child(mode_label)
@@ -813,7 +953,39 @@ func _add_tool(parent: Control, caption: String, mode: String) -> void:
 func _toggle_city_control_center() -> void:
 	if is_instance_valid(city_control_panel):
 		city_control_panel.visible = not city_control_panel.visible
+		if city_control_panel.visible:
+			_update_control_center_report()
 		_play_ui_sound()
+
+func _on_tax_rate_changed(value: float) -> void:
+	tax_rate_percent = clampi(roundi(value), 5, 20)
+	if is_instance_valid(tax_rate_label):
+		var policy := "LOW" if tax_rate_percent <= 7 else ("HIGH" if tax_rate_percent >= 16 else "BALANCED")
+		tax_rate_label.text = "%d%% • %s" % [tax_rate_percent, policy]
+	_update_control_center_report()
+	_set_status("City tax policy set to %d%%. Revenue and growth respond during the next economy cycle." % tax_rate_percent)
+	_play_ui_sound()
+
+func _update_control_center_report() -> void:
+	if not is_instance_valid(control_report_label):
+		return
+	_update_city_services()
+	var homes := _count_kind("residential")
+	var shops := _count_kind("commercial")
+	var factories := _count_kind("industrial")
+	var roads := _count_kind("road") + _count_kind("road_2lane") + _count_kind("road_4lane") + _count_kind("dirt_road")
+	var bus_count := _count_kind("bus_stop")
+	var rail_count := _count_kind("rail")
+	var workforce := employed_citizens + unemployed_citizens
+	var demand := "GROWTH READY" if city_happiness >= 70 and employment_coverage >= 60 else "NEEDS ATTENTION"
+	var land_total := 0
+	var land_count := 0
+	for item in placed_items:
+		if str(item.get("kind", "")) in ["residential", "commercial", "industrial"]:
+			land_total += _land_value_at(Vector3(float(item.get("x", 0.0)), 0.0, float(item.get("z", 0.0))))
+			land_count += 1
+	var average_land_value := int(float(land_total) / float(maxi(1, land_count)))
+	control_report_label.text = "TREASURY: %d coins\nPOPULATION: %d  |  HOMES: %d\nJOBS: %d/%d  |  JOBLESS: %d\nDISTRICTS: %d homes • %d shops • %d industry\nDEMAND R/C/I: %d%% / %d%% / %d%%\nLAND VALUE: %d/100 average\nNETWORK: %d roads • %d bus stops • %d rail tiles\nSERVICES: Power %d%% • Water %d%% • Sewer %d%%\nTRANSIT: %d%%  |  HAPPINESS: %d%%\nECONOMY: +%d / -%d coins per min\nCITY STATUS: %s" % [money, population, homes, employed_citizens, workforce, unemployed_citizens, homes, shops, factories, _city_demand("residential"), _city_demand("commercial"), _city_demand("industrial"), average_land_value, roads, bus_count, rail_count, power_coverage, water_coverage, sewer_coverage, transit_coverage, city_happiness, income_per_minute, expenses_per_minute, demand]
 
 func _toggle_creative_mode() -> void:
 	creative_mode = not creative_mode
@@ -822,6 +994,124 @@ func _toggle_creative_mode() -> void:
 		button.text = "FREE BUILD: ON" if creative_mode else "FREE BUILD: OFF"
 	_set_status("Free Build enabled: unlimited land and no level or coin restrictions." if creative_mode else "Career building enabled: land, level and coin rules apply.")
 	_play_ui_sound()
+
+func _show_all_buildings_catalogue() -> void:
+	industry_catalogue_active = false
+	if is_instance_valid(build_grid):
+		build_grid.visible = true
+	for child in build_scroll.get_children():
+		if child != build_grid:
+			child.queue_free()
+	if is_instance_valid(build_grid):
+		build_grid.visible = true
+	_set_status("Building catalogue: all available categories.")
+
+
+func _show_industries_catalogue() -> void:
+	industry_catalogue_active = true
+	if not is_instance_valid(build_scroll):
+		return
+	for child in build_scroll.get_children():
+		if child == build_grid:
+			build_grid.visible = false
+		else:
+			child.queue_free()
+	var catalogue := VBoxContainer.new()
+	catalogue.name = "IndustryCatalogue"
+	catalogue.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	build_scroll.add_child(catalogue)
+	var intro := Label.new()
+	intro.text = "INDUSTRIAL ZONE • REAL 3D FACTORY MODELS\nUnlocked factories are selectable. Grey factories show the level required."
+	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	catalogue.add_child(intro)
+	var entries := [
+		{"kind": "industrial", "title": "BASIC FACTORY", "description": "Starter production plant", "level": 1},
+		{"kind": "industrial_food", "title": "FOOD PROCESSING", "description": "Food and consumer goods", "level": 3},
+		{"kind": "industrial_brick", "title": "BRICK FACTORY", "description": "Construction materials", "level": 5},
+		{"kind": "industrial_modern", "title": "MODERN FACTORY", "description": "Modern manufacturing", "level": 8},
+		{"kind": "industrial_warehouse", "title": "WAREHOUSE", "description": "Storage and distribution", "level": 10},
+		{"kind": "industrial_depot", "title": "INDUSTRIAL DEPOT", "description": "Freight and logistics", "level": 12},
+		{"kind": "industrial_steel", "title": "STEEL WORKS", "description": "Heavy industry", "level": 15},
+		{"kind": "industrial_workshop", "title": "ADVANCED WORKSHOP", "description": "Specialist manufacturing", "level": 18}
+	]
+	for entry in entries:
+		var kind := str(entry.kind)
+		var required := int(entry.level)
+		var unlocked := creative_mode or player_level >= required
+		var card := PanelContainer.new()
+		card.custom_minimum_size = Vector2(0, 164)
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		catalogue.add_child(card)
+		var card_row := HBoxContainer.new()
+		card_row.add_theme_constant_override("separation", 8)
+		card.add_child(card_row)
+		var thumb_frame := SubViewportContainer.new()
+		thumb_frame.custom_minimum_size = Vector2(112, 116)
+		thumb_frame.stretch = true
+		card_row.add_child(thumb_frame)
+		var thumb_view := SubViewport.new()
+		thumb_view.size = Vector2i(224, 232)
+		thumb_view.transparent_bg = false
+		thumb_view.render_target_update_mode = SubViewport.UPDATE_ONCE
+		thumb_frame.add_child(thumb_view)
+		var thumb_root := Node3D.new()
+		thumb_view.add_child(thumb_root)
+		var asset_path := _asset_scene_path(kind)
+		var model: Node3D
+		if asset_path != "" and ResourceLoader.exists(asset_path):
+			var packed := load(asset_path) as PackedScene
+			if packed:
+				model = packed.instantiate() as Node3D
+		if model == null:
+			model = Node3D.new()
+			_build_building(model, 4, Color(0.59, 0.61, 0.62), "factory")
+		else:
+			model.scale = Vector3.ONE * 0.34
+			_enhance_model_materials(model)
+		thumb_root.add_child(model)
+		var thumb_bounds := _collect_preview_bounds(model)
+		if thumb_bounds.size.length() < 0.01:
+			thumb_bounds = AABB(Vector3(-4.0, 0.0, -4.0), Vector3(8.0, 8.0, 8.0))
+		var thumb_center := thumb_bounds.get_center()
+		var thumb_radius := maxf(thumb_bounds.size.length() * 0.5, 1.0)
+		var thumb_camera := Camera3D.new()
+		thumb_camera.position = thumb_center + Vector3(thumb_radius * 1.55, thumb_radius * 1.05, thumb_radius * 1.75)
+		thumb_camera.look_at(thumb_center, Vector3.UP)
+		thumb_camera.near = 0.01
+		thumb_camera.far = maxf(200.0, thumb_radius * 12.0)
+		thumb_camera.fov = 42.0
+		thumb_root.add_child(thumb_camera)
+		thumb_camera.current = true
+		var thumb_light := DirectionalLight3D.new()
+		thumb_light.rotation_degrees = Vector3(-42, -28, 0)
+		thumb_light.light_energy = 1.35
+		thumb_root.add_child(thumb_light)
+		var details := VBoxContainer.new()
+		details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		details.add_theme_constant_override("separation", 3)
+		card_row.add_child(details)
+		var name_label := Label.new()
+		name_label.text = str(entry.title)
+		name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		details.add_child(name_label)
+		var desc_label := Label.new()
+		desc_label.text = str(entry.description)
+		desc_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		details.add_child(desc_label)
+		var level_label_card := Label.new()
+		level_label_card.text = "UNLOCKED • LEVEL %d+" % required if unlocked else "LOCKED • REACH LEVEL %d" % required
+		level_label_card.add_theme_color_override("font_color", Color(0.35, 0.88, 0.48) if unlocked else Color(0.72, 0.72, 0.72))
+		details.add_child(level_label_card)
+		var select_button := Button.new()
+		select_button.text = "SELECT / BUILD" if unlocked else "🔒 LOCKED"
+		select_button.disabled = not unlocked
+		select_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		select_button.pressed.connect(_on_build_tool_selected.bind(kind))
+		details.add_child(select_button)
+		if not unlocked:
+			card.modulate = Color(0.48, 0.48, 0.48, 0.82)
+	_set_status("Industry catalogue: %d of %d factories unlocked at city level %d." % [mini(8, maxi(0, player_level - 1) / 2 + 1), 8, player_level])
+
 
 func _on_build_tool_selected(mode: String) -> void:
 	if mode.begins_with("vehicle_") or mode.begins_with("preview_"):
@@ -843,6 +1133,13 @@ func _asset_scene_path(kind: String) -> String:
 		"water_tower": return "res://assets/scenes/water_tower.tscn"
 		"commercial": return "res://assets/models/buildings/commercial.glb"
 		"industrial": return "res://assets/models/buildings/factory.glb"
+		"industrial_food": return "res://assets/models/real_city/industrial/plant_food.glb"
+		"industrial_brick": return "res://assets/models/real_city/industrial/factory_brick.glb"
+		"industrial_modern": return "res://assets/models/real_city/industrial/factory_modern.glb"
+		"industrial_steel": return "res://assets/models/real_city/industrial/factory_steel.glb"
+		"industrial_warehouse": return "res://assets/models/real_city/industrial/warehouse_steel.glb"
+		"industrial_depot": return "res://assets/models/real_city/industrial/depot_cladded.glb"
+		"industrial_workshop": return "res://assets/models/real_city/industrial/workshop_sawtooth.glb"
 		"skyscraper": return "res://assets/models/buildings/skyscraper.glb"
 		"vehicle_car": return "res://assets/models/vehicles_hd/vehicle.sedan.glb"
 		"vehicle_bus": return "res://assets/models/vehicles_hd/vehicle.bus.glb"
@@ -1045,6 +1342,12 @@ func _place_at_screen_position(screen_position: Vector2) -> void:
 		_apply_player_rail_switch(snapped_switch_point)
 		return
 	if not placement_armed:
+		var inspect_point: Variant = _intersect_terrain_ray(screen_position)
+		if inspect_point != null:
+			if move_selected_mode:
+				_relocate_selected_building(inspect_point)
+			else:
+				_select_city_item(inspect_point)
 		return
 	# Keep the selected tool locally, then consume the one-shot placement.
 	# A later screen tap cannot accidentally create a second building.
@@ -1138,7 +1441,7 @@ func _place_item(kind: String, point: Vector3) -> void:
 	_set_status(kind.capitalize() + " built • -" + str(cost) + " coins")
 
 func _is_building_kind(kind: String) -> bool:
-	return kind in ["residential", "commercial", "industrial", "skyscraper", "hospital", "school", "school_campus", "police", "fire_station", "clinic", "power", "water", "waste", "water_tower", "sewage_plant", "container_crane"]
+	return kind in ["residential", "commercial", "industrial", "industrial_food", "industrial_brick", "industrial_modern", "industrial_steel", "industrial_warehouse", "industrial_depot", "industrial_workshop", "skyscraper", "hospital", "school", "school_campus", "police", "fire_station", "clinic", "power", "water", "waste", "water_tower", "sewage_plant", "container_crane"]
 
 func _has_road_clearance(point: Vector3) -> bool:
 	# Check all eight neighbouring cells: road tiles include wide carriageways,
@@ -1157,7 +1460,7 @@ func _required_level(kind: String) -> int:
 	match kind:
 		"rail", "station", "bus_stop":
 			return 4
-		"road_4lane", "bridge", "water_pipe", "sewer":
+		"road_4lane", "bridge", "water_pipe", "sewer", "power_line":
 			return 7
 		"hospital", "fire_station", "school", "water_tower":
 			return 10
@@ -1165,6 +1468,20 @@ func _required_level(kind: String) -> int:
 			return 15
 		"skyscraper", "wind_turbine":
 			return 20
+		"industrial_food":
+			return 3
+		"industrial_brick":
+			return 5
+		"industrial_modern":
+			return 8
+		"industrial_warehouse":
+			return 10
+		"industrial_depot":
+			return 12
+		"industrial_steel":
+			return 15
+		"industrial_workshop":
+			return 18
 		"power_transformer", "park_fountain":
 			return 25
 	return 1
@@ -1178,6 +1495,12 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 	root.name = kind.capitalize()
 	root.position = Vector3(point.x, _terrain_height(point.x, point.z), point.z)
 	city_items.add_child(root)
+	var item_level := 1
+	for saved_entry in placed_items:
+		if str(saved_entry.get("kind", "")) == kind and is_equal_approx(float(saved_entry.get("x", 99999.0)), point.x) and is_equal_approx(float(saved_entry.get("z", 99999.0)), point.z):
+			item_level = clampi(int(saved_entry.get("level", 1)), 1, 3)
+			break
+	root.set_meta("building_level", item_level)
 	match kind:
 		"road":
 			_build_road(root)
@@ -1197,6 +1520,8 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 			_build_bridge(root)
 		"roundabout":
 			_build_roundabout(root)
+		"power_line":
+			_build_utility_pipe(root, Color(0.95, 0.78, 0.12))
 		"water_pipe":
 			_build_utility_pipe(root, Color(0.08, 0.38, 0.82))
 		"sewer":
@@ -1208,11 +1533,18 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 		"hospital", "school", "school_campus", "police", "fire_station", "water_tower", "sewage_plant", "wind_turbine", "container_crane", "excavator", "bus_stop", "park_fountain", "power_transformer":
 			_build_city_asset(root, kind)
 		"residential":
-			_build_building(root, 3, Color(0.77, 0.67, 0.48), "home")
+			# Each upgrade is a visibly taller apartment tower, not a single-storey house.
+			_build_building(root, [4, 8, 12][item_level - 1], Color(0.77, 0.67, 0.48), "home")
+			root.scale = Vector3(1.0 + 0.06 * float(item_level - 1), 1.0, 1.0 + 0.06 * float(item_level - 1))
 		"commercial":
-			_build_building(root, 4, Color(0.36, 0.61, 0.76), "shop")
+			# Retail blocks grow into mid-rise offices and high-rise commercial towers.
+			_build_building(root, [4, 8, 12][item_level - 1], Color(0.36, 0.61, 0.76), "shop")
+			root.scale = Vector3(1.0 + 0.06 * float(item_level - 1), 1.0, 1.0 + 0.06 * float(item_level - 1))
 		"industrial":
-			_build_building(root, 3, Color(0.59, 0.61, 0.62), "factory")
+			_build_building(root, [3, 4, 5][item_level - 1], Color(0.59, 0.61, 0.62), "factory")
+			root.scale = Vector3(1.0 + 0.05 * float(item_level - 1), 1.0, 1.0 + 0.05 * float(item_level - 1))
+		"industrial_food", "industrial_brick", "industrial_modern", "industrial_steel", "industrial_warehouse", "industrial_depot", "industrial_workshop":
+			_build_industrial_model(root, kind)
 		"skyscraper":
 			_build_building(root, 12, Color(0.24, 0.38, 0.52), "tower")
 		"park":
@@ -1253,6 +1585,24 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 	if record:
 		placed_items.append({"kind": kind, "x": point.x, "z": point.z})
 		_check_tigress_mission()
+
+func _build_industrial_model(root: Node3D, kind: String) -> void:
+	var path := _asset_scene_path(kind)
+	if path == "" or not ResourceLoader.exists(path):
+		_build_building(root, 4, Color(0.59, 0.61, 0.62), "factory")
+		return
+	var packed := load(path) as PackedScene
+	if packed == null:
+		_build_building(root, 4, Color(0.59, 0.61, 0.62), "factory")
+		return
+	var model := packed.instantiate() as Node3D
+	if model == null:
+		return
+	model.name = kind.capitalize()
+	model.scale = Vector3.ONE * 0.34
+	_enhance_model_materials(model)
+	root.add_child(model)
+
 
 func _build_city_asset(root: Node3D, kind: String) -> void:
 	if not CITY_ASSET_SCENES.has(kind):
@@ -1785,7 +2135,31 @@ func _build_building(root: Node3D, floors: int, paint: Color, style: String) -> 
 			]
 		asset_path = residential_variants[randi_range(0, residential_variants.size() - 1)]
 	elif style == "shop":
-		asset_path = "res://assets/models/buildings/commercial.glb"
+		# Use distinct authored GLB architecture at each upgrade tier.
+		if floors <= 4:
+			var retail_variants: Array[String] = [
+				"res://assets/models/real_city/commercial/corner_store.glb",
+				"res://assets/models/real_city/commercial/mini_mart.glb",
+				"res://assets/models/real_city/commercial/shop_row.glb",
+				"res://assets/models/real_city/commercial/cafe.glb"
+			]
+			asset_path = retail_variants[randi_range(0, retail_variants.size() - 1)]
+		elif floors <= 8:
+			var office_variants: Array[String] = [
+				"res://assets/models/real_city/commercial/office_loft.glb",
+				"res://assets/models/real_city/commercial/office_stone.glb",
+				"res://assets/models/real_city/commercial/office_ribbon.glb",
+				"res://assets/models/real_city/commercial/bank.glb"
+			]
+			asset_path = office_variants[randi_range(0, office_variants.size() - 1)]
+		else:
+			var tower_variants: Array[String] = [
+				"res://assets/models/real_city/commercial/office_glass.glb",
+				"res://assets/models/real_city/skyscrapers/sky_glass.glb",
+				"res://assets/models/real_city/skyscrapers/sky_grid.glb",
+				"res://assets/models/real_city/skyscrapers/sky_deco.glb"
+			]
+			asset_path = tower_variants[randi_range(0, tower_variants.size() - 1)]
 	elif style == "factory":
 		asset_path = "res://assets/models/buildings/factory.glb"
 	elif style == "tower":
@@ -2817,7 +3191,8 @@ func _process(delta: float) -> void:
 		# Household tax revenue follows citizens who can actually find work.
 		# Commercial and industrial buildings also contribute business taxes.
 		var tax_multiplier := 0.35 + float(city_happiness) / 100.0 * 0.65
-		income_per_minute = int((shops * 90 + factories * 130 + employed_citizens * 25) * tax_multiplier)
+		var tax_policy_multiplier := float(tax_rate_percent) / 10.0
+		income_per_minute = int((_district_tax_base("commercial") + _district_tax_base("industrial") + employed_citizens * 25) * tax_multiplier * tax_policy_multiplier)
 		var road_cost := _count_kind("road") * 4 + _count_kind("road_2lane") * 6 + _count_kind("road_4lane") * 10 + _count_kind("dirt_road") * 2
 		var transit_cost := _count_kind("rail") * 8 + _count_kind("station") * 35 + _count_kind("bus_stop") * 12 + (BusTransit.operating_cost(bus_routes[0], 1) if not bus_routes.is_empty() else 0)
 		# _count_kind() already includes upgraded equivalents (hospital, campus,
@@ -2847,6 +3222,8 @@ func _count_kind(kind: String) -> int:
 		"power": accepted.append("wind_turbine")
 		"water": accepted.append("water_tower")
 		"waste": accepted.append("sewage_plant")
+		"industrial":
+			accepted.append_array(["industrial_food", "industrial_brick", "industrial_modern", "industrial_steel", "industrial_warehouse", "industrial_depot", "industrial_workshop"])
 	var count := 0
 	for entry in placed_items:
 		if str(entry.kind) in accepted:
@@ -2855,7 +3232,7 @@ func _count_kind(kind: String) -> int:
 
 func _update_city_services() -> void:
 	var homes := _count_kind("residential")
-	var population_capacity := homes * 12
+	var population_capacity := _district_capacity("residential")
 	if homes == 0:
 		population = 0
 	else:
@@ -2864,22 +3241,25 @@ func _update_city_services() -> void:
 	# Model a realistic working-age share: children and non-working residents
 	# are not incorrectly counted as unemployed job seekers.
 	var workforce := int(ceil(float(people) * 0.58))
-	jobs_available = _count_kind("commercial") * 8 + _count_kind("industrial") * 18
+	jobs_available = _district_capacity("commercial") * 1 + _district_capacity("industrial") * 1
 	employed_citizens = mini(workforce, jobs_available)
 	unemployed_citizens = maxi(0, workforce - employed_citizens)
 	employment_coverage = 100 if workforce == 0 else mini(100, int(float(employed_citizens) / float(workforce) * 100.0))
 	var power_capacity := _count_kind("power") * 120
+	var connected_power_homes := _count_connected_homes("power_line", "power")
 	var water_capacity := _count_kind("water") * 120
 	var connected_water_homes := _count_connected_homes("water_pipe", "water")
 	var connected_sewer_homes := _count_connected_homes("sewer", "waste")
 	var water_network_score := 100 if homes == 0 else mini(100, int(float(connected_water_homes) / float(homes) * 100.0))
 	var sewer_network_score := 100 if homes == 0 else mini(100, int(float(connected_sewer_homes) / float(homes) * 100.0))
-	var health_capacity := _count_kind("clinic") * 100
+	var health_capacity := _count_kind("clinic") * 100 + _count_kind("hospital") * 260
+	var health_network_score := _count_road_connected_homes(["clinic", "hospital"])
 	var school_capacity := _count_kind("school") * 100
 	var police_capacity := _count_kind("police") * 120
 	var fire_capacity := _count_kind("fire_station") * 120
 	var waste_capacity := _count_kind("waste") * 120
-	power_coverage = 100 if people == 0 else mini(100, int(float(power_capacity) / float(people) * 100.0))
+	var power_network_score := 100 if homes == 0 else mini(100, int(float(connected_power_homes) / float(homes) * 100.0))
+	power_coverage = 100 if people == 0 else mini(100, mini(int(float(power_capacity) / float(people) * 100.0), power_network_score))
 	water_coverage = 100 if people == 0 else mini(100, mini(int(float(water_capacity) / float(people) * 100.0), water_network_score))
 	sewer_coverage = sewer_network_score
 	transit_coverage = _count_transit_connected_homes() if homes > 0 else 100
@@ -2887,7 +3267,7 @@ func _update_city_services() -> void:
 	if people > 0:
 		scores.append(employment_coverage)
 		scores.append(transit_coverage)
-		scores.append(mini(100, int(float(health_capacity) / float(people) * 100.0)))
+		scores.append(mini(100, mini(int(float(health_capacity) / float(people) * 100.0), health_network_score)))
 		scores.append(mini(100, int(float(school_capacity) / float(people) * 100.0)))
 		scores.append(mini(100, int(float(police_capacity) / float(people) * 100.0)))
 		scores.append(mini(100, int(float(fire_capacity) / float(people) * 100.0)))
@@ -2895,7 +3275,270 @@ func _update_city_services() -> void:
 	var total_score := 0
 	for score in scores:
 		total_score += score
-	city_happiness = int(float(total_score) / float(scores.size()))
+	var base_happiness := int(float(total_score) / float(scores.size()))
+	# SimCity-style tax pressure: higher rates increase revenue but reduce resident satisfaction.
+	var tax_pressure := maxi(0, tax_rate_percent - 10) * 2
+	var low_tax_bonus := maxi(0, 10 - tax_rate_percent)
+	city_happiness = clampi(base_happiness - tax_pressure + low_tax_bonus, 0, 100)
+
+func _district_capacity(kind: String) -> int:
+	var total := 0
+	for entry in placed_items:
+		var entry_kind := str(entry.get("kind", ""))
+		var matches_kind := entry_kind == kind or (kind == "industrial" and entry_kind.begins_with("industrial_"))
+		if not matches_kind:
+			continue
+		var level := clampi(int(entry.get("level", 1)), 1, 3)
+		match kind:
+			"residential":
+				total += [12, 24, 40][level - 1]
+			"commercial":
+				total += [8, 18, 32][level - 1]
+			"industrial":
+				total += [18, 30, 48][level - 1]
+	return total
+
+
+func _district_tax_base(kind: String) -> int:
+	var total := 0
+	for entry in placed_items:
+		var entry_kind := str(entry.get("kind", ""))
+		var matches_kind := entry_kind == kind or (kind == "industrial" and entry_kind.begins_with("industrial_"))
+		if not matches_kind:
+			continue
+		var level := clampi(int(entry.get("level", 1)), 1, 3)
+		var base := 90 if kind == "commercial" else 130
+		total += base * [1, 2, 3][level - 1]
+	return total
+
+
+func _land_value_at(point: Vector3) -> int:
+	var score := 35
+	var nearest_road := 999.0
+	for road_point in road_network.values():
+		nearest_road = minf(nearest_road, Vector2(point.x, point.z).distance_to(Vector2(road_point.x, road_point.z)))
+	if nearest_road <= GRID * 2.0:
+		score += 18
+	elif nearest_road <= GRID * 4.0:
+		score += 8
+	var service_score := int((power_coverage + water_coverage + sewer_coverage + transit_coverage + city_happiness) / 25)
+	score += service_score
+	var nearest_park := 999.0
+	for item in placed_items:
+		if str(item.get("kind", "")) == "park":
+			nearest_park = minf(nearest_park, Vector2(point.x, point.z).distance_to(Vector2(float(item.x), float(item.z))))
+	if nearest_park <= 16.0:
+		score += 10
+	var industry_distance := 999.0
+	for item in placed_items:
+		if str(item.get("kind", "")).begins_with("industrial"):
+			industry_distance = minf(industry_distance, Vector2(point.x, point.z).distance_to(Vector2(float(item.x), float(item.z))))
+	if industry_distance <= 12.0:
+		score -= 12
+	return clampi(score, 0, 100)
+
+
+func _city_demand(kind: String) -> int:
+	var homes := _count_kind("residential")
+	var shops := _count_kind("commercial")
+	var factories := _count_kind("industrial")
+	match kind:
+		"residential":
+			return clampi(52 + int((employment_coverage - 50) * 0.45) + int((city_happiness - 50) * 0.40) - homes * 3, 0, 100)
+		"commercial":
+			return clampi(45 + int(float(population) / 5.0) - shops * 7 + int((employment_coverage - 50) * 0.25), 0, 100)
+		"industrial":
+			return clampi(40 + int(float(unemployed_citizens) / 3.0) - factories * 6 + int((100 - transit_coverage) * 0.12), 0, 100)
+	return 0
+
+
+func _select_city_item(point: Vector3) -> void:
+	var best_index := -1
+	var best_distance := 5.8
+	for index in placed_items.size():
+		var entry: Dictionary = placed_items[index]
+		var distance := Vector2(point.x, point.z).distance_to(Vector2(float(entry.get("x", 0.0)), float(entry.get("z", 0.0))))
+		if distance < best_distance:
+			best_distance = distance
+			best_index = index
+	if best_index < 0:
+		selected_item_index = -1
+		_update_selected_building_panel()
+		_set_status("Tap a building to inspect its level, operation area and upgrade options.")
+		return
+	selected_item_index = best_index
+	_update_selected_building_panel()
+	_show_selected_operation_area()
+	var item: Dictionary = placed_items[selected_item_index]
+	_set_status("Selected %s • Level %d • Land value %d/100" % [str(item.kind).capitalize(), int(item.get("level", 1)), _land_value_at(Vector3(float(item.x), 0, float(item.z)))])
+	_play_ui_sound()
+
+
+func _update_selected_building_panel() -> void:
+	var valid := selected_item_index >= 0 and selected_item_index < placed_items.size()
+	if not is_instance_valid(selected_item_panel):
+		return
+	if not valid:
+		selected_item_panel.text = "No building selected"
+		if is_instance_valid(selected_upgrade_button):
+			selected_upgrade_button.disabled = true
+		var move_button := find_child("MoveSelectedBuilding", true, false) as Button
+		if is_instance_valid(move_button):
+			move_button.disabled = true
+		var demolish := find_child("DemolishSelectedBuilding", true, false) as Button
+		if is_instance_valid(demolish):
+			demolish.disabled = true
+		return
+	var item: Dictionary = placed_items[selected_item_index]
+	var kind := str(item.get("kind", "building"))
+	var level := clampi(int(item.get("level", 1)), 1, 3)
+	var point := Vector3(float(item.get("x", 0.0)), 0.0, float(item.get("z", 0.0)))
+	var output := 0
+	if kind == "residential":
+		output = [12, 24, 40][level - 1]
+	elif kind == "commercial":
+		output = [8, 18, 32][level - 1]
+	elif kind == "industrial" or kind.begins_with("industrial_"):
+		output = [18, 30, 48][level - 1]
+	var output_label := "Capacity/jobs: %d" % output if output > 0 else "Public service / infrastructure"
+	selected_item_panel.text = "%s • LEVEL %d/3\n%s\nLand value: %d/100 • Operation area: 8m plot" % [kind.replace("_", " ").to_upper(), level, output_label, _land_value_at(point)]
+	if is_instance_valid(selected_upgrade_button):
+		selected_upgrade_button.disabled = level >= 3 or (not creative_mode and money < _upgrade_cost(item))
+	var move_button := find_child("MoveSelectedBuilding", true, false) as Button
+	if is_instance_valid(move_button):
+		move_button.disabled = not _is_building_kind(kind)
+	var demolish_button := find_child("DemolishSelectedBuilding", true, false) as Button
+	if is_instance_valid(demolish_button):
+		demolish_button.disabled = false
+
+
+func _begin_move_selected_building() -> void:
+	if selected_item_index < 0 or selected_item_index >= placed_items.size():
+		return
+	var item: Dictionary = placed_items[selected_item_index]
+	if not _is_building_kind(str(item.get("kind", ""))):
+		_set_status("Only buildings can be moved. Roads and network infrastructure must be rebuilt.")
+		return
+	move_selected_mode = true
+	placement_armed = false
+	current_mode = "select"
+	if is_instance_valid(mode_label):
+		mode_label.text = "MODE: MOVE BUILDING • TAP DESTINATION"
+	_set_status("Choose an empty owned plot. The building is kept safe until the destination is valid.")
+
+
+func _relocate_selected_building(raw_point: Vector3) -> void:
+	move_selected_mode = false
+	if selected_item_index < 0 or selected_item_index >= placed_items.size():
+		_set_status("Select a building before moving it.")
+		return
+	var destination := raw_point
+	destination.x = snappedf(destination.x, GRID)
+	destination.z = snappedf(destination.z, GRID)
+	destination.y = _terrain_height(destination.x, destination.z)
+	if absf(destination.x) > CITY_LIMIT - GRID or absf(destination.z) > CITY_LIMIT - GRID:
+		_set_status("Destination is outside the city boundary.")
+		return
+	var old_item: Dictionary = placed_items[selected_item_index].duplicate(true)
+	var old_point := Vector3(float(old_item.get("x", 0.0)), 0.0, float(old_item.get("z", 0.0)))
+	if _cell_key(old_point) == _cell_key(destination):
+		_set_status("The building is already at that location.")
+		return
+	if not creative_mode and not _is_plot_owned(destination):
+		_set_status("Destination plot is locked. Complete a Tigress mission or buy the land first.")
+		return
+	if occupied.has(_cell_key(destination)):
+		_set_status("Destination is occupied. Choose an empty plot.")
+		return
+	if _has_road_clearance(destination):
+		_set_status("Destination is too close to a road. Choose a clear building plot.")
+		return
+	# Validate first, then move atomically while preserving type and upgrade level.
+	placed_items.remove_at(selected_item_index)
+	old_item["x"] = destination.x
+	old_item["z"] = destination.z
+	placed_items.append(old_item)
+	selected_item_index = placed_items.size() - 1
+	_rebuild_city()
+	_show_selected_operation_area()
+	_update_selected_building_panel()
+	_refresh_stats()
+	_save_city(false)
+	_play_sound("build")
+	_set_status("%s moved. Level %d and building data preserved." % [str(old_item.get("kind", "Building")).capitalize(), int(old_item.get("level", 1))])
+
+
+func _upgrade_cost(item: Dictionary) -> int:
+	var kind := str(item.get("kind", ""))
+	return int(float(BUILD_COSTS.get(kind, 500)) * (0.8 + float(int(item.get("level", 1))) * 0.65))
+
+
+func _upgrade_selected_building() -> void:
+	if selected_item_index < 0 or selected_item_index >= placed_items.size():
+		return
+	var item: Dictionary = placed_items[selected_item_index]
+	var level := clampi(int(item.get("level", 1)), 1, 3)
+	if level >= 3:
+		_set_status("This building has reached maximum level 3.")
+		return
+	var cost := _upgrade_cost(item)
+	if not creative_mode and money < cost:
+		_set_status("Not enough coins to upgrade. Required: %d" % cost)
+		return
+	if not creative_mode:
+		money -= cost
+	item["level"] = level + 1
+	placed_items[selected_item_index] = item
+	_rebuild_city()
+	_show_selected_operation_area()
+	_update_selected_building_panel()
+	_refresh_stats()
+	_save_city(false)
+	_set_status("%s upgraded to LEVEL %d. Capacity, footprint and tax output increased." % [str(item.kind).capitalize(), level + 1])
+	_play_sound("build")
+
+
+func _demolish_selected_building() -> void:
+	if selected_item_index < 0 or selected_item_index >= placed_items.size():
+		return
+	var item: Dictionary = placed_items[selected_item_index]
+	var refund := int(float(BUILD_COSTS.get(str(item.kind), 0)) * 0.5 * float(int(item.get("level", 1))))
+	money += refund
+	placed_items.remove_at(selected_item_index)
+	selected_item_index = -1
+	_rebuild_city()
+	_update_selected_building_panel()
+	_refresh_stats()
+	_save_city(false)
+	_set_status("Building demolished • %d coins refunded." % refund)
+	_play_sound("demolish")
+
+
+func _show_selected_operation_area() -> void:
+	if is_instance_valid(selected_area_marker):
+		selected_area_marker.queue_free()
+		selected_area_marker = null
+	if selected_item_index < 0 or selected_item_index >= placed_items.size():
+		return
+	var item: Dictionary = placed_items[selected_item_index]
+	selected_area_marker = MeshInstance3D.new()
+	selected_area_marker.name = "SelectedBuildingOperationArea"
+	var ring := TorusMesh.new()
+	ring.inner_radius = 4.05
+	ring.outer_radius = 4.22
+	ring.rings = 4
+	ring.ring_segments = 48
+	selected_area_marker.mesh = ring
+	var material := StandardMaterial3D.new()
+	material.albedo_color = Color(0.15, 0.95, 0.55, 0.92)
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	selected_area_marker.material_override = material
+	var x := float(item.get("x", 0.0))
+	var z := float(item.get("z", 0.0))
+	selected_area_marker.position = Vector3(x, _terrain_height(x, z) + 0.12, z)
+	city_items.add_child(selected_area_marker)
+
 
 func _simulate_population_growth() -> void:
 	# Homes provide capacity; actual residents move in gradually instead of
@@ -2916,6 +3559,45 @@ func _simulate_population_growth() -> void:
 	elif city_happiness < 18 and population > 0:
 		# Severe, sustained service failure causes a small population decline.
 		population = maxi(0, population - maxi(1, int(ceil(float(population) * 0.003))))
+
+
+func _count_road_connected_homes(facility_kinds: Array[String]) -> int:
+	# Public health services reach homes only through the connected street network.
+	var connected_roads: Dictionary = {}
+	var frontier: Array[Vector2i] = []
+	for item in placed_items:
+		var kind := str(item.get("kind", ""))
+		if not facility_kinds.has(kind):
+			continue
+		var cell := _grid_cell(float(item.get("x", 0.0)), float(item.get("z", 0.0)))
+		for offset in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var adjacent: Vector2i = cell + offset
+			var key := str(adjacent.x) + ":" + str(adjacent.y)
+			if road_network.has(key) and not connected_roads.has(adjacent):
+				connected_roads[adjacent] = true
+				frontier.append(adjacent)
+	var head := 0
+	while head < frontier.size():
+		var cell: Vector2i = frontier[head]
+		head += 1
+		for offset in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var next_cell: Vector2i = cell + offset
+			var next_key := str(next_cell.x) + ":" + str(next_cell.y)
+			if road_network.has(next_key) and not connected_roads.has(next_cell):
+				connected_roads[next_cell] = true
+				frontier.append(next_cell)
+	var homes := 0
+	var served := 0
+	for item in placed_items:
+		if str(item.get("kind", "")) != "residential":
+			continue
+		homes += 1
+		var home := _grid_cell(float(item.get("x", 0.0)), float(item.get("z", 0.0)))
+		for offset in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			if connected_roads.has(home + offset):
+				served += 1
+				break
+	return 100 if homes == 0 else mini(100, int(float(served) / float(homes) * 100.0))
 
 
 func _count_transit_connected_homes() -> int:
@@ -3021,6 +3703,13 @@ func _clear_bus_route() -> void:
 
 func _refresh_stats() -> void:
 	_update_city_services()
+	_update_control_center_report()
+	if is_instance_valid(tax_rate_label):
+		var policy := "LOW" if tax_rate_percent <= 7 else ("HIGH" if tax_rate_percent >= 16 else "BALANCED")
+		tax_rate_label.text = "%d%% • %s" % [tax_rate_percent, policy]
+	var tax_slider := find_child("CityTaxRateSlider", true, false) as HSlider
+	if is_instance_valid(tax_slider):
+		tax_slider.set_value_no_signal(tax_rate_percent)
 	if service_label:
 		service_label.text = "POWER %d%% | WATER %d%% | SEWER %d%% | TRANSIT %d%% | HEALTH %d%% | SCHOOL %d%% | SAFETY %d%% | WASTE %d%% | HAPPINESS %d%%" % [power_coverage, water_coverage, sewer_coverage, transit_coverage, mini(100, int(float(_count_kind("clinic") * 100) / float(maxi(1, population)))), mini(100, int(float(_count_kind("school") * 100) / float(maxi(1, population)))), mini(100, int(float(_count_kind("police") * 120) / float(maxi(1, population)))), mini(100, int(float(_count_kind("waste") * 120) / float(maxi(1, population)))), city_happiness]
 	if money_label:
@@ -3042,6 +3731,7 @@ func _save_city(show_message := true) -> void:
 		"campaign_complete": campaign_complete,
 		"freight_deliveries": freight_deliveries,
 		"creative_mode": creative_mode,
+		"tax_rate_percent": tax_rate_percent,
 		"day_clock": day_clock,
 		"items": placed_items,
 		"bus_routes": bus_routes,
@@ -3089,6 +3779,7 @@ func _load_city() -> void:
 	freight_deliveries = maxi(0, int(parsed.get("freight_deliveries", 0)))
 	# Version 4 added creative_mode and day_clock; older saves keep current defaults.
 	creative_mode = bool(parsed.get("creative_mode", creative_mode))
+	tax_rate_percent = clampi(int(parsed.get("tax_rate_percent", 10)), 5, 20)
 	day_clock = clampf(float(parsed.get("day_clock", day_clock)), 0.0, 1.0)
 	var creative_button := find_child("CreativeBuildToggle", true, false) as Button
 	if is_instance_valid(creative_button):
@@ -3108,7 +3799,7 @@ func _load_city() -> void:
 		if typeof(entry) == TYPE_DICTIONARY and entry.has("kind") and entry.has("x") and entry.has("z"):
 			var kind := str(entry.kind)
 			if BUILD_COSTS.has(kind):
-				placed_items.append({"kind": kind, "x": float(entry.x), "z": float(entry.z)})
+				placed_items.append({"kind": kind, "x": float(entry.x), "z": float(entry.z), "level": clampi(int(entry.get("level", 1)), 1, 3)})
 			else:
 				skipped_items += 1
 	_rebuild_city()
@@ -3184,13 +3875,36 @@ func _claim_tigress_mission() -> void:
 		campaign_complete = true
 	else:
 		mission_index += 1
+	var unlocked_plot := _unlock_adjacent_plot()
 	if is_instance_valid(level_label):
 		level_label.text = "LEVEL %d / %d  •  XP %d" % [player_level, MAX_LEVEL, player_xp]
 	_play_sound("save")
 	_refresh_stats()
 	_show_tigress_mission()
-	_set_status("TIGRESS: Mission complete! +" + str(reward) + " coins. New assignment unlocked.")
+	_set_status("TIGRESS: Mission complete! +" + str(reward) + " coins. " + ("A new plot is unlocked. " if unlocked_plot else "") + "City level now controls building unlocks.")
 	_save_city(false)
+
+
+func _unlock_adjacent_plot() -> bool:
+	var candidates: Array[String] = []
+	for owned_key in owned_plots.keys():
+		var parts := str(owned_key).split(":")
+		if parts.size() != 2:
+			continue
+		var px := int(parts[0])
+		var pz := int(parts[1])
+		for offset in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var nx: int = px + offset.x
+			var nz: int = pz + offset.y
+			var key := str(nx) + ":" + str(nz)
+			if nx >= 0 and nz >= 0 and nx < int(CITY_LIMIT * 2.0 / PLOT_SIZE) and nz < int(CITY_LIMIT * 2.0 / PLOT_SIZE) and not owned_plots.has(key) and not candidates.has(key):
+				candidates.append(key)
+	candidates.sort()
+	if candidates.is_empty():
+		return false
+	owned_plots[candidates[0]] = true
+	_update_plot_overlay()
+	return true
 
 
 func _play_sound(kind: String) -> void:
