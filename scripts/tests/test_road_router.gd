@@ -18,6 +18,16 @@ func _graph(keys: Array[String]) -> Dictionary:
 	return graph
 
 func _run_tests() -> void:
+	# The starter laterite corridor spans grid X=1..16 at Z=6.
+	# A road tile must exist at every cell, including the rail crossing at X=3.
+	var starter_corridor_keys: Array[String] = []
+	for grid_x in range(1, 17):
+		starter_corridor_keys.append(str(grid_x) + ":6")
+	var starter_corridor := _graph(starter_corridor_keys)
+	var starter_path := RoadRouter.find_path(starter_corridor, "1:6", "16:6")
+	_expect(starter_path.size() == 16, "starter laterite corridor must remain continuous across the rail crossing")
+	_expect(starter_corridor.has("3:6"), "rail crossing must not remove the road tile")
+
 	var straight := _graph(["0:0", "1:0", "2:0", "3:0"])
 	_expect(RoadRouter.find_path(straight, "0:0", "3:0") == ["0:0", "1:0", "2:0", "3:0"], "straight road should use the direct shortest path")
 
