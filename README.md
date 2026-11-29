@@ -13,6 +13,9 @@ Android-first 3D city-building game built with **Godot Engine 4.4**.
 - Building costs, refunds, resident population and recurring city income.
 - Public-service buildings for power, water, healthcare, education, policing and waste collection.
 - Service-capacity coverage and a city-happiness score that adjusts tax income.
+- Service reach: police, fire, health and school coverage depends on distance (grid cells) and free capacity of each building; hospitals and campuses serve more people over a wider area.
+- Electric grid: power plants and wind turbines feed homes only through connected **Power line** tiles (transformers also conduct). Saves from before this change keep the old capacity-only rule until the first power line is built.
+- Detailed building models (MIT, Poly Haven CC0 textures) for shops/offices, factories/warehouses, skyscrapers and civic buildings; see `assets/model_licenses/GRIDFALL-ZONES-CIVIC-SOURCES.md`. Run the *Import commercial, industrial, skyscraper and civic building models* workflow once to fetch them; the game falls back to the older models until then.
 - JSON city save/load in Godot's persistent `user://` directory and periodic autosave.
 - Basic day-light cycle.
 - Original procedural sound effects for UI taps, successful construction, demolition, save confirmation and error feedback, with an in-game sound toggle.
