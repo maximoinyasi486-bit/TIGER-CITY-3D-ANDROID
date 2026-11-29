@@ -69,7 +69,7 @@ Active branch: `autonomous/production-roadmap`
 - Added the Godot regression test command to `.github/workflows/game-validation.yml`.
 - Added permanent development instructions in `AGENTS.md`.
 - Implementation commits: `e3261c8e447b7c47670ec1aece77c2e5b52da479`, `8ffaf36f59f22d68b98849bab42403fff07cbcdc`, `1ddf9309df309005cd8ec274feb7926defa3c610`, `b88d9ef90d62af31adab4fb93733aea34815441c`, `72c406b9a63fd62497ebe21602b9bf32eac9c78c`, `bc2e817ec19c1d8cae49265533a537e97674d311`, `59aeb3132350bccb2326dd7b8e3d503269d2079e`.
-- The last relevant validation run is `46233932576`; it is pending at the time of this checkpoint. Earlier runs for intermediate commits were cancelled by subsequent pushes, not passed or failed.
+- Validation run [46233932576](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/46233932576) is currently in progress on code SHA `59aeb3132350bccb2326dd7b8e3d503269d2079e`. The Python checkpoint tests and the new Godot city-save regression test step have both completed successfully. Godot editor import, gameplay smoke test, visual screenshot and artifact upload are still pending. Earlier runs for intermediate commits were cancelled by subsequent pushes, not passed or failed.
 - The Python checkpoint-state unit tests passed in an earlier CI run, but this does not verify the new GDScript save module.
 
 ## Next task checkpoint
