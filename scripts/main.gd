@@ -3351,6 +3351,45 @@ func _simulate_population_growth() -> void:
 		population = maxi(0, population - maxi(1, int(ceil(float(population) * 0.003))))
 
 
+func _count_road_connected_homes(facility_kinds: Array[String]) -> int:
+	# Public health services reach homes only through the connected street network.
+	var connected_roads: Dictionary = {}
+	var frontier: Array[Vector2i] = []
+	for item in placed_items:
+		var kind := str(item.get("kind", ""))
+		if not facility_kinds.has(kind):
+			continue
+		var cell := _grid_cell(float(item.get("x", 0.0)), float(item.get("z", 0.0)))
+		for offset in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var adjacent := cell + offset
+			var key := str(adjacent.x) + ":" + str(adjacent.y)
+			if road_network.has(key) and not connected_roads.has(adjacent):
+				connected_roads[adjacent] = true
+				frontier.append(adjacent)
+	var head := 0
+	while head < frontier.size():
+		var cell: Vector2i = frontier[head]
+		head += 1
+		for offset in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var next_cell := cell + offset
+			var next_key := str(next_cell.x) + ":" + str(next_cell.y)
+			if road_network.has(next_key) and not connected_roads.has(next_cell):
+				connected_roads[next_cell] = true
+				frontier.append(next_cell)
+	var homes := 0
+	var served := 0
+	for item in placed_items:
+		if str(item.get("kind", "")) != "residential":
+			continue
+		homes += 1
+		var home := _grid_cell(float(item.get("x", 0.0)), float(item.get("z", 0.0)))
+		for offset in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			if connected_roads.has(home + offset):
+				served += 1
+				break
+	return 100 if homes == 0 else mini(100, int(float(served) / float(homes) * 100.0))
+
+
 func _count_transit_connected_homes() -> int:
 	# A home is transit-served when its adjacent road belongs to a connected
 	# road network that reaches at least one bus stop.
