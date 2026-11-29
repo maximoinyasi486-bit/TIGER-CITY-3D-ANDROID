@@ -390,8 +390,8 @@ func _create_terrain_vegetation() -> void:
 
 func _initialize_starting_plots() -> void:
 	# A small 3x3 starter district is granted; all surrounding land must be purchased.
-	for plot_x in range(10, 14):
-		for plot_z in range(10, 13):
+	for plot_x in range(23, 27):
+		for plot_z in range(23, 26):
 			owned_plots[str(plot_x) + ":" + str(plot_z)] = true
 
 func _plot_key(point: Vector3) -> String:
@@ -4075,7 +4075,16 @@ func _load_city() -> void:
 		creative_button.text = "FREE BUILD: ON" if creative_mode else "FREE BUILD: OFF"
 	owned_plots.clear()
 	for plot_key in parsed.get("owned_plots", []):
-		owned_plots[str(plot_key)] = true
+		var saved_parts := str(plot_key).split(":")
+		if saved_parts.size() == 2:
+			# Older saves used a 192 m land grid centered on the city.
+			# Shift those plot indices into the expanded 400 m mountain land grid.
+			var saved_x := int(saved_parts[0])
+			var saved_z := int(saved_parts[1])
+			if saved_x < 24 and saved_z < 24:
+				saved_x += 13
+				saved_z += 13
+			owned_plots[str(saved_x) + ":" + str(saved_z)] = true
 	var skipped_items := 0
 	# Backward compatibility: protect previously built structures and roads from older saves.
 	if owned_plots.is_empty():
