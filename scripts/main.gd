@@ -1880,10 +1880,10 @@ func _road_asphalt_material() -> StandardMaterial3D:
 		asphalt_material_cache.normal_enabled = true
 		asphalt_material_cache.normal_texture = asphalt_normal
 		asphalt_material_cache.normal_scale = 0.32
-	# Dark charcoal finish keeps the main carriageway visibly asphalt-black even
-	# when the imported albedo texture is brighter than the target mobile display.
-	# Medium charcoal asphalt: visible road texture without near-black clipping.
-	asphalt_material_cache.albedo_color = Color(0.38, 0.39, 0.40)
+	# The albedo map already contains dark asphalt values. A low tint multiplies
+	# that map and crushes the road to near-black, so keep the tint near neutral.
+	# This preserves the texture while lifting the rendered surface to charcoal grey.
+	asphalt_material_cache.albedo_color = Color(0.88, 0.89, 0.90)
 	asphalt_material_cache.roughness = 0.91
 	asphalt_material_cache.cull_mode = BaseMaterial3D.CULL_DISABLED
 	asphalt_material_cache.metallic = 0.0
@@ -1936,11 +1936,11 @@ func _road_surface(root: Node3D, width: float, depth: float, at: Vector3) -> Mes
 	return surface
 
 func _rebuild_road_surface_network() -> void:
-	# Build the paved network as a union of round-ended road arms. Each arm is
-	# a capsule from the tile centre to the shared tile boundary. Neighbouring
-	# capsules overlap at that boundary, so junctions and bends have no clipped
-	# rectangular ends or gaps. A fine raster keeps the outer asphalt edge smooth.
-	const SAMPLE := 0.2
+	# Construct one continuous union of square-ended road ribbons. Each arm
+	# terminates exactly on the tile boundary; matching neighbouring arms share
+	# that boundary, while intersections overlap into one connected paved area.
+	# Flat end caps prevent the rounded, scalloped cuts made by capsule rasterizing.
+	const SAMPLE := 0.10
 	var covered: Dictionary = {}
 	for road_key in road_nodes.keys():
 		var road_node := road_nodes[road_key] as Node3D
@@ -1958,28 +1958,38 @@ func _rebuild_road_surface_network() -> void:
 		if directions.is_empty():
 			directions = [Vector3.FORWARD, Vector3.BACK]
 		elif directions.size() == 1:
-			# Preserve a full tile at a true dead end without adding phantom
-			# branches to T and four-way intersections.
 			directions.append(-directions[0])
 		for direction in directions:
-			var segment_start := Vector2(road_node.global_position.x, road_node.global_position.z)
-			var segment_end := segment_start + Vector2(direction.x, direction.z) * (GRID * 0.5)
-			var min_x := minf(segment_start.x, segment_end.x) - half_width
-			var max_x := maxf(segment_start.x, segment_end.x) + half_width
-			var min_z := minf(segment_start.y, segment_end.y) - half_width
-			var max_z := maxf(segment_start.y, segment_end.y) + half_width
-			var min_ix := floori(min_x / SAMPLE) - 1
-			var max_ix := ceili(max_x / SAMPLE) + 1
-			var min_iz := floori(min_z / SAMPLE) - 1
-			var max_iz := ceili(max_z / SAMPLE) + 1
-			var segment := segment_end - segment_start
-			var segment_length_squared := maxf(segment.length_squared(), 0.0001)
-			for iz in range(min_iz, max_iz):
+			var center := Vector2(road_node.global_position.x, road_node.global_position.z)
+			var axis := Vector2(direction.x, direction.z).normalized()
+			var side := Vector2(-axis.y, axis.x)
+			var half_length := GRID * 0.5
+			var corners := [
+				center - axis * half_length - side * half_width,
+				center + axis * half_length - side * half_width,
+				center + axis * half_length + side * half_width,
+				center - axis * half_length + side * half_width
+			]
+			var min_x := corners[0].x
+			var max_x := corners[0].x
+			var min_z := corners[0].y
+			var max_z := corners[0].y
+			for corner in corners:
+				min_x = minf(min_x, corner.x)
+				max_x = maxf(max_x, corner.x)
+				min_z = minf(min_z, corner.y)
+				max_z = maxf(max_z, corner.y)
+			var min_ix := floori(min_x / SAMPLE)
+			var max_ix := ceili(max_x / SAMPLE)
+			var min_iz := floori(min_z / SAMPLE)
+			var max_iz := ceili(max_z / SAMPLE)
+		for iz in range(min_iz, max_iz):
 				for ix in range(min_ix, max_ix):
 					var sample_point := Vector2((float(ix) + 0.5) * SAMPLE, (float(iz) + 0.5) * SAMPLE)
-					var along := clampf((sample_point - segment_start).dot(segment) / segment_length_squared, 0.0, 1.0)
-					var nearest := segment_start + segment * along
-					if sample_point.distance_squared_to(nearest) <= half_width * half_width:
+					var relative := sample_point - center
+					var along := relative.dot(axis)
+					var across := absf(relative.dot(side))
+					if absf(along) <= half_length and across <= half_width:
 						covered[str(ix) + ":" + str(iz)] = Vector2i(ix, iz)
 	var old_surface := city_items.get_node_or_null("ContinuousRoadNetworkSurface")
 	if is_instance_valid(old_surface):
@@ -2008,11 +2018,8 @@ func _rebuild_road_surface_network() -> void:
 				var world_z := float(corner.y) * SAMPLE
 				var vertex_index := vertices.size()
 				vertex_lookup[vertex_key] = vertex_index
-				var road_height := _terrain_height(world_x, world_z) + 0.19
-				vertices.append(Vector3(world_x, road_height, world_z))
+				vertices.append(Vector3(world_x, _terrain_height(world_x, world_z) + 0.19, world_z))
 				uvs.append(Vector2(world_x / 8.0, world_z / 8.0))
-				# Match lighting to the real terrain grade in both travel axes.
-				# Flat normals made sloped road pieces look like detached panels.
 				var normal_sample := 0.35
 				var slope_x := (_terrain_height(world_x + normal_sample, world_z) - _terrain_height(world_x - normal_sample, world_z)) / (normal_sample * 2.0)
 				var slope_z := (_terrain_height(world_x, world_z + normal_sample) - _terrain_height(world_x, world_z - normal_sample)) / (normal_sample * 2.0)
