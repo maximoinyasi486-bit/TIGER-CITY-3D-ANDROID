@@ -26,7 +26,7 @@ func _capture_city() -> void:
 	camera.position = Vector3(78.0, 108.0, 116.0)
 	camera.look_at(Vector3(0.0, 0.0, 0.0), Vector3.UP)
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 164.0
+	camera.size = 112.0
 	camera.far = 500.0
 	camera.make_current()
 	camera.force_update_transform()
