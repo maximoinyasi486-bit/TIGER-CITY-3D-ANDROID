@@ -578,6 +578,7 @@ func _create_starting_roads() -> void:
 	_add_city_item("station", Vector3(3.0 * GRID, 0, -32.0), false)
 	_create_canal_boat()
 	_create_mountain_access_roads()
+	_rebuild_road_surface_network()
 
 
 func _create_mountain_building_pads() -> void:
@@ -1726,6 +1727,8 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 		road_network_revision += 1
 		road_nodes[road_key] = root
 		_orient_road_neighborhood(point)
+		if record:
+			_rebuild_road_surface_network()
 		var grid_x := roundi(point.x / GRID)
 		var grid_z := roundi(point.z / GRID)
 		if (grid_x % 4 == 0 and grid_z == 0) or (grid_z % 4 == 0 and grid_x == 0):
@@ -1931,11 +1934,85 @@ func _road_surface(root: Node3D, width: float, depth: float, at: Vector3) -> Mes
 	root.add_child(surface)
 	return surface
 
+func _rebuild_road_surface_network() -> void:
+	# Build the union of paved road footprints as one shared ground mesh. A
+	# 0.5 m raster emits each covered quad once, eliminating tile overlap,
+	# z-fighting and disconnected corners at bends and intersections.
+	const SAMPLE := 0.5
+	const HALF_WIDTH := 3.275
+	var covered: Dictionary = {}
+	for road_key in road_nodes.keys():
+		var road_node: Node3D = road_nodes[road_key]
+		if not is_instance_valid(road_node):
+			continue
+		if not ["Road", "Road_2lane", "Road_4lane"].has(road_node.name):
+			continue
+		var min_x := floori((road_node.position.x - HALF_WIDTH) / SAMPLE)
+		var max_x := ceili((road_node.position.x + HALF_WIDTH) / SAMPLE)
+		var min_z := floori((road_node.position.z - HALF_WIDTH) / SAMPLE)
+		var max_z := ceili((road_node.position.z + HALF_WIDTH) / SAMPLE)
+		for iz in range(min_z, max_z):
+			var world_z := (float(iz) + 0.5) * SAMPLE
+			if absf(world_z - road_node.position.z) > HALF_WIDTH:
+				continue
+			for ix in range(min_x, max_x):
+				var world_x := (float(ix) + 0.5) * SAMPLE
+				if absf(world_x - road_node.position.x) <= HALF_WIDTH:
+					covered[str(ix) + ":" + str(iz)] = Vector2i(ix, iz)
+	var old_surface := city_items.get_node_or_null("ContinuousRoadNetworkSurface")
+	if is_instance_valid(old_surface):
+		city_items.remove_child(old_surface)
+		old_surface.free()
+	if covered.is_empty():
+		return
+	var vertices := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var normals := PackedVector3Array()
+	var indices := PackedInt32Array()
+	var vertex_lookup: Dictionary = {}
+	var quad_keys: Array = covered.keys()
+	quad_keys.sort()
+	for quad_key in quad_keys:
+		var cell: Vector2i = covered[quad_key]
+		var corners := [
+			Vector2i(cell.x, cell.y), Vector2i(cell.x + 1, cell.y),
+			Vector2i(cell.x, cell.y + 1), Vector2i(cell.x + 1, cell.y + 1)
+		]
+		var quad_indices: Array[int] = []
+		for corner in corners:
+			var vertex_key := str(corner.x) + ":" + str(corner.y)
+			if not vertex_lookup.has(vertex_key):
+				var world_x := float(corner.x) * SAMPLE
+				var world_z := float(corner.y) * SAMPLE
+				var vertex_index := vertices.size()
+				vertex_lookup[vertex_key] = vertex_index
+				vertices.append(Vector3(world_x, _terrain_height(world_x, world_z) + 0.16, world_z))
+				uvs.append(Vector2(world_x / 8.0, world_z / 8.0))
+				normals.append(Vector3.UP)
+			quad_indices.append(int(vertex_lookup[vertex_key]))
+		# Consistent upward-facing winding for the XZ ground plane.
+		indices.append_array(PackedInt32Array([
+			quad_indices[0], quad_indices[3], quad_indices[1],
+			quad_indices[0], quad_indices[2], quad_indices[3]
+		]))
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var surface := MeshInstance3D.new()
+	surface.name = "ContinuousRoadNetworkSurface"
+	surface.mesh = mesh
+	surface.material_override = _road_asphalt_material()
+	city_items.add_child(surface)
+
+
 func _build_road(root: Node3D) -> void:
-	# Continuous asphalt carriageway. Sidewalk and curb pieces are deliberately
-	# not stamped per 4 m tile: their overlapping corners created white shards.
-	_road_surface(root, 6.55, GRID + 2.55, Vector3(0, 0.02, 0))
-	# Lane markings are inset and kept short so they cannot cross tile seams.
+	# Asphalt is generated once for the whole paved network. Per-cell nodes
+	# retain only their lane markings, avoiding overlapping surface geometry.
 	for offset in [-0.075, 0.075]:
 		_box(root, Vector3(0.045, 0.018, GRID), Vector3(offset, 0.17, 0), Color(0.96, 0.72, 0.12), 0.0, 0.48)
 	for z in [-1.35, 1.35]:
@@ -1952,11 +2029,8 @@ func _build_road_variant(root: Node3D, kind: String) -> void:
 		for z in [-1.2, 1.2]:
 			_box(root, Vector3(2.45, 0.018, 0.12), Vector3(0, 0.115, z), Color(0.56, 0.41, 0.27), 0.0, 1.0)
 		return
-	# Slight overlap along the travel axis makes connected cardinal cells form
-	# one uninterrupted asphalt ribbon. The mesh follows terrain at 5x5 samples.
-	_road_surface(root, 6.55, GRID + 2.55, Vector3(0, 0.02, 0))
-	# Remove tile-by-tile sidewalks and raised kerbs: they intersect at bends and
-	# on sloped terrain. Road edges are now clean asphalt/terrain boundaries.
+	# The shared network surface is generated after road graph registration;
+	# do not stamp overlapping asphalt or kerbs into individual road tiles.
 	if kind == "road_4lane":
 		for offset in [-0.14, 0.0, 0.14]:
 			_box(root, Vector3(0.045, 0.018, GRID), Vector3(offset, 0.17, 0), Color(0.96, 0.72, 0.12), 0.0, 0.48)
@@ -2739,6 +2813,7 @@ func _rebuild_city() -> void:
 	_create_starting_roads()
 	for entry in placed_items:
 		_add_city_item(str(entry.kind), Vector3(float(entry.x), 0, float(entry.z)), false)
+	_rebuild_road_surface_network()
 	road_network_revision += 1
 
 func _vehicle_wheel(root: Node3D, at: Vector3, radius: float = 0.34) -> void:
