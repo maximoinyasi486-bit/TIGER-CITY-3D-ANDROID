@@ -60,6 +60,8 @@ var bus_fare_revenue: int = 0
 var road_nodes: Dictionary = {}
 var rail_network: Dictionary = {}
 var rail_switch_routes: Dictionary = {}
+var rail_signal_materials: Dictionary = {}
+var rail_switch_mode := false
 var rail_station_waiting: Dictionary = {}
 var rail_fare_revenue: int = 0
 var trains: Array[Node3D] = []
@@ -654,6 +656,13 @@ func _setup_ui() -> void:
 	control_title.text = "CITY CONTROL CENTER"
 	control_title.add_theme_font_size_override("font_size", 17)
 	side_col.add_child(control_title)
+	var switch_mode_button := Button.new()
+	switch_mode_button.name = "RailSwitchModeButton"
+	switch_mode_button.text = "RAIL SWITCH MODE: OFF"
+	switch_mode_button.toggle_mode = true
+	switch_mode_button.custom_minimum_size = Vector2(0, 42)
+	switch_mode_button.toggled.connect(_toggle_rail_switch_mode)
+	side_col.add_child(switch_mode_button)
 	var cancel_build_button := Button.new()
 	cancel_build_button.text = "CANCEL PLACEMENT / CAMERA MODE"
 	cancel_build_button.custom_minimum_size = Vector2(0, 40)
@@ -1024,6 +1033,16 @@ func _zoom_camera(amount: float) -> void:
 	camera.position = camera.position.normalized() * clampf(distance + amount, 22.0, 150.0)
 
 func _place_at_screen_position(screen_position: Vector2) -> void:
+	if rail_switch_mode:
+		var switch_point: Variant = _intersect_terrain_ray(screen_position)
+		if switch_point == null:
+			_set_status("Gusa sehemu ya reli inayoonekana.")
+			return
+		var snapped_switch_point: Vector3 = switch_point
+		snapped_switch_point.x = snappedf(snapped_switch_point.x, GRID)
+		snapped_switch_point.z = snappedf(snapped_switch_point.z, GRID)
+		_apply_player_rail_switch(snapped_switch_point)
+		return
 	if not placement_armed:
 		return
 	# Keep the selected tool locally, then consume the one-shot placement.
@@ -1228,6 +1247,8 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 			root.position.y += rail_overpass_lift
 			rail_height += rail_overpass_lift
 		rail_network[rail_key] = Vector3(point.x, rail_height, point.z)
+		if kind == "rail":
+			_create_rail_signal(root, rail_key)
 	if record:
 		placed_items.append({"kind": kind, "x": point.x, "z": point.z})
 		_check_tigress_mission()
@@ -1569,6 +1590,62 @@ func _build_rail(root: Node3D) -> void:
 		_box(root, Vector3(0.15, 0.19, GRID), Vector3(x, 0.32, 0), Color(0.62, 0.65, 0.67), 0.82, 0.24)
 		for z in [-1.45, -0.72, 0.0, 0.72, 1.45]:
 			_box(root, Vector3(0.27, 0.055, 0.12), Vector3(x, 0.43, z), Color(0.32, 0.34, 0.35), 0.75, 0.3)
+
+
+
+func _create_rail_signal(root: Node3D, rail_key: String) -> void:
+	# Compact two-aspect wayside signal: mast, hood and emissive lens remain
+	# readable at normal city-camera distance without adding real-time lights.
+	_box(root, Vector3(0.12, 1.55, 0.12), Vector3(1.18, 0.88, -1.45), Color(0.16, 0.18, 0.20), 0.72, 0.28)
+	_box(root, Vector3(0.48, 0.66, 0.30), Vector3(1.18, 1.86, -1.45), Color(0.055, 0.065, 0.075), 0.55, 0.32)
+	var lens := MeshInstance3D.new()
+	lens.name = "SignalAspectLens"
+	var lens_mesh := SphereMesh.new()
+	lens_mesh.radius = 0.19
+	lens_mesh.height = 0.38
+	lens_mesh.radial_segments = 12
+	lens_mesh.rings = 6
+	lens.mesh = lens_mesh
+	lens.position = Vector3(1.18, 1.88, -1.27)
+	var lens_material := StandardMaterial3D.new()
+	lens_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	lens_material.emission_enabled = true
+	lens_material.emission = Color(0.95, 0.035, 0.02)
+	lens_material.emission_energy_multiplier = 2.2
+	lens.material_override = lens_material
+	root.add_child(lens)
+	rail_signal_materials[rail_key] = lens_material
+
+
+func _set_rail_signal_aspect(rail_key: String, aspect: String) -> void:
+	if not rail_signal_materials.has(rail_key):
+		return
+	var lens_material: StandardMaterial3D = rail_signal_materials[rail_key]
+	lens_material.emission = Color(0.08, 0.95, 0.20) if aspect == "green" else Color(0.95, 0.035, 0.02)
+
+
+func _toggle_rail_switch_mode(enabled: bool) -> void:
+	rail_switch_mode = enabled
+	placement_armed = false
+	current_mode = "select"
+	var switch_button := find_child("RailSwitchModeButton", true, false) as Button
+	if is_instance_valid(switch_button):
+		switch_button.text = "RAIL SWITCH MODE: ON" if enabled else "RAIL SWITCH MODE: OFF"
+	_set_status("RAIL SWITCH MODE: gusa kwenye makutano ya reli kubadilisha njia" if enabled else "Rail switch control closed")
+
+
+func _apply_player_rail_switch(point: Vector3) -> void:
+	var rail_key := _cell_key(point)
+	if not rail_network.has(rail_key):
+		_set_status("Gusa sehemu yenye reli ili kubadilisha switch.")
+		return
+	var selected_route := RailOperations.cycle_switch_route(rail_network, rail_key, str(rail_switch_routes.get(rail_key, "")))
+	if selected_route.is_empty():
+		_set_status("Hakuna makutano hapa: switch inahitaji angalau njia mbili za kutoka.")
+		return
+	rail_switch_routes[rail_key] = selected_route
+	_save_city(false)
+	_set_status("Rail switch %s → %s" % [rail_key, selected_route])
 
 
 func _align_rail_to_terrain(rail_node: Node3D, point: Vector3) -> void:
@@ -2089,6 +2166,7 @@ func _rebuild_city() -> void:
 	road_network.clear()
 	road_nodes.clear()
 	rail_network.clear()
+	rail_signal_materials.clear()
 	ships.clear()
 	_create_starting_roads()
 	for entry in placed_items:
@@ -2465,6 +2543,8 @@ func _update_trains(delta: float) -> void:
 			"next_rail_key": str(state_train.get_meta("next_rail_key", ""))
 		})
 	var block_occupancy := RailOperations.build_block_occupancy(train_states)
+	for signal_key in rail_signal_materials.keys():
+		_set_rail_signal_aspect(str(signal_key), "red")
 	var station_keys: Dictionary = {}
 	if is_instance_valid(city_items):
 		for city_item in city_items.get_children():
@@ -2521,6 +2601,7 @@ func _update_trains(delta: float) -> void:
 		var speed := 7.0
 		var signal_aspect := RailOperations.signal_state(current_key, next_key, str(index), block_occupancy)
 		train.set_meta("signal_state", signal_aspect)
+		_set_rail_signal_aspect(current_key, signal_aspect)
 		if signal_aspect == "red" or station_dwell > 0.0:
 			speed = 0.0
 		var candidate := a.lerp(b, minf(1.0, (progress + delta * speed) / GRID))
@@ -2960,6 +3041,7 @@ func _save_city(show_message := true) -> void:
 		"bus_routes": bus_routes,
 		"bus_fare_revenue": bus_fare_revenue,
 		"rail_station_waiting": rail_station_waiting,
+		"rail_switch_routes": rail_switch_routes,
 		"rail_fare_revenue": rail_fare_revenue,
 		"owned_plots": owned_plots.keys(),
 		"saved_at": Time.get_datetime_string_from_system()
@@ -2991,6 +3073,7 @@ func _load_city() -> void:
 			bus_routes.append(saved_route.duplicate(true))
 	bus_fare_revenue = maxi(0, int(parsed.get("bus_fare_revenue", 0)))
 	rail_station_waiting = parsed.get("rail_station_waiting", {}) if parsed.get("rail_station_waiting", {}) is Dictionary else {}
+	rail_switch_routes = parsed.get("rail_switch_routes", {}) if parsed.get("rail_switch_routes", {}) is Dictionary else {}
 	rail_fare_revenue = maxi(0, int(parsed.get("rail_fare_revenue", 0)))
 	money = int(parsed.get("money", 25000))
 	player_level = clampi(int(parsed.get("player_level", 1)), 1, MAX_LEVEL)
