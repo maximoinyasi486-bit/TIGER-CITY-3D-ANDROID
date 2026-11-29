@@ -84,6 +84,8 @@ var tax_rate_percent := 10
 var selected_item_index := -1
 var selected_item_panel: Label
 var selected_area_marker: MeshInstance3D
+var service_map_mode := "OFF"
+var service_map_button: Button
 var selected_upgrade_button: Button
 var asset_preview_title: Label
 var preview_subviewport: SubViewport
@@ -403,7 +405,10 @@ func _create_plot_overlay() -> void:
 			var z0 := -CITY_LIMIT + float(plot_z) * PLOT_SIZE + 0.12
 			var z1 := z0 + PLOT_SIZE - 0.24
 			var key := str(plot_x) + ":" + str(plot_z)
+			var plot_center := Vector3((x0 + x1) * 0.5, 0.0, (z0 + z1) * 0.5)
 			var tint := Color(0.20, 0.68, 0.28, 0.13) if owned_plots.has(key) else Color(0.78, 0.55, 0.16, 0.10)
+			if service_map_mode != "OFF":
+				tint = _service_map_plot_color(plot_center)
 			for vertex in [Vector3(x0, 0.045, z0), Vector3(x1, 0.045, z0), Vector3(x1, 0.045, z1), Vector3(x0, 0.045, z0), Vector3(x1, 0.045, z1), Vector3(x0, 0.045, z1)]:
 				surface.set_color(tint)
 				surface.add_vertex(vertex)
@@ -416,6 +421,45 @@ func _create_plot_overlay() -> void:
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	plot_overlay.material_override = mat
 	add_child(plot_overlay)
+
+func _cycle_service_map() -> void:
+	var modes := ["OFF", "POWER", "WATER", "HEALTH", "TRANSIT"]
+	var index := modes.find(service_map_mode)
+	service_map_mode = modes[(index + 1) % modes.size()]
+	if is_instance_valid(service_map_button):
+		service_map_button.text = "SERVICE MAP: " + service_map_mode
+	_update_plot_overlay()
+	_set_status("Service map %s • indicative proximity coverage, not a live utility-network simulation." % service_map_mode)
+
+
+func _service_map_plot_color(point: Vector3) -> Color:
+	var accepted: Array[String] = []
+	var radius := 40.0
+	match service_map_mode:
+		"POWER":
+			accepted = ["power", "wind_turbine", "power_transformer"]
+			radius = 52.0
+		"WATER":
+			accepted = ["water", "water_tower", "water_pipe"]
+			radius = 36.0
+		"HEALTH":
+			accepted = ["clinic", "hospital"]
+			radius = 48.0
+		"TRANSIT":
+			accepted = ["bus_stop", "station"]
+			radius = 42.0
+		_:
+			return Color(0.20, 0.68, 0.28, 0.13) if owned_plots.has(_plot_key(point)) else Color(0.78, 0.55, 0.16, 0.10)
+	var nearest := 99999.0
+	for item in placed_items:
+		if str(item.get("kind", "")) in accepted:
+			nearest = minf(nearest, Vector2(point.x, point.z).distance_to(Vector2(float(item.get("x", 0.0)), float(item.get("z", 0.0)))))
+	if nearest <= radius:
+		return Color(0.10, 0.82, 0.30, 0.32)
+	if nearest <= radius * 1.7:
+		return Color(0.96, 0.68, 0.12, 0.28)
+	return Color(0.86, 0.18, 0.14, 0.25)
+
 
 func _update_plot_overlay() -> void:
 	if not is_instance_valid(plot_overlay):
@@ -694,6 +738,12 @@ func _setup_ui() -> void:
 	tax_hint.text = "LOWER TAX: happier growth • HIGHER TAX: more revenue"
 	tax_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	side_col.add_child(tax_hint)
+	service_map_button = Button.new()
+	service_map_button.name = "ServiceCoverageMapButton"
+	service_map_button.text = "SERVICE MAP: OFF"
+	service_map_button.custom_minimum_size = Vector2(0, 42)
+	service_map_button.pressed.connect(_cycle_service_map)
+	side_col.add_child(service_map_button)
 	var switch_mode_button := Button.new()
 	switch_mode_button.name = "RailSwitchModeButton"
 	switch_mode_button.text = "RAIL SWITCH MODE: OFF"
