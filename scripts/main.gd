@@ -1970,10 +1970,10 @@ func _rebuild_road_surface_network() -> void:
 				center + axis * half_length + side * half_width,
 				center - axis * half_length + side * half_width
 			]
-			var min_x := corners[0].x
-			var max_x := corners[0].x
-			var min_z := corners[0].y
-			var max_z := corners[0].y
+			var min_x: float = float(corners[0].x)
+			var max_x: float = float(corners[0].x)
+			var min_z: float = float(corners[0].y)
+			var max_z: float = float(corners[0].y)
 			for corner in corners:
 				min_x = minf(min_x, corner.x)
 				max_x = maxf(max_x, corner.x)
