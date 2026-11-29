@@ -596,8 +596,8 @@ func _create_starting_district() -> void:
 	var placements := [
 		{"kind": "residential", "x": -8.0, "z": -8.0},
 		{"kind": "residential", "x": 8.0, "z": -8.0},
-		{"kind": "commercial", "x": -8.0, "z": 8.0},
-		{"kind": "park", "x": 8.0, "z": 8.0}
+		{"kind": "commercial", "x": -12.0, "z": -8.0},
+		{"kind": "park", "x": 12.0, "z": -8.0}
 	]
 	for placement in placements:
 		var kind := str(placement.kind)
