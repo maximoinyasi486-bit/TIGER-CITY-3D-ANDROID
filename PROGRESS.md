@@ -153,3 +153,12 @@ Active branch: `autonomous/production-roadmap`
 - Added `scripts/tests/test_rail_timetable.gd` for staggered headways, countdown clamping, occupied-block rejection, same-train reservation and free-block dispatch.
 - Added the timetable regression test to `.github/workflows/game-validation.yml`.
 - Branch: `autonomous/rail-timetable-dispatch`. Full Godot 4.4.1 CI is required before this work is considered verified or merged. Android APK export and physical-device QA remain unverified.
+
+
+## 2026-11-29 — SimCity-inspired city management first pass (verification pending)
+- Created branch `feature/simcity-building-control-center` from `main`.
+- Added live City Control Center reporting for treasury, population, jobs, district composition, road/bus/rail network counts, power/water/sewer/transit coverage, happiness and per-minute income/upkeep.
+- Added a 5–20% adjustable tax rate (10% default). Tax rate scales revenue and affects happiness, so players face a revenue-versus-resident-satisfaction trade-off.
+- Persisted tax rate in the existing save payload; older saves default to 10%. Loaded tax rate is reflected in the slider and label.
+- Implementation commits: `31d48f0299112a296b90ac69957fb9722b159e0b`, `2b4e75fdcca556f002c3ab0c4ea0c89c621f5b0a`.
+- Godot CI, gameplay smoke test, screenshot audit and Android UI review are pending. This feature is not merged to `main`.
