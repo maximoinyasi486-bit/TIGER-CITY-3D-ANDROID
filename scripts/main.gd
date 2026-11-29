@@ -2211,6 +2211,10 @@ func _create_traffic() -> void:
 		vehicle.set_meta("previous_road_key", "")
 		vehicle.set_meta("road_progress", 0.0)
 		vehicle.set_meta("home_road_key", start_key)
+		# The bus shares the public road graph but observes passenger-stop dwell time.
+		vehicle.set_meta("public_bus", index == 8)
+		vehicle.set_meta("bus_dwell_remaining", 0.0)
+		vehicle.set_meta("last_bus_stop_key", "")
 		add_child(vehicle)
 		var model_path: String = vehicle_paths[index]
 		var vehicle_paints := [Color(0.78, 0.78, 0.74), Color(0.12, 0.28, 0.42), Color(0.72, 0.12, 0.06), Color(0.18, 0.38, 0.22), Color(0.78, 0.58, 0.12)]
@@ -2508,6 +2512,25 @@ func _update_traffic(delta: float) -> void:
 		var lane_offset := 0.92 if index % 2 == 0 else -0.92
 		var lane_vector := Vector3(-direction.z, 0.0, direction.x) * lane_offset
 		var speed := 5.0 + float(index % 3) * 0.8
+		if bool(vehicle.get_meta("public_bus", false)):
+			var dwell_remaining := float(vehicle.get_meta("bus_dwell_remaining", 0.0))
+			if dwell_remaining > 0.0:
+				vehicle.set_meta("bus_dwell_remaining", maxf(0.0, dwell_remaining - delta))
+				speed = 0.0
+			else:
+				# Bus stops sit beside roads; stop when the bus passes the adjacent curb.
+				for stop in placed_items:
+					if str(stop.get("kind", "")) != "bus_stop":
+						continue
+					var stop_key := _cell_key(Vector3(float(stop.get("x", 0.0)), 0.0, float(stop.get("z", 0.0))))
+					if stop_key == str(vehicle.get_meta("last_bus_stop_key", "")):
+						continue
+					var stop_distance := Vector2(vehicle.position.x - float(stop.get("x", 0.0)), vehicle.position.z - float(stop.get("z", 0.0))).length()
+					if stop_distance <= 4.8:
+						vehicle.set_meta("last_bus_stop_key", stop_key)
+						vehicle.set_meta("bus_dwell_remaining", 2.5)
+						speed = 0.0
+						break
 		var progress := float(vehicle.get_meta("road_progress", 0.0))
 		var proposed_progress := minf(GRID, progress + delta * speed)
 		var proposed_position := from_point.lerp(to_point, proposed_progress / GRID) + lane_vector
