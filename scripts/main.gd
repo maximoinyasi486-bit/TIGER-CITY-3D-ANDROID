@@ -2290,18 +2290,22 @@ func _build_canal(root: Node3D) -> void:
 		_box(root, Vector3(0.10, 0.32, GRID), Vector3(side * 1.37, 0.10, 0), Color(0.42, 0.43, 0.40), 0.0, 0.9)
 
 func _build_bridge(root: Node3D) -> void:
-	# Road bridge deck meets the surrounding road at the same finished height.
-	# Reinforced piers descend into the canal bed; parapets remain outside the lanes.
+	# Full-width reinforced deck matches the continuous 6.55 m asphalt ribbon.
+	# Parapets run parallel to traffic on both sides; bridge ends stay unobstructed
+	# so the deck joins the road approaches without a transverse wall or curb.
 	var concrete := _material(Color(0.56, 0.58, 0.58), 0.08, 0.84)
 	var barrier := _material(Color(0.72, 0.74, 0.72), 0.12, 0.68)
-	_box_material(root, Vector3(GRID, 0.30, GRID), Vector3(0, 0.0, 0), concrete)
-	_box_material(root, Vector3(GRID, 0.16, 0.22), Vector3(0, 0.22, -1.88), barrier)
-	_box_material(root, Vector3(GRID, 0.16, 0.22), Vector3(0, 0.22, 1.88), barrier)
-	for x in [-1.35, 1.35]:
-		_box_material(root, Vector3(0.48, 1.55, 0.48), Vector3(x, -0.82, 0), concrete)
+	var deck_width := 6.55
+	var deck_length := GRID + 0.48
+	_box_material(root, Vector3(deck_width, 0.30, deck_length), Vector3(0, 0.0, 0), concrete)
+	for side in [-1.0, 1.0]:
+		_box_material(root, Vector3(0.22, 0.58, deck_length), Vector3(side * 3.16, 0.39, 0), barrier)
+	# Two reinforced supports sit below the deck, outside the clear vehicle lanes.
+	for x in [-2.35, 2.35]:
+		_box_material(root, Vector3(0.62, 1.55, 0.62), Vector3(x, -0.82, 0), concrete)
 	for offset in [-0.075, 0.075]:
 		_box(root, Vector3(0.045, 0.018, GRID), Vector3(offset, 0.17, 0), Color(0.96, 0.78, 0.18))
-	for x in [-1.55, 1.55]:
+	for x in [-2.82, 2.82]:
 		_box(root, Vector3(0.10, 0.10, GRID), Vector3(x, 0.30, 0), Color(0.88, 0.89, 0.86))
 
 func _build_station(root: Node3D) -> void:
