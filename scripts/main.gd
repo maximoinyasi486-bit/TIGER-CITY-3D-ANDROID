@@ -1069,9 +1069,16 @@ func _show_industries_catalogue() -> void:
 			model.scale = Vector3.ONE * 0.34
 			_enhance_model_materials(model)
 		thumb_root.add_child(model)
+		var thumb_bounds := _collect_preview_bounds(model)
+		if thumb_bounds.size.length() < 0.01:
+			thumb_bounds = AABB(Vector3(-4.0, 0.0, -4.0), Vector3(8.0, 8.0, 8.0))
+		var thumb_center := thumb_bounds.get_center()
+		var thumb_radius := maxf(thumb_bounds.size.length() * 0.5, 1.0)
 		var thumb_camera := Camera3D.new()
-		thumb_camera.position = Vector3(15.0, 10.0, 15.0)
-		thumb_camera.look_at(Vector3(0.0, 2.0, 0.0), Vector3.UP)
+		thumb_camera.position = thumb_center + Vector3(thumb_radius * 1.55, thumb_radius * 1.05, thumb_radius * 1.75)
+		thumb_camera.look_at(thumb_center, Vector3.UP)
+		thumb_camera.near = 0.01
+		thumb_camera.far = maxf(200.0, thumb_radius * 12.0)
 		thumb_camera.fov = 42.0
 		thumb_root.add_child(thumb_camera)
 		thumb_camera.current = true
