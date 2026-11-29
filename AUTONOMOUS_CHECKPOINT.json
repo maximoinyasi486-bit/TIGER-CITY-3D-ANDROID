@@ -1,24 +1,25 @@
 {
   "schema_version": 1,
   "branch": "autonomous/production-roadmap",
-  "status": "verification_blocked",
+  "status": "verification_pending",
   "last_verified_sha": "e76889277f45be8370d1d950ef51ba2315cf48e4",
-  "last_verification_run_id": 46235695315,
-  "last_verification_conclusion": "cancelled",
-  "pending_run_ids": [],
+  "last_verification_run_id": 46235702564,
+  "last_verification_conclusion": "in_progress",
+  "pending_run_ids": [
+    46235702564
+  ],
   "retry_policy": {
     "max_attempts": 2,
     "retry_only_failed_jobs": true
   },
-  "next_milestone": "implement-deterministic-road-routing",
+  "next_milestone": "verify-deterministic-road-routing",
   "next_actions": [
-    "Mark M0 save-integrity regression verification complete using successful GitHub Actions run 46233932576 on SHA 59aeb3132350bccb2326dd7b8e3d503269d2079e.",
-    "Inspect road graph construction, vehicle metadata and road-removal rebuild behavior before changing traffic routing.",
-    "Implement deterministic shortest-path routing across connected road cells with stable tie-breaking, no immediate U-turn except at dead ends, and route invalidation after road removal.",
-    "Add headless graph regression tests for straight roads, T-junctions, four-way junctions, loops and disconnected destinations.",
-    "Run the full Godot gameplay validation workflow; fix failures before beginning the next milestone.",
-    "Then implement player-configurable bus routes, passenger demand, boarding/alighting and fares; next rail blocks/signals/switches/stations; then citizens, utilities, economy and services.",
-    "Continue visual/mobile polish and verify Android APK/device readiness separately."
+    "Poll GitHub Actions run 46235702564 until it reaches a terminal conclusion.",
+    "If Godot editor import/GLB validation fails, inspect the failed job logs, fix the actual parser/import/runtime cause on autonomous/production-roadmap, and rerun the full workflow.",
+    "If import succeeds, confirm gameplay smoke test and visual audit screenshot/artifact upload also pass before marking deterministic road routing verified.",
+    "Once full verification succeeds, update PROGRESS.md and DEVELOPMENT_ROADMAP.md with the terminal run result and set this checkpoint to ready_for_development.",
+    "Next unfinished milestone after verified road routing: player-configurable bus routes, passenger demand, boarding/alighting, capacity, fares and operating costs; then rail blocks/signals/switches/stations.",
+    "Do not merge to main; no Android APK/device verification has been performed."
   ],
   "human_approval_required_for": [
     "Merging into main",
@@ -29,9 +30,10 @@
   "notes": [
     "Codex Cloud coding-agent runtime is not exposed as an available tool in this session. Changes are being made through the existing GitHub repository integration without an OpenAI API key or paid external API.",
     "GitHub Actions validates code but does not author gameplay features. Do not describe future tasks as started.",
-    "Routine code commits on autonomous/production-roadmap are allowed; main merge, destructive data actions, security settings and release signing require human approval."
+    "Routine code commits on autonomous/production-roadmap are allowed; main merge, destructive data actions, security settings and release signing require human approval.",
+    "Road routing implementation is committed; the current full validation run has passed dedicated route tests but remains in progress at Godot editor import. Do not describe M2 as fully verified until the workflow is green."
   ],
-  "pending_verification_sha": "59aeb3132350bccb2326dd7b8e3d503269d2079e",
+  "pending_verification_sha": "65769569a8e7a3d2caf9cce075629a6287aaef86",
   "last_verification_sha": "13cf12bdfb98cb0a7c254a9214901ac679080b08",
   "last_run_attempt": 1,
   "last_successful_verification": "2026-11-29T06:36:14.878Z",
@@ -53,5 +55,6 @@
     "attempt": 1,
     "failed_jobs": [],
     "message": "Automatic retry limit reached or run was cancelled. Inspect the linked job logs, fix the cause and push a new commit."
-  }
+  },
+  "last_implementation_sha": "65769569a8e7a3d2caf9cce075629a6287aaef86"
 }
