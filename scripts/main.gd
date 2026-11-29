@@ -32,6 +32,7 @@ var jobs_available := 0
 var employed_citizens := 0
 var unemployed_citizens := 0
 var employment_coverage := 100
+var transit_coverage := 0
 var income_per_minute := 0
 var expenses_per_minute := 0
 var city_happiness := 100
@@ -2662,12 +2663,13 @@ func _update_city_services() -> void:
 	var homes := _count_kind("residential")
 	var people := homes * 12
 	population = people
-	# Each shop supports eight jobs and each factory supports eighteen.
-	# Residents are workers; any remaining residents are counted as unemployed.
+	# Model a realistic working-age share: children and non-working residents
+	# are not incorrectly counted as unemployed job seekers.
+	var workforce := int(ceil(float(people) * 0.58))
 	jobs_available = _count_kind("commercial") * 8 + _count_kind("industrial") * 18
-	employed_citizens = mini(people, jobs_available)
-	unemployed_citizens = maxi(0, people - employed_citizens)
-	employment_coverage = 100 if people == 0 else mini(100, int(float(employed_citizens) / float(people) * 100.0))
+	employed_citizens = mini(workforce, jobs_available)
+	unemployed_citizens = maxi(0, workforce - employed_citizens)
+	employment_coverage = 100 if workforce == 0 else mini(100, int(float(employed_citizens) / float(workforce) * 100.0))
 	var power_capacity := _count_kind("power") * 120
 	var water_capacity := _count_kind("water") * 120
 	var connected_water_homes := _count_connected_homes("water_pipe", "water")
@@ -2682,9 +2684,11 @@ func _update_city_services() -> void:
 	power_coverage = 100 if people == 0 else mini(100, int(float(power_capacity) / float(people) * 100.0))
 	water_coverage = 100 if people == 0 else mini(100, mini(int(float(water_capacity) / float(people) * 100.0), water_network_score))
 	sewer_coverage = sewer_network_score
+	transit_coverage = _count_transit_connected_homes() if homes > 0 else 100
 	var scores: Array[int] = [power_coverage, water_coverage, sewer_network_score]
 	if people > 0:
 		scores.append(employment_coverage)
+		scores.append(transit_coverage)
 		scores.append(mini(100, int(float(health_capacity) / float(people) * 100.0)))
 		scores.append(mini(100, int(float(school_capacity) / float(people) * 100.0)))
 		scores.append(mini(100, int(float(police_capacity) / float(people) * 100.0)))
@@ -2695,10 +2699,51 @@ func _update_city_services() -> void:
 		total_score += score
 	city_happiness = int(float(total_score) / float(scores.size()))
 
+func _count_transit_connected_homes() -> int:
+	# A home is transit-served when its adjacent road belongs to a connected
+	# road network that reaches at least one bus stop.
+	var connected_roads: Dictionary = {}
+	var frontier: Array[String] = []
+	for item in placed_items:
+		if str(item.get("kind", "")) != "bus_stop":
+			continue
+		var stop_cell := _grid_cell(float(item.get("x", 0.0)), float(item.get("z", 0.0)))
+		for offset in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var road_key := str(stop_cell.x + offset.x) + ":" + str(stop_cell.y + offset.y)
+			if road_network.has(road_key) and not connected_roads.has(road_key):
+				connected_roads[road_key] = true
+				frontier.append(road_key)
+	var head := 0
+	while head < frontier.size():
+		var key: String = frontier[head]
+		head += 1
+		var parts := key.split(":")
+		if parts.size() != 2:
+			continue
+		var cell := Vector2i(int(parts[0]), int(parts[1]))
+		for offset in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var next_key := str(cell.x + offset.x) + ":" + str(cell.y + offset.y)
+			if road_network.has(next_key) and not connected_roads.has(next_key):
+				connected_roads[next_key] = true
+				frontier.append(next_key)
+	var homes := 0
+	var served := 0
+	for item in placed_items:
+		if str(item.get("kind", "")) != "residential":
+			continue
+		homes += 1
+		var home_cell := _grid_cell(float(item.get("x", 0.0)), float(item.get("z", 0.0)))
+		for offset in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+			var adjacent_key := str(home_cell.x + offset.x) + ":" + str(home_cell.y + offset.y)
+			if connected_roads.has(adjacent_key):
+				served += 1
+				break
+	return 100 if homes == 0 else mini(100, int(float(served) / float(homes) * 100.0))
+
 func _refresh_stats() -> void:
 	_update_city_services()
 	if service_label:
-		service_label.text = "POWER %d%% | WATER %d%% | SEWER %d%% | HEALTH %d%% | SCHOOL %d%% | SAFETY %d%% | WASTE %d%% | HAPPINESS %d%%" % [power_coverage, water_coverage, sewer_coverage, mini(100, int(float(_count_kind("clinic") * 100) / float(maxi(1, population)))), mini(100, int(float(_count_kind("school") * 100) / float(maxi(1, population)))), mini(100, int(float(_count_kind("police") * 120) / float(maxi(1, population)))), mini(100, int(float(_count_kind("waste") * 120) / float(maxi(1, population)))), city_happiness]
+		service_label.text = "POWER %d%% | WATER %d%% | SEWER %d%% | TRANSIT %d%% | HEALTH %d%% | SCHOOL %d%% | SAFETY %d%% | WASTE %d%% | HAPPINESS %d%%" % [power_coverage, water_coverage, sewer_coverage, transit_coverage, mini(100, int(float(_count_kind("clinic") * 100) / float(maxi(1, population)))), mini(100, int(float(_count_kind("school") * 100) / float(maxi(1, population)))), mini(100, int(float(_count_kind("police") * 120) / float(maxi(1, population)))), mini(100, int(float(_count_kind("waste") * 120) / float(maxi(1, population)))), city_happiness]
 	if money_label:
 		money_label.text = "  COINS: " + str(money) + "  |  TAX +%d/min  |  UPKEEP -%d/min" % [income_per_minute, expenses_per_minute]
 	if population_label:
