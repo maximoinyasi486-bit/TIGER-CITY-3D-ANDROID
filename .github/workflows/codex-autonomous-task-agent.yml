@@ -1,0 +1,242 @@
+name: TIGER CITY Codex autonomous task agent
+
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: "Task for the autonomous coding agent"
+        required: true
+        type: string
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: tiger-city-codex-agent
+  cancel-in-progress: false
+
+jobs:
+  implement-task:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'issues' &&
+       github.event.label.name == 'ai-task' &&
+       github.event.issue.state == 'open')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout autonomous development branch
+        uses: actions/checkout@v4
+        with:
+          ref: autonomous/production-roadmap
+          persist-credentials: true
+
+      - name: Prepare task instructions
+        shell: bash
+        env:
+          DISPATCH_TASK: ${{ inputs.task }}
+          ISSUE_TITLE: ${{ github.event.issue.title }}
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            TASK_TITLE="Manual task"
+            TASK_BODY="$DISPATCH_TASK"
+          else
+            TASK_TITLE="$ISSUE_TITLE"
+            TASK_BODY="$ISSUE_BODY"
+          fi
+          {
+            echo "# TIGER CITY 3D implementation task"
+            echo
+            echo "Title: $TASK_TITLE"
+            echo
+            echo "$TASK_BODY"
+            echo
+            echo "## Mandatory execution rules"
+            echo "- Read AGENTS.md, DEVELOPMENT_ROADMAP.md, PROGRESS.md, AUTONOMOUS_LOOP.md and AUTONOMOUS_CHECKPOINT.json before editing."
+            echo "- Implement the requested gameplay/code change; documentation-only work is not completion."
+            echo "- Find root causes, preserve existing working features and save compatibility, and add permanent regression tests."
+            echo "- Run relevant tests and inspect failures. Do not hide, skip, or weaken tests."
+            echo "- Do not edit GitHub workflows, repository permissions, secrets, release signing, or main."
+            echo "- Do not claim visual or Android-device verification without evidence."
+            echo "- Make focused changes. Leave a clear summary of changed files, tests and remaining blockers."
+          } > .codex-task.md
+
+      - name: Install Godot 4.4.1
+        uses: chickensoft-games/setup-godot@v1
+        with:
+          version: 4.4.1
+          use-dotnet: false
+          include-templates: false
+
+      - name: Normalize compressed GLB assets for Godot import
+        shell: bash
+        run: |
+          npm install --global @gltf-transform/cli
+          set -e
+          for file in assets/models/transit_real/*.glb assets/models/vehicles_real/*.glb; do
+            [ -f "$file" ] || continue
+            decoded="${file%.glb}.decoded.glb"
+            temp="${file%.glb}.godot-ready.glb"
+            gltf-transform copy "$file" "$decoded"
+            gltf-transform dequantize "$decoded" "$temp"
+            mv "$temp" "$file"
+            rm -f "$decoded"
+          done
+
+      - name: Run Codex implementation pass
+        uses: openai/codex-action@v1
+        with:
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          permission-profile: ":workspace"
+          safety-strategy: drop-sudo
+          effort: high
+          prompt-file: .codex-task.md
+
+      - name: Validate implementation (first pass)
+        id: validate_first
+        shell: bash
+        run: |
+          set +e
+          log="$GITHUB_WORKSPACE/.codex-validation.log"
+          : > "$log"
+          status=0
+          run_check() {
+            echo ">>> $*" | tee -a "$log"
+            "$@" >> "$log" 2>&1
+            result=$?
+            echo "exit=$result" | tee -a "$log"
+            if [ "$result" -ne 0 ]; then status=1; fi
+          }
+          run_check python scripts/validate_resource_paths.py
+          run_check python -m unittest scripts/test_autonomous_loop_state.py
+          run_check godot --headless --path . --script res://scripts/tests/test_city_save_store.gd
+          run_check godot --headless --path . --script res://scripts/tests/test_road_router.gd
+          run_check godot --headless --path . --script res://scripts/tests/test_bus_transit.gd
+          run_check godot --headless --path . --script res://scripts/tests/test_rail_operations.gd
+          run_check godot --headless --path . --script res://scripts/tests/test_rail_passengers.gd
+          run_check godot --headless --path . --script res://scripts/tests/test_rail_timetable.gd
+          run_check godot --headless --path . --script res://scripts/tests/test_building_catalog.gd
+          run_check godot --headless --editor --path . --quit
+          run_check godot --headless --path . --quit-after 5
+          cp "$log" /tmp/tiger-city-validation.log
+          echo "passed=$([ "$status" -eq 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Prepare failed validation report for repair
+        if: steps.validate_first.outputs.passed != 'true'
+        run: cp /tmp/tiger-city-validation.log .codex-validation.log
+
+      - name: Run Codex root-cause repair pass
+        if: steps.validate_first.outputs.passed != 'true'
+        uses: openai/codex-action@v1
+        with:
+          openai-api-key: ${{ secrets.OPENAI_API_KEY }}
+          permission-profile: ":workspace"
+          safety-strategy: drop-sudo
+          effort: high
+          prompt: |
+            The first validation pass failed. Read .codex-validation.log completely.
+            Identify root causes, fix the implementation and add/update regression tests.
+            Do not weaken, delete, skip or fake tests. Re-run the relevant failing checks.
+            Preserve the original task scope and existing working behavior. Do not edit workflows,
+            secrets, permissions or main. Leave a concise summary of the fixes.
+
+      - name: Validate after automatic repair
+        id: validate_final
+        if: steps.validate_first.outputs.passed != 'true'
+        shell: bash
+        run: |
+          set +e
+          log="$GITHUB_WORKSPACE/.codex-validation-final.log"
+          : > "$log"
+          status=0
+          run_check() {
+            echo ">>> $*" | tee -a "$log"
+            "$@" >> "$log" 2>&1
+            result=$?
+            echo "exit=$result" | tee -a "$log"
+            if [ "$result" -ne 0 ]; then status=1; fi
+          }
+          run_check python scripts/validate_resource_paths.py
+          run_check python -m unittest scripts/test_autonomous_loop_state.py
+          run_check godot --headless --path . --script res://scripts/tests/test_city_save_store.gd
+          run_check godot --headless --path . --script res://scripts/tests/test_road_router.gd
+          run_check godot --headless --path . --script res://scripts/tests/test_bus_transit.gd
+          run_check godot --headless --path . --script res://scripts/tests/test_rail_operations.gd
+          run_check godot --headless --path . --script res://scripts/tests/test_rail_passengers.gd
+          run_check godot --headless --path . --script res://scripts/tests/test_rail_timetable.gd
+          run_check godot --headless --path . --script res://scripts/tests/test_building_catalog.gd
+          run_check godot --headless --editor --path . --quit
+          run_check godot --headless --path . --quit-after 5
+          cp "$log" /tmp/tiger-city-validation-final.log
+          echo "passed=$([ "$status" -eq 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          exit 0
+
+      - name: Stop if final verification is still failing
+        if: steps.validate_first.outputs.passed != 'true' && steps.validate_final.outputs.passed != 'true'
+        run: |
+          echo "::error::Codex repair pass did not produce a fully passing validation run."
+          cat /tmp/tiger-city-validation-final.log
+          exit 1
+
+      - name: Check patch safety and create task branch
+        id: commit_changes
+        shell: bash
+        env:
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          rm -f .codex-task.md .codex-validation.log .codex-validation-final.log
+          # The import preparation step rewrites compressed GLBs for Godot 4.4.1 CI only.
+          # Restore those source assets so the agent never commits CI normalization artifacts.
+          git checkout -- assets/models/transit_real assets/models/vehicles_real
+          if git diff HEAD --quiet; then
+            echo "::error::Codex produced no repository changes; no task PR will be created."
+            exit 1
+          fi
+          if git diff --name-only | grep -q '^\.github/workflows/'; then
+            echo "::error::Agent changes to GitHub workflows are blocked for security review."
+            exit 1
+          fi
+          git diff --check
+          if [ -n "$ISSUE_NUMBER" ]; then suffix="issue-$ISSUE_NUMBER"; else suffix="manual"; fi
+          branch="codex/$suffix-run-$RUN_ID"
+          git checkout -b "$branch"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --check
+          git commit -m "Implement autonomous task: $suffix"
+          git push origin "$branch"
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+
+      - name: Open verified task pull request
+        id: create_pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_BRANCH: ${{ steps.commit_changes.outputs.branch }}
+        run: |
+          set -euo pipefail
+          url="$(gh pr create --base autonomous/production-roadmap --head "$HEAD_BRANCH" --title "Codex task: $HEAD_BRANCH" --body "Implemented by the TIGER CITY Codex task agent. Automated validation passed before this PR was opened. Review the diff and visual/device evidence before merging.")"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Report pull request on the originating issue
+        if: github.event_name == 'issues'
+        uses: actions/github-script@v7
+        env:
+          PR_URL: ${{ steps.create_pr.outputs.url }}
+        with:
+          script: |
+            await github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              body: "Codex completed an implementation pass and opened a pull request after automated validation: " + process.env.PR_URL
+            });
