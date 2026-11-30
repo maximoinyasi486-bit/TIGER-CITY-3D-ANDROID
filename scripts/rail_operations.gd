@@ -7,6 +7,8 @@ static func block_id(from_key: String, to_key: String) -> String:
 	return endpoints[0] + "|" + endpoints[1]
 
 static func build_block_occupancy(train_states: Array) -> Dictionary:
+	# A block may have more than one reported train while states are sampled.
+	# Keep every occupant so iteration order can never overwrite a conflict.
 	var occupancy: Dictionary = {}
 	for state in train_states:
 		if not (state is Dictionary):
@@ -16,13 +18,23 @@ static func build_block_occupancy(train_states: Array) -> Dictionary:
 		var to_key := str(state.get("next_rail_key", ""))
 		if train_id.is_empty() or from_key.is_empty() or to_key.is_empty() or from_key == to_key:
 			continue
-		occupancy[block_id(from_key, to_key)] = train_id
+		var key := block_id(from_key, to_key)
+		if not occupancy.has(key):
+			occupancy[key] = []
+		var occupants: Array = occupancy[key]
+		if not occupants.has(train_id):
+			occupants.append(train_id)
 	return occupancy
 
 static func can_enter_block(from_key: String, to_key: String, train_id: String, occupancy: Dictionary) -> bool:
-	if from_key.is_empty() or to_key.is_empty() or from_key == to_key:
+	if from_key.is_empty() or to_key.is_empty() or from_key == to_key or train_id.is_empty():
 		return false
-	var owner := str(occupancy.get(block_id(from_key, to_key), ""))
+	var block_occupants = occupancy.get(block_id(from_key, to_key), [])
+	if block_occupants is Array:
+		# Only the sole train already occupying a block may retain its proceed aspect.
+		return block_occupants.is_empty() or (block_occupants.size() == 1 and str(block_occupants[0]) == train_id)
+	# Retain compatibility with callers supplying the former single-owner shape.
+	var owner := str(block_occupants)
 	return owner.is_empty() or owner == train_id
 
 static func signal_state(from_key: String, to_key: String, train_id: String, occupancy: Dictionary) -> String:
