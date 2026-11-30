@@ -65,7 +65,7 @@ jobs:
             echo "- Do not edit GitHub workflows, repository permissions, secrets, release signing, or main."
             echo "- Do not claim visual or Android-device verification without evidence."
             echo "- Make focused changes. Leave a clear summary of changed files, tests and remaining blockers."
-          } > /tmp/codex-task.md
+          } > .codex-task.md
 
       - name: Install Godot 4.4.1
         uses: chickensoft-games/setup-godot@v1
@@ -96,7 +96,7 @@ jobs:
           permission-profile: ":workspace"
           safety-strategy: drop-sudo
           effort: high
-          prompt-file: /tmp/codex-task.md
+          prompt-file: .codex-task.md
 
       - name: Validate implementation (first pass)
         id: validate_first
@@ -193,7 +193,7 @@ jobs:
           RUN_ID: ${{ github.run_id }}
         run: |
           set -euo pipefail
-          rm -f .codex-validation.log .codex-validation-final.log
+          rm -f .codex-task.md .codex-validation.log .codex-validation-final.log
           if git diff --quiet && git diff --cached --quiet; then
             echo "::error::Codex produced no repository changes; no task PR will be created."
             exit 1
