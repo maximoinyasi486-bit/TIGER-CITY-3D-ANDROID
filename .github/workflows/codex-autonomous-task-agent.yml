@@ -194,7 +194,10 @@ jobs:
         run: |
           set -euo pipefail
           rm -f .codex-task.md .codex-validation.log .codex-validation-final.log
-          if git diff --quiet && git diff --cached --quiet; then
+          # The import preparation step rewrites compressed GLBs for Godot 4.4.1 CI only.
+          # Restore those source assets so the agent never commits CI normalization artifacts.
+          git checkout -- assets/models/transit_real assets/models/vehicles_real
+          if git diff HEAD --quiet; then
             echo "::error::Codex produced no repository changes; no task PR will be created."
             exit 1
           fi
