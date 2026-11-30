@@ -69,3 +69,5 @@ static func station_dwell_remaining(current_remaining: float, delta: float, dwel
 
 static func start_station_dwell(dwell_seconds: float = 5.0) -> float:
 	return maxf(0.0, dwell_seconds)
+
+# Validation trigger: behavior is unchanged; run the full Godot CI suite on this exact fix.
