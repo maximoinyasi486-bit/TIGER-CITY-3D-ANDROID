@@ -121,11 +121,11 @@ jobs:
 
       - name: Launch gameplay smoke test
         run: |
-          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --quit-after 5
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --quit-after 5
 
       - name: Capture 3D visual audit screenshot
         run: |
-          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --script res://scripts/visual_audit_capture.gd
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/visual_audit_capture.gd
 
       - name: Analyze screenshot integrity and render sanity
         run: |
