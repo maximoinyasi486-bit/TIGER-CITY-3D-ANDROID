@@ -69,6 +69,10 @@ func _capture_city() -> void:
 			bridge_node.rotation.y = PI * 0.5
 	game.call("_add_city_item", "road", Vector3(8.0, 0.0, 40.0), false)
 	game.call("_rebuild_road_surface_network")
+	print("VISUAL_AUDIT_FIXTURE_CITY_ITEMS=", city_items.get_child_count())
+	for fixture_child in city_items.get_children():
+		if fixture_child is Node3D and (str(fixture_child.name).to_lower().contains("canal") or str(fixture_child.name).to_lower().contains("water")):
+			print("VISUAL_AUDIT_FIXTURE_NODE name=", fixture_child.name, " position=", (fixture_child as Node3D).global_position)
 
 	# Stage the three imported trains on their actual starter rail nodes.
 	var trains: Array = game.get("trains")
