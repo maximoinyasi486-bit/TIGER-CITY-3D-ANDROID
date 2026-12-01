@@ -48,17 +48,9 @@ func _capture_city() -> void:
 		quit(1)
 		return
 
-	# Create a controlled canal-crossing test fixture in the existing starter waterway.
-	# Remove only the three canal tiles occupied by the test bridge and its road approaches.
-	for child in city_items.get_children():
-		if child is Node3D and str(child.name).begins_with("Canal"):
-			var canal_node := child as Node3D
-			if absf(canal_node.position.z - 40.0) < 0.1 and absf(canal_node.position.x) <= 4.1:
-				city_items.remove_child(canal_node)
-				canal_node.free()
-	# Build a true perpendicular waterway: the canal runs north-south and the
-	# road bridge runs east-west. Keep water exposed on both banks so the close-up
-	# camera can prove the canal is visible beside and beyond the bridge deck.
+	# Build a true perpendicular crossing over the existing north-south canal.
+	# Preserve the canal tile under the bridge: the visual audit must catch dry gaps
+	# caused by deleting water geometry when the bridge deck is added.
 	for canal_z in range(28, 53, 4):
 		game.call("_add_city_item", "canal", Vector3(0.0, 0.0, float(canal_z)), false)
 	game.call("_add_city_item", "road", Vector3(-8.0, 0.0, 40.0), false)
