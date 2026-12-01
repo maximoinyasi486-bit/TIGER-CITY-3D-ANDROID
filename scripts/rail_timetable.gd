@@ -12,5 +12,10 @@ static func can_depart(remaining: float, from_key: String, to_key: String, train
 		return false
 	var endpoints := [from_key, to_key]
 	endpoints.sort()
-	var owner := str(occupancy.get(endpoints[0] + "|" + endpoints[1], ""))
-	return owner.is_empty() or owner == train_id
+	var owner: Variant = occupancy.get(endpoints[0] + "|" + endpoints[1], [])
+	if owner is Array:
+		# RailOperations.build_block_occupancy records every owner in an array.
+		# A train may proceed through its own reservation, but never another's.
+		return owner.is_empty() or owner.has(train_id)
+	var owner_id := str(owner)
+	return owner_id.is_empty() or owner_id == train_id
