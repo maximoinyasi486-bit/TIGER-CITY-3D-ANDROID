@@ -141,12 +141,28 @@ func _capture_city() -> void:
 		quit(1)
 		return
 
+	var canal_water_surfaces := 0
+	for child in city_items.get_children():
+		if child is Node3D and child.name == "Canal":
+			var pending_canal: Array[Node] = [child]
+			while not pending_canal.is_empty():
+				var canal_part: Node = pending_canal.pop_back()
+				if canal_part is MeshInstance3D and canal_part.name == "CanalWaterSurface" and (canal_part as MeshInstance3D).visible:
+					canal_water_surfaces += 1
+				for canal_child in canal_part.get_children():
+					pending_canal.append(canal_child)
+	print("VISUAL_AUDIT_CANAL_WATER_SURFACES=", canal_water_surfaces)
+	if canal_water_surfaces < 1:
+		push_error("Visual audit failed: close-up canal view has no visible water surface")
+		quit(1)
+		return
+
 	# Four targeted views replace the old single distant overview so road seams,
 	# bridge banks, building facades and rail/station alignment can be inspected.
 	var audit_views := [
 		{"name": "regional-world", "target": Vector3(0.0, 0.0, 0.0), "offset": Vector3(0.0, 480.0, 520.0), "size": 600.0},
 		{"name": "junction", "target": Vector3(-4.0, 0.0, 0.0), "offset": Vector3(8.0, 10.0, 10.0), "size": 13.0},
-		{"name": "canal-bridge", "target": Vector3(0.0, 0.0, 40.0), "offset": Vector3(0.0, 10.0, 18.0), "size": 14.0},
+		{"name": "canal-bridge", "target": Vector3(0.0, -0.08, 40.0), "offset": Vector3(16.0, 10.0, 12.0), "size": 17.0},
 		{"name": "building-facades", "target": Vector3(-4.0, 1.0, -8.0), "offset": Vector3(9.0, 9.0, 12.0), "size": 17.0},
 		{"name": "rail-station", "target": Vector3(12.0, 1.0, -32.0), "offset": Vector3(11.0, 10.0, 13.0), "size": 20.0}
 	]
