@@ -97,6 +97,20 @@ func _capture_city() -> void:
 			return
 		print("VISUAL_AUDIT_TRAIN_MOVED index=", train_index, " distance=", moved_train.position.distance_to(train_positions_before[train_index]))
 	var traffic: Array = game.get("traffic")
+	var traffic_positions_before: Array[Vector3] = []
+	for vehicle in traffic:
+		traffic_positions_before.append((vehicle as Node3D).position)
+	game.call("_update_traffic", 1.0)
+	var moving_vehicles := 0
+	for vehicle_index in traffic.size():
+		var moving_vehicle := traffic[vehicle_index] as Node3D
+		if moving_vehicle.position.distance_to(traffic_positions_before[vehicle_index]) > 0.5:
+			moving_vehicles += 1
+	print("VISUAL_AUDIT_TRAFFIC_MOVED=", moving_vehicles, "/", traffic.size())
+	if moving_vehicles < int(traffic.size() * 0.55):
+		push_error("Visual audit failed: too few road vehicles are moving")
+		quit(1)
+		return
 	var truck_count := 0
 	var vehicle_mesh_count := 0
 	for vehicle in traffic:
