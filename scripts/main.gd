@@ -242,28 +242,16 @@ func _terrain_slope(point: Vector3) -> float:
 	var dz := (_terrain_height(point.x, point.z + sample) - _terrain_height(point.x, point.z - sample)) / (sample * 2.0)
 	return Vector2(dx, dz).length()
 
-func _terrain_color(height: float, world_x: float, world_z: float) -> Color:
-	# RGB channels are biome blend weights consumed by the terrain PBR shader:
-	# R = grass, G = red earth/dirt, B = exposed rock.
-	var radius := Vector2(world_x, world_z).length()
+func _terrain_color(_height: float, world_x: float, world_z: float) -> Color:
+	# A uniform, level urban plain: no outer rocky ring, foothills or mountain-coloured horizon.
 	var biome := terrain_biome_noise.get_noise_2d(world_x, world_z)
 	var detail := terrain_ridge_noise.get_noise_2d(world_x * 2.6, world_z * 2.6)
-	var soil_weight := clampf(0.16 + maxf(0.0, -biome) * 0.30 + maxf(0.0, detail) * 0.12, 0.0, 0.58)
-	var rock_weight := clampf(maxf(0.0, (height - 4.0) / 24.0) * 0.58, 0.0, 0.78)
-	if radius < 82.0:
-		soil_weight = clampf(0.22 + absf(detail) * 0.18, 0.12, 0.48)
-		rock_weight *= 0.12
-	elif radius > 118.0:
-		soil_weight = clampf(soil_weight + 0.12, 0.0, 0.68)
-		rock_weight = maxf(rock_weight, clampf((radius - 118.0) / 80.0 * 0.42, 0.0, 0.48))
-	if height > 14.0:
-		rock_weight = maxf(rock_weight, clampf((height - 14.0) / 24.0 * 0.72, 0.0, 0.82))
-	var grass_weight := maxf(0.04, 1.0 - soil_weight - rock_weight)
-	var total := grass_weight + soil_weight + rock_weight
-	return Color(grass_weight / total, soil_weight / total, rock_weight / total, 1.0)
+	var soil_weight := clampf(0.20 + maxf(0.0, -biome) * 0.12 + absf(detail) * 0.05, 0.16, 0.34)
+	var grass_weight := 1.0 - soil_weight
+	return Color(grass_weight, soil_weight, 0.0, 1.0)
 
 func _create_terrain_mesh() -> void:
-	# Triangulated height field: a flat central construction zone surrounded by dry hills and rocky ridges.
+	# The entire playable world, including its distant perimeter, is a level plain.
 	terrain_broad_noise = FastNoiseLite.new()
 	terrain_broad_noise.seed = 731942
 	terrain_broad_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
@@ -296,8 +284,7 @@ func _create_terrain_mesh() -> void:
 				surface.set_color(_terrain_color(point.y, point.x, point.z))
 				surface.set_uv(Vector2(point.x / 34.0, point.z / 34.0))
 				surface.add_vertex(point)
-	# Weld identical grid vertices before normal generation so hills and slopes
-	# shade smoothly instead of looking like disconnected triangular panels.
+	# Weld identical grid vertices for a continuous flat ground surface.
 	surface.index()
 	surface.generate_normals()
 	var terrain_mesh := surface.commit()
@@ -557,7 +544,7 @@ func _create_starting_roads() -> void:
 			canal_node.rotation.y = PI * 0.5
 	for z in range(6, 11, 1):
 		_add_city_item("canal", Vector3(12.0 * GRID, 0, float(z) * GRID), false)
-	# Permanent starter rail corridor continues from the city into the northern ridge.
+	# Permanent starter rail corridor continues across the flat northern district.
 	for z in range(-40, 46, 1):
 		_add_city_item("rail", Vector3(3.0 * GRID, 0, float(z) * GRID), false)
 	# Flat-map layout has no mountain portal; keep the starter railway open and grade-level.
@@ -2179,14 +2166,13 @@ func _build_tunnel(root: Node3D) -> void:
 
 func _build_rail(root: Node3D) -> void:
 	# Ballast bed, closely spaced sleepers, steel rails and fasteners.
-	# Slight overlap between adjacent ballast beds and rail lengths hides hairline
-	# seams when the track follows a changing terrain grade.
+	# Slight overlap between adjacent ballast beds and rail lengths hides seams on the level track.
 	_box(root, Vector3(GRID + 0.72, 0.16, GRID + 0.72), Vector3(0, 0.02, 0), Color(0.31, 0.29, 0.25), 0.0, 0.96)
 	_box(root, Vector3(1.72, 0.12, GRID + 0.72), Vector3(0, 0.11, 0), Color(0.22, 0.22, 0.21), 0.0, 0.98)
 	for z in [-1.85, -1.48, -1.11, -0.74, -0.37, 0.0, 0.37, 0.74, 1.11, 1.48, 1.85]:
 		_box(root, Vector3(1.72, 0.13, 0.19), Vector3(0, 0.20, z), Color(0.30, 0.22, 0.15), 0.04, 0.88)
 	for x in [-0.62, 0.62]:
-		_box(root, Vector3(0.15, 0.19, GRID + 0.72), Vector3(x, 0.32, 0), Color(0.62, 0.65, 0.67), 0.82, 0.24)
+		_box(root, Vector3(0.15, 0.19, GRID + 0.72), Vector3(x, 0.32, 0), Color(0.30, 0.33, 0.35), 0.72, 0.38)
 		for z in [-1.48, -0.74, 0.0, 0.74, 1.48]:
 			_box(root, Vector3(0.27, 0.055, 0.12), Vector3(x, 0.43, z), Color(0.32, 0.34, 0.35), 0.75, 0.3)
 
