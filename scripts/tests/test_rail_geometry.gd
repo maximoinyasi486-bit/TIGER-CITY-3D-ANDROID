@@ -46,7 +46,7 @@ func _test_rail_basis_follows_local_grade() -> void:
 	var point := Vector3(12.0, 0.0, 42.0)
 	var grade := float(city.call("_starter_rail_overpass_grade", point))
 	city.call("_align_rail_to_terrain", rail, point, grade)
-	var tangent := rail.basis * Vector3.FORWARD
+	var tangent := rail.basis * Vector3.BACK
 	assert(tangent.z > 0.0)
 	assert(absf((tangent.y / tangent.z) - grade) < 0.002, "rail local +Z must follow the overpass grade")
 	rail.free()
