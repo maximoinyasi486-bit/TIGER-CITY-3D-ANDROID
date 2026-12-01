@@ -94,19 +94,24 @@ jobs:
       - name: Run SimCity building catalogue and progression tests
         run: godot --headless --path . --script res://scripts/tests/test_building_catalog.gd
 
-      - name: Import project and validate scripts and GLB assets
-        run: |
-          godot --version
-          godot --headless --editor --path . --quit
-
-      - name: Launch gameplay smoke test
-        run: |
-          godot --headless --path . --quit-after 5
-
-      - name: Capture 3D visual audit screenshot
+      - name: Install virtual display for real renderer validation
         run: |
           sudo apt-get update
           sudo apt-get install -y xvfb
+
+      - name: Import project and validate scripts and GLB assets
+        run: |
+          godot --version
+          # Avoid Godot's headless dummy texture backend: GLB importers access
+          # texture storage while baking embedded material textures.
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --editor --path . --quit
+
+      - name: Launch gameplay smoke test
+        run: |
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --quit-after 5
+
+      - name: Capture 3D visual audit screenshot
+        run: |
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --script res://scripts/visual_audit_capture.gd
 
       - name: Analyze screenshot integrity and render sanity
