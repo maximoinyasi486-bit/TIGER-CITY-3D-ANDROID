@@ -56,13 +56,17 @@ func _capture_city() -> void:
 			if absf(canal_node.position.z - 40.0) < 0.1 and absf(canal_node.position.x) <= 4.1:
 				city_items.remove_child(canal_node)
 				canal_node.free()
-	# Recreate the actual canal under the crossing after clearing the test cells.
-	# The previous fixture removed this canal and accidentally left only the bridge deck.
-	game.call("_add_city_item", "canal", Vector3(0.0, 0.0, 40.0), false)
+	# Build a true perpendicular waterway: the canal runs north-south and the
+	# road bridge runs east-west. Keep water exposed on both banks so the close-up
+	# camera can prove the canal is visible beside and beyond the bridge deck.
+	for canal_z in range(28, 53, 4):
+		game.call("_add_city_item", "canal", Vector3(0.0, 0.0, float(canal_z)), false)
 	game.call("_add_city_item", "road", Vector3(-8.0, 0.0, 40.0), false)
-	game.call("_add_city_item", "bridge", Vector3(-4.0, 0.0, 40.0), false)
-	game.call("_add_city_item", "bridge", Vector3(0.0, 0.0, 40.0), false)
-	game.call("_add_city_item", "bridge", Vector3(4.0, 0.0, 40.0), false)
+	for bridge_x in [-4.0, 0.0, 4.0]:
+		game.call("_add_city_item", "bridge", Vector3(bridge_x, 0.0, 40.0), false)
+		var bridge_node := city_items.get_child(city_items.get_child_count() - 1) as Node3D
+		if is_instance_valid(bridge_node):
+			bridge_node.rotation.y = PI * 0.5
 	game.call("_add_city_item", "road", Vector3(8.0, 0.0, 40.0), false)
 	game.call("_rebuild_road_surface_network")
 
@@ -148,7 +152,8 @@ func _capture_city() -> void:
 	var closeup_canal_found := false
 	for child in city_items.get_children():
 		if child is Node3D and child.name == "Canal":
-			if absf(child.position.x) < 0.1 and absf(child.position.z - 40.0) < 0.1:
+			var canal_world_position := (child as Node3D).global_position
+			if absf(canal_world_position.x) < 0.1 and absf(canal_world_position.z - 40.0) < 0.1:
 				closeup_canal_found = true
 			var pending_canal: Array[Node] = [child]
 			while not pending_canal.is_empty():
@@ -157,7 +162,7 @@ func _capture_city() -> void:
 					canal_water_surfaces += 1
 				for canal_child in canal_part.get_children():
 					pending_canal.append(canal_child)
-	print("VISUAL_AUDIT_CANAL_WATER_SURFACES=", canal_water_surfaces)
+	print("VISUAL_AUDIT_CANAL_WATER_SURFACES=", canal_water_surfaces, " CLOSEUP_CANAL=", closeup_canal_found)
 	if canal_water_surfaces < 1 or not closeup_canal_found:
 		push_error("Visual audit failed: close-up crossing fixture has no visible canal water surface")
 		quit(1)
