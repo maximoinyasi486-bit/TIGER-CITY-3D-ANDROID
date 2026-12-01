@@ -1612,25 +1612,22 @@ func _place_item(kind: String, point: Vector3) -> void:
 		_set_status("TIGRESS: " + kind.replace("_", " ") + " unlocks at level " + str(required_level))
 		return
 	var key := _cell_key(point)
-	# When a road is placed through a canal cell, convert that cell into a
-	# grade-level road bridge instead of rejecting the placement or paving water.
+	# A road crossing is an additional bridge structure, not a replacement for
+	# the canal. Keep the canal bed and its water mesh alive below the deck.
+	var canal_crossing := false
 	if kind in ["road", "road_2lane", "road_4lane"] and occupied.has(key):
-		var water_tile: Node3D = null
 		for child in city_items.get_children():
-			if child is Node3D and str(child.name).to_lower() == "canal" and _cell_key(child.position) == key:
-				water_tile = child
+			if child is Node3D and str(child.name).begins_with("Canal_") and _cell_key(child.position) == key:
+				canal_crossing = true
 				break
-		if is_instance_valid(water_tile):
-			city_items.remove_child(water_tile)
-			water_tile.free()
-			occupied.erase(key)
+		if canal_crossing:
 			kind = "bridge"
 			free_infrastructure = true
 	if not creative_mode and not free_infrastructure and not _is_plot_owned(point):
 		_play_sound("error")
 		_set_status("Land not owned. Select BUY LAND and purchase this plot first.")
 		return
-	if occupied.has(key):
+	if occupied.has(key) and not canal_crossing:
 		_play_sound("error")
 		_set_status("Plot already occupied")
 		return
@@ -1804,20 +1801,15 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 			_build_streetlight(root)
 	if kind in ["rail", "station"]:
 		var rail_key := _cell_key(point)
-		var rail_height := _terrain_height(point.x, point.z) + 0.43
-		_align_rail_to_terrain(root, point)
-		# The starter railway crosses the road on a continuous, smoothly graded
-		# viaduct. A long cubic easing ramp avoids the abrupt height jumps of the
-		# old per-tile lift and keeps the approach grade within a more believable range.
-		var rail_overpass_lift := 0.0
-		if kind in ["rail", "station"] and absf(point.x - 3.0 * GRID) < 0.1 and absf(point.z) <= 90.0:
-			var ramp_t := clampf((absf(point.z) - 18.0) / 72.0, 0.0, 1.0)
-			var eased_ramp := ramp_t * ramp_t * (3.0 - 2.0 * ramp_t)
-			rail_overpass_lift = 4.4 * (1.0 - eased_ramp)
-			root.position.y += rail_overpass_lift
-			rail_height += rail_overpass_lift
-			if rail_overpass_lift >= 0.55:
-				_build_rail_viaduct(root, rail_overpass_lift)
+		var rail_overpass_lift := _starter_rail_overpass_lift(point)
+		var rail_overpass_grade := _starter_rail_overpass_grade(point)
+		root.position.y = _terrain_height(point.x, point.z) + rail_overpass_lift
+		_align_rail_to_terrain(root, point, rail_overpass_grade)
+		# Store the railhead elevation (the top of the steel rail), not the tile
+		# origin. The train path samples the same analytic curve between tiles.
+		var rail_height := root.position.y + 0.415
+		if rail_overpass_lift >= 0.55:
+			_build_rail_viaduct(root, rail_overpass_lift)
 		rail_network[rail_key] = Vector3(point.x, rail_height, point.z)
 		if kind == "rail":
 			_create_rail_signal(root, rail_key)
@@ -2335,12 +2327,30 @@ func _apply_player_rail_switch(point: Vector3) -> void:
 	_set_status("Rail switch %s → %s" % [rail_key, selected_route])
 
 
-func _align_rail_to_terrain(rail_node: Node3D, point: Vector3) -> void:
-	# Keep the track bed tangent to the sampled ground surface on hills.
+func _starter_rail_overpass_lift(point: Vector3) -> float:
+	# The starter line crosses the east-west road at x=12 m. Use one analytic
+	# smoothstep profile for rail tiles, station approaches and train movement.
+	if absf(point.x - 3.0 * GRID) > 0.1 or absf(point.z) > 90.0:
+		return 0.0
+	var t := clampf((90.0 - absf(point.z)) / 72.0, 0.0, 1.0)
+	var smooth := t * t * (3.0 - 2.0 * t)
+	return 4.4 * smooth
+
+func _starter_rail_overpass_grade(point: Vector3) -> float:
+	# Exact dY/dZ derivative of the lift curve; zero on the crown and outside
+	# the 18..90 m transition, continuous at both ends.
+	if absf(point.x - 3.0 * GRID) > 0.1 or absf(point.z) <= 18.0 or absf(point.z) >= 90.0:
+		return 0.0
+	var t := (90.0 - absf(point.z)) / 72.0
+	return -4.4 * 6.0 * t * (1.0 - t) * signf(point.z) / 72.0
+
+func _align_rail_to_terrain(rail_node: Node3D, point: Vector3, extra_grade_z: float = 0.0) -> void:
+	# Align local +Z to the combined terrain/overpass tangent. Applying the
+	# analytic grade prevents the railhead from becoming a staircase of slabs.
 	var sample := 0.8
 	var slope_x := (_terrain_height(point.x + sample, point.z) - _terrain_height(point.x - sample, point.z)) / (sample * 2.0)
 	var slope_z := (_terrain_height(point.x, point.z + sample) - _terrain_height(point.x, point.z - sample)) / (sample * 2.0)
-	var normal := Vector3(-slope_x, 1.0, -slope_z).normalized()
+	var normal := Vector3(-slope_x, 1.0, -(slope_z + extra_grade_z)).normalized()
 	rail_node.basis = Basis(Quaternion(Vector3.UP, normal))
 
 func _build_drainage(root: Node3D) -> void:
@@ -3428,6 +3438,9 @@ func _update_trains(delta: float) -> void:
 		b = rail_network[next_key] if rail_network.has(next_key) else a
 		direction = (b - a).normalized()
 		train.position = a.lerp(b, progress / GRID)
+		# Correct the linear segment interpolation back onto the exact same
+		# continuous grade curve used by the rail geometry.
+		train.position.y = _terrain_height(train.position.x, train.position.z) + 0.415 + _starter_rail_overpass_lift(train.position)
 		if direction.length_squared() > 0.0:
 			# Keep the consist upright. Pitching a 100 m consist as one rigid body
 			# made its tail swing tens of metres above/below the rails on mountain grades.
