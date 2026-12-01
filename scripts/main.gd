@@ -1710,7 +1710,13 @@ func _cell_key(point: Vector3) -> String:
 
 func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 	var root := Node3D.new()
-	root.name = kind.capitalize()
+	# Canal tiles need stable, unique names: Godot silently replaces duplicate
+	# sibling names with generated @Node3D@ names, hiding them from canal audits
+	# and any systems that enumerate canal segments by name.
+	if kind == "canal":
+		root.name = "Canal_%d_%d" % [roundi(point.x / GRID), roundi(point.z / GRID)]
+	else:
+		root.name = kind.capitalize()
 	root.position = Vector3(point.x, _terrain_height(point.x, point.z), point.z)
 	city_items.add_child(root)
 	var item_level := 1
