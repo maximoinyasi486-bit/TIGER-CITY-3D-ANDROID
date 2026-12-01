@@ -22,7 +22,7 @@ func _capture_city() -> void:
 	var camera_pivot := game.get_node("CameraPivot") as Node3D
 	camera_pivot.position = Vector3.ZERO
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.far = 500.0
+	camera.far = 1600.0
 	camera.make_current()
 	camera.force_update_transform()
 	print("VISUAL_AUDIT_CAMERA_CURRENT=", camera.current)
@@ -48,7 +48,7 @@ func _capture_city() -> void:
 	# Stage the three imported trains on their actual starter rail nodes.
 	var trains: Array = game.get("trains")
 	var rail_network: Dictionary = game.get("rail_network")
-	var audit_z_positions := [-40.0, 0.0, 40.0]
+	var audit_z_positions := [-120.0, 0.0, 120.0]
 	if trains.size() != 3:
 		push_error("Visual audit failed: expected exactly three train consists")
 		quit(1)
@@ -67,13 +67,35 @@ func _capture_city() -> void:
 		train.set_meta("rail_key", rail_key)
 		train.set_meta("next_rail_key", str(game.call("_choose_next_rail_key", rail_key, "", train_index)))
 		train.set_meta("rail_progress", 0.0)
+		train.set_meta("dispatch_wait_remaining", 0.0)
 		train.position = rail_network[rail_key]
+		var coach := train.get_node_or_null("Coach_02") as Node3D
+		if coach == null:
+			push_error("Visual audit failed: passenger coach missing from " + train.name)
+			quit(1)
+			return
+		var coach_bounds := _measure_node_bounds(coach)
+		if coach_bounds.size.z < coach_bounds.size.x:
+			push_error("Visual audit failed: coach is crosswise to the north-south rail on " + train.name + " bounds=" + str(coach_bounds.size))
+			quit(1)
+			return
 		train.visible = true
 		print("VISUAL_AUDIT_TRAIN index=", train_index, " name=", train.name, " rail_key=", rail_key, " position=", train.position, " mesh_count=", _count_mesh_instances(train), " world_bounds=", _measure_node_bounds(train))
 	if not trains[0].visible or not trains[1].visible or not trains[2].visible:
 		push_error("Visual audit failed: all three trains are not visible")
 		quit(1)
 		return
+	var train_positions_before: Array[Vector3] = []
+	for train in trains:
+		train_positions_before.append((train as Node3D).position)
+	game.call("_update_trains", 1.0)
+	for train_index in trains.size():
+		var moved_train := trains[train_index] as Node3D
+		if moved_train.position.distance_to(train_positions_before[train_index]) < 1.0:
+			push_error("Visual audit failed: locomotive did not advance on rail: " + moved_train.name)
+			quit(1)
+			return
+		print("VISUAL_AUDIT_TRAIN_MOVED index=", train_index, " distance=", moved_train.position.distance_to(train_positions_before[train_index]))
 	var traffic: Array = game.get("traffic")
 	var truck_count := 0
 	var vehicle_mesh_count := 0
@@ -90,6 +112,7 @@ func _capture_city() -> void:
 	# Four targeted views replace the old single distant overview so road seams,
 	# bridge banks, building facades and rail/station alignment can be inspected.
 	var audit_views := [
+		{"name": "regional-world", "target": Vector3(0.0, 0.0, 0.0), "offset": Vector3(0.0, 620.0, 620.0), "size": 780.0},
 		{"name": "junction", "target": Vector3(-4.0, 0.0, 0.0), "offset": Vector3(8.0, 10.0, 10.0), "size": 13.0},
 		{"name": "canal-bridge", "target": Vector3(0.0, 0.0, 40.0), "offset": Vector3(0.0, 10.0, 18.0), "size": 14.0},
 		{"name": "building-facades", "target": Vector3(-4.0, 1.0, -8.0), "offset": Vector3(9.0, 9.0, 12.0), "size": 17.0},
