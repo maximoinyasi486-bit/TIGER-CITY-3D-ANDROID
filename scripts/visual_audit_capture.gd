@@ -29,6 +29,24 @@ func _capture_city() -> void:
 	var city_items := game.get_node("CityItems")
 	print("VISUAL_AUDIT_CITY_ITEMS=", city_items.get_child_count())
 	city_items.visible = true
+	var regional_cities := game.get_node_or_null("RegionalNeighborCities") as Node3D
+	if regional_cities == null:
+		push_error("Visual audit failed: neighboring regional cities are missing")
+		quit(1)
+		return
+	var regional_building_count := 0
+	var regional_town_sign_count := 0
+	for regional_child in regional_cities.get_children():
+		if str(regional_child.name).contains("_Building_"):
+			regional_building_count += 1
+		if str(regional_child.name).ends_with("_RegionalSign"):
+			regional_town_sign_count += 1
+	print("VISUAL_AUDIT_REGIONAL_BUILDINGS=", regional_building_count)
+	print("VISUAL_AUDIT_REGIONAL_TOWN_SIGNS=", regional_town_sign_count)
+	if regional_building_count < 144 or regional_town_sign_count != 4:
+		push_error("Visual audit failed: regional world must contain four signed towns and at least 144 buildings")
+		quit(1)
+		return
 
 	# Create a controlled canal-crossing test fixture in the existing starter waterway.
 	# Remove only the three canal tiles occupied by the test bridge and its road approaches.
