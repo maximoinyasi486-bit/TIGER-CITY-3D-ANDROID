@@ -2348,11 +2348,18 @@ func _build_drainage(root: Node3D) -> void:
 		_box(root, Vector3(0.86, 0.035, 0.07), Vector3(0, 0.50, z), Color(0.24, 0.26, 0.26), 0.5, 0.45)
 
 func _build_canal(root: Node3D) -> void:
-	# Wide, deep, continuous waterway sized for a small cargo vessel or boat.
+	# Deep concrete-lined canal with a visibly continuous animated water plane.
+	# Water stays recessed below the bridge deck and spans the full tile length.
 	_box(root, Vector3(4.0, 0.28, GRID), Vector3(0, -0.34, 0), Color(0.38, 0.32, 0.23), 0.0, 0.98)
-	# Recess the water below road-deck level so bridge slabs do not intersect
-	# the water surface or create translucent-looking overlaps at the crossing.
-	_box(root, Vector3(2.85, 0.10, GRID), Vector3(0, -0.12, 0), Color(0.035, 0.30, 0.46), 0.12, 0.18)
+	var water := MeshInstance3D.new()
+	water.name = "CanalWaterSurface"
+	var water_mesh := PlaneMesh.new()
+	water_mesh.size = Vector2(2.85, GRID + 0.08)
+	water.mesh = water_mesh
+	water.position = Vector3(0, -0.055, 0)
+	water.material_override = ShaderMaterial.new()
+	(water.material_override as ShaderMaterial).shader = preload("res://shaders/canal_water.gdshader")
+	root.add_child(water)
 	for side in [-1.0, 1.0]:
 		_box(root, Vector3(0.58, 0.42, GRID), Vector3(side * 1.68, 0.02, 0), Color(0.48, 0.40, 0.28), 0.0, 0.96)
 		_box(root, Vector3(0.10, 0.32, GRID), Vector3(side * 1.37, 0.10, 0), Color(0.42, 0.43, 0.40), 0.0, 0.9)
