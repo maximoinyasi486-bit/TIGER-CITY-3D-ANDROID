@@ -510,9 +510,9 @@ func _update_plot_overlay() -> void:
 	_create_plot_overlay()
 
 func _create_neighboring_cities() -> void:
-	# Four visible satellite towns sit beyond the player's buildable city boundary.
-	# They use the same licensed building assets as the player city, but remain
-	# background regional settlements rather than occupying player-owned plots.
+	# Four substantial satellite cities are visible across the same flat regional world.
+	# Their street grids, mixed-use blocks and service/industrial edges make them read
+	# as settlements rather than isolated decorative building clusters.
 	var region_root := Node3D.new()
 	region_root.name = "RegionalNeighborCities"
 	add_child(region_root)
@@ -522,60 +522,70 @@ func _create_neighboring_cities() -> void:
 		{"name": "SOUTHGATE", "center": Vector3(0.0, 0.0, 340.0), "seed": 37},
 		{"name": "WESTHAVEN", "center": Vector3(-340.0, 0.0, 0.0), "seed": 49}
 	]
-	var road_material := _material(Color(0.19, 0.20, 0.20), 0.02, 0.88)
+	var arterial_material := _material(Color(0.20, 0.21, 0.20), 0.02, 0.88)
+	var local_road_material := _material(Color(0.27, 0.28, 0.26), 0.01, 0.92)
 	for town in towns:
 		var center: Vector3 = town["center"]
 		var town_name := str(town["name"])
 		var seed_value := int(town["seed"])
-		# A continuous regional arterial links the edge of the playable city to
-		# each neighboring settlement; the existing starter arterial meets it.
-		var road := MeshInstance3D.new()
-		var road_mesh := BoxMesh.new()
-		road_mesh.size = Vector3(10.0, 0.12, 260.0) if absf(center.z) > 0.1 else Vector3(260.0, 0.12, 10.0)
-		road.mesh = road_mesh
-		road.position = Vector3(center.x * 0.617647, 0.025, center.z * 0.617647)
-		road.material_override = road_material
-		region_root.add_child(road)
-		# Two local streets form a legible town grid around the settlement core.
-		for street_offset in [-22.0, 22.0]:
-			var local_street := MeshInstance3D.new()
-			var local_mesh := BoxMesh.new()
-			local_mesh.size = Vector3(74.0, 0.10, 7.0) if absf(center.z) > 0.1 else Vector3(7.0, 0.10, 74.0)
-			local_street.mesh = local_mesh
-			local_street.position = center + (Vector3(street_offset, 0.02, 0.0) if absf(center.z) > 0.1 else Vector3(0.0, 0.02, street_offset))
-			local_street.material_override = road_material
-			region_root.add_child(local_street)
+		var is_north_south := absf(center.z) > 0.1
+		# Continuous regional arterial meets each settlement's central boulevard.
+		var arterial := MeshInstance3D.new()
+		var arterial_mesh := BoxMesh.new()
+		arterial_mesh.size = Vector3(10.0, 0.14, 260.0) if is_north_south else Vector3(260.0, 0.14, 10.0)
+		arterial.mesh = arterial_mesh
+		arterial.position = Vector3(center.x * 0.617647, 0.025, center.z * 0.617647)
+		arterial.material_override = arterial_material
+		region_root.add_child(arterial)
+		# A connected 3-by-3 street grid gives the satellite town a readable urban footprint.
+		for street_offset in [-36.0, 0.0, 36.0]:
+			var cross_street := MeshInstance3D.new()
+			var cross_mesh := BoxMesh.new()
+			cross_mesh.size = Vector3(112.0, 0.12, 7.0) if is_north_south else Vector3(7.0, 0.12, 112.0)
+			cross_street.mesh = cross_mesh
+			cross_street.position = center + (Vector3(street_offset, 0.035, 0.0) if is_north_south else Vector3(0.0, 0.035, street_offset))
+			cross_street.material_override = local_road_material
+			region_root.add_child(cross_street)
+		for street_offset in [-36.0, 0.0, 36.0]:
+			var longitudinal_street := MeshInstance3D.new()
+			var longitudinal_mesh := BoxMesh.new()
+			longitudinal_mesh.size = Vector3(7.0, 0.12, 112.0) if is_north_south else Vector3(112.0, 0.12, 7.0)
+			longitudinal_street.mesh = longitudinal_mesh
+			longitudinal_street.position = center + (Vector3(0.0, 0.035, street_offset) if is_north_south else Vector3(street_offset, 0.035, 0.0))
+			longitudinal_street.material_override = local_road_material
+			region_root.add_child(longitudinal_street)
 		var name_tag := Label3D.new()
 		name_tag.name = town_name + "_RegionalSign"
 		name_tag.text = town_name + "  •  REGIONAL CITY"
-		name_tag.font_size = 42
-		name_tag.pixel_size = 0.012
-		name_tag.position = center + Vector3(0.0, 18.0, -48.0)
+		name_tag.font_size = 56
+		name_tag.pixel_size = 0.014
+		name_tag.position = center + Vector3(0.0, 22.0, -62.0)
 		name_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		name_tag.modulate = Color(0.94, 0.96, 0.91)
 		region_root.add_child(name_tag)
-		for building_index in range(12):
-			var row := building_index / 4
-			var column := building_index % 4
-			var local_x := (float(column) - 1.5) * 15.0
-			var local_z := (float(row) - 1.0) * 17.0
+		# 6 x 6 mixed-use blocks (36 buildings per town), with varied heights and silhouettes.
+		for building_index in range(36):
+			var row := building_index / 6
+			var column := building_index % 6
+			var local_x := (float(column) - 2.5) * 15.0
+			var local_z := (float(row) - 2.5) * 15.0
 			var building_root := Node3D.new()
 			building_root.name = town_name + "_Building_%02d" % building_index
 			building_root.position = center + Vector3(local_x, 0.0, local_z)
 			region_root.add_child(building_root)
 			var style := "home"
-			var floors := 2 + ((building_index * 3 + seed_value) % 5)
+			var floors := 2 + ((building_index * 3 + seed_value) % 7)
 			var paint := Color(0.72, 0.65, 0.53)
-			if building_index % 4 == 1:
+			if building_index % 6 == 1 or building_index % 6 == 4:
 				style = "shop"
-				floors = 2 + (building_index % 4)
+				floors = 2 + (building_index % 5)
 				paint = Color(0.63, 0.70, 0.72)
-			elif building_index % 4 == 3:
+			elif building_index % 6 == 3:
 				style = "factory"
-				floors = 2 + (building_index % 3)
+				floors = 2 + (building_index % 4)
 				paint = Color(0.58, 0.60, 0.55)
 			_build_building(building_root, floors, paint, style)
-	_set_status("Regional world expanded: four neighboring cities connected by arterial corridors.")
+	_set_status("Regional world expanded: four connected neighboring cities with 144 mixed-use buildings.")
 
 
 func _create_city_edge() -> void:
