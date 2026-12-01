@@ -3233,10 +3233,11 @@ func _create_trains() -> void:
 		train.set_meta("dispatch_wait_remaining", RailTimetable.scheduled_delay(index, 2.0))
 		# Distinct detailed CC0 rail models: metro passenger unit, rail locomotive
 		# for freight, and the separately sourced detailed locomotive for express.
-		var train_path := "res://assets/models/transit_real/subway_train.glb"
-		if index == 1:
-			train_path = "res://assets/models/transit_real/train_locomotive.glb"
-		elif index == 2:
+		# Every consist now has a dedicated powered locomotive at its head.
+		# Passenger and freight use the detailed standard locomotive; express
+		# uses the high-detail locomotive. Each pulls one aligned coach.
+		var train_path := "res://assets/models/transit_real/train_locomotive.glb"
+		if index == 2:
 			train_path = "res://assets/models/transit_real/train_locomotive_hd.glb"
 		if ResourceLoader.exists(train_path):
 			var train_scene := load(train_path) as PackedScene
@@ -3375,7 +3376,7 @@ func _update_trains(delta: float) -> void:
 		var a: Vector3 = rail_network[current_key]
 		var b: Vector3 = rail_network[next_key] if rail_network.has(next_key) else a
 		var direction := (b - a).normalized()
-		var speed := 7.0
+		var speed := [10.0, 8.0, 15.0][index]
 		var signal_aspect := RailOperations.signal_state(current_key, next_key, str(index), block_occupancy)
 		train.set_meta("signal_state", signal_aspect)
 		_set_rail_signal_aspect(current_key, signal_aspect)
