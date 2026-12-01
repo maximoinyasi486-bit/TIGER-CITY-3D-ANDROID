@@ -3156,7 +3156,7 @@ func _create_trains() -> void:
 		if ResourceLoader.exists(coach_path):
 			var coach_scene := load(coach_path) as PackedScene
 			if coach_scene:
-				for coach_index in 3:
+				for coach_index in 1:
 					var coach_model := coach_scene.instantiate() as Node3D
 					if coach_model:
 						coach_model.name = "Coach_%02d" % (coach_index + 1)
@@ -3166,7 +3166,7 @@ func _create_trains() -> void:
 						coach_model.position.x = -10.5 * float(coach_index + 1)
 						train.add_child(coach_model)
 		else:
-			push_warning("Train coach asset missing; train will run without the requested ten coaches: " + coach_path)
+			push_warning("Train coach asset missing; train will run without its single passenger coach: " + coach_path)
 		if not ResourceLoader.exists(train_path):
 			push_warning("Train model missing: " + train_path)
 		if train.get_child_count() == 0:
