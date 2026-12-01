@@ -11,12 +11,14 @@ from trimesh.visual.texture import TextureVisuals
 scene = trimesh.Scene()
 def material(name, rgba, metallic=0.0, rough=0.5):
     return PBRMaterial(name=name, baseColorFactor=rgba, metallicFactor=metallic, roughnessFactor=rough)
-blue=material("Metallic cobalt cab paint",[24,72,112,255],.72,.28)
-silver=material("Pearl silver trailer panels",[190,198,202,255],.58,.32)
-rubber=material("Commercial tyre rubber",[22,24,26,255],.02,.94)
-glass=material("Tinted laminated safety glass",[35,78,94,225],.42,.16)
-chrome=material("Brushed stainless steel",[174,184,190,255],.88,.22)
-black=material("Graphite chassis and trim",[34,39,43,255],.38,.62)
+# Restrained automotive PBR values: painted metal stays satin rather than
+# mirror-like, the trailer reads as painted aluminium, and rubber remains matte.
+blue=material("Satin deep-blue cab paint",[32,74,105,255],.28,.38)
+silver=material("Painted aluminium trailer panels",[176,184,188,255],.22,.48)
+rubber=material("Commercial tyre rubber",[22,24,26,255],.0,.96)
+glass=material("Tinted laminated safety glass",[35,78,94,225],.12,.24)
+chrome=material("Brushed stainless steel",[174,184,190,255],.62,.30)
+black=material("Graphite chassis and trim",[34,39,43,255],.08,.72)
 white=material("LED headlamps",[245,244,220,255],.15,.18)
 red=material("Red rear lamps",[190,20,14,255],.15,.25)
 amber=material("Amber marker lamps",[255,142,18,255],.12,.3)
