@@ -51,7 +51,7 @@ func _capture_city() -> void:
 	# Create a controlled canal-crossing test fixture in the existing starter waterway.
 	# Remove only the three canal tiles occupied by the test bridge and its road approaches.
 	for child in city_items.get_children():
-		if child is Node3D and child.name == "Canal":
+		if child is Node3D and str(child.name).begins_with("Canal"):
 			var canal_node := child as Node3D
 			if absf(canal_node.position.z - 40.0) < 0.1 and absf(canal_node.position.x) <= 4.1:
 				city_items.remove_child(canal_node)
