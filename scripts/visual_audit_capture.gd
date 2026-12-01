@@ -155,7 +155,7 @@ func _capture_city() -> void:
 	var canal_water_surfaces := 0
 	var closeup_canal_found := false
 	for child in city_items.get_children():
-		if child is Node3D and child.name == "Canal":
+		if child is Node3D and str(child.name).begins_with("Canal_"):
 			var canal_node := child as Node3D
 			var canal_world_position := canal_node.global_position
 			var canal_local_position := canal_node.position
