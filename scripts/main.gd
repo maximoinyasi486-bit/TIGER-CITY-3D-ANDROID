@@ -3374,7 +3374,7 @@ func _update_trains(delta: float) -> void:
 		var a: Vector3 = rail_network[current_key]
 		var b: Vector3 = rail_network[next_key] if rail_network.has(next_key) else a
 		var direction := (b - a).normalized()
-		var speed := [10.0, 8.0, 15.0][index]
+		var speed: float = [10.0, 8.0, 15.0][index]
 		var signal_aspect := RailOperations.signal_state(current_key, next_key, str(index), block_occupancy)
 		train.set_meta("signal_state", signal_aspect)
 		_set_rail_signal_aspect(current_key, signal_aspect)
