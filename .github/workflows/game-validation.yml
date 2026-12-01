@@ -102,9 +102,22 @@ jobs:
       - name: Import project and validate scripts and GLB assets
         run: |
           godot --version
-          # Avoid Godot's headless dummy texture backend: GLB importers access
-          # texture storage while baking embedded material textures.
-          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --editor --path . --quit
+          # Wait for Godot's complete import pass. --quit aborts the asynchronous
+          # editor filesystem scan and leaves JPG/GLB resources unavailable to
+          # the following runtime and visual-audit processes.
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --editor --path . --import
+          # Fail early if the import pass did not create Godot sidecar metadata
+          # for the runtime-critical source assets.
+          for file in \
+            assets/textures/terrain/grass_albedo.jpg \
+            assets/textures/terrain/grass_normal.jpg \
+            assets/textures/terrain/dirt_albedo.jpg \
+            assets/textures/terrain/dirt_normal.jpg \
+            assets/textures/terrain/asphalt_normal.jpg \
+            assets/models/transit_real/train_coach.glb \
+            assets/models/transit_real/train_locomotive.glb; do
+            test -s "$file.import" || { echo "Missing Godot import metadata: $file.import"; exit 1; }
+          done
 
       - name: Launch gameplay smoke test
         run: |
