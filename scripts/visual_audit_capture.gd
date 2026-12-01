@@ -126,7 +126,7 @@ func _capture_city() -> void:
 	# Four targeted views replace the old single distant overview so road seams,
 	# bridge banks, building facades and rail/station alignment can be inspected.
 	var audit_views := [
-		{"name": "regional-world", "target": Vector3(0.0, 0.0, 0.0), "offset": Vector3(0.0, 620.0, 620.0), "size": 780.0},
+		{"name": "regional-world", "target": Vector3(0.0, 0.0, 0.0), "offset": Vector3(0.0, 480.0, 520.0), "size": 600.0},
 		{"name": "junction", "target": Vector3(-4.0, 0.0, 0.0), "offset": Vector3(8.0, 10.0, 10.0), "size": 13.0},
 		{"name": "canal-bridge", "target": Vector3(0.0, 0.0, 40.0), "offset": Vector3(0.0, 10.0, 18.0), "size": 14.0},
 		{"name": "building-facades", "target": Vector3(-4.0, 1.0, -8.0), "offset": Vector3(9.0, 9.0, 12.0), "size": 17.0},
