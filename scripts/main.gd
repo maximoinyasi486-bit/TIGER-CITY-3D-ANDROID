@@ -2192,20 +2192,17 @@ func _build_rail(root: Node3D) -> void:
 
 
 func _build_rail_viaduct(root: Node3D, lift: float) -> void:
-	# Reinforced deck directly beneath the ballast, with paired piers that reach
-	# the local ground plane. The deck overlaps neighbouring spans to hide seams.
-	var concrete := _material(Color(0.48, 0.51, 0.52), 0.08, 0.88)
-	_box_material(root, Vector3(4.6, 0.52, GRID + 0.72), Vector3(0, -0.30, 0), concrete)
-	_box_material(root, Vector3(4.9, 0.18, 0.34), Vector3(0, -0.04, -GRID * 0.5), concrete)
-	_box_material(root, Vector3(4.9, 0.18, 0.34), Vector3(0, -0.04, GRID * 0.5), concrete)
+	# A continuous-looking girder supports the ballast. Keep the underside clear
+	# between spans: per-tile transverse caps created repeated white bars across
+	# the rails in the camera view and visually read as floating crossbeams.
+	var concrete := _material(Color(0.40, 0.44, 0.46), 0.08, 0.9)
+	_box_material(root, Vector3(4.45, 0.42, GRID + 0.72), Vector3(0, -0.31, 0), concrete)
 	var pier_height: float = maxf(1.0, lift + 0.02)
-	for x in [-1.55, 1.55]:
-		_box_material(root, Vector3(0.62, pier_height, 0.62), Vector3(x, -pier_height * 0.5 - 0.02, 0), concrete)
-	# A transverse pier cap ties the two columns into one recognisable support bent.
-	_box_material(root, Vector3(4.0, 0.30, 0.82), Vector3(0, -0.18, 0), concrete)
-	# Low parapets make the elevated span read as a railway bridge, not floating track.
-	for x in [-2.18, 2.18]:
-		_box_material(root, Vector3(0.16, 0.62, GRID + 0.72), Vector3(x, 0.10, 0), concrete)
+	for x in [-1.58, 1.58]:
+		_box_material(root, Vector3(0.48, pier_height, 0.48), Vector3(x, -pier_height * 0.5 - 0.02, 0), concrete)
+	# Slim continuous side parapets; no cross-track beams or end caps.
+	for x in [-2.16, 2.16]:
+		_box_material(root, Vector3(0.12, 0.38, GRID + 0.72), Vector3(x, 0.06, 0), concrete)
 
 
 func _create_rail_signal(root: Node3D, rail_key: String) -> void:
@@ -2290,24 +2287,17 @@ func _build_canal(root: Node3D) -> void:
 		_box(root, Vector3(0.10, 0.32, GRID), Vector3(side * 1.37, 0.10, 0), Color(0.42, 0.43, 0.40), 0.0, 0.9)
 
 func _build_bridge(root: Node3D) -> void:
-	# The shared road-network mesh supplies the asphalt continuously across
-	# this tile. This node contributes only the structural deck and side rails.
-	# Keep the structure aligned to the road's local Z axis; neighbourhood
-	# orientation rotates the complete bridge for east-west crossings.
-	var concrete := _material(Color(0.56, 0.58, 0.58), 0.08, 0.84)
-	var barrier := _material(Color(0.72, 0.74, 0.72), 0.12, 0.68)
-	var deck_width := 6.55
-	var deck_length := GRID + 0.12
-	_box_material(root, Vector3(deck_width, 0.24, deck_length),
-		Vector3(0.0, -0.035, 0.0), concrete)
+	# Asphalt is supplied by the shared road mesh. Keep only a thin structural
+	# soffit and restrained longitudinal edge rails so no pale cross-slab
+	# protrudes into the road approaches or canal opening.
+	var concrete := _material(Color(0.43, 0.47, 0.48), 0.08, 0.9)
+	var barrier := _material(Color(0.48, 0.52, 0.53), 0.18, 0.78)
+	var deck_length := GRID + 0.08
+	_box_material(root, Vector3(6.35, 0.16, deck_length),
+		Vector3(0.0, -0.12, 0.0), concrete)
 	for side in [-1.0, 1.0]:
-		_box_material(root, Vector3(0.16, 0.48, deck_length),
-			Vector3(side * 3.18, 0.325, 0.0), barrier)
-	# Short abutment seats support the deck without tall piers protruding
-	# through the canal bed or creating a false transverse wall.
-	for side in [-1.0, 1.0]:
-		_box_material(root, Vector3(0.72, 0.46, 0.42),
-			Vector3(side * 2.35, -0.36, 0.0), concrete)
+		_box_material(root, Vector3(0.11, 0.30, deck_length),
+			Vector3(side * 3.16, 0.13, 0.0), barrier)
 
 
 func _build_station(root: Node3D) -> void:
