@@ -7,6 +7,7 @@ extends Node3D
 const GRID := 4.0
 const CITY_LIMIT := 96.0
 const LAND_LIMIT := 200.0
+const WORLD_LIMIT := 520.0
 const SAVE_PATH := "user://tiger_city_save.json"
 const SAVE_VERSION := 5
 const SAVE_TMP_PATH := "user://tiger_city_save.tmp"
@@ -213,6 +214,7 @@ func _setup_world() -> void:
 	_create_plot_overlay()
 	_create_starting_roads()
 	_create_starting_district()
+	_create_neighboring_cities()
 
 func _make_terrain_texture() -> Texture2D:
 	var image := Image.create(256, 256, false, Image.FORMAT_RGBA8)
@@ -266,8 +268,10 @@ func _create_terrain_mesh() -> void:
 	terrain_biome_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
 	terrain_biome_noise.frequency = 0.026
 	terrain_biome_noise.fractal_octaves = 3
-	const TERRAIN_HALF_SIZE := 210.0
-	const TERRAIN_STEPS := 168
+	# Extend the level world far beyond the player's starter-city boundary so
+	# neighboring towns and regional transport corridors are part of the same map.
+	const TERRAIN_HALF_SIZE := 540.0
+	const TERRAIN_STEPS := 216
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for z in range(TERRAIN_STEPS):
@@ -504,6 +508,76 @@ func _update_plot_overlay() -> void:
 	plot_overlay.queue_free()
 	plot_overlay = null
 	_create_plot_overlay()
+
+func _create_neighboring_cities() -> void:
+	# Four visible satellite towns sit beyond the player's buildable city boundary.
+	# They use the same licensed building assets as the player city, but remain
+	# background regional settlements rather than occupying player-owned plots.
+	var region_root := Node3D.new()
+	region_root.name = "RegionalNeighborCities"
+	add_child(region_root)
+	var towns := [
+		{"name": "NORTHFIELD", "center": Vector3(0.0, 0.0, -340.0), "seed": 11},
+		{"name": "EASTPORT", "center": Vector3(340.0, 0.0, 0.0), "seed": 23},
+		{"name": "SOUTHGATE", "center": Vector3(0.0, 0.0, 340.0), "seed": 37},
+		{"name": "WESTHAVEN", "center": Vector3(-340.0, 0.0, 0.0), "seed": 49}
+	]
+	var road_material := _material(Color(0.19, 0.20, 0.20), 0.02, 0.88)
+	for town in towns:
+		var center: Vector3 = town["center"]
+		var town_name := str(town["name"])
+		var seed_value := int(town["seed"])
+		var outward := Vector2(signf(center.x), signf(center.z))
+		# A continuous regional arterial links the edge of the playable city to
+		# each neighboring settlement; the existing starter arterial meets it.
+		var road := MeshInstance3D.new()
+		var road_mesh := BoxMesh.new()
+		road_mesh.size = Vector3(10.0, 0.12, 260.0) if absf(center.z) > 0.1 else Vector3(260.0, 0.12, 10.0)
+		road.mesh = road_mesh
+		road.position = Vector3(center.x * 0.5, 0.025, center.z * 0.5)
+		road.material_override = road_material
+		region_root.add_child(road)
+		# Two local streets form a legible town grid around the settlement core.
+		for street_offset in [-22.0, 22.0]:
+			var local_street := MeshInstance3D.new()
+			var local_mesh := BoxMesh.new()
+			local_mesh.size = Vector3(74.0, 0.10, 7.0) if absf(center.z) > 0.1 else Vector3(7.0, 0.10, 74.0)
+			local_street.mesh = local_mesh
+			local_street.position = center + (Vector3(street_offset, 0.02, 0.0) if absf(center.z) > 0.1 else Vector3(0.0, 0.02, street_offset))
+			local_street.material_override = road_material
+			region_root.add_child(local_street)
+		var name_tag := Label3D.new()
+		name_tag.name = town_name + "_RegionalSign"
+		name_tag.text = town_name + "  •  REGIONAL CITY"
+		name_tag.font_size = 42
+		name_tag.pixel_size = 0.012
+		name_tag.position = center + Vector3(0.0, 18.0, -48.0)
+		name_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		name_tag.modulate = Color(0.94, 0.96, 0.91)
+		region_root.add_child(name_tag)
+		for building_index in range(12):
+			var row := building_index / 4
+			var column := building_index % 4
+			var local_x := (float(column) - 1.5) * 15.0
+			var local_z := (float(row) - 1.0) * 17.0
+			var building_root := Node3D.new()
+			building_root.name = town_name + "_Building_%02d" % building_index
+			building_root.position = center + Vector3(local_x, 0.0, local_z)
+			region_root.add_child(building_root)
+			var style := "home"
+			var floors := 2 + ((building_index * 3 + seed_value) % 5)
+			var paint := Color(0.72, 0.65, 0.53)
+			if building_index % 4 == 1:
+				style = "shop"
+				floors = 2 + (building_index % 4)
+				paint = Color(0.63, 0.70, 0.72)
+			elif building_index % 4 == 3:
+				style = "factory"
+				floors = 2 + (building_index % 3)
+				paint = Color(0.58, 0.60, 0.55)
+			_build_building(building_root, floors, paint, style)
+	_set_status("Regional world expanded: four neighboring cities connected by arterial corridors.")
+
 
 func _create_city_edge() -> void:
 	for side in 4:
@@ -1435,8 +1509,8 @@ func _pan_camera(relative: Vector2) -> void:
 		forward = forward.normalized()
 	camera_pivot.position -= right * relative.x * distance * 0.0011
 	camera_pivot.position += forward * relative.y * distance * 0.0011
-	camera_pivot.position.x = clampf(camera_pivot.position.x, -LAND_LIMIT, LAND_LIMIT)
-	camera_pivot.position.z = clampf(camera_pivot.position.z, -LAND_LIMIT, LAND_LIMIT)
+	camera_pivot.position.x = clampf(camera_pivot.position.x, -WORLD_LIMIT, WORLD_LIMIT)
+	camera_pivot.position.z = clampf(camera_pivot.position.z, -WORLD_LIMIT, WORLD_LIMIT)
 
 func _zoom_camera(amount: float) -> void:
 	var distance := camera.position.length()
