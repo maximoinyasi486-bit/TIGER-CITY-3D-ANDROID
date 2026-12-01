@@ -56,6 +56,9 @@ func _capture_city() -> void:
 			if absf(canal_node.position.z - 40.0) < 0.1 and absf(canal_node.position.x) <= 4.1:
 				city_items.remove_child(canal_node)
 				canal_node.free()
+	# Recreate the actual canal under the crossing after clearing the test cells.
+	# The previous fixture removed this canal and accidentally left only the bridge deck.
+	game.call("_add_city_item", "canal", Vector3(0.0, 0.0, 40.0), false)
 	game.call("_add_city_item", "road", Vector3(-8.0, 0.0, 40.0), false)
 	game.call("_add_city_item", "bridge", Vector3(-4.0, 0.0, 40.0), false)
 	game.call("_add_city_item", "bridge", Vector3(0.0, 0.0, 40.0), false)
@@ -142,8 +145,11 @@ func _capture_city() -> void:
 		return
 
 	var canal_water_surfaces := 0
+	var closeup_canal_found := false
 	for child in city_items.get_children():
 		if child is Node3D and child.name == "Canal":
+			if absf(child.position.x) < 0.1 and absf(child.position.z - 40.0) < 0.1:
+				closeup_canal_found = true
 			var pending_canal: Array[Node] = [child]
 			while not pending_canal.is_empty():
 				var canal_part: Node = pending_canal.pop_back()
@@ -152,8 +158,8 @@ func _capture_city() -> void:
 				for canal_child in canal_part.get_children():
 					pending_canal.append(canal_child)
 	print("VISUAL_AUDIT_CANAL_WATER_SURFACES=", canal_water_surfaces)
-	if canal_water_surfaces < 1:
-		push_error("Visual audit failed: close-up canal view has no visible water surface")
+	if canal_water_surfaces < 1 or not closeup_canal_found:
+		push_error("Visual audit failed: close-up crossing fixture has no visible canal water surface")
 		quit(1)
 		return
 
