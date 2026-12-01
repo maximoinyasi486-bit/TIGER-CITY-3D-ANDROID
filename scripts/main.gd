@@ -2340,7 +2340,9 @@ func _build_drainage(root: Node3D) -> void:
 func _build_canal(root: Node3D) -> void:
 	# Wide, deep, continuous waterway sized for a small cargo vessel or boat.
 	_box(root, Vector3(4.0, 0.28, GRID), Vector3(0, -0.34, 0), Color(0.38, 0.32, 0.23), 0.0, 0.98)
-	_box(root, Vector3(2.85, 0.12, GRID), Vector3(0, 0.10, 0), Color(0.035, 0.34, 0.52), 0.18, 0.12)
+	# Recess the water below road-deck level so bridge slabs do not intersect
+	# the water surface or create translucent-looking overlaps at the crossing.
+	_box(root, Vector3(2.85, 0.10, GRID), Vector3(0, -0.12, 0), Color(0.035, 0.30, 0.46), 0.12, 0.18)
 	for side in [-1.0, 1.0]:
 		_box(root, Vector3(0.58, 0.42, GRID), Vector3(side * 1.68, 0.02, 0), Color(0.48, 0.40, 0.28), 0.0, 0.96)
 		_box(root, Vector3(0.10, 0.32, GRID), Vector3(side * 1.37, 0.10, 0), Color(0.42, 0.43, 0.40), 0.0, 0.9)
@@ -2351,12 +2353,18 @@ func _build_bridge(root: Node3D) -> void:
 	# protrudes into the road approaches or canal opening.
 	var concrete := _material(Color(0.43, 0.47, 0.48), 0.08, 0.9)
 	var barrier := _material(Color(0.48, 0.52, 0.53), 0.18, 0.78)
-	var deck_length := GRID + 0.08
-	_box_material(root, Vector3(6.35, 0.16, deck_length),
-		Vector3(0.0, -0.12, 0.0), concrete)
+	var deck_length := GRID + 0.16
+	# The road surface is at local Y=0.19. Put the deck top on that exact
+	# plane, with enough width to meet the shared 6.55 m asphalt ribbon.
+	_box_material(root, Vector3(6.72, 0.16, deck_length),
+		Vector3(0.0, 0.11, 0.0), concrete)
 	for side in [-1.0, 1.0]:
-		_box_material(root, Vector3(0.11, 0.30, deck_length),
-			Vector3(side * 3.16, 0.13, 0.0), barrier)
+		_box_material(root, Vector3(0.13, 0.34, deck_length),
+			Vector3(side * 3.27, 0.42, 0.0), barrier)
+	# Continuous longitudinal steel girders carry the deck between canal banks.
+	for side in [-1.0, 1.0]:
+		_box_material(root, Vector3(0.22, 0.42, deck_length),
+			Vector3(side * 2.72, -0.17, 0.0), concrete)
 
 
 func _build_station(root: Node3D) -> void:
@@ -3051,23 +3059,27 @@ func _create_traffic() -> void:
 	road_keys.sort()
 	if road_keys.is_empty():
 		return
+	var used_spawn_points: Array[Vector3] = []
 	for index in vehicle_paths.size():
 		var vehicle := Node3D.new()
 		vehicle.name = "TrafficVehicle_%02d_%s" % [index + 1, "Truck" if index < 8 else "RoadUser"]
-		# Keep the heavy fleet visible on the main east-west avenue at launch;
-		# cars and service vehicles use the north-south avenue. Both are real road tiles.
-		var start_key := ""
-		if index < 8:
-			start_key = _cell_key(Vector3(-68.0 + float(index) * 16.0, 0.0, 0.0))
-		else:
-			# Spread ordinary road users across the full connected road graph.
-			# The old 4 m north-south spawn interval put several long vehicles
-			# nose-to-tail at startup before the traffic controller could brake.
-			var distributed_slot := posmod((index - 8) * 13 + 9, road_keys.size())
-			start_key = str(road_keys[distributed_slot])
-		if not road_network.has(start_key):
-			var slot := int(float(index) * float(road_keys.size()) / float(vehicle_paths.size()))
-			start_key = str(road_keys[slot % road_keys.size()])
+		# Assign every vehicle a distinct road node with a real spatial headway.
+		# This prevents the startup fleet from stacking at intersections or
+		# overlapping long trucks before the traffic controller begins braking.
+		var start_key := str(road_keys[posmod(index * maxi(1, int(road_keys.size() / vehicle_paths.size())), road_keys.size())])
+		var minimum_spacing := 15.0 if index < 8 else 11.0
+		for offset in road_keys.size():
+			var candidate_key := str(road_keys[posmod(index * maxi(1, int(road_keys.size() / vehicle_paths.size())) + offset, road_keys.size())])
+			var candidate_point: Vector3 = road_network[candidate_key]
+			var spawn_is_clear := true
+			for other_spawn in used_spawn_points:
+				if candidate_point.distance_to(other_spawn) < minimum_spacing:
+					spawn_is_clear = false
+					break
+			if spawn_is_clear:
+				start_key = candidate_key
+				break
+		used_spawn_points.append(road_network[start_key])
 		vehicle.set_meta("road_key", start_key)
 		vehicle.set_meta("route_cycle", 0)
 		var destination_key := _choose_traffic_destination(start_key, index, 0)
@@ -3218,7 +3230,7 @@ func _create_trains() -> void:
 		train.set_meta("rail_key", "")
 		train.set_meta("next_rail_key", "")
 		train.set_meta("rail_progress", float(index) * 20.0)
-		train.set_meta("dispatch_wait_remaining", RailTimetable.scheduled_delay(index, 18.0))
+		train.set_meta("dispatch_wait_remaining", RailTimetable.scheduled_delay(index, 2.0))
 		# Distinct detailed CC0 rail models: metro passenger unit, rail locomotive
 		# for freight, and the separately sourced detailed locomotive for express.
 		var train_path := "res://assets/models/transit_real/subway_train.glb"
