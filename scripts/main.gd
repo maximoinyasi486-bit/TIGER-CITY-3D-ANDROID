@@ -3060,7 +3060,11 @@ func _create_traffic() -> void:
 		if index < 8:
 			start_key = _cell_key(Vector3(-68.0 + float(index) * 16.0, 0.0, 0.0))
 		else:
-			start_key = _cell_key(Vector3(0.0, 0.0, -36.0 + float(index - 8) * 4.0))
+			# Spread ordinary road users across the full connected road graph.
+			# The old 4 m north-south spawn interval put several long vehicles
+			# nose-to-tail at startup before the traffic controller could brake.
+			var distributed_slot := posmod((index - 8) * 13 + 9, road_keys.size())
+			start_key = str(road_keys[distributed_slot])
 		if not road_network.has(start_key):
 			var slot := int(float(index) * float(road_keys.size()) / float(vehicle_paths.size()))
 			start_key = str(road_keys[slot % road_keys.size()])
@@ -3103,6 +3107,15 @@ func _orient_asset_forward_x(model: Node3D) -> void:
 	# GLB assets in this project use local -Z as their nose; the road/rail spline
 	# simulation defines forward as +X. Rotate the imported child, not its mover.
 	model.rotation.y = -PI * 0.5
+
+func _orient_train_coach_forward_x(model: Node3D) -> void:
+	# Coach assets are not guaranteed to share the locomotive's authored axis.
+	# Inspect the unrotated mesh bounds and align the longest horizontal axis to
+	# the consist's local X direction before the parent train follows the rails.
+	var bounds := _measure_model_bounds(model)
+	if bounds.size.x <= 0.001 and bounds.size.z <= 0.001:
+		return
+	model.rotation.y = 0.0 if bounds.size.x >= bounds.size.z else -PI * 0.5
 
 func _normalize_train_model(model: Node3D, target_length: float = 12.0) -> void:
 	var bounds := _measure_model_bounds(model)
@@ -3234,7 +3247,7 @@ func _create_trains() -> void:
 					if coach_model:
 						coach_model.name = "Coach_%02d" % (coach_index + 1)
 						_enhance_model_materials(coach_model)
-						_orient_asset_forward_x(coach_model)
+						_orient_train_coach_forward_x(coach_model)
 						_normalize_train_model(coach_model, 8.0)
 						coach_model.position.x = -10.5 * float(coach_index + 1)
 						train.add_child(coach_model)
