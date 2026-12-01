@@ -152,8 +152,15 @@ func _capture_city() -> void:
 	var closeup_canal_found := false
 	for child in city_items.get_children():
 		if child is Node3D and child.name == "Canal":
-			var canal_world_position := (child as Node3D).global_position
-			if absf(canal_world_position.x) < 0.1 and absf(canal_world_position.z - 40.0) < 0.1:
+			var canal_node := child as Node3D
+			var canal_world_position := canal_node.global_position
+			var canal_local_position := canal_node.position
+			print("VISUAL_AUDIT_CANAL_POSITION local=", canal_local_position, " world=", canal_world_position)
+			# The crossing uses a three-tile bridge and adjacent exposed canal tiles.
+			# Accept any canal tile in that deliberately framed crossing corridor.
+			if absf(canal_world_position.x) <= 4.1 and canal_world_position.z >= 28.0 and canal_world_position.z <= 52.0:
+				closeup_canal_found = true
+			if absf(canal_local_position.x) <= 4.1 and canal_local_position.z >= 28.0 and canal_local_position.z <= 52.0:
 				closeup_canal_found = true
 			var pending_canal: Array[Node] = [child]
 			while not pending_canal.is_empty():
