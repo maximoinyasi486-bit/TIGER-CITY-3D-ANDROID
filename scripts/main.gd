@@ -2348,16 +2348,15 @@ func _build_canal(root: Node3D) -> void:
 		_box(root, Vector3(0.10, 0.32, GRID), Vector3(side * 1.37, 0.10, 0), Color(0.42, 0.43, 0.40), 0.0, 0.9)
 
 func _build_bridge(root: Node3D) -> void:
-	# Asphalt is supplied by the shared road mesh. Keep only a thin structural
-	# soffit and restrained longitudinal edge rails so no pale cross-slab
-	# protrudes into the road approaches or canal opening.
+	# Asphalt is supplied by the shared road mesh. A structural concrete deck
+	# sits just below it, with restrained edge barriers and longitudinal girders.
 	var concrete := _material(Color(0.43, 0.47, 0.48), 0.08, 0.9)
 	var barrier := _material(Color(0.48, 0.52, 0.53), 0.18, 0.78)
 	var deck_length := GRID + 0.16
 	# The road surface is at local Y=0.19. Put the deck top on that exact
 	# plane, with enough width to meet the shared 6.55 m asphalt ribbon.
 	_box_material(root, Vector3(6.72, 0.16, deck_length),
-		Vector3(0.0, 0.11, 0.0), concrete)
+		Vector3(0.0, 0.09, 0.0), concrete)
 	for side in [-1.0, 1.0]:
 		_box_material(root, Vector3(0.13, 0.34, deck_length),
 			Vector3(side * 3.27, 0.42, 0.0), barrier)
@@ -3231,9 +3230,8 @@ func _create_trains() -> void:
 		train.set_meta("next_rail_key", "")
 		train.set_meta("rail_progress", float(index) * 20.0)
 		train.set_meta("dispatch_wait_remaining", RailTimetable.scheduled_delay(index, 2.0))
-		# Distinct detailed CC0 rail models: metro passenger unit, rail locomotive
-		# for freight, and the separately sourced detailed locomotive for express.
-		# Every consist now has a dedicated powered locomotive at its head.
+		# Each consist has a powered locomotive at its head; the express uses the
+		# higher-detail variant while passenger/freight use the standard model.
 		# Passenger and freight use the detailed standard locomotive; express
 		# uses the high-detail locomotive. Each pulls one aligned coach.
 		var train_path := "res://assets/models/transit_real/train_locomotive.glb"
