@@ -527,14 +527,13 @@ func _create_neighboring_cities() -> void:
 		var center: Vector3 = town["center"]
 		var town_name := str(town["name"])
 		var seed_value := int(town["seed"])
-		var outward := Vector2(signf(center.x), signf(center.z))
 		# A continuous regional arterial links the edge of the playable city to
 		# each neighboring settlement; the existing starter arterial meets it.
 		var road := MeshInstance3D.new()
 		var road_mesh := BoxMesh.new()
 		road_mesh.size = Vector3(10.0, 0.12, 260.0) if absf(center.z) > 0.1 else Vector3(260.0, 0.12, 10.0)
 		road.mesh = road_mesh
-		road.position = Vector3(center.x * 0.5, 0.025, center.z * 0.5)
+		road.position = Vector3(center.x * 0.617647, 0.025, center.z * 0.617647)
 		road.material_override = road_material
 		region_root.add_child(road)
 		# Two local streets form a legible town grid around the settlement core.
