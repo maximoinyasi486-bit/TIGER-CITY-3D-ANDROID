@@ -3256,7 +3256,7 @@ func _create_trains() -> void:
 				for coach_index in 1:
 					var coach_model := coach_scene.instantiate() as Node3D
 					if coach_model:
-						coach_model.name = "Coach_%02d" % (coach_index + 1)
+						coach_model.name = "Coach_%02d" % (coach_index + 2)
 						_enhance_model_materials(coach_model)
 						_orient_train_coach_forward_x(coach_model)
 						_normalize_train_model(coach_model, 8.0)
