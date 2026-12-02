@@ -15,6 +15,7 @@ const RoadRouter = preload("res://scripts/road_router.gd")
 const BusTransit = preload("res://scripts/bus_transit.gd")
 const RailOperations = preload("res://scripts/rail_operations.gd")
 const PBRMaterialLibrary = preload("res://scripts/pbr_material_library.gd")
+const PortOperations = preload("res://scripts/port_operations.gd")
 const PLOT_SIZE := 8.0
 const PLOT_PRICE := 3500
 
@@ -29,6 +30,9 @@ const BUILD_COSTS := {
 	"roundabout": 1400, "water_pipe": 220, "sewer": 240, "culvert": 480,
 	"hospital": 6200, "school_campus": 5200, "fire_station": 4800, "water_tower": 3600,
 	"sewage_plant": 5600, "wind_turbine": 5200, "container_crane": 4400,
+	"port_authority": 6200, "container_terminal": 9800, "port_warehouse": 5200,
+	"port_cold_storage": 7600, "ferry_terminal": 8400, "shipyard": 11500,
+	"coast_guard": 6800, "tugboat_depot": 5400, "marina": 4600,
 	"excavator": 2800, "bus_stop": 900, "park_fountain": 1800, "power_transformer": 2400
 }
 
@@ -62,6 +66,8 @@ var rail_network: Dictionary = {}
 var rail_switch_routes: Dictionary = {}
 var trains: Array[Node3D] = []
 var ships: Array[Node3D] = []
+var port_state: Dictionary = PortOperations.create_state()
+var port_simulation_elapsed := 0.0
 var street_lights: Array[SpotLight3D] = []
 var surface_texture_cache: Dictionary = {}
 var terrain_broad_noise: FastNoiseLite
@@ -726,6 +732,15 @@ func _setup_ui() -> void:
 	_add_tool(build_grid, "♻\nSewage plant", "sewage_plant")
 	_add_tool(build_grid, "🌬\nWind power", "wind_turbine")
 	_add_tool(build_grid, "🏗\nContainer crane", "container_crane")
+	_add_tool(build_grid, "⚓\nPort authority", "port_authority")
+	_add_tool(build_grid, "📦\nContainer terminal", "container_terminal")
+	_add_tool(build_grid, "▤\nPort warehouse", "port_warehouse")
+	_add_tool(build_grid, "❄\nCold storage", "port_cold_storage")
+	_add_tool(build_grid, "⛴\nFerry terminal", "ferry_terminal")
+	_add_tool(build_grid, "🏗\nShipyard", "shipyard")
+	_add_tool(build_grid, "🛟\nCoast guard", "coast_guard")
+	_add_tool(build_grid, "🚤\nTugboat depot", "tugboat_depot")
+	_add_tool(build_grid, "⛵\nMarina", "marina")
 	_add_tool(build_grid, "🚜\nExcavator", "excavator")
 	_add_tool(build_grid, "🚏\nBus stop", "bus_stop")
 	_add_tool(build_grid, "⛲\nFountain", "park_fountain")
@@ -816,7 +831,7 @@ func _toggle_creative_mode() -> void:
 	_play_ui_sound()
 
 func _on_build_tool_selected(mode: String) -> void:
-	if mode.begins_with("vehicle_") or mode.begins_with("preview_"):
+	if mode.begins_with("vehicle_") or mode.begins_with("preview_") or mode.begins_with("vessel_"):
 		_show_asset_preview(mode)
 		_set_status("Asset preview: " + mode.replace("vehicle_", "").replace("preview_", "").replace("_", " ").capitalize())
 		return
@@ -873,6 +888,12 @@ func _show_asset_preview(kind: String) -> void:
 		_build_modern_vehicle(asset, vehicle_kind, vehicle_paint)
 	elif CITY_ASSET_SCENES.has(kind):
 		asset = (CITY_ASSET_SCENES[kind] as PackedScene).instantiate() as Node3D
+	elif kind in ["port_authority", "container_terminal", "port_warehouse", "port_cold_storage", "ferry_terminal", "shipyard", "coast_guard", "tugboat_depot", "marina"]:
+		asset = Node3D.new()
+		_build_port_facility(asset, kind)
+	elif kind.begins_with("vessel_"):
+		asset = Node3D.new()
+		_build_port_vessel(asset, kind.replace("vessel_", ""))
 	if asset == null:
 		asset_preview_title.text = kind.replace("_", " ").to_upper() + " • NO MODEL PREVIEW"
 		return
@@ -1120,7 +1141,7 @@ func _place_item(kind: String, point: Vector3) -> void:
 	_set_status(kind.capitalize() + " built • -" + str(cost) + " coins")
 
 func _is_building_kind(kind: String) -> bool:
-	return kind in ["residential", "commercial", "industrial", "skyscraper", "hospital", "school", "school_campus", "police", "fire_station", "clinic", "power", "water", "waste", "water_tower", "sewage_plant", "container_crane"]
+	return kind in ["residential", "commercial", "industrial", "skyscraper", "hospital", "school", "school_campus", "police", "fire_station", "clinic", "power", "water", "waste", "water_tower", "sewage_plant", "container_crane", "port_authority", "container_terminal", "port_warehouse", "port_cold_storage", "ferry_terminal", "shipyard", "coast_guard", "tugboat_depot", "marina"]
 
 func _has_road_clearance(point: Vector3) -> bool:
 	# Check all eight neighbouring cells: road tiles include wide carriageways,
@@ -1189,6 +1210,8 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 			_build_station(root)
 		"hospital", "school", "school_campus", "police", "fire_station", "water_tower", "sewage_plant", "wind_turbine", "container_crane", "excavator", "bus_stop", "park_fountain", "power_transformer":
 			_build_city_asset(root, kind)
+		"port_authority", "container_terminal", "port_warehouse", "port_cold_storage", "ferry_terminal", "shipyard", "coast_guard", "tugboat_depot", "marina":
+			_build_port_facility(root, kind)
 		"residential":
 			_build_building(root, 3, Color(0.77, 0.67, 0.48), "home")
 		"commercial":
@@ -1681,6 +1704,106 @@ func _build_harbor(root: Node3D) -> void:
 		_box(ship, Vector3(0.72, 0.08, 0.54), Vector3(-0.2, 0.62, 0), Color(0.82, 0.24, 0.12))
 	root.add_child(ship)
 	ships.append(ship)
+	var berth_suffix := str(roundi(root.position.x)) + "_" + str(roundi(root.position.z))
+	port_state = PortOperations.add_berth(port_state, "cargo_" + berth_suffix, "cargo")
+	port_state = PortOperations.add_berth(port_state, "ferry_" + berth_suffix, "passenger")
+	port_state = PortOperations.dock_vessel(port_state, "cargo_ship_" + berth_suffix, "cargo", "cargo_" + berth_suffix, 60)
+	port_state = PortOperations.queue_passengers(port_state, 18)
+	port_state = PortOperations.dock_vessel(port_state, "ferry_" + berth_suffix, "ferry", "ferry_" + berth_suffix, 40)
+
+
+func _build_port_facility(root: Node3D, kind: String) -> void:
+	var concrete := _material(Color(0.48, 0.51, 0.52), 0.05, 0.88)
+	var steel := _material(Color(0.14, 0.19, 0.23), 0.78, 0.34)
+	var glass := _material(Color(0.055, 0.22, 0.30, 0.88), 0.22, 0.16)
+	var safety := _material(Color(0.92, 0.48, 0.08), 0.18, 0.48)
+	var white := _material(Color(0.78, 0.82, 0.82), 0.08, 0.62)
+	_box_material(root, Vector3(3.9, 0.22, 3.9), Vector3(0, 0.11, 0), concrete)
+	match kind:
+		"port_authority":
+			_box_material(root, Vector3(3.35, 1.85, 2.8), Vector3(0, 1.08, 0), white)
+			_box_material(root, Vector3(3.42, 0.18, 2.9), Vector3(0, 2.06, 0), steel)
+			for x in [-1.15, -0.38, 0.38, 1.15]:
+				_box_material(root, Vector3(0.52, 1.05, 0.06), Vector3(x, 1.30, -1.43), glass)
+			_box_material(root, Vector3(0.12, 2.2, 0.12), Vector3(1.52, 3.0, 1.1), steel)
+			_box_material(root, Vector3(1.1, 0.08, 0.08), Vector3(1.52, 4.05, 1.1), safety)
+		"container_terminal":
+			_box_material(root, Vector3(3.55, 1.45, 2.25), Vector3(0, 0.95, 0), white)
+			_box_material(root, Vector3(3.7, 0.16, 2.4), Vector3(0, 1.76, 0), steel)
+			for x in [-1.15, 0.0, 1.15]:
+				_box_material(root, Vector3(0.92, 0.78, 0.82), Vector3(x, 0.62, 1.35), _material(Color(0.72, 0.20, 0.10) if x < 0 else (Color(0.12, 0.34, 0.55) if x > 0 else Color(0.78, 0.58, 0.12)), 0.12, 0.72))
+			_box_material(root, Vector3(0.10, 2.8, 0.10), Vector3(-1.72, 1.55, -1.0), steel)
+			_box_material(root, Vector3(0.10, 2.8, 0.10), Vector3(1.72, 1.55, -1.0), steel)
+			_box_material(root, Vector3(3.5, 0.10, 0.10), Vector3(0, 2.92, -1.0), safety)
+		"port_warehouse", "port_cold_storage":
+			_box_material(root, Vector3(3.55, 1.55, 2.8), Vector3(0, 0.98, 0), white)
+			_box_material(root, Vector3(3.72, 0.16, 2.95), Vector3(0, 1.82, 0), steel)
+			for x in [-1.1, 0.0, 1.1]:
+				_box_material(root, Vector3(0.78, 1.05, 0.08), Vector3(x, 0.82, -1.44), glass if kind == "port_cold_storage" else steel)
+			if kind == "port_cold_storage":
+				for x in [-1.1, 1.1]:
+					_box_material(root, Vector3(0.55, 0.38, 0.55), Vector3(x, 2.08, 0.72), steel)
+					_box_material(root, Vector3(0.35, 0.10, 0.35), Vector3(x, 2.32, 0.72), white)
+		"ferry_terminal":
+			_box_material(root, Vector3(3.5, 1.35, 2.0), Vector3(0, 0.85, 0), glass)
+			_box_material(root, Vector3(3.9, 0.18, 2.4), Vector3(0, 1.62, 0), steel)
+			for x in [-1.55, 1.55]:
+				_box_material(root, Vector3(0.12, 2.3, 0.12), Vector3(x, 1.25, 0.0), steel)
+			_box_material(root, Vector3(3.7, 0.12, 1.1), Vector3(0, 0.32, 1.42), concrete)
+			_box_material(root, Vector3(3.3, 0.06, 0.12), Vector3(0, 0.38, 1.95), safety)
+		"shipyard":
+			_box_material(root, Vector3(3.7, 0.14, 3.5), Vector3(0, 0.22, 0), steel)
+			for x in [-1.4, 1.4]:
+				_box_material(root, Vector3(0.16, 2.5, 0.16), Vector3(x, 1.35, -0.8), safety)
+				_box_material(root, Vector3(0.16, 2.5, 0.16), Vector3(x, 1.35, 0.8), safety)
+			_box_material(root, Vector3(3.0, 0.18, 0.18), Vector3(0, 2.62, 0), steel)
+			_box_material(root, Vector3(1.5, 0.48, 0.65), Vector3(0, 0.55, 0), _material(Color(0.08, 0.18, 0.25), 0.35, 0.34))
+		"coast_guard":
+			_box_material(root, Vector3(3.1, 1.25, 2.7), Vector3(0, 0.82, 0), white)
+			_box_material(root, Vector3(1.25, 1.0, 1.15), Vector3(0.82, 1.95, 0.45), glass)
+			_box_material(root, Vector3(1.5, 0.12, 1.4), Vector3(0.82, 2.52, 0.45), safety)
+			_box_material(root, Vector3(0.08, 1.25, 0.08), Vector3(1.25, 3.18, 0.45), steel)
+			_build_port_vessel(root, "patrol")
+		"tugboat_depot":
+			_box_material(root, Vector3(3.2, 1.25, 2.8), Vector3(0, 0.82, 0), white)
+			_box_material(root, Vector3(3.5, 0.16, 3.0), Vector3(0, 1.52, 0), steel)
+			_build_port_vessel(root, "tug")
+		"marina":
+			for z in [-1.25, 0.0, 1.25]:
+				_box_material(root, Vector3(0.72, 0.18, 1.0), Vector3(0, 0.35, z), _material(Color(0.43, 0.35, 0.24), 0.0, 0.84))
+				for x in [-0.38, 0.38]:
+					_box_material(root, Vector3(0.08, 0.5, 0.08), Vector3(x, 0.60, z), steel)
+
+func _build_port_vessel(root: Node3D, vessel_type: String) -> void:
+	var hull_color := Color(0.035, 0.16, 0.22)
+	var cabin_color := Color(0.82, 0.86, 0.84)
+	var accent := Color(0.92, 0.28, 0.08)
+	var length := 2.7
+	var width := 0.95
+	if vessel_type == "ferry":
+		length = 3.55
+		width = 1.28
+		hull_color = Color(0.045, 0.20, 0.34)
+	elif vessel_type == "yacht":
+		length = 2.5
+		width = 0.82
+		hull_color = Color(0.92, 0.92, 0.88)
+		accent = Color(0.08, 0.30, 0.48)
+	elif vessel_type == "patrol":
+		length = 2.4
+		width = 0.82
+		hull_color = Color(0.08, 0.18, 0.26)
+	elif vessel_type == "tug":
+		length = 2.2
+		width = 1.05
+		accent = Color(0.95, 0.62, 0.08)
+	_box(root, Vector3(length, 0.34, width), Vector3.ZERO, hull_color, 0.25, 0.34)
+	_box(root, Vector3(length * 0.48, 0.54, width * 0.72), Vector3(-length * 0.12, 0.40, 0), cabin_color, 0.08, 0.48)
+	_box(root, Vector3(length * 0.40, 0.27, width * 0.74), Vector3(-length * 0.12, 0.50, 0), Color(0.045, 0.18, 0.25), 0.18, 0.16)
+	_box(root, Vector3(0.16, 0.28, 0.16), Vector3(-length * 0.38, 0.78, 0), _material(Color(0.14, 0.18, 0.20), 0.72, 0.32))
+	_box(root, Vector3(length * 0.22, 0.10, width * 0.72), Vector3(length * 0.28, 0.22, 0), _material(accent, 0.22, 0.38))
+	for side in [-1.0, 1.0]:
+		_box(root, Vector3(0.08, 0.10, 0.08), Vector3(length * 0.38, 0.28, side * width * 0.34), _material(Color(1.0, 0.82, 0.48), 0.0, 0.24))
 
 func _build_building(root: Node3D, floors: int, paint: Color, style: String) -> void:
 	var asset_path := "res://assets/models/buildings/residential.glb"
@@ -2730,6 +2853,10 @@ func _process(delta: float) -> void:
 		expenses_per_minute = road_cost + transit_cost + utility_cost + public_service_cost
 		money += income_per_minute - expenses_per_minute
 		_refresh_stats()
+	port_simulation_elapsed += delta
+	if port_simulation_elapsed >= 1.0:
+		port_simulation_elapsed = 0.0
+		port_state = PortOperations.advance(port_state, 1.0)
 	_update_daylight()
 
 func _update_daylight() -> void:
@@ -2947,6 +3074,7 @@ func _save_city(show_message := true) -> void:
 		"creative_mode": creative_mode,
 		"day_clock": day_clock,
 		"items": placed_items,
+		"port_state": port_state,
 		"bus_routes": bus_routes,
 		"bus_fare_revenue": bus_fare_revenue,
 		"owned_plots": owned_plots.keys(),
@@ -2971,6 +3099,7 @@ func _load_city() -> void:
 			_set_status("Save data and recovery backup are invalid")
 		return
 	var parsed: Dictionary = result.get("data", {})
+	port_state = PortOperations.sanitize_state(parsed.get("port_state", {}))
 	var recovered_backup := str(result.get("source", "")) == SAVE_BACKUP_PATH
 	placed_items.clear()
 	bus_routes.clear()
