@@ -741,6 +741,16 @@ func _setup_ui() -> void:
 	_add_tool(build_grid, "🛟\nCoast guard", "coast_guard")
 	_add_tool(build_grid, "🚤\nTugboat depot", "tugboat_depot")
 	_add_tool(build_grid, "⛵\nMarina", "marina")
+	var port_dispatch := Button.new()
+	port_dispatch.text = "PORT: DISPATCH READY VESSELS"
+	port_dispatch.custom_minimum_size = Vector2(0, 40)
+	port_dispatch.pressed.connect(_dispatch_ready_port_vessels)
+	side_col.add_child(port_dispatch)
+	var port_passengers := Button.new()
+	port_passengers.text = "QUEUE 24 FERRY PASSENGERS"
+	port_passengers.custom_minimum_size = Vector2(0, 40)
+	port_passengers.pressed.connect(_queue_port_passengers)
+	side_col.add_child(port_passengers)
 	_add_tool(build_grid, "🚢\nCargo ship preview", "vessel_cargo")
 	_add_tool(build_grid, "⛴\nFerry preview", "vessel_ferry")
 	_add_tool(build_grid, "🚤\nTugboat preview", "vessel_tug")
@@ -1730,6 +1740,21 @@ func _build_harbor(root: Node3D) -> void:
 	port_state = PortOperations.queue_passengers(port_state, 18)
 	port_state = PortOperations.dock_vessel(port_state, "ferry_" + berth_suffix, "ferry", "ferry_" + berth_suffix, 40)
 
+
+
+func _dispatch_ready_port_vessels() -> void:
+	var dispatched := 0
+	for vessel in port_state.get("vessels", []):
+		if str(vessel.get("status", "")) == "ready_to_depart":
+			port_state = PortOperations.depart(port_state, str(vessel.get("id", "")))
+			dispatched += 1
+	_save_city(false)
+	_set_status("PORT OPERATIONS: %d vessel(s) dispatched; berth turnaround is running." % dispatched if dispatched > 0 else "PORT OPERATIONS: no vessel is ready to depart yet.")
+
+func _queue_port_passengers() -> void:
+	port_state = PortOperations.queue_passengers(port_state, 24)
+	_save_city(false)
+	_set_status("PORT OPERATIONS: 24 passengers added to the ferry queue.")
 
 func _build_port_facility(root: Node3D, kind: String) -> void:
 	var concrete := _material(Color(0.48, 0.51, 0.52), 0.05, 0.88)
