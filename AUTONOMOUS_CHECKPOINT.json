@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "branch": "autonomous/production-roadmap",
-  "status": "verification_pending",
+  "status": "verification_blocked",
   "last_verified_sha": "b7a903aa4909ace7c5384c4b170a2ed9c1021a06",
   "last_verification_run_id": 46815113053,
   "last_verification_conclusion": "cancelled",
@@ -69,8 +69,8 @@
   "failed_jobs": [],
   "last_implementation_sha": "d081dc1dcd68808fe66f33fd64b992108eeb335e",
   "blocking_failure": {
-    "run_id": 46814991659,
-    "sha": "8b14cd44d282ac92f62172308ac767532ceb6b51",
+    "run_id": 46815113053,
+    "sha": "e7b2b810aed6e354d46fff39c3a11fd964e2357e",
     "conclusion": "cancelled",
     "attempt": 1,
     "failed_jobs": [],
