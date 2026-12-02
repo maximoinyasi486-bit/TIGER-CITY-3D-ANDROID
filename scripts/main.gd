@@ -3823,18 +3823,37 @@ func _on_military_alert(message: String) -> void:
 	_set_status("MILITARY: " + message)
 
 func _military_validate_placement(item: Dictionary, grid_position: Vector2i) -> Dictionary:
-	var center := Vector3(float(grid_position.x) * GRID, 0.0, float(grid_position.y) * GRID)
-	if absf(center.x) > CITY_LIMIT - GRID or absf(center.z) > CITY_LIMIT - GRID:
-		return {"ok": false, "reason": "outside_city"}
-	if not _is_plot_owned(center):
-		return {"ok": false, "reason": "land_not_owned"}
-	if occupied.has(_cell_key(center)):
-		return {"ok": false, "reason": "occupied"}
-	if _terrain_slope(center) > 0.20:
-		return {"ok": false, "reason": "slope"}
-	if _has_road_clearance(center):
-		return {"ok": false, "reason": "road_clearance"}
-	return {"ok": true}
+	# Validate the entire installation footprint, not only its centre tile.
+	# This prevents large HQs, airfields and naval bases clipping into roads,
+	# unowned plots, existing buildings or the edge of the flat city map.
+	var footprint: Vector2i = item.get("footprint", Vector2i.ONE)
+	var candidate_cells := MilitaryBaseLayout.footprint_cells(grid_position, footprint)
+	for cell in candidate_cells:
+		var point := Vector3(float(cell.x) * GRID, _terrain_height(float(cell.x) * GRID, float(cell.y) * GRID), float(cell.y) * GRID)
+		if absf(point.x) > CITY_LIMIT - GRID or absf(point.z) > CITY_LIMIT - GRID:
+			return {"ok": false, "reason": "outside_city", "cell": cell}
+		if not _is_plot_owned(point):
+			return {"ok": false, "reason": "land_not_owned", "cell": cell}
+		if occupied.has(_cell_key(point)):
+			return {"ok": false, "reason": "occupied", "cell": cell}
+		if _terrain_slope(point) > 0.20:
+			return {"ok": false, "reason": "slope", "cell": cell}
+		if _has_road_clearance(point):
+			return {"ok": false, "reason": "road_clearance", "cell": cell}
+	# Military installations are stored separately from ordinary city items;
+	# include their full footprints in the collision check as well.
+	for installation in military_service.installations:
+		if not bool(installation.get("active", true)):
+			continue
+		var existing_item := MilitaryCatalog.get_item(str(installation.get("id", "")))
+		if existing_item.is_empty():
+			continue
+		var raw_position: Variant = installation.get("grid_position", Vector2i.ZERO)
+		var existing_position := raw_position if raw_position is Vector2i else Vector2i.ZERO
+		var existing_cells := MilitaryBaseLayout.footprint_cells(existing_position, existing_item.get("footprint", Vector2i.ONE))
+		if MilitaryBaseLayout.footprints_overlap(candidate_cells, existing_cells):
+			return {"ok": false, "reason": "military_footprint_overlap"}
+	return {"ok": true, "footprint_cells": candidate_cells}
 
 func _instantiate_military_model(item_id: String) -> Node3D:
 	var item := MilitaryCatalog.get_item(item_id)
