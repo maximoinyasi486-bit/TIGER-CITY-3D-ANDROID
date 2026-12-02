@@ -97,6 +97,9 @@ jobs:
       - name: Run SimCity building catalogue and progression tests
         run: godot --headless --path . --script res://scripts/tests/test_building_catalog.gd
 
+      - name: Run ship navigation, berth cargo and voyage persistence tests
+        run: godot --headless --path . --script res://scripts/tests/test_ship_navigation.gd
+
       - name: Run detailed seaport geometry regression tests
         run: |
           set -euo pipefail
