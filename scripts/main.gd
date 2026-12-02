@@ -761,6 +761,8 @@ func _setup_ui() -> void:
 	_add_tool(build_grid, "🛥\nYacht preview", "vessel_yacht")
 	_add_tool(build_grid, "🛟\nPatrol boat preview", "vessel_patrol")
 	_add_tool(build_grid, "🚕\nWater taxi preview", "vessel_water_taxi")
+	_add_tool(build_grid, "🎣\nFishing boat preview", "vessel_fishing")
+	_add_tool(build_grid, "⛵\nTall ship preview", "vessel_tallship")
 	_add_tool(build_grid, "🚜\nExcavator", "excavator")
 	_add_tool(build_grid, "🚏\nBus stop", "bus_stop")
 	_add_tool(build_grid, "⛲\nFountain", "park_fountain")
@@ -885,6 +887,8 @@ func _asset_scene_path(kind: String) -> String:
 		"vessel_cargo": return "res://assets/models/maritime/vessel.cargo.glb"
 		"vessel_ferry": return "res://assets/models/maritime/vessel.liner.glb"
 		"vessel_tug": return "res://assets/models/maritime/vessel.tug.glb"
+		"vessel_fishing": return "res://assets/models/maritime/vessel.fishing.glb"
+		"vessel_tallship": return "res://assets/models/maritime/vessel.tallship.glb"
 		"vessel_yacht": return "res://assets/models/maritime/vessel.sailboat.glb"
 		"vessel_patrol", "vessel_water_taxi": return "res://assets/models/maritime/vessel.motorboat.glb"
 		_:
@@ -1791,6 +1795,9 @@ func _refresh_port_water_routes() -> void:
 			continue
 		ship.set_meta("water_home_position", ship.global_position)
 		var start_key := WaterwayRouter.nearest_key(waterway_network, ship.global_position)
+		if start_key.is_empty() or ship.global_position.distance_to(waterway_network[start_key]) > GRID * 2.5:
+			ship.remove_meta("water_route")
+			continue
 		var end_key := WaterwayRouter.farthest_reachable_key(waterway_network, start_key)
 		var route_keys := WaterwayRouter.find_path(waterway_network, start_key, end_key)
 		if route_keys.size() < 2:
@@ -1809,6 +1816,10 @@ func _plan_waterway_route(start: Vector3, destination: Vector3) -> Array[Vector3
 		return route
 	var start_key := WaterwayRouter.nearest_key(waterway_network, start)
 	var destination_key := WaterwayRouter.nearest_key(waterway_network, destination)
+	if start_key.is_empty() or destination_key.is_empty():
+		return route
+	if start.distance_to(waterway_network[start_key]) > GRID * 2.5 or destination.distance_to(waterway_network[destination_key]) > GRID * 2.5:
+		return route
 	for key in WaterwayRouter.find_path(waterway_network, start_key, destination_key):
 		route.append(waterway_network[key])
 	return route
