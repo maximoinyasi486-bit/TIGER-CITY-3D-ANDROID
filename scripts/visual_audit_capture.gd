@@ -221,6 +221,40 @@ func _capture_city() -> void:
 			quit(1)
 			return
 		print("VISUAL_AUDIT_IMAGE=", output_path, " SIZE=", screenshot.get_size(), " VARIED_SAMPLES=", varied_pixels)
+		if str(view.name) == "ocean-vessels":
+			# Capture the same live vessel/camera at separated simulation times.
+			# These frames prove that the rendered ship pose changes, not just the math.
+			var rocking_vessel := city_items.get_node_or_null("OceanSailingShip_01") as Node3D
+			if rocking_vessel == null:
+				push_error("Water motion audit failed: showcase sailing vessel is missing")
+				quit(1)
+				return
+			var first_height := rocking_vessel.global_position.y
+			var first_up := rocking_vessel.global_transform.basis.y.normalized()
+			var minimum_height := first_height
+			var maximum_height := first_height
+			var maximum_tilt_change := 0.0
+			for wave_frame in range(3):
+				for wait_frame in range(30):
+					await process_frame
+					await RenderingServer.frame_post_draw
+				var frame_image := root.get_viewport().get_texture().get_image()
+				var frame_path := "/tmp/tiger-city-visual-audit-wave-frame-%02d.png" % (wave_frame + 1)
+				if frame_image.is_empty() or frame_image.save_png(frame_path) != OK:
+					push_error("Water motion audit failed to save comparison frame " + str(wave_frame + 1))
+					quit(1)
+					return
+				var current_height := rocking_vessel.global_position.y
+				var current_up := rocking_vessel.global_transform.basis.y.normalized()
+				minimum_height = minf(minimum_height, current_height)
+				maximum_height = maxf(maximum_height, current_height)
+				maximum_tilt_change = maxf(maximum_tilt_change, first_up.angle_to(current_up))
+				print("WATER_MOTION_FRAME=", wave_frame + 1, " time_ms=", Time.get_ticks_msec(), " vessel_y=", current_height, " up_axis=", current_up, " image=", frame_path)
+			if maximum_height - minimum_height < 0.08 or maximum_tilt_change < 0.001:
+				push_error("Water motion audit failed: rendered vessel did not visibly heave and rock across captured frames")
+				quit(1)
+				return
+			print("WATER_MOTION_FRAMES_PASS heave_range=", maximum_height - minimum_height, " tilt_change_rad=", maximum_tilt_change)
 	quit(0)
 
 
