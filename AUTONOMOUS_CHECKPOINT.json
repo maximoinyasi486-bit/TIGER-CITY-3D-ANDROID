@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "branch": "autonomous/production-roadmap",
-  "status": "verification_blocked",
+  "status": "verification_pending",
   "last_verified_sha": "b7a903aa4909ace7c5384c4b170a2ed9c1021a06",
   "last_verification_run_id": 46811030106,
   "last_verification_conclusion": "cancelled",
@@ -13,13 +13,15 @@
     46808259504,
     46808373910,
     46808725936,
-    46810275706
+    46810275706,
+    46810986962,
+    46811060596
   ],
   "retry_policy": {
     "max_attempts": 2,
     "retry_only_failed_jobs": true
   },
-  "next_milestone": "port-approach-clearance-high-detail-vessels",
+  "next_milestone": "verify-short-canal-width-and-berth-entry",
   "next_actions": [
     "Complete latest Godot 4.4.1 CI run 46810275706; inspect both city and port screenshots and fix any actual failure.",
     "Add maximum harbor-to-waterway snap distance so vessels cannot cross land to reach an unrelated canal; add explicit berth approach and return paths.",
@@ -48,9 +50,10 @@
     "2026-12-02: GLB audit found 102/102 structurally valid GLB 2.0 files. Licence manifest now explicitly maps GoWay vehicle_real files; remaining review_required files are intentionally not certified. Run 46808373910 passed the GLB audit and was progressing through PBR tests at last observation. Run 46808444405 is the full current-head validation after port state/test fixes.",
     "2026-12-02: Imported seven pinned Kenney Watercraft Kit GLBs from GoWay commit 4092a33b9ee3275d0e4823a4530152dc74310bbc; workflow 46808909719 passed checksum validation and committed assets plus CC0 provenance. Current Godot CI is pending.",
     "Godot CI exposed a missing PBR apply_texture_maps helper and three incorrect _box material arguments in port boat geometry. Both were corrected in commits cfe15be, 002cd4b, 48b1ea8 and 9223887; full revalidation is pending in run 46809495564.",
-    "Latest implementation adds procedural ORM/normal maps, vessel material wiring, port economy/upkeep, waterway clearance tests and a dedicated harbor screenshot. Full validation pending run 46810275706."
+    "Latest implementation adds procedural ORM/normal maps, vessel material wiring, port economy/upkeep, waterway clearance tests and a dedicated harbor screenshot. Full validation pending run 46810275706.",
+    "Added vessel beam metadata and channel-width clearance, increased dynamic passing distance for larger hulls, and directional berth approach validation. New regression cases cover short channels, narrow-channel rejection, and aligned versus sideways berth entry. Godot validation pending runs 46810986962 and 46811060596."
   ],
-  "pending_verification_sha": "a40d43c040f31cac02052dbf56bfbfbad2ddbe37",
+  "pending_verification_sha": "8afa8cd74f7fc675cebb4b13b135f074d2b0b79b",
   "last_verification_sha": "9262df77554d2691430f5b997d3765d4310b888d",
   "last_run_attempt": 1,
   "last_successful_verification": "2026-12-02T04:32:34.208Z",
@@ -67,7 +70,7 @@
   },
   "last_observed_at": "2026-11-29T07:30:08Z",
   "failed_jobs": [],
-  "last_implementation_sha": "a40d43c040f31cac02052dbf56bfbfbad2ddbe37",
+  "last_implementation_sha": "8afa8cd74f7fc675cebb4b13b135f074d2b0b79b",
   "blocking_failure": {
     "run_id": 46811030106,
     "sha": "9262df77554d2691430f5b997d3765d4310b888d",
