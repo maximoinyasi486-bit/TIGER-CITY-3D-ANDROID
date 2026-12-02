@@ -1039,7 +1039,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			if canal_drag_active:
 				_finish_canal_drag()
 			elif touch_points.size() == 1 and not touch_moved and not touch_multi:
-				_place_at_screen_position(event.position)
+				if placement_armed and current_mode in ["canal", "canal_x", "canal_wide", "canal_narrow"]:
+					_place_canal_drag_at(event.position, true)
+					_finish_canal_drag()
+				else:
+					_place_at_screen_position(event.position)
 			touch_points.erase(event.index)
 			if touch_points.is_empty():
 				touch_multi = false
