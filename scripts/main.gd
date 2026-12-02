@@ -208,7 +208,6 @@ func _setup_world() -> void:
 	add_child(city_items)
 	_create_terrain_mesh()
 	_create_ocean_water()
-	_create_ocean_ships()
 	_create_terrain_rock_assets()
 	_create_terrain_vegetation()
 	# Do not place a fixed-height curb along the city perimeter: the terrain
