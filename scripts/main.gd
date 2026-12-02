@@ -1421,7 +1421,7 @@ func _spawn_catalog_ship(kind: String) -> void:
 	if entry.is_empty():
 		return
 	var model_path := str(entry.get("model", ""))
-	if model_path == "" or not ResourceLoader.exists(model_path):
+	if model_path.is_empty() or not ResourceLoader.exists(model_path):
 		_set_status("This vessel is unavailable until its licensed 3D model is imported.")
 		return
 	var packed := load(model_path) as PackedScene
@@ -1434,19 +1434,9 @@ func _spawn_catalog_ship(kind: String) -> void:
 		return
 	if not creative_mode:
 		money -= cost
-	var ship := Node3D.new()
-	ship.name = str(entry.get("name", kind)).replace(" ", "") + "_Fleet"
-	ship.position = Vector3(-180.0 + float(ships.size()) * 38.0, 0.16, 350.0)
-	ship.set_meta("ocean_ship", true)
-	ship.set_meta("ship_kind", kind)
-	ship.set_meta("ocean_lane_z", ship.position.z)
-	var model := packed.instantiate() as Node3D
-	if model == null:
-		return
-	_orient_asset_forward_x(model)
-	ship.add_child(model)
-	city_items.add_child(ship)
-	ships.append(ship)
+	var lane_z := 350.0 + float(ships.size() % 3) * 18.0
+	var lane_x := -180.0 + float(ships.size() % 8) * 42.0
+	_add_city_item(kind, Vector3(lane_x, 0.0, lane_z), true)
 	_set_status("%s deployed to the ocean shipping lane." % str(entry.get("name", kind)))
 	if not creative_mode:
 		_save_city(false)
@@ -1921,7 +1911,13 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 		"power", "water", "clinic", "waste":
 			_build_service(root, kind)
 		_:
-			if BuildingCatalog.is_building(kind):
+			if kind.begins_with("ship_"):
+				_build_ship_vessel(root, kind)
+				root.set_meta("ocean_ship", true)
+				root.set_meta("ship_kind", kind)
+				root.set_meta("ocean_lane_z", point.z)
+				ships.append(root)
+			elif BuildingCatalog.is_building(kind):
 				_build_progression_building(root, kind)
 			else:
 				root.queue_free()
@@ -1960,6 +1956,27 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 	if record:
 		placed_items.append({"kind": kind, "x": point.x, "z": point.z})
 		_check_tigress_mission()
+
+func _build_ship_vessel(root: Node3D, kind: String) -> void:
+	var entry := ShipCatalog.get_entry(kind)
+	if entry.is_empty():
+		root.queue_free()
+		return
+	var model_path := str(entry.get("model", ""))
+	if model_path.is_empty() or not ResourceLoader.exists(model_path):
+		root.queue_free()
+		return
+	var packed := load(model_path) as PackedScene
+	if packed == null:
+		root.queue_free()
+		return
+	var model := packed.instantiate() as Node3D
+	if model == null:
+		root.queue_free()
+		return
+	_orient_asset_forward_x(model)
+	root.add_child(model)
+
 
 func _build_industrial_model(root: Node3D, kind: String) -> void:
 	var path := _asset_scene_path(kind)
