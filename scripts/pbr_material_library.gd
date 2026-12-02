@@ -87,6 +87,30 @@ static func create_orm_texture(surface: String, size: int = 128, seed_value: int
 			image.set_pixel(x, y, Color(ao, roughness, metallic, 1.0))
 	return ImageTexture.create_from_image(image)
 
+static func create_normal_texture(size: int = 128, seed_value: int = 31, strength: float = 0.35) -> ImageTexture:
+	var resolution := clampi(size, 16, 512)
+	var noise := FastNoiseLite.new()
+	noise.seed = seed_value
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	noise.frequency = 0.075
+	noise.fractal_octaves = 3
+	var heights := PackedFloat32Array()
+	heights.resize(resolution * resolution)
+	for y in resolution:
+		for x in resolution:
+			heights[y * resolution + x] = noise.get_noise_2d(float(x), float(y))
+	var image := Image.create(resolution, resolution, false, Image.FORMAT_RGBA8)
+	var normal_strength := clampf(strength, 0.0, 2.0)
+	for y in resolution:
+		for x in resolution:
+			var left := heights[y * resolution + posmod(x - 1, resolution)]
+			var right := heights[y * resolution + posmod(x + 1, resolution)]
+			var up := heights[posmod(y - 1, resolution) * resolution + x]
+			var down := heights[posmod(y + 1, resolution) * resolution + x]
+			var normal := Vector3((left - right) * normal_strength, (up - down) * normal_strength, 1.0).normalized()
+			image.set_pixel(x, y, Color(normal.x * 0.5 + 0.5, normal.y * 0.5 + 0.5, normal.z * 0.5 + 0.5, 1.0))
+	return ImageTexture.create_from_image(image)
+
 static func apply_response(material: StandardMaterial3D, metallic: float, roughness: float, quality: String = "medium") -> void:
 	if material == null:
 		return
