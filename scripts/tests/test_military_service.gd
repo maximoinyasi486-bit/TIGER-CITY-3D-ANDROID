@@ -93,6 +93,8 @@ func _test_state_round_trip(service: Node) -> void:
 	_check(installations.size() == 1, "Unknown installations must be discarded")
 	if not installations.is_empty():
 		_check(int(installations[0].get("upgrade_level", 0)) == 3, "Upgrade levels must clamp to 1-3")
+		var saved_position: Variant = installations[0].get("grid_position", [])
+		_check(saved_position is Array and saved_position.size() == 2 and int(saved_position[0]) == 3 and int(saved_position[1]) == 4, "Grid positions must serialize safely as JSON arrays")
 	_check(vehicles.size() == 1, "Unknown vehicles must be discarded")
 	_check(int(state.get("trained_personnel", 0)) == 120, "Trained personnel must survive save/load")
 	_check(int(state.get("assigned_personnel", 0)) == 80, "Personnel assignment must survive save/load")
