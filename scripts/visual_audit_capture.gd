@@ -29,6 +29,14 @@ func _capture_city() -> void:
 	var city_items := game.get_node("CityItems")
 	print("VISUAL_AUDIT_CITY_ITEMS=", city_items.get_child_count())
 	city_items.visible = true
+	# Verify that the two real maritime models are instantiated in the live ocean scene.
+	for vessel_name in ["OceanCargoShip_00", "OceanSailingShip_01"]:
+		var vessel := city_items.get_node_or_null(vessel_name) as Node3D
+		if vessel == null or _count_mesh_instances(vessel) < 1:
+			push_error("Visual audit failed: imported maritime vessel is missing or has no meshes: " + vessel_name)
+			quit(1)
+			return
+		print("VISUAL_AUDIT_VESSEL name=", vessel_name, " mesh_count=", _count_mesh_instances(vessel), " bounds=", _measure_node_bounds(vessel))
 	var regional_cities := game.get_node_or_null("RegionalNeighborCities") as Node3D
 	if regional_cities == null:
 		push_error("Visual audit failed: neighboring regional cities are missing")
@@ -175,6 +183,7 @@ func _capture_city() -> void:
 	# bridge banks, building facades and rail/station alignment can be inspected.
 	var audit_views := [
 		{"name": "regional-world", "target": Vector3(0.0, 0.0, 0.0), "offset": Vector3(0.0, 480.0, 520.0), "size": 600.0},
+		{"name": "ocean-vessels", "target": Vector3(0.0, 0.0, 365.0), "offset": Vector3(48.0, 34.0, 42.0), "size": 100.0},
 		{"name": "junction", "target": Vector3(-4.0, 0.0, 0.0), "offset": Vector3(8.0, 10.0, 10.0), "size": 13.0},
 		{"name": "canal-bridge", "target": Vector3(0.0, -0.08, 40.0), "offset": Vector3(16.0, 10.0, 12.0), "size": 17.0},
 		{"name": "building-facades", "target": Vector3(-4.0, 1.0, -8.0), "offset": Vector3(9.0, 9.0, 12.0), "size": 17.0},
