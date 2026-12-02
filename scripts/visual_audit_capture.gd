@@ -111,9 +111,15 @@ func _capture_city() -> void:
 		{"kind": "canal", "at": Vector3(-40, 0, 44)},
 		{"kind": "canal", "at": Vector3(-40, 0, 48)},
 		{"kind": "canal", "at": Vector3(-40, 0, 52)},
-		{"kind": "canal", "at": Vector3(-40, 0, 56)},
-		{"kind": "canal", "at": Vector3(-36, 0, 56)},
-		{"kind": "canal", "at": Vector3(-32, 0, 56)},
+		{"kind": "canal_corner_ne", "at": Vector3(-40, 0, 56)},
+		{"kind": "canal_x", "at": Vector3(-36, 0, 56)},
+		{"kind": "canal_x", "at": Vector3(-32, 0, 56)},
+		# Separate player-built test waterway with an L-corner and horizontal branch.
+		{"kind": "canal", "at": Vector3(-40, 0, 64)},
+		{"kind": "canal", "at": Vector3(-40, 0, 68)},
+		{"kind": "canal_corner_ne", "at": Vector3(-40, 0, 72)},
+		{"kind": "canal_x", "at": Vector3(-36, 0, 72)},
+		{"kind": "canal_x", "at": Vector3(-32, 0, 72)},
 		{"kind": "harbor", "at": Vector3(-36, 0, 52)},
 		{"kind": "container_terminal", "at": Vector3(-48, 0, 48)},
 		{"kind": "port_authority", "at": Vector3(-48, 0, 52)},
@@ -139,11 +145,18 @@ func _capture_city() -> void:
 		push_error("Visual audit failed: canal navigation boat is missing")
 		quit(1)
 		return
-	player_canal_boat.global_position = Vector3(-40.0, 0.16, 48.0)
+	player_canal_boat.global_position = Vector3(-40.0, 0.16, 64.0)
 	game.call("_refresh_port_water_routes")
 	var player_canal_route: Array = player_canal_boat.get_meta("water_route", [])
-	if player_canal_route.size() < 2 or player_canal_route[0].distance_to(Vector3(-40.0, player_canal_route[0].y, 48.0)) > 0.25 or player_canal_route[1].distance_to(Vector3(-40.0, player_canal_route[1].y, 44.0)) > 0.25:
-		push_error("Visual audit failed: canal boat route does not use the player-built canal extension")
+	var route_has_corner := false
+	var route_has_east_branch := false
+	for route_point in player_canal_route:
+		if route_point.distance_to(Vector3(-40.0, route_point.y, 72.0)) < 0.25:
+			route_has_corner = true
+		if route_point.distance_to(Vector3(-36.0, route_point.y, 72.0)) < 0.25 or route_point.distance_to(Vector3(-32.0, route_point.y, 72.0)) < 0.25:
+			route_has_east_branch = true
+	if player_canal_route.size() < 2 or player_canal_route[0].distance_to(Vector3(-40.0, player_canal_route[0].y, 64.0)) > 0.25 or player_canal_route[1].distance_to(Vector3(-40.0, player_canal_route[1].y, 68.0)) > 0.25 or not route_has_corner or not route_has_east_branch:
+		push_error("Visual audit failed: canal boat route does not traverse the player-built straight, corner and east-west segments")
 		quit(1)
 		return
 	var canal_boat_start := player_canal_boat.global_position
