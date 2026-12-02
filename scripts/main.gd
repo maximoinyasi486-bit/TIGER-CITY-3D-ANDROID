@@ -2655,20 +2655,7 @@ func _build_harbor(root: Node3D) -> void:
 	basin.position = Vector3(0, 0.12, -1.15)
 	basin.material_override = _material(Color(0.05, 0.34, 0.48, 0.82), 0.25, 0.18)
 	root.add_child(basin)
-	var ship := Node3D.new()
-	ship.name = "HarborShip"
-	ship.position = Vector3(0, 0.22, -1.15)
-	var ship_path := "res://assets/models/maritime/cargo_ship.glb"
-	if ResourceLoader.exists(ship_path):
-		var ship_scene := load(ship_path) as PackedScene
-		if ship_scene:
-			ship.add_child(ship_scene.instantiate())
-	if ship.get_child_count() == 0:
-		_box(ship, Vector3(1.65, 0.28, 0.58), Vector3.ZERO, Color(0.12, 0.18, 0.23), 0.25, 0.3)
-		_box(ship, Vector3(0.62, 0.48, 0.48), Vector3(-0.22, 0.34, 0), Color(0.86, 0.86, 0.80))
-		_box(ship, Vector3(0.72, 0.08, 0.54), Vector3(-0.2, 0.62, 0), Color(0.82, 0.24, 0.12))
-	root.add_child(ship)
-	ships.append(ship)
+	# The berth is kept clear: the live navigation-controlled cargo vessel docks here.
 
 func _build_progression_building(root: Node3D, kind: String) -> void:
 	var profile: Dictionary = BuildingCatalog.profile(kind)
