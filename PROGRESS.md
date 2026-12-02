@@ -216,3 +216,13 @@ Active branch: `autonomous/production-roadmap`
 - Expanded the CI visual audit to extend the starter canal with a player-built segment, place the canal boat on that extension, assert the route traverses it, and verify the boat moves.
 - Godot CI run [46812908497](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/46812908497) passed all tests, import, gameplay smoke test and existing visual audit for the connector/drag implementation before the final canal-boat movement audit was added. Current full-head validation [46813633424](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/46813633424) is pending; its visual audit now asserts that the route traverses a player-built straight segment, an L-corner and east-west segments, and that the boat moves. Boat movement proof is not yet marked passed.
 - Main remains unchanged.
+
+
+## 2026-12-02 — Port operations completion pass
+- Registered placed port authority, container terminal, warehouse, cold storage, ferry terminal, shipyard, coast guard, tugboat depot and marina in the persistent port state. Container terminals create cargo berths; ferry terminals create passenger berths; marina/service facilities create service berths.
+- Added finite cargo storage capacities: container terminal +100, warehouse +200, cold storage +120. Cargo unloading is capped by free storage, overflow is tracked, and revenue is credited only for cargo actually stored.
+- Added idempotent facility registration so city rebuild/save-load does not duplicate facility capacity.
+- Added a live port operations HUD showing facilities, occupied/total berths, docked/underway vessels, stored cargo/capacity and waiting passengers.
+- Expanded port regression tests for facility registration, capacity, overflow, revenue and idempotent re-registration.
+- The port test step passed in run [46814991659](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/46814991659), along with resource-path, GLB provenance, PBR, save recovery, road, bus, rail and waterway tests. That run was superseded during Godot editor import, so full import/gameplay/screenshot evidence is still pending in latest-head run [46815113053](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/46815113053).
+- Main remains unchanged; port implementation is on autonomous/production-roadmap.
