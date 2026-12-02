@@ -26,7 +26,7 @@ static func build_block_occupancy(train_states: Array) -> Dictionary:
 	return occupancy
 
 static func can_enter_block(from_key: String, to_key: String, train_id: String, occupancy: Dictionary) -> bool:
-	if from_key.is_empty() or to_key.is_empty() or from_key == to_key:
+	if from_key.is_empty() or to_key.is_empty() or from_key == to_key or train_id.is_empty():
 		return false
 	var owners: Array = occupancy.get(block_id(from_key, to_key), [])
 	for owner in owners:
