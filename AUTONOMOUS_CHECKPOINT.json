@@ -3,12 +3,11 @@
   "branch": "autonomous/production-roadmap",
   "status": "ready_for_development",
   "last_verified_sha": "b7a903aa4909ace7c5384c4b170a2ed9c1021a06",
-  "last_verification_run_id": 46806560831,
+  "last_verification_run_id": 46806916823,
   "last_verification_conclusion": "success",
   "pending_run_ids": [
     46240609439,
-    46240684043,
-    46806916823
+    46240684043
   ],
   "retry_policy": {
     "max_attempts": 2,
@@ -42,9 +41,9 @@
     "2026-12-02: Added a shared PBR material library, integrated it into the procedural material factory, added deterministic Godot tests and wired them into game-validation.yml. CI verification pending; this does not complete the full PBR roadmap."
   ],
   "pending_verification_sha": "5d5cf553cb152757509db7d5749d317518c4a505",
-  "last_verification_sha": "3203551ec7363e57dab433b1ce2060997206e0d1",
+  "last_verification_sha": "5d5cf553cb152757509db7d5749d317518c4a505",
   "last_run_attempt": 1,
-  "last_successful_verification": "2026-12-02T04:03:45.288Z",
+  "last_successful_verification": "2026-12-02T04:06:39.262Z",
   "last_observed_steps": {
     "Python checkpoint state tests": "success",
     "Godot city save recovery regression tests": "success",
