@@ -1,14 +1,14 @@
 extends RefCounted
 ## Maritime vehicle catalogue. A ship is selectable only when its licensed model is present.
 const ENTRIES := [
-	{"kind":"ship_container","name":"Container cargo ship","description":"Ocean-going container carrier","level":1,"cost":18000,"model":"res://assets/models/maritime/cargo_ship.glb","class":"cargo"},
-	{"kind":"ship_tanker","name":"Oil tanker","description":"Liquid bulk carrier","level":8,"cost":26000,"model":"res://assets/models/maritime/oil_tanker.glb","class":"tanker"},
-	{"kind":"ship_cruise","name":"Passenger cruise ship","description":"Large passenger vessel","level":12,"cost":42000,"model":"res://assets/models/maritime/cruise_ship.glb","class":"passenger"},
-	{"kind":"ship_ferry","name":"Passenger ferry","description":"Coastal passenger transport","level":5,"cost":22000,"model":"res://assets/models/maritime/passenger_ferry.glb","class":"ferry"},
-	{"kind":"ship_bulk","name":"Bulk carrier","description":"Ore and grain carrier","level":10,"cost":30000,"model":"res://assets/models/maritime/bulk_carrier.glb","class":"bulk"},
-	{"kind":"ship_fishing","name":"Fishing trawler","description":"Commercial fishing vessel","level":3,"cost":12000,"model":"res://assets/models/maritime/fishing_trawler.glb","class":"fishing"},
-	{"kind":"ship_tug","name":"Harbor tugboat","description":"Port manoeuvring vessel","level":2,"cost":9000,"model":"res://assets/models/maritime/tugboat.glb","class":"tug"},
-	{"kind":"ship_yacht","name":"Luxury yacht","description":"Private leisure vessel","level":15,"cost":35000,"model":"res://assets/models/maritime/luxury_yacht.glb","class":"yacht"}
+	{"kind":"ship_container","name":"Container cargo ship","description":"Ocean-going container carrier","level":1,"cost":18000,"model":"assets/models/maritime/cargo_ship.glb","class":"cargo"},
+	{"kind":"ship_tanker","name":"Oil tanker","description":"Liquid bulk carrier","level":8,"cost":26000,"model":"assets/models/maritime/oil_tanker.glb","class":"tanker"},
+	{"kind":"ship_cruise","name":"Passenger cruise ship","description":"Large passenger vessel","level":12,"cost":42000,"model":"assets/models/maritime/cruise_ship.glb","class":"passenger"},
+	{"kind":"ship_ferry","name":"Passenger ferry","description":"Coastal passenger transport","level":5,"cost":22000,"model":"assets/models/maritime/passenger_ferry.glb","class":"ferry"},
+	{"kind":"ship_bulk","name":"Bulk carrier","description":"Ore and grain carrier","level":10,"cost":30000,"model":"assets/models/maritime/bulk_carrier.glb","class":"bulk"},
+	{"kind":"ship_fishing","name":"Fishing trawler","description":"Commercial fishing vessel","level":3,"cost":12000,"model":"assets/models/maritime/fishing_trawler.glb","class":"fishing"},
+	{"kind":"ship_tug","name":"Harbor tugboat","description":"Port manoeuvring vessel","level":2,"cost":9000,"model":"assets/models/maritime/tugboat.glb","class":"tug"},
+	{"kind":"ship_yacht","name":"Luxury yacht","description":"Private leisure vessel","level":15,"cost":35000,"model":"assets/models/maritime/luxury_yacht.glb","class":"yacht"}
 ]
 
 static func entries() -> Array:
