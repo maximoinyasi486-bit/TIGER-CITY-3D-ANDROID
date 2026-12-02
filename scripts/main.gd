@@ -1355,6 +1355,8 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 			root.queue_free()
 			return
 	occupied[_cell_key(point)] = true
+	if kind in ["port_authority", "container_terminal", "port_warehouse", "port_cold_storage", "ferry_terminal", "shipyard", "coast_guard", "tugboat_depot", "marina"]:
+		_register_port_facility(kind, point)
 	if kind in ["canal", "canal_x", "canal_wide", "canal_narrow", "canal_x_wide", "canal_x_narrow", "canal_corner_ne", "canal_corner_se", "canal_corner_sw", "canal_corner_nw", "canal_junction_t"]:
 		var water_key := _cell_key(point)
 		waterway_network[water_key] = Vector3(point.x, _terrain_height(point.x, point.z) + 0.16, point.z)
@@ -1909,6 +1911,24 @@ func _build_harbor(root: Node3D) -> void:
 	_refresh_port_water_routes()
 
 
+
+func _register_port_facility(kind: String, point: Vector3) -> void:
+	var facility_id := kind + "_" + _cell_key(point)
+	port_state = PortOperations.add_facility(port_state, facility_id, kind)
+	var berth_id := ""
+	var berth_type := ""
+	match kind:
+		"container_terminal":
+			berth_id = "cargo_" + facility_id
+			berth_type = "cargo"
+		"ferry_terminal":
+			berth_id = "passenger_" + facility_id
+			berth_type = "passenger"
+		"marina", "tugboat_depot", "coast_guard", "shipyard":
+			berth_id = "service_" + facility_id
+			berth_type = "service"
+	if not berth_id.is_empty():
+		port_state = PortOperations.add_berth(port_state, berth_id, berth_type)
 
 func _dispatch_ready_port_vessels() -> void:
 	var dispatched := 0
