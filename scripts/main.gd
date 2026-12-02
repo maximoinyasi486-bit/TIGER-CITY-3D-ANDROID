@@ -3147,8 +3147,8 @@ func _process(delta: float) -> void:
 						var canal_direction := int(ship.get_meta("water_route_direction", 1))
 						canal_index += canal_direction
 						if canal_index < 0 or canal_index >= canal_route.size():
-						canal_direction *= -1
-						canal_index = clampi(canal_index, 0, canal_route.size() - 1)
+							canal_direction *= -1
+							canal_index = clampi(canal_index, 0, canal_route.size() - 1)
 						ship.set_meta("water_route_direction", canal_direction)
 						ship.set_meta("water_route_index", canal_index)
 					ship.global_position.y = canal_target.y + sin(Time.get_ticks_msec() * 0.0018) * 0.035
