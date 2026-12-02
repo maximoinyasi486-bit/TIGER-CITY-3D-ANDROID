@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "branch": "autonomous/production-roadmap",
-  "status": "verification_blocked",
+  "status": "verification_pending",
   "last_verified_sha": "b7a903aa4909ace7c5384c4b170a2ed9c1021a06",
   "last_verification_run_id": 46806858967,
   "last_verification_conclusion": "cancelled",
@@ -13,15 +13,15 @@
     "max_attempts": 2,
     "retry_only_failed_jobs": true
   },
-  "next_milestone": "rail-blocks-signals-switches-stations",
+  "next_milestone": "pbr-foundation-asset-pipeline",
   "next_actions": [
-    "Complete CI verification for the initial rail operations module and integration; fix any actual failures.",
-    "Implement buildable rail switches and player-facing switch selection/cycling controls.",
-    "Render visible red/green signal aspects and enforce safe block reservations at junctions.",
-    "Implement station passenger dwell/boarding and deterministic multi-train scheduling while preserving existing freight and train movement.",
-    "Add regression tests for switch placement/control, opposing occupancy, junction conflicts, station service and multi-train scheduling.",
-    "Run full Godot 4.4.1 validation and inspect visual audit evidence before marking the rail milestone verified.",
-    "Do not merge development changes to main without explicit approval; Android APK export and physical-device QA remain unverified."
+    "Wait for the current Godot 4.4.1 validation run to reach a terminal result; inspect and fix any PBR GDScript/test/import failures.",
+    "Complete renderer and environment audit, then define tested low/medium/high Android rendering profiles.",
+    "Build the actual Albedo/Normal/ORM texture import and assignment pipeline with provenance/licence checks for each source asset.",
+    "Audit GLB mesh/material/UV/normal/scale/bounds and ensure missing or broken texture references are detected in CI.",
+    "Apply verified PBR surface classes to asphalt, concrete, glass, metal, water and vessel hull materials without flattening distinct material identity.",
+    "Continue into continuous shoreline/quay/dock geometry and production port catalogue/vessel simulation from Issue #24.",
+    "Keep main unchanged until code, tests, visual evidence and compatibility checks pass; Android device QA remains a separate gate."
   ],
   "human_approval_required_for": [
     "Merging into main",
@@ -37,7 +37,8 @@
     "Player-configurable bus transit is fully verified by successful workflow run 46237987510. No Android APK export or physical-device QA was performed.",
     "Bus transit scope limitation: route order is generated deterministically from placed bus stops; manual stop reordering and editable fare/capacity controls remain future work. Passenger demand is a simplified population-based estimate.",
     "PR #7 merged as c0c3a70d937a7d24eae0812a1786f53a228e7916. Main CI initially failed because screenshot analyzer scripts were missing; scripts were added to main and CI run 46240403144 passed.",
-    "Rail operations implementation is in progress on autonomous/production-roadmap at 665e0be5a7196039f70917f144d5d7c79fbcf9c4; CI verification pending. Switch route selection exists as an integration API but buildable player-operated switch controls are not yet implemented."
+    "Rail operations implementation is in progress on autonomous/production-roadmap at 665e0be5a7196039f70917f144d5d7c79fbcf9c4; CI verification pending. Switch route selection exists as an integration API but buildable player-operated switch controls are not yet implemented.",
+    "2026-12-02: Added a shared PBR material library, integrated it into the procedural material factory, added deterministic Godot tests and wired them into game-validation.yml. CI verification pending; this does not complete the full PBR roadmap."
   ],
   "pending_verification_sha": "665e0be5a7196039f70917f144d5d7c79fbcf9c4",
   "last_verification_sha": "22e0c765986945b3fff17f05c8df700cfb7a296e",
@@ -56,7 +57,7 @@
   },
   "last_observed_at": "2026-11-29T07:30:08Z",
   "failed_jobs": [],
-  "last_implementation_sha": "665e0be5a7196039f70917f144d5d7c79fbcf9c4",
+  "last_implementation_sha": "42313b5936df188424ed18781fe565c22b4a5862",
   "blocking_failure": {
     "run_id": 46806858967,
     "sha": "22e0c765986945b3fff17f05c8df700cfb7a296e",
