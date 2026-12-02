@@ -170,3 +170,10 @@ Active branch: `autonomous/production-roadmap`
 - Harbor cargo ship, ferry, tugboat, marina yacht, coast-guard patrol craft and water-taxi previews now use the imported maritime GLBs, with existing procedural fallback visuals.
 - Port cargo/ferry visuals are linked to berth state: dispatch sends them along connected canal routes; simple separation checks prevent close overlap with another underway port vessel. This is a first-pass route-following model, not a complete maritime traffic simulator.
 - Full validation of the latest branch head is pending; no APK/device QA or main merge.
+
+
+## 2026-12-02 — CI diagnostics and corrective fix (revalidation pending)
+- Godot 4.4.1 CI exposed two actual implementation defects: the ORM texture helper had not been written into the shared PBR library, and three procedural vessel detail meshes passed a Material where the box helper required a Color.
+- Added the missing `apply_texture_maps()` implementation and tests for ORM red/green/blue channel wiring; updated the terrain shader to consume ORM maps.
+- Corrected the vessel detail meshes to use the material-aware mesh helper.
+- Earlier CI runs were not treated as passed: run [46808725936](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/46808725936) reached import/smoke but visual audit reported these parse errors. Current fix is being revalidated by run [46809495564](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/46809495564).
