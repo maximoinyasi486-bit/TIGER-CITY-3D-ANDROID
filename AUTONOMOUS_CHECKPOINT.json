@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "branch": "autonomous/production-roadmap",
-  "status": "verification_blocked",
+  "status": "verification_pending",
   "last_verified_sha": "b7a903aa4909ace7c5384c4b170a2ed9c1021a06",
   "last_verification_run_id": 46808198309,
   "last_verification_conclusion": "cancelled",
@@ -14,15 +14,15 @@
     "max_attempts": 2,
     "retry_only_failed_jobs": true
   },
-  "next_milestone": "pbr-foundation-asset-pipeline",
+  "next_milestone": "pbr-orm-glb-audit-port-simulation",
   "next_actions": [
-    "Wait for the current Godot 4.4.1 validation run to reach a terminal result; inspect and fix any PBR GDScript/test/import failures.",
-    "Complete renderer and environment audit, then define tested low/medium/high Android rendering profiles.",
-    "Build the actual Albedo/Normal/ORM texture import and assignment pipeline with provenance/licence checks for each source asset.",
-    "Audit GLB mesh/material/UV/normal/scale/bounds and ensure missing or broken texture references are detected in CI.",
-    "Apply verified PBR surface classes to asphalt, concrete, glass, metal, water and vessel hull materials without flattening distinct material identity.",
-    "Continue into continuous shoreline/quay/dock geometry and production port catalogue/vessel simulation from Issue #24.",
-    "Keep main unchanged until code, tests, visual evidence and compatibility checks pass; Android device QA remains a separate gate."
+    "Inspect current Godot 4.4.1 validation and fix all parse, import, test, smoke-test and screenshot failures.",
+    "Resolve exact source, pinned commit, licence and checksum for assets/models/maritime/cargo_ship.glb before redistribution.",
+    "Resolve remaining review_required legacy GLB provenance rows in ASSET_PROVENANCE_MANIFEST.json.",
+    "Implement connected waterway navigation, deterministic routes, safe berth approach and collision/clearance rules.",
+    "Add container loading/unloading, warehouse and cold-storage inventory, jobs, upkeep, passenger scheduling and Tigress missions.",
+    "Import provenance-verified high-detail cargo ship, ferry, yacht, patrol, tugboat and water taxi GLBs with PBR textures and LODs.",
+    "Run visual audit and Android performance profiling; keep main unchanged until release gates pass."
   ],
   "human_approval_required_for": [
     "Merging into main",
@@ -58,7 +58,7 @@
   },
   "last_observed_at": "2026-11-29T07:30:08Z",
   "failed_jobs": [],
-  "last_implementation_sha": "5d5cf553cb152757509db7d5749d317518c4a505",
+  "last_implementation_sha": "0de47243b1d980add0ad75560055af46bc65d253",
   "blocking_failure": {
     "run_id": 46808198309,
     "sha": "335559b784679a49dc52168644b05b51dd5ca631",
