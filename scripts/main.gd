@@ -206,6 +206,7 @@ func _setup_world() -> void:
 	add_child(city_items)
 	_create_terrain_mesh()
 	_create_ocean_water()
+	_create_ocean_ships()
 	_create_terrain_rock_assets()
 	_create_terrain_vegetation()
 	# Do not place a fixed-height curb along the city perimeter: the terrain
@@ -243,24 +244,29 @@ func _create_ocean_water() -> void:
 
 
 func _create_ocean_ships() -> void:
-	# Two cargo vessels travel along the coastal shipping lane beyond the harbor.
-	for index in range(2):
+	# Showcase the imported cargo vessel and the CC0 Dutch Ship Medium sailing model.
+	var vessel_models := [
+		{"name": "OceanCargoShip_00", "path": "res://assets/models/maritime/cargo_ship.glb"},
+		{"name": "OceanSailingShip_01", "path": "res://assets/models/maritime/dutch_ship_medium/dutch_ship_medium.gltf"}
+	]
+	for index in vessel_models.size():
 		var ship := Node3D.new()
-		ship.name = "OceanCargoShip_%02d" % index
+		ship.name = str(vessel_models[index].name)
 		ship.position = Vector3(-210.0 + float(index) * 220.0, 0.16, 330.0 + float(index) * 46.0)
 		ship.set_meta("ocean_ship", true)
 		ship.set_meta("ocean_lane_z", ship.position.z)
-		var ship_path := "res://assets/models/maritime/cargo_ship.glb"
+		var ship_path := str(vessel_models[index].path)
 		if ResourceLoader.exists(ship_path):
 			var ship_scene := load(ship_path) as PackedScene
 			if ship_scene:
 				var model := ship_scene.instantiate() as Node3D
 				if model:
 					_orient_asset_forward_x(model)
+					if index == 1:
+						model.scale = Vector3.ONE * 1.25
 					ship.add_child(model)
 		if ship.get_child_count() == 0:
-				_box(ship, Vector3(12.0, 1.2, 3.0), Vector3.ZERO, Color(0.10, 0.17, 0.23), 0.2, 0.32)
-				_box(ship, Vector3(3.2, 2.4, 2.6), Vector3(-2.5, 1.5, 0), Color(0.88, 0.88, 0.82), 0.1, 0.35)
+			push_error("Required ocean vessel model failed to load: " + ship_path)
 		city_items.add_child(ship)
 		ships.append(ship)
 
