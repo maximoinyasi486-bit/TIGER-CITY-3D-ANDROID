@@ -34,10 +34,37 @@ const ITEMS := {
 static func get_item(item_id: String) -> Dictionary:
 	return ITEMS.get(item_id, {}).duplicate(true)
 static func get_catalog(city_level: int) -> Array[Dictionary]:
+	var model_usage: Dictionary = {}
+	for catalog_id in ITEMS:
+		var path := str(ITEMS[catalog_id].get("model", ""))
+		model_usage[path] = int(model_usage.get(path, 0)) + 1
 	var result: Array[Dictionary] = []
 	for item_id in ITEMS:
 		var item: Dictionary = ITEMS[item_id].duplicate(true)
+		var model_path := str(item.get("model", ""))
 		item["id"] = item_id
 		item["unlocked"] = city_level >= int(item["unlock_level"])
+		item["model_shared"] = int(model_usage.get(model_path, 0)) > 1
+		# Existing procedural GLBs are a first-pass low-poly foundation, not approved photorealistic art.
+		item["asset_quality"] = "prototype_low_poly"
+		item["asset_approved"] = false
 		result.append(item)
 	return result
+
+static func get_asset_quality_report() -> Dictionary:
+	var model_usage: Dictionary = {}
+	var shared_entries: Array[String] = []
+	for item_id in ITEMS:
+		var model_path := str(ITEMS[item_id].get("model", ""))
+		model_usage[model_path] = int(model_usage.get(model_path, 0)) + 1
+	for item_id in ITEMS:
+		var model_path := str(ITEMS[item_id].get("model", ""))
+		if int(model_usage.get(model_path, 0)) > 1:
+			shared_entries.append(item_id)
+	return {
+		"catalogue_entries": ITEMS.size(),
+		"unique_model_paths": model_usage.size(),
+		"shared_model_entries": shared_entries,
+		"photorealistic_approved_entries": 0,
+		"status": "prototype_assets_require_replacement"
+	}
