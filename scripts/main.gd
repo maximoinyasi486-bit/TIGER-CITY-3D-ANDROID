@@ -1333,7 +1333,7 @@ func _show_ships_catalogue() -> void:
 	catalogue.add_child(intro)
 	for entry in ShipCatalog.entries():
 		var kind := str(entry.get("kind", ""))
-		var model_path := str(entry.get("model", ""))
+		var model_path := "res://" + str(entry.get("model", ""))
 		var model_available := model_path != "" and ResourceLoader.exists(model_path)
 		var unlocked := creative_mode or player_level >= int(entry.get("level", 1))
 		var selectable := model_available and unlocked
@@ -1420,7 +1420,7 @@ func _spawn_catalog_ship(kind: String) -> void:
 	var entry := ShipCatalog.get_entry(kind)
 	if entry.is_empty():
 		return
-	var model_path := str(entry.get("model", ""))
+	var model_path := "res://" + str(entry.get("model", ""))
 	if model_path.is_empty() or not ResourceLoader.exists(model_path):
 		_set_status("This vessel is unavailable until its licensed 3D model is imported.")
 		return
@@ -1962,7 +1962,7 @@ func _build_ship_vessel(root: Node3D, kind: String) -> void:
 	if entry.is_empty():
 		root.queue_free()
 		return
-	var model_path := str(entry.get("model", ""))
+	var model_path := "res://" + str(entry.get("model", ""))
 	if model_path.is_empty() or not ResourceLoader.exists(model_path):
 		root.queue_free()
 		return
