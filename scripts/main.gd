@@ -690,6 +690,12 @@ func _create_starting_roads() -> void:
 		_add_city_item("canal", Vector3(-12.0 * GRID, 0, float(z) * GRID), false)
 	for z in range(11, 61):
 		_add_city_item("canal", Vector3(-12.0 * GRID, 0, float(z) * GRID), false)
+	# Keep the existing east-west city road connected across the new inland
+	# river reach with a grade-level bridge rather than paving over the water.
+	_add_city_item("bridge", Vector3(-12.0 * GRID, 0, 0.0), false)
+	var inland_river_bridge := city_items.get_child(city_items.get_child_count() - 1) as Node3D
+	if is_instance_valid(inland_river_bridge):
+		inland_river_bridge.rotation.y = PI * 0.5
 	# A working cargo quay sits at the canal mouth beside the open sea.
 	_add_city_item("harbor", Vector3(-11.0 * GRID, 0, 60.0 * GRID), false)
 	var starter_harbor := city_items.get_child(city_items.get_child_count() - 1) as Node3D
