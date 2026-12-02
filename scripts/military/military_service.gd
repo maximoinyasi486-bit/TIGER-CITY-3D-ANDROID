@@ -1,5 +1,6 @@
 extends Node
 class_name MilitaryService
+const MilitaryCatalog = preload("res://scripts/military/military_catalog.gd")
 ## Adapter-driven military simulation. Purchases fail closed until city systems are bound.
 signal military_state_changed(state: Dictionary)
 signal military_alert(message: String)
