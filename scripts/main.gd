@@ -21,6 +21,7 @@ const MountainBuildingPlots = preload("res://scripts/mountain_building_plots.gd"
 const MilitaryServiceScript = preload("res://scripts/military/military_service.gd")
 const MilitaryCatalog = preload("res://scripts/military/military_catalog.gd")
 const MilitaryMotion = preload("res://scripts/military/military_motion.gd")
+const MilitaryCatalogViewScript = preload("res://scripts/military/military_catalog_view.gd")
 const PLOT_SIZE := 8.0
 const PLOT_PRICE := 3500
 
@@ -4094,54 +4095,48 @@ func _show_military_catalog() -> void:
 	var popup := PopupPanel.new()
 	popup.name = "MilitaryCatalogPopup"
 	var panel := VBoxContainer.new()
-	panel.custom_minimum_size = Vector2(420, 520)
+	panel.custom_minimum_size = Vector2(760, 620)
+	panel.add_theme_constant_override("separation", 8)
 	popup.add_child(panel)
 	var heading := Label.new()
-	heading.text = "MILITARY COMMAND • LAND / SEA / AIR"
-	heading.add_theme_font_size_override("font_size", 18)
+	heading.text = "MILITARY COMMAND • LAND / AIR / SEA"
+	heading.add_theme_font_size_override("font_size", 20)
 	panel.add_child(heading)
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(400, 450)
-	panel.add_child(scroll)
-	var list := VBoxContainer.new()
-	scroll.add_child(list)
-	for item in military_service.get_catalog():
-		var item_id := str(item.get("id", ""))
-		var model_path := str(item.get("model", ""))
-		var available := bool(item.get("unlocked", false)) and FileAccess.file_exists(model_path)
-		var entry_button := Button.new()
-		var domain := str(item.get("domain", "")).to_upper()
-		var kind := str(item.get("kind", "")).to_upper()
-		entry_button.text = "%s • %s • L%d • %s" % [domain, str(item.get("name", item_id)), int(item.get("unlock_level", 1)), str(item.get("cost", 0))]
-		entry_button.disabled = not available
-		if not bool(item.get("unlocked", false)):
-			entry_button.tooltip_text = "Unlocks at city level %d" % int(item.get("unlock_level", 1))
-		elif not FileAccess.file_exists(model_path):
-			entry_button.tooltip_text = "Licensed GLB asset is not installed yet"
-		if kind == "BUILDING":
-			entry_button.pressed.connect(func() -> void:
-				current_mode = "military:" + item_id
-				placement_armed = true
-				popup.hide()
-				_set_status("Select an owned clear plot to place " + str(item.get("name", item_id)))
-			)
+	var quality_note := Label.new()
+	quality_note.text = "3D MODEL PREVIEWS • Prototype assets are identified; final photorealistic approval is pending."
+	quality_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	quality_note.add_theme_font_size_override("font_size", 12)
+	panel.add_child(quality_note)
+	var catalogue := MilitaryCatalogViewScript.new()
+	catalogue.name = "MilitaryCatalogView"
+	catalogue.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	catalogue.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	catalogue.item_selected.connect(func(item_id: String) -> void:
+		var item := MilitaryCatalog.get_item(item_id)
+		if item.is_empty():
+			return
+		if str(item.get("kind", "")) == "building":
+			current_mode = "military:" + item_id
+			placement_armed = true
+			popup.hide()
+			_set_status("Select an owned clear plot to place " + str(item.get("name", item_id)))
 		else:
-			entry_button.pressed.connect(func() -> void:
-				if military_service.purchase_vehicle(item_id):
-					_save_city(false)
-					_refresh_stats()
-					_set_status("Military vehicle purchased: " + str(item.get("name", item_id)))
-				else:
-					_set_status("Vehicle purchase unavailable: verify funds, unlock and licensed GLB.")
-				popup.hide()
-			)
-		list.add_child(entry_button)
+			if military_service.purchase_vehicle(item_id):
+				_save_city(false)
+				_refresh_stats()
+				_set_status("Military vehicle purchased: " + str(item.get("name", item_id)))
+			else:
+				_set_status("Vehicle purchase unavailable: verify funds, unlock and licensed GLB.")
+			popup.hide()
+	)
+	panel.add_child(catalogue)
+	catalogue.set_catalog(military_service.get_catalog(), player_level)
 	var close_button := Button.new()
 	close_button.text = "CLOSE"
 	close_button.pressed.connect(popup.hide)
 	panel.add_child(close_button)
 	add_child(popup)
-	popup.popup_centered()
+	popup.popup_centered(Vector2i(800, 660))
 
 func _refresh_stats() -> void:
 	if is_instance_valid(military_service):
