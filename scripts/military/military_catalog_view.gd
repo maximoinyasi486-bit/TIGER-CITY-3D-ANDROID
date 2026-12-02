@@ -65,7 +65,7 @@ func _add_item_card(item: Dictionary) -> void:
 	viewport.size = PREVIEW_SIZE
 	viewport.own_world_3d = true
 	viewport.transparent_bg = false
-	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	viewport.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	preview.add_child(viewport)
 	_add_model_preview(viewport, str(item.get("model", "")))
 	var name_label := Label.new()
@@ -130,10 +130,13 @@ func _add_model_preview(viewport: SubViewport, model_path: String) -> void:
 	var distance := maxf(2.5, extent * 2.3)
 	var camera := Camera3D.new()
 	camera.position = Vector3(distance * 0.9, distance * 0.65, distance * 1.15)
-	camera.look_at(Vector3.ZERO, Vector3.UP)
 	camera.fov = 38
-	camera.current = true
 	world.add_child(camera)
+	# look_at() must run after the camera enters the active SubViewport tree.
+	# Calling it before add_child leaves the camera facing its default direction,
+	# which is why the catalogue showed labels with blank model previews.
+	camera.look_at(Vector3.ZERO, Vector3.UP)
+	camera.current = true
 
 func _collect_bounds(node: Node) -> AABB:
 	var result := AABB()
