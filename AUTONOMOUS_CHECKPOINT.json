@@ -3,7 +3,7 @@
   "branch": "autonomous/production-roadmap",
   "status": "verification_blocked",
   "last_verified_sha": "b7a903aa4909ace7c5384c4b170a2ed9c1021a06",
-  "last_verification_run_id": 46807753093,
+  "last_verification_run_id": 46807749103,
   "last_verification_conclusion": "cancelled",
   "pending_run_ids": [
     46240609439,
@@ -41,7 +41,7 @@
     "2026-12-02: Added a shared PBR material library, integrated it into the procedural material factory, added deterministic Godot tests and wired them into game-validation.yml. CI verification pending; this does not complete the full PBR roadmap."
   ],
   "pending_verification_sha": "5d5cf553cb152757509db7d5749d317518c4a505",
-  "last_verification_sha": "1d6bec1cf37296a53c2df145d5ee9485ff5bf3a8",
+  "last_verification_sha": "86e34340666a348973b4b20b825ee052dde9c871",
   "last_run_attempt": 1,
   "last_successful_verification": "2026-12-02T04:06:55.012Z",
   "last_observed_steps": {
@@ -59,8 +59,8 @@
   "failed_jobs": [],
   "last_implementation_sha": "5d5cf553cb152757509db7d5749d317518c4a505",
   "blocking_failure": {
-    "run_id": 46807753093,
-    "sha": "1d6bec1cf37296a53c2df145d5ee9485ff5bf3a8",
+    "run_id": 46807749103,
+    "sha": "86e34340666a348973b4b20b825ee052dde9c871",
     "conclusion": "cancelled",
     "attempt": 1,
     "failed_jobs": [],
