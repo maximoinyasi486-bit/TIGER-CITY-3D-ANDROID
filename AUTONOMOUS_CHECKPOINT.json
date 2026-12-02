@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "branch": "autonomous/production-roadmap",
-  "status": "ready_for_development",
+  "status": "verification_pending",
   "last_verified_sha": "b7a903aa4909ace7c5384c4b170a2ed9c1021a06",
   "last_verification_run_id": 46809745047,
   "last_verification_conclusion": "success",
@@ -12,20 +12,23 @@
     46808225115,
     46808259504,
     46808373910,
-    46808725936
+    46808725936,
+    46810044396,
+    46810275706
   ],
   "retry_policy": {
     "max_attempts": 2,
     "retry_only_failed_jobs": true
   },
-  "next_milestone": "maritime-clearance-high-detail-pbr-and-logistics",
+  "next_milestone": "port-approach-clearance-high-detail-vessels",
   "next_actions": [
-    "Complete current Godot 4.4.1 CI, especially the waterway-integrated gameplay smoke test and screenshot visual audit; fix any failures.",
-    "Add vessel-specific route scheduling, collision-safe passing, draft/width clearance and smooth approach/departure to berths.",
-    "Add port container crane loading/unloading, warehouse/cold-storage inventory, freight demand, jobs, upkeep and Tigress mission progression.",
-    "Audit GLB PBR materials, texture maps, UVs, normals, scale, LOD and Android memory cost; add close-camera quality assets where required.",
-    "Resolve provenance of legacy cargo_ship.glb and the remaining legacy building GLBs still marked review_required.",
-    "Run Android low/medium/high rendering profiles, APK export and physical-device tests; do not merge main before all production gates pass."
+    "Complete latest Godot 4.4.1 CI run 46810275706; inspect both city and port screenshots and fix any actual failure.",
+    "Add maximum harbor-to-waterway snap distance so vessels cannot cross land to reach an unrelated canal; add explicit berth approach and return paths.",
+    "Add vessel-specific width/draft clearance, multi-vessel route reservation, overtaking rules and collision tests.",
+    "Add cargo terminal crane loading/unloading, cold-storage inventory, warehouse logistics, passenger schedules, port jobs and Tigress missions.",
+    "Audit every imported GLB's PBR map usage, UVs, normals, bounds, LOD and Android memory; find higher-detail licensed maritime assets for close-up views.",
+    "Resolve legacy cargo_ship.glb and remaining legacy building model provenance; keep unknown files flagged until resolved.",
+    "Run Android renderer profiles, APK export and physical-device tests. Keep main unchanged until all production gates pass."
   ],
   "human_approval_required_for": [
     "Merging into main",
@@ -45,9 +48,10 @@
     "2026-12-02: Added a shared PBR material library, integrated it into the procedural material factory, added deterministic Godot tests and wired them into game-validation.yml. CI verification pending; this does not complete the full PBR roadmap.",
     "2026-12-02: GLB audit found 102/102 structurally valid GLB 2.0 files. Licence manifest now explicitly maps GoWay vehicle_real files; remaining review_required files are intentionally not certified. Run 46808373910 passed the GLB audit and was progressing through PBR tests at last observation. Run 46808444405 is the full current-head validation after port state/test fixes.",
     "2026-12-02: Imported seven pinned Kenney Watercraft Kit GLBs from GoWay commit 4092a33b9ee3275d0e4823a4530152dc74310bbc; workflow 46808909719 passed checksum validation and committed assets plus CC0 provenance. Current Godot CI is pending.",
-    "Godot CI exposed a missing PBR apply_texture_maps helper and three incorrect _box material arguments in port boat geometry. Both were corrected in commits cfe15be, 002cd4b, 48b1ea8 and 9223887; full revalidation is pending in run 46809495564."
+    "Godot CI exposed a missing PBR apply_texture_maps helper and three incorrect _box material arguments in port boat geometry. Both were corrected in commits cfe15be, 002cd4b, 48b1ea8 and 9223887; full revalidation is pending in run 46809495564.",
+    "Latest implementation adds procedural ORM/normal maps, vessel material wiring, port economy/upkeep, waterway clearance tests and a dedicated harbor screenshot. Full validation pending run 46810275706."
   ],
-  "pending_verification_sha": "9223887c1ac90923f50ce64ac492ad68011f2976",
+  "pending_verification_sha": "a40d43c040f31cac02052dbf56bfbfbad2ddbe37",
   "last_verification_sha": "6a8f1a436a8c8da68bffc6cf9e15219f85811764",
   "last_run_attempt": 1,
   "last_successful_verification": "2026-12-02T04:28:38.518Z",
@@ -64,5 +68,5 @@
   },
   "last_observed_at": "2026-11-29T07:30:08Z",
   "failed_jobs": [],
-  "last_implementation_sha": "9223887c1ac90923f50ce64ac492ad68011f2976"
+  "last_implementation_sha": "a40d43c040f31cac02052dbf56bfbfbad2ddbe37"
 }
