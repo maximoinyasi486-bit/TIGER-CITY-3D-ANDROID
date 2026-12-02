@@ -74,6 +74,14 @@
       "source": "",
       "record": "assets/models/README.md",
       "notes": "Legacy transit GLBs need file-level source and licence provenance."
+    },
+    {
+      "pattern": "assets/models/vehicles_real/**",
+      "status": "documented",
+      "spdx": "CC0-1.0",
+      "source": "https://github.com/OxyHQ/GoWay/tree/4092a33b9ee3275d0e4823a4530152dc74310bbc/packages/frontend/public/models",
+      "record": "assets/model_licenses/TIGER-CITY-ASSET-SOURCES.md",
+      "notes": "Pinned GoWay manifest documents the Kenney vehicle assets as CC0-1.0; the bus is GoWay-authored geometry and upstream-declared CC0-1.0."
     }
   ]
 }
