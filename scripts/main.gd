@@ -729,6 +729,11 @@ func _setup_ui() -> void:
 	_add_tool(build_grid, "🌊\nCanal E–W", "canal_x")
 	_add_tool(build_grid, "🌊\nCanal wide", "canal_wide")
 	_add_tool(build_grid, "🌊\nCanal narrow", "canal_narrow")
+	_add_tool(build_grid, "↱\nCanal corner NE", "canal_corner_ne")
+	_add_tool(build_grid, "↳\nCanal corner SE", "canal_corner_se")
+	_add_tool(build_grid, "↲\nCanal corner SW", "canal_corner_sw")
+	_add_tool(build_grid, "↰\nCanal corner NW", "canal_corner_nw")
+	_add_tool(build_grid, "┬\nCanal T-junction", "canal_junction_t")
 	_add_tool(build_grid, "⚓\nHarbor", "harbor")
 	_add_tool(build_grid, "🌉\nBridge", "bridge")
 	_add_tool(build_grid, "⭘\nRoundabout", "roundabout")
@@ -1014,11 +1019,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		if event.pressed:
 			touch_points[event.index] = event.position
-			if touch_points.size() == 1 and placement_armed and current_mode in ["canal", "canal_x", "canal_wide", "canal_narrow"]:
-				_place_canal_drag_at(event.position, true)
+			if touch_points.size() == 1:
 				touch_start = event.position
 				touch_moved = false
 				touch_multi = false
+				if placement_armed and current_mode in ["canal", "canal_x", "canal_wide", "canal_narrow"]:
+					_place_canal_drag_at(event.position, true)
 			else:
 				touch_multi = true
 				touch_moved = true
@@ -1217,7 +1223,7 @@ func _intersect_terrain_ray(screen_position: Vector2) -> Variant:
 
 func _place_item(kind: String, point: Vector3) -> void:
 	# Core transport infrastructure is always free and unlocked, even in Career mode.
-	var free_infrastructure := kind in ["road", "road_2lane", "road_4lane", "dirt_road", "rail", "tunnel", "bridge", "canal", "canal_x", "canal_wide", "canal_narrow"]
+	var free_infrastructure := kind in ["road", "road_2lane", "road_4lane", "dirt_road", "rail", "tunnel", "bridge", "canal", "canal_x", "canal_wide", "canal_narrow", "canal_corner_ne", "canal_corner_se", "canal_corner_sw", "canal_corner_nw", "canal_junction_t"]
 	var required_level := _required_level(kind)
 	if not creative_mode and not free_infrastructure and player_level < required_level:
 		_set_status("TIGRESS: " + kind.replace("_", " ") + " unlocks at level " + str(required_level))
@@ -1302,6 +1308,8 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 			_build_canal(root, kind)
 			if kind == "canal_x":
 				root.rotation.y = PI * 0.5
+		"canal_corner_ne", "canal_corner_se", "canal_corner_sw", "canal_corner_nw", "canal_junction_t":
+			_build_canal_connector(root, kind)
 		"harbor":
 			_build_harbor(root)
 		"bridge":
@@ -1338,7 +1346,7 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 			root.queue_free()
 			return
 	occupied[_cell_key(point)] = true
-	if kind in ["canal", "canal_x", "canal_wide", "canal_narrow"]:
+	if kind in ["canal", "canal_x", "canal_wide", "canal_narrow", "canal_corner_ne", "canal_corner_se", "canal_corner_sw", "canal_corner_nw", "canal_junction_t"]:
 		var water_key := _cell_key(point)
 		waterway_network[water_key] = Vector3(point.x, _terrain_height(point.x, point.z) + 0.16, point.z)
 		waterway_widths[water_key] = _canal_water_width(kind)
@@ -1743,6 +1751,33 @@ func _build_canal(root: Node3D, kind: String = "canal") -> void:
 	for side in [-1.0, 1.0]:
 		_box(root, Vector3(0.58, 0.42, GRID), Vector3(side * (water_width * 0.5 + 0.29), 0.02, 0), Color(0.48, 0.40, 0.28), 0.0, 0.96)
 		_box(root, Vector3(0.10, 0.32, GRID), Vector3(side * (water_width * 0.5 + 0.08), 0.10, 0), Color(0.42, 0.43, 0.40), 0.0, 0.9)
+
+func _build_canal_connector(root: Node3D, kind: String) -> void:
+	# Purpose-built modular elbow/T junction. Each arm overlaps the central
+	# basin so the water surface and excavated bed remain continuous.
+	var width := 2.85
+	var bank := width + 0.65
+	_box(root, Vector3(bank, 0.28, bank), Vector3(0, -0.34, 0), Color(0.38, 0.32, 0.23), 0.0, 0.98)
+	_box(root, Vector3(width, 0.12, width), Vector3(0, 0.10, 0), Color(0.035, 0.34, 0.52), 0.18, 0.12)
+	var directions: Array[Vector2i] = []
+	match kind:
+		"canal_corner_ne": directions = [Vector2i.RIGHT, Vector2i.UP]
+		"canal_corner_se": directions = [Vector2i.RIGHT, Vector2i.DOWN]
+		"canal_corner_sw": directions = [Vector2i.LEFT, Vector2i.DOWN]
+		"canal_corner_nw": directions = [Vector2i.LEFT, Vector2i.UP]
+		"canal_junction_t": directions = [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP]
+	for direction in directions:
+		var horizontal := direction.x != 0
+		var length := GRID * 0.5 + width * 0.5
+		var center := Vector3(float(direction.x) * GRID * 0.25, 0.10, float(direction.y) * GRID * 0.25)
+		var water_size := Vector3(length, 0.12, width) if horizontal else Vector3(width, 0.12, length)
+		var bed_size := Vector3(length + 0.65, 0.28, bank) if horizontal else Vector3(bank, 0.28, length + 0.65)
+		_box(root, bed_size, Vector3(center.x, -0.34, center.z), Color(0.38, 0.32, 0.23), 0.0, 0.98)
+		_box(root, water_size, center, Color(0.035, 0.34, 0.52), 0.18, 0.12)
+		var side := Vector3(0.0, 0.02, width * 0.5 + 0.29) if horizontal else Vector3(width * 0.5 + 0.29, 0.02, 0.0)
+		var bank_size := Vector3(length + 0.65, 0.42, 0.58) if horizontal else Vector3(0.58, 0.42, length + 0.65)
+		_box(root, bank_size, center + side, Color(0.48, 0.40, 0.28), 0.0, 0.96)
+		_box(root, bank_size, center - side, Color(0.48, 0.40, 0.28), 0.0, 0.96)
 
 func _build_bridge(root: Node3D) -> void:
 	# Repeatable reinforced concrete bridge deck with continuous edge barriers,
