@@ -54,6 +54,39 @@ static func apply_texture_maps(material: StandardMaterial3D, albedo: Texture2D =
 		material.metallic_texture = orm
 		material.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
 
+static func create_orm_texture(surface: String, size: int = 128, seed_value: int = 17) -> ImageTexture:
+	var profiles := {
+		"asphalt": Vector3(0.80, 0.94, 0.0),
+		"vegetation": Vector3(0.72, 0.97, 0.0),
+		"dirt": Vector3(0.74, 0.93, 0.0),
+		"concrete": Vector3(0.82, 0.88, 0.0),
+		"bare_metal": Vector3(0.92, 0.28, 0.82),
+		"painted_metal": Vector3(0.86, 0.48, 0.18),
+		"hull_paint": Vector3(0.88, 0.34, 0.28),
+		"glass": Vector3(0.96, 0.14, 0.12)
+	}
+	var profile: Vector3 = profiles.get(surface, profiles["concrete"])
+	var resolution := clampi(size, 16, 512)
+	var broad_noise := FastNoiseLite.new()
+	broad_noise.seed = seed_value
+	broad_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	broad_noise.frequency = 0.055
+	broad_noise.fractal_octaves = 3
+	var fine_noise := FastNoiseLite.new()
+	fine_noise.seed = seed_value + 7919
+	fine_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	fine_noise.frequency = 0.19
+	var image := Image.create(resolution, resolution, false, Image.FORMAT_RGBA8)
+	for y in resolution:
+		for x in resolution:
+			var broad := broad_noise.get_noise_2d(float(x), float(y))
+			var fine := fine_noise.get_noise_2d(float(x), float(y))
+			var ao := clampf(profile.x + broad * 0.11 + fine * 0.045, 0.0, 1.0)
+			var roughness := clampf(profile.y + broad * 0.045 + fine * 0.02, 0.04, 1.0)
+			var metallic := clampf(profile.z + fine * 0.006, 0.0, 1.0)
+			image.set_pixel(x, y, Color(ao, roughness, metallic, 1.0))
+	return ImageTexture.create_from_image(image)
+
 static func apply_response(material: StandardMaterial3D, metallic: float, roughness: float, quality: String = "medium") -> void:
 	if material == null:
 		return
