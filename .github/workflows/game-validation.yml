@@ -68,7 +68,7 @@ jobs:
             rm -f "$decoded"
           done
 
-      - name: Validate GLB binary integrity and PBR asset inventory
+      - name: Install X virtual framebuffer for real thumbnail rendering\n        run: sudo apt-get update && sudo apt-get install -y xvfb\n\n      - name: Validate GLB binary integrity and PBR asset inventory
         run: python scripts/validate_pbr_assets.py
       - name: Validate military production GLB licenses, PBR, skeletons, animations and LODs
         run: python scripts/validate_military_production_assets.py
