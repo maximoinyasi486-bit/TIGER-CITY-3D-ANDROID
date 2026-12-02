@@ -19,7 +19,6 @@ const RailOperations = preload("res://scripts/rail_operations.gd")
 const RailPassengers = preload("res://scripts/rail_passengers.gd")
 const RailTimetable = preload("res://scripts/rail_timetable.gd")
 const BuildingCatalog = preload("res://scripts/building_catalog.gd")
-const MountainBuildingPlots = preload("res://scripts/mountain_building_plots.gd")
 const PLOT_SIZE := 8.0
 const PLOT_PRICE := 3500
 
@@ -639,71 +638,12 @@ func _create_starting_roads() -> void:
 
 
 func _create_mountain_building_pads() -> void:
-	# There are no mountain-only pads on the completely level city map.
+	# Legacy entry point retained for existing startup flow; flat terrain has no mountain pads.
 	mountain_building_pads.clear()
-	return
-	# Rank candidate pads by actual terrain elevation so plots land on the
-	mountain_building_pads.clear()
-	var candidates := MountainBuildingPlots.candidate_points(GRID)
-	candidates.sort_custom(func(a: Vector3, b: Vector3) -> bool:
-		return _terrain_height(a.x, a.z) > _terrain_height(b.x, b.z)
-	)
-	var accepted_points: Array[Vector3] = []
-	for point in candidates:
-		if accepted_points.size() >= 24:
-			break
-		var key := _cell_key(point)
-		if mountain_building_pads.has(key) or road_network.has(key):
-			continue
-		# Reject steep centers and uneven plot corners; the building footprint
-		# must sit on a genuinely buildable shelf of the large mountain.
-		if _terrain_slope(point) > 0.30:
-			continue
-		var pad_clearance := true
-		for corner in [Vector3(point.x - 3.35, 0.0, point.z - 3.35), Vector3(point.x + 3.35, 0.0, point.z - 3.35), Vector3(point.x + 3.35, 0.0, point.z + 3.35), Vector3(point.x - 3.35, 0.0, point.z + 3.35)]:
-			if _terrain_slope(corner) > 0.34:
-				pad_clearance = false
-				break
-		if not pad_clearance:
-			continue
-		var separated := true
-		for previous in accepted_points:
-			if Vector2(point.x, point.z).distance_to(Vector2(previous.x, previous.z)) < 18.0:
-				separated = false
-				break
-		if not separated:
-			continue
-		accepted_points.append(point)
-		mountain_building_pads[key] = true
-		var outline := SurfaceTool.new()
-		outline.begin(Mesh.PRIMITIVE_LINES)
-		var half := 3.35
-		var corners := [
-			Vector3(point.x - half, _terrain_height(point.x - half, point.z - half) + 0.24, point.z - half),
-			Vector3(point.x + half, _terrain_height(point.x + half, point.z - half) + 0.24, point.z - half),
-			Vector3(point.x + half, _terrain_height(point.x + half, point.z + half) + 0.24, point.z + half),
-			Vector3(point.x - half, _terrain_height(point.x - half, point.z + half) + 0.24, point.z + half)
-		]
-		for edge in range(4):
-			outline.add_vertex(corners[edge])
-			outline.add_vertex(corners[(edge + 1) % 4])
-		var marker := MeshInstance3D.new()
-		marker.name = "MountainBuildingPad_" + key.replace(":", "_")
-		marker.mesh = outline.commit()
-		var material := StandardMaterial3D.new()
-		material.albedo_color = Color(0.30, 0.92, 0.48, 0.95)
-		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		marker.material_override = material
-		city_items.add_child(marker)
 
 func _create_mountain_access_roads() -> void:
-	# Remove the old mountain-perimeter loop entirely. Its tight stair-step
-	# corners were producing detached-looking road fragments on steep terrain.
-	# The two continuous starter arterials already reach the outer terrain on
-	# the cardinal axes; keep those clean corridors and retain the hillside
-	# building-pad generation without stamping another jagged ring.
-	_create_mountain_building_pads()
-	_set_status("Mountain building pads prepared; perimeter road loop removed.")
+	# No mountain perimeter roads or hillside building pads exist in flat-city mode.
+	mountain_building_pads.clear()
 
 func _build_rail_tunnel_gallery(center: Vector3, length: float) -> void:
 	var gallery := Node3D.new()
