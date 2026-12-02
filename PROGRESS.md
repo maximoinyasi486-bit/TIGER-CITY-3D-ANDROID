@@ -129,3 +129,13 @@ Active branch: `autonomous/production-roadmap`
 - Remaining rail scope: buildable/player-operable switch assets and UI, explicit signal visualization, station platform passenger operations, and multi-train timetable/scheduling. Existing 44 m train-spacing safeguard remains active. No Android APK/device QA performed.
 
 - CI found and fixed a GDScript parse error: renamed reserved identifier `signal` to `signal_aspect` in `scripts/main.gd`. Revalidation is required on the corrected head.
+
+
+## 2026-12-02 — PBR foundation slice (implementation committed; CI pending)
+- Added `scripts/pbr_material_library.gd` with shared physically based response profiles for asphalt, concrete, stone, painted/bare metal, glass, water, timber, vegetation and vessel hull paint.
+- Added low/medium/high mobile quality limits and clamped metallic/roughness response to physically valid ranges. Water uses bounded alpha blending; shared surfaces use triplanar UV mapping to reduce obvious stretching on procedural geometry.
+- Integrated the shared material factory into `scripts/main.gd` so the existing procedural city material path now uses the common PBR response implementation while preserving existing per-surface metallic/roughness overrides and procedural detail textures.
+- Added `scripts/tests/test_pbr_material_library.gd` for surface coverage, physical value bounds, asphalt/metal response, water transparency and low-quality profile limits; wired it into `game-validation.yml`.
+- Implementation commits: `c1dc0d8` (material library), `22e0c76` (regression tests), `42313b5` (main integration), workflow wiring follows in the current head.
+- Verification is pending: Godot 4.4.1 CI must parse/import the project, pass the PBR regression test and complete the existing gameplay/visual audit before this slice can be called verified.
+- Limitations: this is a shared material-response foundation, not a complete texture/ORM import pipeline, not proof that every imported GLB has valid PBR maps, and not an ultra-realistic visual sign-off. No new licensed assets, Android APK or physical-device profiling were produced in this slice. Main remains unchanged.
