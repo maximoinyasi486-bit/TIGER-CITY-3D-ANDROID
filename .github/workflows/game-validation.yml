@@ -89,6 +89,8 @@ jobs:
         run: timeout 30s godot --headless --path . --script res://scripts/tests/test_military_movement.gd
       - name: Run military catalogue asset quality regression tests
         run: timeout 30s godot --headless --path . --script res://scripts/tests/test_military_catalog.gd
+      - name: Run military catalogue thumbnail camera regression tests
+        run: timeout 30s godot --headless --path . --script res://scripts/tests/test_military_catalog_thumbnails.gd
       - name: Run deterministic road routing regression tests
         run: godot --headless --path . --script res://scripts/tests/test_road_router.gd
 
