@@ -229,6 +229,12 @@ func _capture_city() -> void:
 				push_error("Water motion audit failed: showcase sailing vessel is missing")
 				quit(1)
 				return
+			# Freeze horizontal travel for this comparison so screenshots isolate buoyancy.
+			# Runtime navigation is restored on the next fresh scene; this audit instance is disposable.
+			if rocking_vessel.has_meta("navigation_vessel_id"):
+				rocking_vessel.remove_meta("navigation_vessel_id")
+			rocking_vessel.set_meta("ocean_ship", false)
+			var fixed_xz := Vector2(rocking_vessel.position.x, rocking_vessel.position.z)
 			var first_height := rocking_vessel.global_position.y
 			var first_up := rocking_vessel.global_transform.basis.y.normalized()
 			var minimum_height := first_height
@@ -245,6 +251,10 @@ func _capture_city() -> void:
 					quit(1)
 					return
 				var current_height := rocking_vessel.global_position.y
+				if Vector2(rocking_vessel.position.x, rocking_vessel.position.z).distance_to(fixed_xz) > 0.001:
+					push_error("Water motion audit failed: vessel drifted during stationary rocking capture")
+					quit(1)
+					return
 				var current_up := rocking_vessel.global_transform.basis.y.normalized()
 				minimum_height = minf(minimum_height, current_height)
 				maximum_height = maxf(maximum_height, current_height)
