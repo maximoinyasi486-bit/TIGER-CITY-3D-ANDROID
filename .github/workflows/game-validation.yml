@@ -70,6 +70,8 @@ jobs:
 
       - name: Validate GLB binary integrity and PBR asset inventory
         run: python scripts/validate_pbr_assets.py
+      - name: Validate military production GLB licenses, PBR, skeletons, animations and LODs
+        run: python scripts/validate_military_production_assets.py
 
       - name: Validate literal Godot resource paths
         run: python scripts/validate_resource_paths.py
