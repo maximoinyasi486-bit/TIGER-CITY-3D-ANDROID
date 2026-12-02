@@ -104,6 +104,57 @@ func _capture_city() -> void:
 		quit(1)
 		return
 	print("VISUAL_AUDIT_IMAGE=", output_path, " SIZE=", screenshot.get_size(), " VARIED_SAMPLES=", varied_pixels)
+
+	# Stage a dedicated modern seaport proof capture: connected canal cells,
+	# cargo/ferry berths, container/cold-chain buildings and service facilities.
+	var port_layout := [
+		{"kind": "canal", "at": Vector3(-40, 0, 48)},
+		{"kind": "canal", "at": Vector3(-40, 0, 52)},
+		{"kind": "canal", "at": Vector3(-40, 0, 56)},
+		{"kind": "canal", "at": Vector3(-36, 0, 56)},
+		{"kind": "canal", "at": Vector3(-32, 0, 56)},
+		{"kind": "harbor", "at": Vector3(-36, 0, 52)},
+		{"kind": "container_terminal", "at": Vector3(-48, 0, 48)},
+		{"kind": "port_authority", "at": Vector3(-48, 0, 52)},
+		{"kind": "port_warehouse", "at": Vector3(-48, 0, 56)},
+		{"kind": "port_cold_storage", "at": Vector3(-48, 0, 60)},
+		{"kind": "ferry_terminal", "at": Vector3(-36, 0, 60)},
+		{"kind": "shipyard", "at": Vector3(-32, 0, 60)},
+		{"kind": "coast_guard", "at": Vector3(-32, 0, 48)},
+		{"kind": "tugboat_depot", "at": Vector3(-32, 0, 52)},
+		{"kind": "marina", "at": Vector3(-36, 0, 44)}
+	]
+	for entry in port_layout:
+		game.call("_add_city_item", str(entry.kind), entry.at, false)
+	game.call("_refresh_port_water_routes")
+	var port_state: Dictionary = game.get("port_state")
+	var port_ships: Array = game.get("ships")
+	if port_state.get("vessels", []).size() < 2 or port_ships.size() < 3:
+		push_error("Visual audit failed: port berth simulation or maritime fleet models are missing")
+		quit(1)
+		return
+	camera_pivot.position = Vector3(-40.0, 0.0, 52.0)
+	camera.position = Vector3(42.0, 58.0, 52.0)
+	camera.look_at(Vector3(-40.0, 0.0, 52.0), Vector3.UP)
+	camera.size = 74.0
+	camera.far = 500.0
+	camera.make_current()
+	camera.force_update_transform()
+	for frame_index in range(16):
+		await process_frame
+		await RenderingServer.frame_post_draw
+	var port_screenshot := viewport.get_texture().get_image()
+	if port_screenshot.is_empty():
+		push_error("Visual audit failed: port viewport returned an empty image")
+		quit(1)
+		return
+	var port_output := "/tmp/tiger-city-port-audit.png"
+	var port_result := port_screenshot.save_png(port_output)
+	if port_result != OK:
+		push_error("Visual audit failed to save port PNG: " + str(port_result))
+		quit(1)
+		return
+	print("PORT_VISUAL_AUDIT_IMAGE=", port_output, " SIZE=", port_screenshot.get_size(), " VESSELS=", port_state.vessels.size(), " PORT_ITEMS=", port_layout.size())
 	quit(0)
 
 
