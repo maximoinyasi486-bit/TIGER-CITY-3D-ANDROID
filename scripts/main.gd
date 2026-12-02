@@ -1814,6 +1814,12 @@ func _refresh_port_water_routes() -> void:
 		var route: Array[Vector3] = []
 		for route_key in route_keys:
 			route.append(waterway_network[route_key])
+		# Verify the channel reaches the berth through a real, aligned approach leg.
+		var berth_approach: Array[Vector3] = route.duplicate()
+		berth_approach.reverse()
+		if not WaterwayRouter.has_berth_approach(berth_approach, route[0], route[0] - route[1], GRID * 0.65, 35.0):
+			ship.remove_meta("water_route")
+			continue
 		ship.set_meta("water_route", route)
 		ship.set_meta("water_route_index", 0)
 		ship.set_meta("water_route_direction", 1)
