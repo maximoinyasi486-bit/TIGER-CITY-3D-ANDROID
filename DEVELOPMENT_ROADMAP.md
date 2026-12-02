@@ -162,3 +162,10 @@ Deliver a stable, polished Android-first 3D city builder with deep construction,
 - [ ] Full validation of the latest procedural texture + port screenshot changes.
 - [ ] Replace low-poly close-up maritime models with higher-detail licensed models where appropriate.
 - [ ] Complete waterway berth approach curves, vessel-draft/width clearance and full multi-vessel scheduling.
+
+
+## 2026-12-02 — Player canal construction
+- [x] Add standard, wide and narrow canal segments to the build catalogue, with north-south and east-west placement.
+- [x] Make canal construction free and exempt from plot purchase and player-level gates.
+- [x] Register placed segments with the waterway network and persistent city placement records.
+- [ ] Validate canal geometry, waterway connectivity, save/rebuild and vessel navigation in Godot CI and visual evidence.
