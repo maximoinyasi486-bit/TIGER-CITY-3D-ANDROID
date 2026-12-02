@@ -97,6 +97,9 @@ jobs:
       - name: Run SimCity building catalogue and progression tests
         run: godot --headless --path . --script res://scripts/tests/test_building_catalog.gd
 
+      - name: Run detailed seaport geometry regression tests
+        run: godot --headless --path . --script res://scripts/tests/test_port_visual_enhancer.gd
+
       - name: Install virtual display for real renderer validation
         run: |
           sudo apt-get update
@@ -129,6 +132,10 @@ jobs:
       - name: Capture 3D visual audit screenshot
         run: |
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/visual_audit_capture.gd
+
+      - name: Capture focused seaport facilities screenshot
+        run: |
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/port_visual_audit_capture.gd
 
       - name: Analyze screenshot integrity and render sanity
         run: |
