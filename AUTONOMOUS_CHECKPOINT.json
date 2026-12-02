@@ -55,7 +55,7 @@
   "pending_verification_sha": "8afa8cd74f7fc675cebb4b13b135f074d2b0b79b",
   "last_verification_sha": "a5eb82e06572f465934c54b74b630ea8915a90d1",
   "last_run_attempt": 1,
-  "last_successful_verification": "2026-12-02T04:39:55.093Z",
+  "last_successful_verification": "2026-12-02T04:40:07.420Z",
   "last_observed_steps": {
     "Python checkpoint state tests": "success",
     "Godot city save recovery regression tests": "success",
@@ -69,13 +69,5 @@
   },
   "last_observed_at": "2026-11-29T07:30:08Z",
   "failed_jobs": [],
-  "last_implementation_sha": "8afa8cd74f7fc675cebb4b13b135f074d2b0b79b",
-  "blocking_failure": {
-    "run_id": 46811030106,
-    "sha": "9262df77554d2691430f5b997d3765d4310b888d",
-    "conclusion": "cancelled",
-    "attempt": 1,
-    "failed_jobs": [],
-    "message": "Automatic retry limit reached or run was cancelled. Inspect the linked job logs, fix the cause and push a new commit."
-  }
+  "last_implementation_sha": "8afa8cd74f7fc675cebb4b13b135f074d2b0b79b"
 }
