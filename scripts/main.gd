@@ -239,25 +239,9 @@ func _make_terrain_texture() -> Texture2D:
 	return ImageTexture.create_from_image(image)
 
 
-func _terrain_height(world_x: float, world_z: float) -> float:
-	# Deliberate landscape zones: flat buildable basin, rolling foothills,
-	# low valley corridors and distant mountain ridges.
-	var radius := Vector2(world_x, world_z).length()
-	var broad := terrain_broad_noise.get_noise_2d(world_x, world_z)
-	var ridge := terrain_ridge_noise.get_noise_2d(world_x, world_z)
-	var build_edge := smoothstep(42.0, 66.0, radius)
-	var foothill := smoothstep(58.0, 104.0, radius)
-	var mountain_belt := smoothstep(96.0, 148.0, radius)
-	var valley_a := exp(-pow((world_x + 82.0) / 25.0, 2.0)) * exp(-pow((world_z - 4.0) / 112.0, 2.0))
-	var valley_b := exp(-pow((world_z + 108.0) / 24.0, 2.0)) * exp(-pow((world_x - 20.0) / 112.0, 2.0))
-	var valley_c := exp(-pow((world_x - 106.0) / 27.0, 2.0)) * exp(-pow((world_z + 28.0) / 92.0, 2.0))
-	var rolling := (broad * 4.8 + ridge * 2.7) * foothill
-	var mountain_ridge := (1.0 - absf(ridge)) * 20.0 + maxf(0.0, broad + 0.12) * 13.0
-	var valley_cut := (valley_a + valley_b + valley_c) * 12.0
-	# Fine-scale erosion and ridgeline breakup, fading out across the flat city basin.
-	var erosion := terrain_ridge_noise.get_noise_2d(world_x * 1.55, world_z * 1.55) * 0.34
-	var micro_relief := terrain_broad_noise.get_noise_2d(world_x * 3.0, world_z * 3.0) * 0.09
-	return -0.16 + build_edge * (rolling + mountain_belt * mountain_ridge - valley_cut + (erosion + micro_relief) * foothill)
+func _terrain_height(_world_x: float, _world_z: float) -> float:
+	# PR #24 flat-city terrain is authoritative: every land coordinate has one height.
+	return -0.16
 
 func _terrain_slope(point: Vector3) -> float:
 	# Maximum local grade sampled around the plot, expressed as rise/run.
@@ -266,28 +250,15 @@ func _terrain_slope(point: Vector3) -> float:
 	var dz := (_terrain_height(point.x, point.z + sample) - _terrain_height(point.x, point.z - sample)) / (sample * 2.0)
 	return Vector2(dx, dz).length()
 
-func _terrain_color(height: float, world_x: float, world_z: float) -> Color:
-	# RGB channels are biome blend weights consumed by the terrain PBR shader:
-	# R = grass, G = red earth/dirt, B = exposed rock.
-	var radius := Vector2(world_x, world_z).length()
+func _terrain_color(_height: float, world_x: float, world_z: float) -> Color:
+	# Subtle grass/soil variation only; never blend exposed-rock or mountain biomes.
 	var biome := terrain_biome_noise.get_noise_2d(world_x, world_z)
 	var detail := terrain_ridge_noise.get_noise_2d(world_x * 2.6, world_z * 2.6)
-	var soil_weight := clampf(0.16 + maxf(0.0, -biome) * 0.30 + maxf(0.0, detail) * 0.12, 0.0, 0.58)
-	var rock_weight := clampf(maxf(0.0, (height - 4.0) / 24.0) * 0.58, 0.0, 0.78)
-	if radius < 82.0:
-		soil_weight = clampf(0.22 + absf(detail) * 0.18, 0.12, 0.48)
-		rock_weight *= 0.12
-	elif radius > 118.0:
-		soil_weight = clampf(soil_weight + 0.12, 0.0, 0.68)
-		rock_weight = maxf(rock_weight, clampf((radius - 118.0) / 80.0 * 0.42, 0.0, 0.48))
-	if height > 14.0:
-		rock_weight = maxf(rock_weight, clampf((height - 14.0) / 24.0 * 0.72, 0.0, 0.82))
-	var grass_weight := maxf(0.04, 1.0 - soil_weight - rock_weight)
-	var total := grass_weight + soil_weight + rock_weight
-	return Color(grass_weight / total, soil_weight / total, rock_weight / total, 1.0)
+	var soil_weight := clampf(0.20 + maxf(0.0, -biome) * 0.12 + absf(detail) * 0.05, 0.16, 0.34)
+	return Color(1.0 - soil_weight, soil_weight, 0.0, 1.0)
 
 func _create_terrain_mesh() -> void:
-	# Triangulated height field: a flat central construction zone surrounded by dry hills and rocky ridges.
+	# Flat, continuous terrain matching the approved PR #24 city ground.
 	terrain_broad_noise = FastNoiseLite.new()
 	terrain_broad_noise.seed = 731942
 	terrain_broad_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
@@ -312,22 +283,19 @@ func _create_terrain_mesh() -> void:
 			var x1 := -TERRAIN_HALF_SIZE + float(x + 1) * (TERRAIN_HALF_SIZE * 2.0 / float(TERRAIN_STEPS))
 			var z0 := -TERRAIN_HALF_SIZE + float(z) * (TERRAIN_HALF_SIZE * 2.0 / float(TERRAIN_STEPS))
 			var z1 := -TERRAIN_HALF_SIZE + float(z + 1) * (TERRAIN_HALF_SIZE * 2.0 / float(TERRAIN_STEPS))
-			var p00 := Vector3(x0, _terrain_height(x0, z0), z0)
-			var p10 := Vector3(x1, _terrain_height(x1, z0), z0)
-			var p01 := Vector3(x0, _terrain_height(x0, z1), z1)
-			var p11 := Vector3(x1, _terrain_height(x1, z1), z1)
+			var p00 := Vector3(x0, -0.16, z0)
+			var p10 := Vector3(x1, -0.16, z0)
+			var p01 := Vector3(x0, -0.16, z1)
+			var p11 := Vector3(x1, -0.16, z1)
 			for point in [p00, p01, p10, p10, p01, p11]:
 				surface.set_color(_terrain_color(point.y, point.x, point.z))
 				surface.set_uv(Vector2(point.x / 34.0, point.z / 34.0))
 				surface.add_vertex(point)
-	# Weld identical grid vertices before normal generation so hills and slopes
-	# shade smoothly instead of looking like disconnected triangular panels.
 	surface.index()
 	surface.generate_normals()
-	var terrain_mesh := surface.commit()
 	var terrain := MeshInstance3D.new()
-	terrain.name = "EarthTerrain_Hills_Mountains"
-	terrain.mesh = terrain_mesh
+	terrain.name = "FlatCityGround"
+	terrain.mesh = surface.commit()
 	var terrain_material := ShaderMaterial.new()
 	terrain_material.shader = preload("res://shaders/terrain_pbr.gdshader")
 	terrain_material.set_shader_parameter("world_tiling", 0.115)
@@ -339,62 +307,12 @@ func _create_terrain_mesh() -> void:
 	add_child(terrain)
 
 func _create_terrain_rock_assets() -> void:
-	# Separate low-poly rock outcrops dress the mountain foothills.
-	var rock_positions := [
-		Vector2(-112, -76), Vector2(-145, -24), Vector2(-126, 94),
-		Vector2(-72, 142), Vector2(18, 150), Vector2(118, 104),
-		Vector2(148, 28), Vector2(126, -92), Vector2(48, -154),
-		Vector2(-58, -148), Vector2(-166, 52), Vector2(174, -54)
-	]
-	for index in rock_positions.size():
-		var point: Vector2 = rock_positions[index]
-		var outcrop := MeshInstance3D.new()
-		outcrop.name = "RockOutcrop_%02d" % index
-		var rock_mesh := SphereMesh.new()
-		rock_mesh.radius = 1.0
-		rock_mesh.height = 2.0
-		rock_mesh.radial_segments = 9
-		rock_mesh.rings = 5
-		outcrop.mesh = rock_mesh
-		var scale_factor := 2.8 + float(index % 4) * 0.85
-		outcrop.scale = Vector3(scale_factor * 1.35, scale_factor * (1.1 + float(index % 3) * 0.35), scale_factor)
-		outcrop.position = Vector3(point.x, _terrain_height(point.x, point.y) + outcrop.scale.y * 0.48, point.y)
-		outcrop.rotation = Vector3(float(index % 3) * 0.13, float(index) * 0.71, float(index % 2) * 0.09)
-		outcrop.material_override = _material(Color(0.39, 0.35, 0.30) if index % 2 == 0 else Color(0.48, 0.43, 0.36), 0.0, 0.98)
-		add_child(outcrop)
+	# Flat-city mode deliberately has no rock outcrops or metal-like terrain props.
+	return
 
 func _create_terrain_vegetation() -> void:
-	# Natural woodland belts on the outer hills; the central buildable district stays clear.
-	for index in range(360):
-		# Eight distinct woodland groves on outer slopes; keep the central buildable basin clear.
-		var grove := index % 8
-		var tree_in_grove := index / 8
-		var grove_angle := float(grove) * TAU / 8.0 + 0.22 * sin(float(grove) * 1.7)
-		var angle := grove_angle + sin(float(tree_in_grove) * 2.41) * 0.22
-		var radius := 116.0 + float((tree_in_grove * 13 + grove * 7) % 31) - 15.0
-		var x := cos(angle) * radius
-		var z := sin(angle) * radius
-		var tree_root := Node3D.new()
-		tree_root.name = "HighlandTree_%02d" % index
-		add_child(tree_root)
-		tree_root.position = Vector3(x, _terrain_height(x, z), z)
-		var size := 0.78 + float(index % 5) * 0.15
-		_build_tree_at(tree_root, Vector3.ZERO, size)
-		# Small scrub clusters break up the ground plane between larger trees.
-		if index % 2 == 0:
-			for shrub_index in range(3):
-				var shrub := MeshInstance3D.new()
-				var shrub_mesh := SphereMesh.new()
-				shrub_mesh.radius = 0.42
-				shrub_mesh.height = 0.55
-				shrub_mesh.radial_segments = 7
-				shrub_mesh.rings = 4
-				shrub.mesh = shrub_mesh
-				var offset_angle := angle + float(shrub_index) * 2.1
-				var offset := Vector2(cos(offset_angle), sin(offset_angle)) * (2.0 + float(shrub_index) * 0.7)
-				shrub.position = Vector3(offset.x, _terrain_height(x + offset.x, z + offset.y) - _terrain_height(x, z) + 0.18, offset.y)
-				shrub.material_override = _material(Color(0.25, 0.34, 0.16) if shrub_index != 1 else Color(0.39, 0.38, 0.20), 0.0, 0.96)
-				tree_root.add_child(shrub)
+	# Keep land clear; trees are placed only by player/building systems.
+	return
 
 func _initialize_starting_plots() -> void:
 	# A small 3x3 starter district is granted; all surrounding land must be purchased.
@@ -562,12 +480,6 @@ func _create_starting_roads() -> void:
 		var dirt_segment := city_items.get_child(city_items.get_child_count() - 1) as Node3D
 		if is_instance_valid(dirt_segment):
 			dirt_segment.rotation.y = PI * 0.5
-	# Put the tunnel nearer the camera so both portals and the laterite approaches
-	# are visible in the default landscape screenshot; the dirt track continues through it.
-	_add_city_item("tunnel", Vector3(6.0 * GRID, 0, 6.0 * GRID), false)
-	var starter_tunnel := city_items.get_child(city_items.get_child_count() - 1) as Node3D
-	if is_instance_valid(starter_tunnel):
-		starter_tunnel.rotation.y = PI * 0.5
 	# A navigable starter canal runs east-west with a short north spur.
 	for x in range(-12, 13, 1):
 		var canal_segment := Node3D.new()
@@ -577,12 +489,9 @@ func _create_starting_roads() -> void:
 			canal_node.rotation.y = PI * 0.5
 	for z in range(6, 11, 1):
 		_add_city_item("canal", Vector3(12.0 * GRID, 0, float(z) * GRID), false)
-	# Permanent starter rail corridor continues from the city into the northern ridge.
+	# Starter rail remains on the level plain.
 	for z in range(-40, 46, 1):
 		_add_city_item("rail", Vector3(3.0 * GRID, 0, float(z) * GRID), false)
-	# The line terminates at the mountain portal instead of running beyond the
-	# terrain boundary. The final 64 m are enclosed in a continuous rail tunnel.
-	_build_rail_tunnel_gallery(Vector3(3.0 * GRID, 0, 148.0), 64.0)
 	# A permanent modern passenger station is placed directly on the starter rail.
 	_add_city_item("station", Vector3(3.0 * GRID, 0, -32.0), false)
 	_create_canal_boat()
@@ -590,56 +499,12 @@ func _create_starting_roads() -> void:
 
 
 func _create_mountain_building_pads() -> void:
-	# These are actual fixed 8 m building plots, not an unrestricted hillside band.
-	# Their outlines follow the terrain and only safe grades are exposed to the player.
+	# Legacy compatibility hook; flat terrain has no mountain building pads.
 	mountain_building_pads.clear()
-	for point in MountainBuildingPlots.candidate_points(GRID):
-		var key := _cell_key(point)
-		if mountain_building_pads.has(key) or road_network.has(key):
-			continue
-		if _terrain_slope(point) > 0.42:
-			continue
-		mountain_building_pads[key] = true
-		var outline := SurfaceTool.new()
-		outline.begin(Mesh.PRIMITIVE_LINES)
-		var half := 3.35
-		var corners := [
-			Vector3(point.x - half, _terrain_height(point.x - half, point.z - half) + 0.24, point.z - half),
-			Vector3(point.x + half, _terrain_height(point.x + half, point.z - half) + 0.24, point.z - half),
-			Vector3(point.x + half, _terrain_height(point.x + half, point.z + half) + 0.24, point.z + half),
-			Vector3(point.x - half, _terrain_height(point.x - half, point.z + half) + 0.24, point.z + half)
-		]
-		for edge in range(4):
-			outline.add_vertex(corners[edge])
-			outline.add_vertex(corners[(edge + 1) % 4])
-		var marker := MeshInstance3D.new()
-		marker.name = "MountainBuildingPad_" + key.replace(":", "_")
-		marker.mesh = outline.commit()
-		var material := StandardMaterial3D.new()
-		material.albedo_color = Color(0.30, 0.92, 0.48, 0.95)
-		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		marker.material_override = material
-		city_items.add_child(marker)
 
 func _create_mountain_access_roads() -> void:
-	# Permanent, pre-laid contour road loop around the outer foothill/mountain district.
-	# Players can build on prepared plots beside it; the road itself is fixed infrastructure.
-	var placed_cells := {}
-	for angle_degrees in range(0, 360, 3):
-		var angle := deg_to_rad(float(angle_degrees))
-		var raw := Vector3(cos(angle) * 80.0, 0.0, sin(angle) * 80.0)
-		var point := Vector3(snappedf(raw.x, GRID), 0.0, snappedf(raw.z, GRID))
-		var key := _cell_key(point)
-		if placed_cells.has(key) or road_network.has(key):
-			continue
-		placed_cells[key] = true
-		_add_city_item("road_2lane", point, false)
-		var road_node := city_items.get_child(city_items.get_child_count() - 1) as Node3D
-		if is_instance_valid(road_node):
-			var tangent_yaw := -angle + PI * 0.5
-			_align_road_to_terrain(road_node, point, tangent_yaw)
-	_create_mountain_building_pads()
-	_set_status("Mountain access loop and marked hillside building pads prepared.")
+	# Legacy compatibility hook; do not recreate the removed mountain road loop.
+	mountain_building_pads.clear()
 
 func _build_rail_tunnel_gallery(center: Vector3, length: float) -> void:
 	var gallery := Node3D.new()
