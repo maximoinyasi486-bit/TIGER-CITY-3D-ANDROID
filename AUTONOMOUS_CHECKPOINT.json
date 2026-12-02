@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "branch": "autonomous/production-roadmap",
-  "status": "verification_pending",
+  "status": "ready_for_development",
   "last_verified_sha": "b7a903aa4909ace7c5384c4b170a2ed9c1021a06",
-  "last_verification_run_id": 46809745047,
+  "last_verification_run_id": 46810044396,
   "last_verification_conclusion": "success",
   "pending_run_ids": [
     46240609439,
@@ -13,7 +13,6 @@
     46808259504,
     46808373910,
     46808725936,
-    46810044396,
     46810275706
   ],
   "retry_policy": {
@@ -52,9 +51,9 @@
     "Latest implementation adds procedural ORM/normal maps, vessel material wiring, port economy/upkeep, waterway clearance tests and a dedicated harbor screenshot. Full validation pending run 46810275706."
   ],
   "pending_verification_sha": "a40d43c040f31cac02052dbf56bfbfbad2ddbe37",
-  "last_verification_sha": "6a8f1a436a8c8da68bffc6cf9e15219f85811764",
+  "last_verification_sha": "a5d251ff289791c3d824492076f7e5fcb4f9019f",
   "last_run_attempt": 1,
-  "last_successful_verification": "2026-12-02T04:28:38.518Z",
+  "last_successful_verification": "2026-12-02T04:32:23.167Z",
   "last_observed_steps": {
     "Python checkpoint state tests": "success",
     "Godot city save recovery regression tests": "success",
