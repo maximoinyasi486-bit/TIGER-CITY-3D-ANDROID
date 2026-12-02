@@ -1,22 +1,24 @@
 {
   "schema_version": 1,
   "branch": "autonomous/production-roadmap",
-  "status": "verification_blocked",
+  "status": "verification_pending",
   "last_verified_sha": "b7a903aa4909ace7c5384c4b170a2ed9c1021a06",
   "last_verification_run_id": 46814991659,
   "last_verification_conclusion": "cancelled",
-  "pending_run_ids": [],
+  "pending_run_ids": [
+    46815113053
+  ],
   "retry_policy": {
     "max_attempts": 2,
     "retry_only_failed_jobs": true
   },
-  "next_milestone": "verify-player-built-canal-boat-navigation",
+  "next_milestone": "verify-port-facilities-cargo-capacity-and-vessel-operations",
   "next_actions": [
-    "Complete current Godot 4.4.1 CI run 46813795480, including project import, gameplay smoke test and canal boat visual audit.",
-    "Confirm the canal boat route traverses the player-built straight segment, L-corner and east-west pieces, and verify it moves along that route.",
-    "Download and inspect the CI visual-audit screenshots for canal water, embankment joins, corner/T-junction geometry and boat placement.",
-    "Fix any parser, routing, save/load or visual failures and rerun CI on the latest branch head.",
-    "Keep main unchanged until current-head tests and screenshot evidence pass."
+    "Complete latest-head Godot 4.4.1 run 46815113053, including editor import, gameplay smoke test and visual screenshot audit.",
+    "Inspect the port screenshot for container terminal, warehouse, ferry terminal, harbor vessels and waterline placement.",
+    "Confirm port facility and berth state is idempotent after city rebuild and save/load, and cargo overflow is not paid as revenue.",
+    "Check that vessels use the player-built waterway and return to an available berth without visual teleportation or route blockage.",
+    "Keep main unchanged until latest-head CI and screenshot evidence pass."
   ],
   "human_approval_required_for": [
     "Merging into main",
@@ -44,9 +46,10 @@
     "2026-12-02: The canal motorboat now follows the waterway graph rather than a hard-coded straight path. CI visual audit stages a player-built canal extension, moves the boat onto it, asserts the route traverses the custom segment, and checks actual movement. Current-head run 46813421974 is in progress; no pass is claimed yet.",
     "2026-12-02: Validation concurrency now cancels stale same-branch CI runs so the latest commit can be tested without waiting behind obsolete imports.",
     "2026-12-02: Visual audit now stages an isolated player-built waterway with a straight run, NE L-corner and east-west extension. It relocates the canal motorboat to that channel, asserts the computed route traverses those cells, and checks that the boat's world position changes while following the route. Current CI run 46813633424 pending.",
-    "2026-12-02: Latest CI run 46813795480 now covers the final canal boat route-following and Android touch fallback changes. Waterway router regression tests have passed in this run; Godot editor import and visual audit remain in progress."
+    "2026-12-02: Latest CI run 46813795480 now covers the final canal boat route-following and Android touch fallback changes. Waterway router regression tests have passed in this run; Godot editor import and visual audit remain in progress.",
+    "2026-12-02: Port system pass adds persistent facility registry, compatible berths, finite cargo storage (container terminal 100, warehouse 200, cold storage 120), overflow accounting, idempotent rebuild registration and live operations HUD. Port tests passed in run 46814991659; full import was superseded/cancelled, so latest-head run 46815113053 remains pending."
   ],
-  "pending_verification_sha": "15c7f99c768f4c2fe0519e9a692e2448d96c61b0",
+  "pending_verification_sha": "e7b2b810aed6e354d46fff39c3a11fd964e2357e",
   "last_verification_sha": "8b14cd44d282ac92f62172308ac767532ceb6b51",
   "last_run_attempt": 1,
   "last_successful_verification": "2026-12-02T05:04:31.060Z",
@@ -63,7 +66,7 @@
   },
   "last_observed_at": "2026-12-02T04:56:12Z",
   "failed_jobs": [],
-  "last_implementation_sha": "15c7f99c768f4c2fe0519e9a692e2448d96c61b0",
+  "last_implementation_sha": "e7b2b810aed6e354d46fff39c3a11fd964e2357e",
   "blocking_failure": {
     "run_id": 46814991659,
     "sha": "8b14cd44d282ac92f62172308ac767532ceb6b51",
