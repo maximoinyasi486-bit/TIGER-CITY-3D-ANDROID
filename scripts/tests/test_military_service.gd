@@ -5,6 +5,7 @@ const MilitaryCatalog = preload("res://scripts/military/military_catalog.gd")
 
 var treasury := 1000000
 var placement_calls := 0
+var registration_calls := 0
 
 func _initialize() -> void:
 	var service = MilitaryServiceScript.new()
@@ -19,7 +20,7 @@ func _initialize() -> void:
 	)
 	assert(service.integrations_ready(), "All required city adapters must be configured")
 	_test_catalog(service)
-	_test_fail_closed_without_assets(service)
+	_test_asset_backed_purchases(service)
 	_test_state_round_trip(service)
 	print("MILITARY SERVICE TESTS PASSED")
 	quit()
@@ -35,7 +36,7 @@ func _validate_placement(_item: Dictionary, _position: Vector2i) -> bool:
 	return true
 
 func _register_unit(_item: Dictionary, _record: Dictionary) -> void:
-	pass
+	registration_calls += 1
 
 func _test_catalog(service: Node) -> void:
 	var catalog := service.get_catalog()
@@ -48,17 +49,22 @@ func _test_catalog(service: Node) -> void:
 		domains[str(entry.get("domain", ""))] = true
 	assert(domains.size() == 3 and domains.has("land") and domains.has("sea") and domains.has("air"))
 
-func _test_fail_closed_without_assets(service: Node) -> void:
+func _test_asset_backed_purchases(service: Node) -> void:
 	service.set_city_level(1)
 	assert(service.can_build("patrol_jeep").get("reason") == "locked")
 	service.set_city_level(50)
+	for entry in service.get_catalog():
+		assert(FileAccess.file_exists(str(entry.get("model", ""))), "Missing military GLB for " + str(entry.get("id", "")))
 	var check: Dictionary = service.can_build("army_headquarters")
-	assert(check.get("reason") == "missing_model", "Missing licensed GLB must block purchase")
+	assert(check.get("ok", false), "Licensed GLB-backed installation should be purchasable")
 	var before := treasury
-	assert(not service.build_installation("army_headquarters", Vector2i(1, 1)))
-	assert(not service.purchase_vehicle("fighter_jet"))
-	assert(treasury == before, "Failed purchases must not debit city treasury")
-	assert(placement_calls == 0, "Missing model must be rejected before placement callback")
+	assert(service.build_installation("army_headquarters", Vector2i(1, 1)))
+	assert(treasury == before - 180000, "Installation must debit the shared city treasury")
+	assert(placement_calls == 1, "Installation must use the city placement validator")
+	before = treasury
+	assert(service.purchase_vehicle("fighter_jet"))
+	assert(treasury == before - 320000, "Vehicle must debit the shared city treasury")
+	assert(registration_calls == 1, "Vehicle must be registered with its domain movement adapter")
 
 func _test_state_round_trip(service: Node) -> void:
 	service.restore_state({
