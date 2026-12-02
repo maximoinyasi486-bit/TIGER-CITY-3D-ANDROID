@@ -8,6 +8,9 @@ var registration_calls := 0
 var failed := false
 
 func _initialize() -> void:
+	call_deferred("_run_tests")
+
+func _run_tests() -> void:
 	var service: Node = MilitaryServiceScript.new()
 	root.add_child(service)
 	service.configure_integrations(
