@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "branch": "autonomous/production-roadmap",
-  "status": "verification_pending",
+  "status": "verification_blocked",
   "last_verified_sha": "b7a903aa4909ace7c5384c4b170a2ed9c1021a06",
-  "last_verification_run_id": 46808624415,
+  "last_verification_run_id": 46808691390,
   "last_verification_conclusion": "cancelled",
   "pending_run_ids": [
     46240609439,
@@ -45,7 +45,7 @@
     "2026-12-02: GLB audit found 102/102 structurally valid GLB 2.0 files. Licence manifest now explicitly maps GoWay vehicle_real files; remaining review_required files are intentionally not certified. Run 46808373910 passed the GLB audit and was progressing through PBR tests at last observation. Run 46808444405 is the full current-head validation after port state/test fixes."
   ],
   "pending_verification_sha": "2c9083f090136f6e4ae99bc339f6e44aeb1ceddd",
-  "last_verification_sha": "d8a94f7e08b7173363afc597a4304d6d8eb7f4bf",
+  "last_verification_sha": "0b8418593e4a63d1e0fbabf5c836c83911e4b232",
   "last_run_attempt": 1,
   "last_successful_verification": "2026-12-02T04:06:55.012Z",
   "last_observed_steps": {
@@ -63,8 +63,8 @@
   "failed_jobs": [],
   "last_implementation_sha": "0b8418593e4a63d1e0fbabf5c836c83911e4b232",
   "blocking_failure": {
-    "run_id": 46808624415,
-    "sha": "d8a94f7e08b7173363afc597a4304d6d8eb7f4bf",
+    "run_id": 46808691390,
+    "sha": "0b8418593e4a63d1e0fbabf5c836c83911e4b232",
     "conclusion": "cancelled",
     "attempt": 1,
     "failed_jobs": [],
