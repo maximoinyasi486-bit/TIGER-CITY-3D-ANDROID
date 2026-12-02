@@ -256,7 +256,7 @@ func _create_ocean_water() -> void:
 	# Wide, continuous sandy foreshore follows the exact same coast as the terrain cut.
 	# The wider 36 m strip is deliberately readable from the regional and close cameras.
 	const HALF_WIDTH := 540.0
-	const X_STEPS := 540
+	const X_STEPS := 720
 	const BEACH_LANDWARD := 24.0
 	const BEACH_SEAWARD := 12.0
 	var beach_surface := SurfaceTool.new()
@@ -284,7 +284,7 @@ func _create_ocean_water() -> void:
 
 	var sea_surface := SurfaceTool.new()
 	sea_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	const SEA_ROWS := 180
+	const SEA_ROWS := 300
 	for x_index in range(X_STEPS):
 		var x0 := -HALF_WIDTH + float(x_index) * (HALF_WIDTH * 2.0 / float(X_STEPS))
 		var x1 := -HALF_WIDTH + float(x_index + 1) * (HALF_WIDTH * 2.0 / float(X_STEPS))
