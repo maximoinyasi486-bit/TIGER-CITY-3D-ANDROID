@@ -108,6 +108,7 @@ func _capture_city() -> void:
 	# Stage a dedicated modern seaport proof capture: connected canal cells,
 	# cargo/ferry berths, container/cold-chain buildings and service facilities.
 	var port_layout := [
+		{"kind": "canal", "at": Vector3(-40, 0, 44)},
 		{"kind": "canal", "at": Vector3(-40, 0, 48)},
 		{"kind": "canal", "at": Vector3(-40, 0, 52)},
 		{"kind": "canal", "at": Vector3(-40, 0, 56)},
@@ -126,9 +127,33 @@ func _capture_city() -> void:
 	]
 	for entry in port_layout:
 		game.call("_add_city_item", str(entry.kind), entry.at, false)
-	game.call("_refresh_port_water_routes")
+\tgame.call("_refresh_port_water_routes")
 	var port_state: Dictionary = game.get("port_state")
 	var port_ships: Array = game.get("ships")
+	var player_canal_boat: Node3D = null
+	for vessel in port_ships:
+		if is_instance_valid(vessel) and bool(vessel.get_meta("canal_boat", false)):
+			player_canal_boat = vessel
+			break
+	if player_canal_boat == null:
+		push_error("Visual audit failed: canal navigation boat is missing")
+		quit(1)
+		return
+	player_canal_boat.global_position = Vector3(-40.0, 0.16, 48.0)
+	game.call("_refresh_port_water_routes")
+	var player_canal_route: Array = player_canal_boat.get_meta("water_route", [])
+	if player_canal_route.size() < 2 or player_canal_route[0].distance_to(Vector3(-40.0, player_canal_route[0].y, 48.0)) > 0.25 or player_canal_route[1].distance_to(Vector3(-40.0, player_canal_route[1].y, 44.0)) > 0.25:
+		push_error("Visual audit failed: canal boat route does not use the player-built canal extension")
+		quit(1)
+		return
+	var canal_boat_start := player_canal_boat.global_position
+	for frame_index in range(36):
+		await process_frame
+	if player_canal_boat.global_position.distance_to(canal_boat_start) < 0.15:
+		push_error("Visual audit failed: canal boat did not move along the player-built waterway")
+		quit(1)
+		return
+	print("PLAYER_CANAL_BOAT_ROUTE=PASS route_nodes=", player_canal_route.size(), " moved=", player_canal_boat.global_position.distance_to(canal_boat_start))
 	if port_state.get("vessels", []).size() < 2 or port_ships.size() < 3:
 		push_error("Visual audit failed: port berth simulation or maritime fleet models are missing")
 		quit(1)
