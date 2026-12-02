@@ -127,7 +127,7 @@ func _capture_city() -> void:
 	]
 	for entry in port_layout:
 		game.call("_add_city_item", str(entry.kind), entry.at, false)
-\tgame.call("_refresh_port_water_routes")
+	game.call("_refresh_port_water_routes")
 	var port_state: Dictionary = game.get("port_state")
 	var port_ships: Array = game.get("ships")
 	var player_canal_boat: Node3D = null
