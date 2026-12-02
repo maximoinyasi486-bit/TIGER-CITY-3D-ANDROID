@@ -8,11 +8,15 @@ static func advance_route(points: Array, distance: float, speed: float, delta: f
 	var lengths: Array[float] = []
 	var total_length := 0.0
 	for index in range(points.size() - 1):
-		var segment_length := points[index].distance_to(points[index + 1])
+		var segment_start: Vector3 = points[index]
+		var segment_end: Vector3 = points[index + 1]
+		var segment_length: float = segment_start.distance_to(segment_end)
 		lengths.append(segment_length)
 		total_length += segment_length
 	if loop_route:
-		var closing_length := points[points.size() - 1].distance_to(points[0])
+		var closing_start: Vector3 = points[points.size() - 1]
+		var closing_end: Vector3 = points[0]
+		var closing_length: float = closing_start.distance_to(closing_end)
 		lengths.append(closing_length)
 		total_length += closing_length
 	if total_length <= 0.0001:
