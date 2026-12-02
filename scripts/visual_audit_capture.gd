@@ -171,10 +171,10 @@ func _capture_city() -> void:
 		push_error("Visual audit failed: port berth simulation or maritime fleet models are missing")
 		quit(1)
 		return
-	camera_pivot.position = Vector3(-40.0, 0.0, 52.0)
-	camera.position = Vector3(42.0, 58.0, 52.0)
-	camera.look_at(Vector3(-40.0, 0.0, 52.0), Vector3.UP)
-	camera.size = 74.0
+	camera_pivot.position = Vector3(-40.0, 0.0, 56.0)
+	camera.position = Vector3(30.0, 38.0, 34.0)
+	camera.look_at(Vector3(-40.0, 0.0, 56.0), Vector3.UP)
+	camera.size = 46.0
 	camera.far = 500.0
 	camera.make_current()
 	camera.force_update_transform()
@@ -192,7 +192,15 @@ func _capture_city() -> void:
 		push_error("Visual audit failed to save port PNG: " + str(port_result))
 		quit(1)
 		return
-	print("PORT_VISUAL_AUDIT_IMAGE=", port_output, " SIZE=", port_screenshot.get_size(), " VESSELS=", port_state.vessels.size(), " PORT_ITEMS=", port_layout.size())
+	var visible_port_meshes := 0
+	for vessel_node in port_ships:
+		if is_instance_valid(vessel_node) and vessel_node.visible:
+			visible_port_meshes += _count_mesh_instances(vessel_node)
+	if visible_port_meshes < 3:
+		push_error("Visual audit failed: dedicated port view does not contain visible vessel meshes")
+		quit(1)
+		return
+	print("PORT_VISUAL_AUDIT_IMAGE=", port_output, " SIZE=", port_screenshot.get_size(), " VESSELS=", port_state.vessels.size(), " PORT_ITEMS=", port_layout.size(), " VISIBLE_VESSEL_MESHES=", visible_port_meshes)
 	quit(0)
 
 
