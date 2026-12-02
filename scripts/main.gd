@@ -14,6 +14,7 @@ const CitySaveStore = preload("res://scripts/city_save_store.gd")
 const RoadRouter = preload("res://scripts/road_router.gd")
 const BusTransit = preload("res://scripts/bus_transit.gd")
 const RailOperations = preload("res://scripts/rail_operations.gd")
+const PBRMaterialLibrary = preload("res://scripts/pbr_material_library.gd")
 const PLOT_SIZE := 8.0
 const PLOT_PRICE := 3500
 
@@ -1967,10 +1968,8 @@ func _box_material(parent: Node3D, size: Vector3, at: Vector3, mat: Material) ->
 	parent.add_child(mesh_instance)
 
 func _material(color: Color, metallic := 0.0, roughness := 0.72) -> StandardMaterial3D:
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	mat.metallic = metallic
-	mat.roughness = roughness
+	var mat := PBRMaterialLibrary.create_material("concrete", color)
+	PBRMaterialLibrary.apply_response(mat, metallic, roughness)
 	mat.uv1_triplanar = true
 	mat.uv1_scale = Vector3(1.8, 1.8, 1.8)
 	if roughness >= 0.65 and metallic < 0.2:
