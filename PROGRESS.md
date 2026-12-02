@@ -152,3 +152,11 @@ Active branch: `autonomous/production-roadmap`
 - Added player controls for ferry passenger queues and vessel dispatch; port state is saved and restored.
 - Added port regression tests and a CI step. Full validation is pending; do not mark the slice verified until Godot tests, import, gameplay smoke and visual audit pass.
 - Limitations: no navigable waterway graph yet; harbour currently uses fixed berths/service timers. Preview boats are procedural visuals, not provenance-verified high-detail GLBs. Cargo ship provenance remains flagged for review. No APK/device QA or merge to main.
+
+
+## 2026-12-02 — Deterministic waterway navigation (CI pending)
+- Added `scripts/waterway_router.gd` with stable shortest-path routing over connected canal cells, nearest-node lookup and deterministic farthest reachable endpoint selection.
+- Integrated canal cells into a rebuildable waterway graph. Harbor cargo/ferry/tug vessels receive a route when a connected canal exists and follow the route with reversible endpoint traversal; removing/rebuilding canals reconstructs the graph.
+- Added `scripts/tests/test_waterway_router.gd` for straight channels, bends, disconnected networks, nearest-node selection and deterministic endpoint selection; wired it into Godot CI.
+- This is the first connected navigation graph slice. Collision-aware passing, vessel size/under-keel clearance, berth approach curves, tide/current and multiple route scheduling are not yet implemented.
+- CI verification is pending on the latest development head. No APK/device QA or merge to main.
