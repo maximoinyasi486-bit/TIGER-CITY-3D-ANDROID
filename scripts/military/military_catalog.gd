@@ -1,27 +1,38 @@
 extends RefCounted
 class_name MilitaryCatalog
-## Data-driven land military content. Values are game-balance units.
-
+## Licensed GLB-backed military content catalogue. Values are game-balance units.
 const ITEMS := {
-	"army_headquarters": {"name":"Army Headquarters","kind":"building","category":"command","cost":180000,"unlock_level":12,"staff":80,"upkeep":1800,"defense":35,"training":0,"model":"res://assets/models/military/army_headquarters.glb","footprint":Vector2i(8, 8)},
-	"military_base": {"name":"Military Base","kind":"building","category":"base","cost":240000,"unlock_level":14,"staff":120,"upkeep":2400,"defense":55,"training":10,"model":"res://assets/models/military/military_base.glb","footprint":Vector2i(10, 10)},
-	"barracks": {"name":"Barracks","kind":"building","category":"personnel","cost":65000,"unlock_level":10,"staff":30,"upkeep":650,"defense":8,"training":25,"model":"res://assets/models/military/barracks.glb","footprint":Vector2i(5, 4)},
-	"training_academy": {"name":"Military Training Academy","kind":"building","category":"personnel","cost":95000,"unlock_level":11,"staff":45,"upkeep":900,"defense":5,"training":60,"model":"res://assets/models/military/training_academy.glb","footprint":Vector2i(6, 5)},
-	"armory": {"name":"Armory & Logistics Depot","kind":"building","category":"logistics","cost":80000,"unlock_level":11,"staff":35,"upkeep":850,"defense":12,"training":0,"model":"res://assets/models/military/armory.glb","footprint":Vector2i(5, 5)},
-	"military_hospital": {"name":"Military Medical Centre","kind":"building","category":"support","cost":110000,"unlock_level":13,"staff":55,"upkeep":1300,"defense":3,"training":0,"model":"res://assets/models/military/military_medical_centre.glb","footprint":Vector2i(6, 5)},
-	"watchtower": {"name":"Security Watchtower","kind":"building","category":"security","cost":28000,"unlock_level":9,"staff":8,"upkeep":220,"defense":15,"training":0,"model":"res://assets/models/military/watchtower.glb","footprint":Vector2i(2, 2)},
-	"checkpoint": {"name":"Military Checkpoint","kind":"building","category":"security","cost":18000,"unlock_level":9,"staff":6,"upkeep":160,"defense":9,"training":0,"model":"res://assets/models/military/checkpoint.glb","footprint":Vector2i(3, 2)},
-	"motor_pool": {"name":"Armoured Vehicle Motor Pool","kind":"building","category":"logistics","cost":72000,"unlock_level":12,"staff":25,"upkeep":700,"defense":7,"training":0,"model":"res://assets/models/military/motor_pool.glb","footprint":Vector2i(6, 4)},
-	"air_defense": {"name":"Air Defence Station","kind":"building","category":"security","cost":135000,"unlock_level":16,"staff":40,"upkeep":1450,"defense":42,"training":0,"model":"res://assets/models/military/air_defense_station.glb","footprint":Vector2i(6, 6)},
-	"patrol_jeep": {"name":"Military Patrol Vehicle","kind":"vehicle","category":"ground_vehicle","cost":22000,"unlock_level":10,"staff":2,"upkeep":180,"defense":3,"training":0,"model":"res://assets/models/military/patrol_jeep.glb"},
-	"armoured_truck": {"name":"Armoured Transport Truck","kind":"vehicle","category":"ground_vehicle","cost":48000,"unlock_level":12,"staff":3,"upkeep":360,"defense":6,"training":0,"model":"res://assets/models/military/armoured_truck.glb"},
-	"armoured_carrier": {"name":"Armoured Personnel Carrier","kind":"vehicle","category":"ground_vehicle","cost":85000,"unlock_level":15,"staff":3,"upkeep":650,"defense":12,"training":0,"model":"res://assets/models/military/armoured_carrier.glb"},
-	"rescue_helicopter": {"name":"Military Rescue Helicopter","kind":"vehicle","category":"air_vehicle","cost":160000,"unlock_level":18,"staff":4,"upkeep":1500,"defense":5,"training":0,"model":"res://assets/models/military/rescue_helicopter.glb"}
+"army_headquarters":{"name":"Army Headquarters","kind":"building","domain":"land","category":"command","cost":180000,"unlock_level":12,"staff":80,"upkeep":1800,"defense":35,"training":0,"model":"res://assets/models/military/army_headquarters.glb","footprint":Vector2i(8,8)},
+"military_base":{"name":"Military Base","kind":"building","domain":"land","category":"base","cost":240000,"unlock_level":14,"staff":120,"upkeep":2400,"defense":55,"training":10,"model":"res://assets/models/military/military_base.glb","footprint":Vector2i(10,10)},
+"barracks":{"name":"Barracks","kind":"building","domain":"land","category":"personnel","cost":65000,"unlock_level":10,"staff":30,"upkeep":650,"defense":8,"training":25,"model":"res://assets/models/military/barracks.glb","footprint":Vector2i(5,4)},
+"training_academy":{"name":"Military Training Academy","kind":"building","domain":"land","category":"personnel","cost":95000,"unlock_level":11,"staff":45,"upkeep":900,"defense":5,"training":60,"model":"res://assets/models/military/training_academy.glb","footprint":Vector2i(6,5)},
+"armory":{"name":"Armory & Logistics Depot","kind":"building","domain":"land","category":"logistics","cost":80000,"unlock_level":11,"staff":35,"upkeep":850,"defense":12,"training":0,"model":"res://assets/models/military/armory.glb","footprint":Vector2i(5,5)},
+"military_hospital":{"name":"Military Medical Centre","kind":"building","domain":"land","category":"support","cost":110000,"unlock_level":13,"staff":55,"upkeep":1300,"defense":3,"training":0,"model":"res://assets/models/military/military_medical_centre.glb","footprint":Vector2i(6,5)},
+"watchtower":{"name":"Security Watchtower","kind":"building","domain":"land","category":"security","cost":28000,"unlock_level":9,"staff":8,"upkeep":220,"defense":15,"training":0,"model":"res://assets/models/military/watchtower.glb","footprint":Vector2i(2,2)},
+"checkpoint":{"name":"Military Checkpoint","kind":"building","domain":"land","category":"security","cost":18000,"unlock_level":9,"staff":6,"upkeep":160,"defense":9,"training":0,"model":"res://assets/models/military/checkpoint.glb","footprint":Vector2i(3,2)},
+"motor_pool":{"name":"Armoured Vehicle Motor Pool","kind":"building","domain":"land","category":"logistics","cost":72000,"unlock_level":12,"staff":25,"upkeep":700,"defense":7,"training":0,"model":"res://assets/models/military/motor_pool.glb","footprint":Vector2i(6,4)},
+"air_defense":{"name":"Air Defence Station","kind":"building","domain":"land","category":"security","cost":135000,"unlock_level":16,"staff":40,"upkeep":1450,"defense":42,"training":0,"model":"res://assets/models/military/air_defense_station.glb","footprint":Vector2i(6,6)},
+"patrol_jeep":{"name":"Military Patrol Vehicle","kind":"vehicle","domain":"land","category":"ground_vehicle","cost":22000,"unlock_level":10,"staff":2,"upkeep":180,"defense":3,"training":0,"model":"res://assets/models/military/patrol_jeep.glb"},
+"armoured_truck":{"name":"Armoured Transport Truck","kind":"vehicle","domain":"land","category":"ground_vehicle","cost":48000,"unlock_level":12,"staff":3,"upkeep":360,"defense":6,"training":0,"model":"res://assets/models/military/armoured_truck.glb"},
+"armoured_carrier":{"name":"Armoured Personnel Carrier","kind":"vehicle","domain":"land","category":"ground_vehicle","cost":85000,"unlock_level":15,"staff":3,"upkeep":650,"defense":12,"training":0,"model":"res://assets/models/military/armoured_carrier.glb"},
+"air_force_command":{"name":"Air Force Command","kind":"building","domain":"air","category":"command","cost":210000,"unlock_level":17,"staff":70,"upkeep":2100,"defense":24,"training":0,"model":"res://assets/models/military/air_force_command.glb","footprint":Vector2i(8,7)},
+"military_airfield":{"name":"Military Airfield","kind":"building","domain":"air","category":"airbase","cost":380000,"unlock_level":20,"staff":95,"upkeep":4200,"defense":30,"training":12,"model":"res://assets/models/military/military_airfield.glb","footprint":Vector2i(14,10)},
+"aircraft_hangar":{"name":"Aircraft Hangar","kind":"building","domain":"air","category":"logistics","cost":125000,"unlock_level":18,"staff":28,"upkeep":1100,"defense":8,"training":0,"model":"res://assets/models/military/aircraft_hangar.glb","footprint":Vector2i(8,6)},
+"radar_station":{"name":"Military Radar Station","kind":"building","domain":"air","category":"surveillance","cost":155000,"unlock_level":19,"staff":32,"upkeep":1600,"defense":32,"training":0,"model":"res://assets/models/military/radar_station.glb","footprint":Vector2i(6,6)},
+"fighter_jet":{"name":"Military Fighter Aircraft","kind":"vehicle","domain":"air","category":"air_vehicle","cost":320000,"unlock_level":24,"staff":2,"upkeep":3800,"defense":35,"training":0,"model":"res://assets/models/military/fighter_jet.glb"},
+"transport_helicopter":{"name":"Military Transport Helicopter","kind":"vehicle","domain":"air","category":"air_vehicle","cost":185000,"unlock_level":20,"staff":4,"upkeep":1900,"defense":8,"training":0,"model":"res://assets/models/military/transport_helicopter.glb"},
+"rescue_helicopter":{"name":"Military Rescue Helicopter","kind":"vehicle","domain":"air","category":"air_vehicle","cost":160000,"unlock_level":18,"staff":4,"upkeep":1500,"defense":5,"training":0,"model":"res://assets/models/military/rescue_helicopter.glb"},
+"naval_headquarters":{"name":"Naval Headquarters","kind":"building","domain":"sea","category":"command","cost":230000,"unlock_level":19,"staff":75,"upkeep":2300,"defense":30,"training":0,"model":"res://assets/models/military/naval_headquarters.glb","footprint":Vector2i(8,7)},
+"naval_base":{"name":"Naval Base","kind":"building","domain":"sea","category":"naval_base","cost":420000,"unlock_level":22,"staff":110,"upkeep":4600,"defense":48,"training":12,"model":"res://assets/models/military/naval_base.glb","footprint":Vector2i(12,10)},
+"naval_dock":{"name":"Naval Dockyard","kind":"building","domain":"sea","category":"logistics","cost":190000,"unlock_level":20,"staff":45,"upkeep":1900,"defense":12,"training":0,"model":"res://assets/models/military/naval_dock.glb","footprint":Vector2i(9,5)},
+"coastal_radar":{"name":"Coastal Radar Station","kind":"building","domain":"sea","category":"surveillance","cost":145000,"unlock_level":18,"staff":28,"upkeep":1450,"defense":25,"training":0,"model":"res://assets/models/military/coastal_radar.glb","footprint":Vector2i(5,5)},
+"patrol_boat":{"name":"Naval Patrol Boat","kind":"vehicle","domain":"sea","category":"naval_vessel","cost":95000,"unlock_level":17,"staff":6,"upkeep":850,"defense":10,"training":0,"model":"res://assets/models/military/patrol_boat.glb"},
+"corvette":{"name":"Naval Corvette","kind":"vehicle","domain":"sea","category":"naval_vessel","cost":420000,"unlock_level":24,"staff":28,"upkeep":4200,"defense":38,"training":0,"model":"res://assets/models/military/corvette.glb"},
+"submarine":{"name":"Military Submarine","kind":"vehicle","domain":"sea","category":"naval_vessel","cost":680000,"unlock_level":28,"staff":42,"upkeep":6200,"defense":48,"training":0,"model":"res://assets/models/military/submarine.glb"},
+"support_ship":{"name":"Naval Support Ship","kind":"vehicle","domain":"sea","category":"naval_vessel","cost":350000,"unlock_level":23,"staff":32,"upkeep":3400,"defense":16,"training":0,"model":"res://assets/models/military/support_ship.glb"}
 }
-
 static func get_item(item_id: String) -> Dictionary:
 	return ITEMS.get(item_id, {}).duplicate(true)
-
 static func get_catalog(city_level: int) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	for item_id in ITEMS:
