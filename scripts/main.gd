@@ -1441,16 +1441,10 @@ func _place_item(kind: String, point: Vector3) -> void:
 		return
 	if _is_building_kind(kind):
 		var slope := _terrain_slope(point)
-		var mountain_zone := Vector2(point.x, point.z).length() >= 64.0 and Vector2(point.x, point.z).length() <= 96.0
-		if mountain_zone:
-			var mountain_ready := BuildingCatalog.is_mountain_building(kind) and mountain_building_pads.has(key) and slope <= 0.42
-			if not mountain_ready:
-				_play_sound("error")
-				_set_status("Mountain construction is limited to marked, safe pads and hillside-compatible buildings.")
-				return
-		elif slope > 0.20:
+		# All buildable land is level in the approved flat-city world.
+		if slope > 0.001:
 			_play_sound("error")
-			_set_status("This building needs flatter land. Choose a marked mountain pad or a flatter city plot.")
+			_set_status("The selected plot is not level. Check terrain alignment.")
 			return
 	if _is_building_kind(kind) and _has_road_clearance(point):
 		_play_sound("error")
@@ -3097,10 +3091,8 @@ func _update_trains(delta: float) -> void:
 			# made its tail swing tens of metres above/below the rails on mountain grades.
 			var train_yaw := atan2(-direction.z, direction.x)
 			train.basis = Basis(Vector3.UP, train_yaw)
-		# A complete consist vanishes inside the mountain bore and reappears at its exit.
-		var tunnel_min_z := 116.0
-		var tunnel_max_z := 180.0
-		train.visible = not (train.position.z >= tunnel_min_z and train.position.z <= tunnel_max_z)
+		# The flat map has no mountain bore; trains remain visible along the full line.
+		train.visible = true
 		train.set_meta("on_rail_height", train.position.y)
 
 func _update_traffic(delta: float) -> void:
