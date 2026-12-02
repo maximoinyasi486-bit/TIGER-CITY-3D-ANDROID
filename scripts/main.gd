@@ -1773,7 +1773,8 @@ func _build_canal_connector(root: Node3D, kind: String) -> void:
 		"canal_junction_t": directions = [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP]
 	for direction in directions:
 		var horizontal := direction.x != 0
-		var length := GRID * 0.5 + width * 0.5
+		# Reach just beyond the cell boundary so the arm overlaps the next straight tile.
+		var length := GRID * 0.5 + 0.5
 		var center := Vector3(float(direction.x) * GRID * 0.25, 0.10, float(direction.y) * GRID * 0.25)
 		var water_size := Vector3(length, 0.12, width) if horizontal else Vector3(width, 0.12, length)
 		var bed_size := Vector3(length + 0.65, 0.28, bank) if horizontal else Vector3(bank, 0.28, length + 0.65)
