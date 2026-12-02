@@ -6,7 +6,7 @@ class_name MilitaryCatalogView
 signal item_selected(item_id: String)
 
 const CARD_MIN_WIDTH := 190
-const PREVIEW_SIZE := Vector2i(320, 190)
+const PREVIEW_SIZE := Vector2i(256, 144)
 
 var _items: Array[Dictionary] = []
 var _city_level: int = 1
@@ -65,7 +65,7 @@ func _add_item_card(item: Dictionary) -> void:
 	viewport.size = PREVIEW_SIZE
 	viewport.own_world_3d = true
 	viewport.transparent_bg = false
-	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 	preview.add_child(viewport)
 	_add_model_preview(viewport, str(item.get("model", "")))
 	var name_label := Label.new()
