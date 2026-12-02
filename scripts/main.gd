@@ -1756,6 +1756,9 @@ func _build_harbor(root: Node3D) -> void:
 	var berth_suffix := str(roundi(root.position.x)) + "_" + str(roundi(root.position.z))
 	ship.set_meta("port_vessel_id", "cargo_ship_" + berth_suffix)
 	ferry.set_meta("port_vessel_id", "ferry_" + berth_suffix)
+	ship.set_meta("vessel_beam", 1.15)
+	ferry.set_meta("vessel_beam", 0.82)
+	tug.set_meta("vessel_beam", 0.68)
 	port_state = PortOperations.add_berth(port_state, "cargo_" + berth_suffix, "cargo")
 	port_state = PortOperations.add_berth(port_state, "ferry_" + berth_suffix, "passenger")
 	port_state = PortOperations.dock_vessel(port_state, "cargo_ship_" + berth_suffix, "cargo", "cargo_" + berth_suffix, 60)
@@ -1796,6 +1799,11 @@ func _refresh_port_water_routes() -> void:
 		ship.set_meta("water_home_position", ship.global_position)
 		var start_key := WaterwayRouter.nearest_key(waterway_network, ship.global_position)
 		if start_key.is_empty() or ship.global_position.distance_to(waterway_network[start_key]) > GRID * 2.5:
+			ship.remove_meta("water_route")
+			continue
+		var vessel_beam := float(ship.get_meta("vessel_beam", 1.0))
+		var channel_width := GRID * 0.9
+		if not WaterwayRouter.has_width_clearance(vessel_beam, channel_width, 0.45):
 			ship.remove_meta("water_route")
 			continue
 		var end_key := WaterwayRouter.farthest_reachable_key(waterway_network, start_key)
@@ -3005,7 +3013,10 @@ func _process(delta: float) -> void:
 								if str(other_data.get("id", "")) == str(other.get_meta("port_vessel_id", "")) and str(other_data.get("status", "")) == "underway":
 									underway_positions.append(other.global_position)
 									break
-						var blocked := not WaterwayRouter.has_clearance(candidate, underway_positions, 2.2)
+						var vessel_beam := float(ship.get_meta("vessel_beam", 1.0))
+						var channel_width := GRID * 0.9
+						var blocked := not WaterwayRouter.has_clearance(candidate, underway_positions, maxf(2.2, vessel_beam + 0.9))
+						blocked = blocked or not WaterwayRouter.has_width_clearance(vessel_beam, channel_width, 0.45)
 						if not blocked:
 							ship.global_position = candidate
 							if movement.length_squared() > 0.0001:
