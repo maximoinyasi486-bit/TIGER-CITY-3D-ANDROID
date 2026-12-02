@@ -71,6 +71,9 @@ jobs:
       - name: Validate literal Godot resource paths
         run: python scripts/validate_resource_paths.py
 
+      - name: Audit GLB structure and asset provenance
+        run: python scripts/validate_glb_assets.py --report /tmp/tiger-city-glb-audit.json
+
       - name: Test autonomous checkpoint state transitions
         run: python -m unittest scripts/test_autonomous_loop_state.py
 
