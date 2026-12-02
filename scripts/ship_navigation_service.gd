@@ -164,15 +164,28 @@ func advance_vessel(vessel_id: String, delta: float, speed: float = DEFAULT_SPEE
 			var delivered := int(vessel.cargo)
 			vessel.delivered = int(vessel.delivered) + delivered
 			vessel.cargo = 0
-			vessel.cargo = int(vessel.capacity) # load outbound cargo for return journey
 		else:
+			vessel.delivered = int(vessel.delivered) + int(vessel.cargo)
+			vessel.cargo = 0
 			vessel.state = VesselState.IDLE
 	vessels[vessel_id] = vessel
 	var pos := Vector3.ZERO
+	var direction := Vector3.ZERO
 	if not route.is_empty():
-		var p: Array = route[mini(index, route.size() - 1)]
-		pos = Vector3(float(p[0]), 0.0, float(p[1]))
-	return {"ok": true, "state": int(vessel.state), "position": pos}
+		var current_index := mini(index, route.size() - 1)
+		var current: Array = route[current_index]
+		pos = Vector3(float(current[0]), 0.16, float(current[1]))
+		if current_index < route.size() - 1:
+			var next_point: Array = route[current_index + 1]
+			var segment := Vector2(float(next_point[0]) - float(current[0]), float(next_point[1]) - float(current[1])).length()
+			var ratio := clampf(float(vessel.progress) / maxf(segment, 0.0001), 0.0, 1.0)
+			pos.x = lerpf(float(current[0]), float(next_point[0]), ratio)
+			pos.z = lerpf(float(current[1]), float(next_point[1]), ratio)
+			direction = Vector3(float(next_point[0]) - float(current[0]), 0.0, float(next_point[1]) - float(current[1])).normalized()
+		elif current_index > 0:
+			var previous: Array = route[current_index - 1]
+			direction = Vector3(float(current[0]) - float(previous[0]), 0.0, float(current[1]) - float(previous[1])).normalized()
+	return {"ok": true, "state": int(vessel.state), "position": pos, "direction": direction}
 
 func load_berth_cargo(vessel_id: String, amount: int) -> bool:
 	if not vessels.has(vessel_id) or amount < 0:
