@@ -243,41 +243,43 @@ func _ensure_terrain_noise() -> void:
 
 func _coastline_z(world_x: float) -> float:
 	_ensure_terrain_noise()
-	# Deterministic broad coves and headlands; the city stays inland while the southern
-	# edge varies naturally instead of following one ruler-straight line.
-	var broad := sin(world_x * 0.0105 + 0.7) * 17.0
-	var secondary := sin(world_x * 0.027 + 1.9) * 7.0
-	var local := sin(world_x * 0.061 - 0.4) * 2.8
-	var noise := terrain_broad_noise.get_noise_2d(world_x * 0.72, 913.0) * 7.0
+	# Large deterministic bays and headlands remain visible at regional camera zoom.
+	# Secondary wavelets and low-frequency noise break up the sinusoidal silhouette.
+	var broad := sin(world_x * 0.0082 + 0.7) * 34.0
+	var secondary := sin(world_x * 0.021 + 1.9) * 16.0
+	var local := sin(world_x * 0.057 - 0.4) * 5.5
+	var noise := terrain_broad_noise.get_noise_2d(world_x * 0.48, 913.0) * 10.0
 	return 222.0 + broad + secondary + local + noise
 
 
 func _create_ocean_water() -> void:
-	# A curved, continuous shoreline replaces the old straight beach and rectangular
-	# ocean overlap. The sandy foreshore follows the same coastline as the terrain cut.
+	# Wide, continuous sandy foreshore follows the exact same coast as the terrain cut.
+	# The wider 36 m strip is deliberately readable from the regional and close cameras.
 	const HALF_WIDTH := 540.0
-	const X_STEPS := 270
+	const X_STEPS := 540
+	const BEACH_LANDWARD := 24.0
+	const BEACH_SEAWARD := 12.0
 	var beach_surface := SurfaceTool.new()
 	beach_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for x_index in range(X_STEPS):
 		var x0 := -HALF_WIDTH + float(x_index) * (HALF_WIDTH * 2.0 / float(X_STEPS))
 		var x1 := -HALF_WIDTH + float(x_index + 1) * (HALF_WIDTH * 2.0 / float(X_STEPS))
-		var z00 := _coastline_z(x0) - 18.0
-		var z01 := _coastline_z(x0) + 2.0
-		var z10 := _coastline_z(x1) - 18.0
-		var z11 := _coastline_z(x1) + 2.0
-		var p00 := Vector3(x0, -0.115, z00)
-		var p01 := Vector3(x0, -0.125, z01)
-		var p10 := Vector3(x1, -0.115, z10)
-		var p11 := Vector3(x1, -0.125, z11)
+		var z00 := _coastline_z(x0) - BEACH_LANDWARD
+		var z01 := _coastline_z(x0) + BEACH_SEAWARD
+		var z10 := _coastline_z(x1) - BEACH_LANDWARD
+		var z11 := _coastline_z(x1) + BEACH_SEAWARD
+		var p00 := Vector3(x0, -0.105, z00)
+		var p01 := Vector3(x0, -0.112, z01)
+		var p10 := Vector3(x1, -0.105, z10)
+		var p11 := Vector3(x1, -0.112, z11)
 		for point in [p00, p01, p10, p10, p01, p11]:
-			beach_surface.set_uv(Vector2(point.x / 18.0, point.z / 8.0))
+			beach_surface.set_uv(Vector2(point.x / 10.0, point.z / 6.0))
 			beach_surface.add_vertex(point)
 	beach_surface.generate_normals()
 	var beach := MeshInstance3D.new()
 	beach.name = "NaturalSandyBeach"
 	beach.mesh = beach_surface.commit()
-	beach.material_override = _material(Color(0.78, 0.68, 0.49), 0.0, 0.96)
+	beach.material_override = _material(Color(0.86, 0.75, 0.55), 0.0, 0.98)
 	add_child(beach)
 
 	var sea_surface := SurfaceTool.new()
@@ -286,8 +288,8 @@ func _create_ocean_water() -> void:
 	for x_index in range(X_STEPS):
 		var x0 := -HALF_WIDTH + float(x_index) * (HALF_WIDTH * 2.0 / float(X_STEPS))
 		var x1 := -HALF_WIDTH + float(x_index + 1) * (HALF_WIDTH * 2.0 / float(X_STEPS))
-		var shore0 := _coastline_z(x0) + 2.0
-		var shore1 := _coastline_z(x1) + 2.0
+		var shore0 := _coastline_z(x0) + BEACH_SEAWARD
+		var shore1 := _coastline_z(x1) + BEACH_SEAWARD
 		for row in range(SEA_ROWS):
 			var t0 := float(row) / float(SEA_ROWS)
 			var t1 := float(row + 1) / float(SEA_ROWS)
