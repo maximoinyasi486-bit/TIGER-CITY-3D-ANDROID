@@ -35,7 +35,8 @@ func _run_ship_voyage_audit() -> void:
 		push_error("SHIP_VOYAGE_AUDIT_FAIL: vessel did not enter the outbound channel")
 		quit(1)
 		return
-	if not await _capture(game, ship, "outbound"):
+	var outbound_captured: bool = await _capture(game, ship, "outbound")
+	if not outbound_captured:
 		quit(1)
 		return
 	var saved_route_index := int(navigation.vessels.cargo_ship_01.route_index)
@@ -62,7 +63,8 @@ func _run_ship_voyage_audit() -> void:
 		push_error("SHIP_VOYAGE_AUDIT_FAIL: vessel failed to dock at the port berth")
 		quit(1)
 		return
-	if not await _capture(game, ship, "berthed"):
+	var berth_captured: bool = await _capture(game, ship, "berthed")
+	if not berth_captured:
 		quit(1)
 		return
 	if not navigation.load_berth_cargo("cargo_ship_01", 60) or not navigation.dispatch_return("cargo_ship_01"):
@@ -71,7 +73,8 @@ func _run_ship_voyage_audit() -> void:
 		return
 	for _step in range(3):
 		_advance(game, ship, 1.0)
-	if not await _capture(game, ship, "returning"):
+	var return_captured: bool = await _capture(game, ship, "returning")
+	if not return_captured:
 		quit(1)
 		return
 	var returned := false
@@ -88,7 +91,8 @@ func _run_ship_voyage_audit() -> void:
 		push_error("SHIP_VOYAGE_AUDIT_FAIL: return cargo was not delivered exactly once")
 		quit(1)
 		return
-	if not await _capture(game, ship, "returned"):
+	var returned_captured: bool = await _capture(game, ship, "returned")
+	if not returned_captured:
 		quit(1)
 		return
 	game.call("_save_city", false)
