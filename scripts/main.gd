@@ -1166,13 +1166,13 @@ func _place_canal_drag_at(screen_position: Vector2, begin_drag: bool = false) ->
 		if not begin_drag or index > 0:
 			var previous := canal_drag_last_cell if index == 0 else cells[index - 1]
 			if previous.x != cell.x:
-				kind = "canal_x" if base_kind in ["canal", "canal_x"] else base_kind
+				kind = "canal_x" if base_kind in ["canal", "canal_x"] else ("canal_x_wide" if base_kind == "canal_wide" else ("canal_x_narrow" if base_kind == "canal_narrow" else base_kind))
 			else:
 				kind = "canal" if base_kind in ["canal", "canal_x"] else base_kind
 		var cell_point := Vector3(float(cell.x) * GRID, 0.0, float(cell.y) * GRID)
 		if not occupied.has(_cell_key(cell_point)):
 			_place_item(kind, cell_point)
-			if kind == "canal_x":
+			if kind in ["canal_x", "canal_x_wide", "canal_x_narrow"]:
 				var placed_root := city_items.get_child(city_items.get_child_count() - 1) as Node3D
 				if is_instance_valid(placed_root):
 					placed_root.rotation.y = PI * 0.5
@@ -1223,7 +1223,7 @@ func _intersect_terrain_ray(screen_position: Vector2) -> Variant:
 
 func _place_item(kind: String, point: Vector3) -> void:
 	# Core transport infrastructure is always free and unlocked, even in Career mode.
-	var free_infrastructure := kind in ["road", "road_2lane", "road_4lane", "dirt_road", "rail", "tunnel", "bridge", "canal", "canal_x", "canal_wide", "canal_narrow", "canal_corner_ne", "canal_corner_se", "canal_corner_sw", "canal_corner_nw", "canal_junction_t"]
+	var free_infrastructure := kind in ["road", "road_2lane", "road_4lane", "dirt_road", "rail", "tunnel", "bridge", "canal", "canal_x", "canal_wide", "canal_narrow", "canal_x_wide", "canal_x_narrow", "canal_corner_ne", "canal_corner_se", "canal_corner_sw", "canal_corner_nw", "canal_junction_t"]
 	var required_level := _required_level(kind)
 	if not creative_mode and not free_infrastructure and player_level < required_level:
 		_set_status("TIGRESS: " + kind.replace("_", " ") + " unlocks at level " + str(required_level))
@@ -1304,9 +1304,9 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 			_build_rail(root)
 		"drainage":
 			_build_drainage(root)
-		"canal", "canal_x", "canal_wide", "canal_narrow":
+		"canal", "canal_x", "canal_wide", "canal_narrow", "canal_x_wide", "canal_x_narrow":
 			_build_canal(root, kind)
-			if kind == "canal_x":
+			if kind in ["canal_x", "canal_x_wide", "canal_x_narrow"]:
 				root.rotation.y = PI * 0.5
 		"canal_corner_ne", "canal_corner_se", "canal_corner_sw", "canal_corner_nw", "canal_junction_t":
 			_build_canal_connector(root, kind)
@@ -1346,7 +1346,7 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 			root.queue_free()
 			return
 	occupied[_cell_key(point)] = true
-	if kind in ["canal", "canal_x", "canal_wide", "canal_narrow", "canal_corner_ne", "canal_corner_se", "canal_corner_sw", "canal_corner_nw", "canal_junction_t"]:
+	if kind in ["canal", "canal_x", "canal_wide", "canal_narrow", "canal_x_wide", "canal_x_narrow", "canal_corner_ne", "canal_corner_se", "canal_corner_sw", "canal_corner_nw", "canal_junction_t"]:
 		var water_key := _cell_key(point)
 		waterway_network[water_key] = Vector3(point.x, _terrain_height(point.x, point.z) + 0.16, point.z)
 		waterway_widths[water_key] = _canal_water_width(kind)
@@ -1741,9 +1741,9 @@ func _build_canal(root: Node3D, kind: String = "canal") -> void:
 	# Modular canal pieces with matching bed, water and embankments. Widths
 	# are deliberately distinct so players can choose a boat-sized channel.
 	var water_width := 2.85
-	if kind == "canal_narrow":
+	if kind in ["canal_narrow", "canal_x_narrow"]:
 		water_width = 2.05
-	elif kind == "canal_wide":
+	elif kind in ["canal_wide", "canal_x_wide"]:
 		water_width = 4.35
 	var bank_width := water_width + 1.15
 	_box(root, Vector3(bank_width, 0.28, GRID), Vector3(0, -0.34, 0), Color(0.38, 0.32, 0.23), 0.0, 0.98)
@@ -1833,6 +1833,7 @@ func _create_canal_boat() -> void:
 	_box(boat, Vector3(0.20, 0.28, 0.22), Vector3(0.78, 0.40, 0), Color(0.78, 0.12, 0.06), 0.12, 0.42)
 	city_items.add_child(boat)
 	ships.append(boat)
+	_refresh_port_water_routes()
 
 func _build_harbor(root: Node3D) -> void:
 	_box(root, Vector3(GRID, 0.35, GRID), Vector3(0, 0.0, 0), Color(0.42, 0.38, 0.29))
@@ -1951,8 +1952,8 @@ func _refresh_port_water_routes() -> void:
 
 func _canal_water_width(kind: String) -> float:
 	match kind:
-		"canal_narrow": return 2.05
-		"canal_wide": return 4.35
+		"canal_narrow", "canal_x_narrow": return 2.05
+		"canal_wide", "canal_x_wide": return 4.35
 		_: return 2.85
 
 func _waterway_path_fits(route_keys: Array, vessel_beam: float) -> bool:
