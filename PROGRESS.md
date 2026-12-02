@@ -187,3 +187,12 @@ Active branch: `autonomous/production-roadmap`
 - Added waterway clearance regression coverage and connected the clearance check to live vessel movement.
 - Full prior Godot 4.4.1 run [46809745047](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/46809745047) passed all then-current tests, project import, gameplay smoke test, screenshot capture, screenshot analysis and artifact upload. It predates the latest procedural normal/ORM and dedicated port screenshot additions.
 - Current latest validation run [46810275706](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/46810275706) is pending. No APK/device QA or merge to main.
+
+
+## 2026-12-02 — Short canals, vessel beam and berth-entry safety
+- Added deterministic checks for vessel beam versus navigable channel width, including side-clearance margins.
+- Cargo ship, ferry and tug receive distinct beam metadata; route assignment and live movement reject channels that are too narrow.
+- Increased dynamic separation based on vessel beam so wider ships require more passing room.
+- Added directional berth-approach validation: a route must end at the berth, contain a sufficiently long final approach leg and align with the permitted approach direction. Route assignment now checks this before vessels can use the route.
+- Added regression tests for short straight/bending channels, narrow-channel rejection, vessel width, valid/sideways berth approaches and missing approach legs.
+- Validation has not yet run against Godot CI; no claim of passing tests or screenshot evidence yet.
