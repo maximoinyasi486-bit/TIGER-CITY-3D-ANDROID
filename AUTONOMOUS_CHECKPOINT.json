@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "branch": "autonomous/production-roadmap",
-  "status": "verification_blocked",
+  "status": "verification_pending",
   "last_verified_sha": "b7a903aa4909ace7c5384c4b170a2ed9c1021a06",
   "last_verification_run_id": 46808427842,
   "last_verification_conclusion": "cancelled",
@@ -10,13 +10,15 @@
     46240684043,
     46808142596,
     46808225115,
-    46808259504
+    46808259504,
+    46808373910,
+    46808444405
   ],
   "retry_policy": {
     "max_attempts": 2,
     "retry_only_failed_jobs": true
   },
-  "next_milestone": "pbr-orm-glb-audit-port-simulation",
+  "next_milestone": "port-navigation-and-production-assets",
   "next_actions": [
     "Inspect current Godot 4.4.1 validation and fix all parse, import, test, smoke-test and screenshot failures.",
     "Resolve exact source, pinned commit, licence and checksum for assets/models/maritime/cargo_ship.glb before redistribution.",
@@ -41,9 +43,10 @@
     "Bus transit scope limitation: route order is generated deterministically from placed bus stops; manual stop reordering and editable fare/capacity controls remain future work. Passenger demand is a simplified population-based estimate.",
     "PR #7 merged as c0c3a70d937a7d24eae0812a1786f53a228e7916. Main CI initially failed because screenshot analyzer scripts were missing; scripts were added to main and CI run 46240403144 passed.",
     "Rail operations implementation is in progress on autonomous/production-roadmap at 665e0be5a7196039f70917f144d5d7c79fbcf9c4; CI verification pending. Switch route selection exists as an integration API but buildable player-operated switch controls are not yet implemented.",
-    "2026-12-02: Added a shared PBR material library, integrated it into the procedural material factory, added deterministic Godot tests and wired them into game-validation.yml. CI verification pending; this does not complete the full PBR roadmap."
+    "2026-12-02: Added a shared PBR material library, integrated it into the procedural material factory, added deterministic Godot tests and wired them into game-validation.yml. CI verification pending; this does not complete the full PBR roadmap.",
+    "2026-12-02: GLB audit found 102/102 structurally valid GLB 2.0 files. Licence manifest now explicitly maps GoWay vehicle_real files; remaining review_required files are intentionally not certified. Run 46808373910 passed the GLB audit and was progressing through PBR tests at last observation. Run 46808444405 is the full current-head validation after port state/test fixes."
   ],
-  "pending_verification_sha": "5d5cf553cb152757509db7d5749d317518c4a505",
+  "pending_verification_sha": "2c9083f090136f6e4ae99bc339f6e44aeb1ceddd",
   "last_verification_sha": "94f50783c448ae620d2b220e2d7e55e9789c0b94",
   "last_run_attempt": 1,
   "last_successful_verification": "2026-12-02T04:06:55.012Z",
@@ -60,7 +63,7 @@
   },
   "last_observed_at": "2026-11-29T07:30:08Z",
   "failed_jobs": [],
-  "last_implementation_sha": "0de47243b1d980add0ad75560055af46bc65d253",
+  "last_implementation_sha": "2c9083f090136f6e4ae99bc339f6e44aeb1ceddd",
   "blocking_failure": {
     "run_id": 46808427842,
     "sha": "94f50783c448ae620d2b220e2d7e55e9789c0b94",
