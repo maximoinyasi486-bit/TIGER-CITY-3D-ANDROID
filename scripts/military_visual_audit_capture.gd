@@ -93,7 +93,7 @@ func _find_military_unit(item_id: String) -> Node3D:
 func _frame_camera(center: Vector3, distance: float) -> void:
 	pivot.position = center
 	camera.position = Vector3(distance * 0.72, distance * 0.62, distance * 0.72)
-	camera.look_at(Vector3.ZERO, Vector3.UP)
+	camera.look_at(pivot.position, Vector3.UP)
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.size = distance
 	camera.far = 500.0
