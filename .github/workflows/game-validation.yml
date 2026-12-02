@@ -128,6 +128,7 @@ jobs:
           name: tiger-city-3d-visual-audit
           path: |
             /tmp/tiger-city-visual-audit.png
+            /tmp/tiger-city-port-audit.png
             /tmp/tiger-city-visual-audit-report.json
           if-no-files-found: warn
           retention-days: 14
