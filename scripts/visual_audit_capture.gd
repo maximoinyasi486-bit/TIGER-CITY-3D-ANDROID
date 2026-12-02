@@ -77,9 +77,10 @@ func _capture_city() -> void:
 		push_error("Visual audit failed: expected 18 visible traffic models including 8 trucks")
 		quit(1)
 		return
-	for frame_index in range(12):
+	# Process enough rendered frames for the viewport texture to settle. Avoid waiting
+	# on frame_post_draw in headless CI, where that signal can remain un-emitted.
+	for frame_index in range(24):
 		await process_frame
-		await RenderingServer.frame_post_draw
 	var viewport := root.get_viewport()
 	var screenshot := viewport.get_texture().get_image()
 	if screenshot.is_empty():
