@@ -284,7 +284,7 @@ func _create_ocean_water() -> void:
 
 	var sea_surface := SurfaceTool.new()
 	sea_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	const SEA_ROWS := 36
+	const SEA_ROWS := 180
 	for x_index in range(X_STEPS):
 		var x0 := -HALF_WIDTH + float(x_index) * (HALF_WIDTH * 2.0 / float(X_STEPS))
 		var x1 := -HALF_WIDTH + float(x_index + 1) * (HALF_WIDTH * 2.0 / float(X_STEPS))
