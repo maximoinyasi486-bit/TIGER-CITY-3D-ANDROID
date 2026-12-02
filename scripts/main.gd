@@ -2924,7 +2924,7 @@ func _create_traffic() -> void:
 		add_child(vehicle)
 		var model_path: String = vehicle_paths[index]
 		var vehicle_paints := [Color(0.78, 0.78, 0.74), Color(0.12, 0.28, 0.42), Color(0.72, 0.12, 0.06), Color(0.18, 0.38, 0.22), Color(0.78, 0.58, 0.12)]
-		if ResourceLoader.exists(model_path):
+		if FileAccess.file_exists(model_path):
 			var model_scene := load(model_path) as PackedScene
 			if model_scene:
 				var model := model_scene.instantiate() as Node3D
@@ -3977,7 +3977,7 @@ func _military_validate_placement(item: Dictionary, grid_position: Vector2i) -> 
 func _instantiate_military_model(item_id: String) -> Node3D:
 	var item := MilitaryCatalog.get_item(item_id)
 	var model_path := str(item.get("model", ""))
-	if model_path.is_empty() or not ResourceLoader.exists(model_path):
+	if model_path.is_empty() or not FileAccess.file_exists(model_path):
 		return null
 	var packed := load(model_path) as PackedScene
 	if packed == null:
@@ -4050,7 +4050,7 @@ func _show_military_catalog() -> void:
 	for item in military_service.get_catalog():
 		var item_id := str(item.get("id", ""))
 		var model_path := str(item.get("model", ""))
-		var available := bool(item.get("unlocked", false)) and ResourceLoader.exists(model_path)
+		var available := bool(item.get("unlocked", false)) and FileAccess.file_exists(model_path)
 		var entry_button := Button.new()
 		var domain := str(item.get("domain", "")).to_upper()
 		var kind := str(item.get("kind", "")).to_upper()
@@ -4058,7 +4058,7 @@ func _show_military_catalog() -> void:
 		entry_button.disabled = not available
 		if not bool(item.get("unlocked", false)):
 			entry_button.tooltip_text = "Unlocks at city level %d" % int(item.get("unlock_level", 1))
-		elif not ResourceLoader.exists(model_path):
+		elif not FileAccess.file_exists(model_path):
 			entry_button.tooltip_text = "Licensed GLB asset is not installed yet"
 		if kind == "BUILDING":
 			entry_button.pressed.connect(func() -> void:
