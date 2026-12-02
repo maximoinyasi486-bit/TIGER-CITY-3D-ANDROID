@@ -80,6 +80,8 @@ var occupied: Dictionary = {}
 var owned_plots: Dictionary = {}
 var plot_overlay: MeshInstance3D
 var asphalt_material_cache: StandardMaterial3D
+var port_hull_orm_cache: Texture2D
+var port_hull_normal_cache: Texture2D
 var city_control_panel: PanelContainer
 var asset_preview_title: Label
 var preview_subviewport: SubViewport
@@ -1891,8 +1893,28 @@ func _load_port_vessel(root: Node3D, asset_path: String, model_scale: float, fal
 			root.add_child(packed.instantiate())
 			root.scale = Vector3.ONE * model_scale
 			_enhance_model_materials(root)
+			if port_hull_orm_cache == null:
+				port_hull_orm_cache = PBRMaterialLibrary.create_orm_texture("hull_paint", 96, 73)
+			if port_hull_normal_cache == null:
+				port_hull_normal_cache = PBRMaterialLibrary.create_normal_texture(96, 79, 0.22)
+			_apply_port_vessel_pbr(root, port_hull_normal_cache, port_hull_orm_cache)
 			return
 	_build_port_vessel(root, fallback_type)
+
+func _apply_port_vessel_pbr(node: Node, normal_map: Texture2D, orm_map: Texture2D) -> void:
+	if node is MeshInstance3D:
+		var mesh_instance := node as MeshInstance3D
+		if mesh_instance.mesh != null:
+			for surface_index in mesh_instance.mesh.get_surface_count():
+				var source_material := mesh_instance.get_active_material(surface_index)
+				if source_material is StandardMaterial3D:
+					var tuned := (source_material as StandardMaterial3D).duplicate() as StandardMaterial3D
+					tuned.roughness = clampf(tuned.roughness, 0.28, 0.86)
+					tuned.metallic = clampf(tuned.metallic, 0.0, 0.72)
+					PBRMaterialLibrary.apply_texture_maps(tuned, null, normal_map, orm_map, 0.22)
+					mesh_instance.set_surface_override_material(surface_index, tuned)
+	for child in node.get_children():
+		_apply_port_vessel_pbr(child, normal_map, orm_map)
 
 func _build_port_vessel(root: Node3D, vessel_type: String) -> void:
 	var hull_color := Color(0.035, 0.16, 0.22)
