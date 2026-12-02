@@ -20,5 +20,7 @@ func _run() -> void:
 	_expect(Waterways.nearest_key(bend, Vector3(3.8, 0, 0.2)) == "1:0", "nearest channel node should be selected")
 	_expect(Waterways.farthest_reachable_key(bend, "0:0") == "2:1", "farthest reachable endpoint should be deterministic")
 	_expect(Waterways.find_path(bend, "missing", "2:1").is_empty(), "unknown start should return no path")
+	_expect(not Waterways.has_clearance(Vector3(1, 0, 0), [Vector3.ZERO], 2.2), "nearby vessel must block unsafe passing")
+	_expect(Waterways.has_clearance(Vector3(4, 0, 0), [Vector3.ZERO], 2.2), "separated vessel must allow safe passing")
 	print("WATERWAY ROUTER TESTS: PASS (straight, bends, disconnected channels, nearest berth node and deterministic farthest endpoint)")
 	quit(0)
