@@ -1,18 +1,20 @@
 {
   "schema_version": 1,
   "branch": "autonomous/production-roadmap",
-  "status": "verification_blocked",
+  "status": "verification_pending",
   "last_verified_sha": "b7a903aa4909ace7c5384c4b170a2ed9c1021a06",
   "last_verification_run_id": 46813633424,
   "last_verification_conclusion": "cancelled",
-  "pending_run_ids": [],
+  "pending_run_ids": [
+    46813795480
+  ],
   "retry_policy": {
     "max_attempts": 2,
     "retry_only_failed_jobs": true
   },
   "next_milestone": "verify-player-built-canal-boat-navigation",
   "next_actions": [
-    "Complete current Godot 4.4.1 CI run 46813633424, including project import, gameplay smoke test and canal boat visual audit.",
+    "Complete current Godot 4.4.1 CI run 46813795480, including project import, gameplay smoke test and canal boat visual audit.",
     "Confirm the canal boat route traverses the player-built straight segment, L-corner and east-west pieces, and verify it moves along that route.",
     "Download and inspect the CI visual-audit screenshots for canal water, embankment joins, corner/T-junction geometry and boat placement.",
     "Fix any parser, routing, save/load or visual failures and rerun CI on the latest branch head.",
@@ -43,9 +45,10 @@
     "2026-12-02: Canal navigation now records per-cell width (2.05/2.85/4.35 m) and validates the complete vessel route against its narrowest segment. Mouse/touch drag placement interpolates skipped cells; wide/narrow east-west segments preserve width. Added four L corners and a T-junction, all free and save/load persistent.",
     "2026-12-02: The canal motorboat now follows the waterway graph rather than a hard-coded straight path. CI visual audit stages a player-built canal extension, moves the boat onto it, asserts the route traverses the custom segment, and checks actual movement. Current-head run 46813421974 is in progress; no pass is claimed yet.",
     "2026-12-02: Validation concurrency now cancels stale same-branch CI runs so the latest commit can be tested without waiting behind obsolete imports.",
-    "2026-12-02: Visual audit now stages an isolated player-built waterway with a straight run, NE L-corner and east-west extension. It relocates the canal motorboat to that channel, asserts the computed route traverses those cells, and checks that the boat's world position changes while following the route. Current CI run 46813633424 pending."
+    "2026-12-02: Visual audit now stages an isolated player-built waterway with a straight run, NE L-corner and east-west extension. It relocates the canal motorboat to that channel, asserts the computed route traverses those cells, and checks that the boat's world position changes while following the route. Current CI run 46813633424 pending.",
+    "2026-12-02: Latest CI run 46813795480 now covers the final canal boat route-following and Android touch fallback changes. Waterway router regression tests have passed in this run; Godot editor import and visual audit remain in progress."
   ],
-  "pending_verification_sha": "a8d870af42c9b071fb6fdf8f93a11b20c9dad871",
+  "pending_verification_sha": "15c7f99c768f4c2fe0519e9a692e2448d96c61b0",
   "last_verification_sha": "a8d870af42c9b071fb6fdf8f93a11b20c9dad871",
   "last_run_attempt": 1,
   "last_successful_verification": "2026-12-02T04:56:12Z",
@@ -62,7 +65,7 @@
   },
   "last_observed_at": "2026-12-02T04:56:12Z",
   "failed_jobs": [],
-  "last_implementation_sha": "a8d870af42c9b071fb6fdf8f93a11b20c9dad871",
+  "last_implementation_sha": "15c7f99c768f4c2fe0519e9a692e2448d96c61b0",
   "blocking_failure": {
     "run_id": 46813633424,
     "sha": "a8d870af42c9b071fb6fdf8f93a11b20c9dad871",
