@@ -1,27 +1,47 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 
-uniform vec4 deep_water : source_color = vec4(0.012, 0.13, 0.27, 1.0);
-uniform vec4 shallow_water : source_color = vec4(0.025, 0.34, 0.56, 1.0);
+uniform vec4 deep_water : source_color = vec4(0.006, 0.075, 0.19, 1.0);
+uniform vec4 mid_water : source_color = vec4(0.012, 0.25, 0.42, 1.0);
+uniform vec4 shallow_water : source_color = vec4(0.035, 0.48, 0.58, 1.0);
+uniform vec4 foam_color : source_color = vec4(0.58, 0.82, 0.84, 1.0);
+uniform float wave_speed = 0.72;
+uniform float wave_strength = 0.72;
 
-varying vec3 canal_world_position;
+varying vec3 water_world_position;
 
 void vertex() {
-	canal_world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+    water_world_position = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 }
 
 void fragment() {
-	vec2 p = canal_world_position.xz;
-	float t = TIME;
-	float wave_a = sin(p.x * 0.72 + t * 1.35) * 0.5 + 0.5;
-	float wave_b = sin(p.y * 1.08 - t * 0.92 + sin(p.x * 0.31)) * 0.5 + 0.5;
-	float ripple = sin(p.x * 2.7 + p.y * 1.9 + t * 2.2) * 0.5 + 0.5;
-	float pattern = clamp(wave_a * 0.42 + wave_b * 0.40 + ripple * 0.18, 0.0, 1.0);
-	ALBEDO = mix(deep_water.rgb, shallow_water.rgb, pattern * 0.62);
-	ROUGHNESS = 0.19;
-	METALLIC = 0.0;
-	SPECULAR = 0.82;
-	float nx = cos(p.x * 1.2 + t * 1.1) * 0.035 + sin(p.y * 2.0 - t) * 0.018;
-	float nz = cos(p.y * 1.4 - t * 0.9) * 0.035 + sin(p.x * 1.7 + t) * 0.018;
-	NORMAL = normalize(vec3(nx, 1.0, nz));
+    vec2 p = water_world_position.xz;
+    float t = TIME * wave_speed;
+
+    // Several crossing wave trains create continuously moving ocean swells.
+    float swell_a = sin(dot(p, normalize(vec2(0.82, 0.57))) * 0.105 - t * 1.35);
+    float swell_b = sin(dot(p, normalize(vec2(-0.38, 0.92))) * 0.17 + t * 1.08);
+    float ripple_a = sin(p.x * 0.72 + p.y * 0.44 - t * 2.6);
+    float ripple_b = sin(p.y * 1.08 - p.x * 0.31 + t * 2.1);
+    float swell = swell_a * 0.48 + swell_b * 0.32 + ripple_a * 0.12 + ripple_b * 0.08;
+
+    // Keep the sea visibly blue at every phase; shallow turquoise appears near crests.
+    float depth_mix = clamp(0.48 + swell * 0.24 * wave_strength, 0.12, 0.88);
+    vec3 ocean_color = mix(deep_water.rgb, mid_water.rgb, depth_mix);
+    ocean_color = mix(ocean_color, shallow_water.rgb, smoothstep(0.28, 0.92, swell) * 0.34);
+
+    float crest_a = sin(dot(p, normalize(vec2(0.82, 0.57))) * 0.31 - t * 2.0);
+    float crest_b = sin(dot(p, normalize(vec2(-0.38, 0.92))) * 0.43 + t * 1.55);
+    float foam = smoothstep(0.76, 0.98, crest_a * 0.58 + crest_b * 0.42);
+    ALBEDO = mix(ocean_color, foam_color.rgb, foam * 0.20);
+
+    float nx = (cos(p.x * 0.72 + p.y * 0.44 - t * 2.6) * 0.075
+        + cos(p.y * 1.08 - p.x * 0.31 + t * 2.1) * 0.045) * wave_strength;
+    float nz = (cos(p.y * 1.08 - p.x * 0.31 + t * 2.1) * 0.075
+        - cos(p.x * 0.72 + p.y * 0.44 - t * 2.6) * 0.045) * wave_strength;
+    NORMAL = normalize(vec3(nx, 1.0, nz));
+
+    ROUGHNESS = 0.24;
+    METALLIC = 0.0;
+    SPECULAR = 0.72;
 }
