@@ -772,6 +772,12 @@ func _setup_ui() -> void:
 	port_passengers.custom_minimum_size = Vector2(0, 40)
 	port_passengers.pressed.connect(_queue_port_passengers)
 	side_col.add_child(port_passengers)
+	var port_status := Label.new()
+	port_status.name = "PortOperationsStatus"
+	port_status.text = "PORT OPERATIONS | Awaiting facilities"
+	port_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	port_status.custom_minimum_size = Vector2(0, 66)
+	side_col.add_child(port_status)
 	_add_tool(build_grid, "🚢\nCargo ship preview", "vessel_cargo")
 	_add_tool(build_grid, "⛴\nFerry preview", "vessel_ferry")
 	_add_tool(build_grid, "🚤\nTugboat preview", "vessel_tug")
@@ -3471,6 +3477,22 @@ func _refresh_stats() -> void:
 	var happiness_node := find_child("HappinessStatus", true, false)
 	if happiness_node is Label:
 		happiness_node.text = "HAPPINESS " + str(city_happiness) + "%"
+	var port_status_node := find_child("PortOperationsStatus", true, false)
+	if port_status_node is Label:
+		var occupied_berths := 0
+		for berth in port_state.get("berths", []):
+			if not str(berth.get("occupied_by", "")).is_empty():
+				occupied_berths += 1
+		var vessels_docked := 0
+		var vessels_underway := 0
+		for vessel in port_state.get("vessels", []):
+			if str(vessel.get("status", "")) == "underway":
+				vessels_underway += 1
+			else:
+				vessels_docked += 1
+		var storage_capacity := int(port_state.get("cargo_capacity", 0))
+		var storage_text := str(port_state.get("cargo_stock", 0)) + "/" + (str(storage_capacity) if storage_capacity > 0 else "∞")
+		port_status_node.text = "PORT OPERATIONS | Facilities %d | Berths %d/%d | Vessels %d docked / %d underway | Cargo %s | Waiting passengers %d" % [port_state.get("facilities", []).size(), occupied_berths, port_state.get("berths", []).size(), vessels_docked, vessels_underway, storage_text, int(port_state.get("passengers_waiting", 0))]
 
 func _save_city(show_message := true) -> void:
 	var payload := {
