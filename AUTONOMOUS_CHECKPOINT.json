@@ -1,13 +1,11 @@
 {
   "schema_version": 1,
   "branch": "autonomous/production-roadmap",
-  "status": "verification_pending",
+  "status": "ready_for_development",
   "last_verified_sha": "b7a903aa4909ace7c5384c4b170a2ed9c1021a06",
-  "last_verification_run_id": 46813633424,
-  "last_verification_conclusion": "cancelled",
-  "pending_run_ids": [
-    46813795480
-  ],
+  "last_verification_run_id": 46813795480,
+  "last_verification_conclusion": "success",
+  "pending_run_ids": [],
   "retry_policy": {
     "max_attempts": 2,
     "retry_only_failed_jobs": true
@@ -49,9 +47,9 @@
     "2026-12-02: Latest CI run 46813795480 now covers the final canal boat route-following and Android touch fallback changes. Waterway router regression tests have passed in this run; Godot editor import and visual audit remain in progress."
   ],
   "pending_verification_sha": "15c7f99c768f4c2fe0519e9a692e2448d96c61b0",
-  "last_verification_sha": "a8d870af42c9b071fb6fdf8f93a11b20c9dad871",
+  "last_verification_sha": "15c7f99c768f4c2fe0519e9a692e2448d96c61b0",
   "last_run_attempt": 1,
-  "last_successful_verification": "2026-12-02T04:56:12Z",
+  "last_successful_verification": "2026-12-02T05:04:12.730Z",
   "last_observed_steps": {
     "Python checkpoint state tests": "success",
     "Godot city save recovery regression tests": "success",
