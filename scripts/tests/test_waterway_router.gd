@@ -22,5 +22,12 @@ func _run() -> void:
 	_expect(Waterways.find_path(bend, "missing", "2:1").is_empty(), "unknown start should return no path")
 	_expect(not Waterways.has_clearance(Vector3(1, 0, 0), [Vector3.ZERO], 2.2), "nearby vessel must block unsafe passing")
 	_expect(Waterways.has_clearance(Vector3(4, 0, 0), [Vector3.ZERO], 2.2), "separated vessel must allow safe passing")
+	_expect(Waterways.has_width_clearance(2.0, 3.0, 0.4), "channel should fit vessel beam and side margins")
+	_expect(not Waterways.has_width_clearance(2.0, 2.6, 0.4), "narrow channel must reject an oversized vessel")
+	_expect(not Waterways.has_width_clearance(0.0, 4.0), "invalid vessel beam must be rejected")
+	var good_berth_route: Array[Vector3] = [Vector3(0, 0, 0), Vector3(0, 0, 4), Vector3(0, 0, 8)]
+	_expect(Waterways.has_berth_approach(good_berth_route, Vector3(0, 0, 8), Vector3(0, 0, 1), 3.0), "straight aligned berth approach should be accepted")
+	_expect(not Waterways.has_berth_approach(good_berth_route, Vector3(0, 0, 8), Vector3(1, 0, 0), 3.0), "sideways berth approach should be rejected")
+	_expect(not Waterways.has_berth_approach([Vector3.ZERO], Vector3.ZERO, Vector3.FORWARD), "berth approach requires a route leg")
 	print("WATERWAY ROUTER TESTS: PASS (straight, bends, disconnected channels, nearest berth node and deterministic farthest endpoint)")
 	quit(0)
