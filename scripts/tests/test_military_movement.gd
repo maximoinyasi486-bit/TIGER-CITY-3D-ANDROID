@@ -7,7 +7,7 @@ func _initialize() -> void:
 	_check((first.position as Vector3).distance_to(Vector3(10, 20, 0)) < 0.001, "Aircraft route should advance along first leg")
 	var second: Dictionary = Motion.advance_route(route, 0.0, 10.0, 3.0)
 	_check((second.position as Vector3).distance_to(Vector3(20, 20, 10)) < 0.001, "Aircraft route should turn onto second leg")
-	var wrapped: Dictionary = Motion.advance_route(route, 0.0, 10.0, 10.0)
+	var wrapped: Dictionary = Motion.advance_route(route, 0.0, 10.0, 8.0)
 	_check(float(wrapped.distance) < 0.001, "Looping naval route should wrap deterministically")
 	var stopped: Dictionary = Motion.advance_route(route, 0.0, 0.0, 5.0)
 	_check((stopped.position as Vector3) == route[0], "Zero speed must hold position")
