@@ -1824,7 +1824,9 @@ func _create_canal_boat() -> void:
 	boat.name = "CanalMotorBoat"
 	boat.position = Vector3(-43.0, 0.18, 40.0)
 	boat.set_meta("canal_boat", true)
-	boat.set_meta("canal_distance", 0.0)
+	boat.set_meta("vessel_beam", 0.9)
+	boat.set_meta("water_route_index", 0)
+	boat.set_meta("water_route_direction", 1)
 	_box(boat, Vector3(2.65, 0.34, 1.05), Vector3.ZERO, Color(0.055, 0.12, 0.17), 0.22, 0.28)
 	_box(boat, Vector3(1.35, 0.58, 0.82), Vector3(-0.18, 0.42, 0), Color(0.82, 0.83, 0.78), 0.15, 0.35)
 	_box(boat, Vector3(0.94, 0.30, 0.86), Vector3(-0.18, 0.50, 0), Color(0.035, 0.16, 0.23), 0.25, 0.12)
@@ -1916,13 +1918,18 @@ func _refresh_port_water_routes() -> void:
 	if waterway_network.size() < 2:
 		return
 	for ship in ships:
-		if not is_instance_valid(ship) or bool(ship.get_meta("canal_boat", false)) or not ship.has_meta("port_vessel_id"):
+		if not is_instance_valid(ship):
+			continue
+		var canal_boat := bool(ship.get_meta("canal_boat", false))
+		if not canal_boat and not ship.has_meta("port_vessel_id"):
 			continue
 		ship.set_meta("water_home_position", ship.global_position)
 		var start_key := WaterwayRouter.nearest_key(waterway_network, ship.global_position)
-		if start_key.is_empty() or ship.global_position.distance_to(waterway_network[start_key]) > GRID * 2.5:
+		if start_key.is_empty() or (not canal_boat and ship.global_position.distance_to(waterway_network[start_key]) > GRID * 2.5):
 			ship.remove_meta("water_route")
 			continue
+		if canal_boat:
+			ship.global_position = waterway_network[start_key]
 		var vessel_beam := float(ship.get_meta("vessel_beam", 1.0))
 		var end_key := WaterwayRouter.farthest_reachable_key(waterway_network, start_key)
 		var route_keys := WaterwayRouter.find_path(waterway_network, start_key, end_key)
@@ -3119,9 +3126,27 @@ func _process(delta: float) -> void:
 		var ship := ships[index]
 		if is_instance_valid(ship):
 			if ship.has_meta("canal_boat") and bool(ship.get_meta("canal_boat")):
-				ship.position.x = -43.0 + fposmod(float(ship.get_meta("canal_distance", 0.0)) + delta * 3.2, 86.0)
-				ship.set_meta("canal_distance", float(ship.get_meta("canal_distance", 0.0)) + delta * 3.2)
-				ship.position.y = 0.18 + sin(Time.get_ticks_msec() * 0.0018) * 0.035
+				var canal_route: Array = ship.get_meta("water_route", [])
+				if canal_route.size() >= 2:
+					var canal_index := clampi(int(ship.get_meta("water_route_index", 0)), 0, canal_route.size() - 1)
+					var canal_target: Vector3 = canal_route[canal_index]
+					var canal_current := ship.global_position
+					var canal_flat_target := Vector3(canal_target.x, canal_current.y, canal_target.z)
+					var canal_movement := canal_flat_target - canal_current
+					ship.global_position = canal_current.move_toward(canal_flat_target, delta * 2.8)
+					if canal_movement.length_squared() > 0.0001:
+						ship.rotation.y = atan2(-canal_movement.z, canal_movement.x)
+					if ship.global_position.distance_to(canal_flat_target) < 0.55:
+						var canal_direction := int(ship.get_meta("water_route_direction", 1))
+						canal_index += canal_direction
+						if canal_index < 0 or canal_index >= canal_route.size():
+						canal_direction *= -1
+						canal_index = clampi(canal_index, 0, canal_route.size() - 1)
+						ship.set_meta("water_route_direction", canal_direction)
+						ship.set_meta("water_route_index", canal_index)
+					ship.global_position.y = canal_target.y + sin(Time.get_ticks_msec() * 0.0018) * 0.035
+				else:
+					ship.position.y = 0.18 + sin(Time.get_ticks_msec() * 0.0018) * 0.035
 			elif ship.has_meta("water_route") and ship.has_meta("port_vessel_id"):
 				var vessel_id := str(ship.get_meta("port_vessel_id", ""))
 				var vessel_status := "docked"
@@ -3151,9 +3176,10 @@ func _process(delta: float) -> void:
 									underway_positions.append(other.global_position)
 									break
 						var vessel_beam := float(ship.get_meta("vessel_beam", 1.0))
-						var channel_width := GRID * 0.9
+						var target_key := WaterwayRouter.nearest_key(waterway_network, target)
+						var target_width := float(waterway_widths.get(target_key, 0.0))
 						var blocked := not WaterwayRouter.has_clearance(candidate, underway_positions, maxf(2.2, vessel_beam + 0.9))
-						blocked = blocked or not WaterwayRouter.has_width_clearance(vessel_beam, channel_width, 0.45)
+						blocked = blocked or not WaterwayRouter.has_width_clearance(vessel_beam, target_width, 0.45)
 						if not blocked:
 							ship.global_position = candidate
 							if movement.length_squared() > 0.0001:
