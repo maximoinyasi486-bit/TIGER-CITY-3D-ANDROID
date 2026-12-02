@@ -1,5 +1,5 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "engine_target": "Godot 4.4.1",
   "runtime_format": "GLB glTF 2.0",
   "interchange_formats": [
@@ -7,13 +7,13 @@
     "BLEND"
   ],
   "policy": "Only original or properly licensed assets. Do not extract proprietary game assets.",
-  "acquisition_status": "No production assets acquired or approved yet.",
-  "asset_sources_to_review": [
-    "Rodin",
-    "Meshy",
-    "Character Creator",
-    "Substance 3D Painter",
-    "Blender"
+  "acquisition_status": "No production assets acquired or approved yet. Prototype GLBs remain in use until each replacement passes validation.",
+  "asset_creation_pipeline": [
+    "Rodin/Meshy: draft geometry",
+    "Character Creator: humanoid characters and clothing",
+    "Substance 3D Painter: PBR texture authoring",
+    "Blender: cleanup, rigging, animation, LOD and GLB export",
+    "Godot 4.4.1: import and Android validation"
   ],
   "entries": [
     {
@@ -21,27 +21,26 @@
       "name": "Army Headquarters",
       "kind": "building",
       "domain": "land",
+      "category": "command",
       "prototype_model": "res://assets/models/military/army_headquarters.glb",
       "production_glb": "res://assets/models/military/production/army_headquarters.glb",
       "status": "not_acquired",
       "license_status": "pending_verification",
       "required": {
         "glb_gltf_2": true,
-        "pbr": {
-          "base_color": true,
-          "normal": true,
-          "roughness": true,
-          "metallic": true
-        },
+        "pbr_maps": [
+          "base_color",
+          "normal",
+          "roughness",
+          "metallic"
+        ],
         "lod": [
           "LOD0",
           "LOD1",
           "LOD2"
         ],
-        "skeleton_animation": [
-          "vehicle_motion",
-          "turret_or_rotor_if_applicable"
-        ]
+        "rigging": "not_required_for_static_building",
+        "animation_clips": []
       }
     },
     {
@@ -49,27 +48,26 @@
       "name": "Military Base",
       "kind": "building",
       "domain": "land",
+      "category": "base",
       "prototype_model": "res://assets/models/military/military_base.glb",
       "production_glb": "res://assets/models/military/production/military_base.glb",
       "status": "not_acquired",
       "license_status": "pending_verification",
       "required": {
         "glb_gltf_2": true,
-        "pbr": {
-          "base_color": true,
-          "normal": true,
-          "roughness": true,
-          "metallic": true
-        },
+        "pbr_maps": [
+          "base_color",
+          "normal",
+          "roughness",
+          "metallic"
+        ],
         "lod": [
           "LOD0",
           "LOD1",
           "LOD2"
         ],
-        "skeleton_animation": [
-          "vehicle_motion",
-          "turret_or_rotor_if_applicable"
-        ]
+        "rigging": "not_required_for_static_building",
+        "animation_clips": []
       }
     },
     {
@@ -77,27 +75,26 @@
       "name": "Barracks",
       "kind": "building",
       "domain": "land",
+      "category": "personnel",
       "prototype_model": "res://assets/models/military/barracks.glb",
       "production_glb": "res://assets/models/military/production/barracks.glb",
       "status": "not_acquired",
       "license_status": "pending_verification",
       "required": {
         "glb_gltf_2": true,
-        "pbr": {
-          "base_color": true,
-          "normal": true,
-          "roughness": true,
-          "metallic": true
-        },
+        "pbr_maps": [
+          "base_color",
+          "normal",
+          "roughness",
+          "metallic"
+        ],
         "lod": [
           "LOD0",
           "LOD1",
           "LOD2"
         ],
-        "skeleton_animation": [
-          "vehicle_motion",
-          "turret_or_rotor_if_applicable"
-        ]
+        "rigging": "not_required_for_static_building",
+        "animation_clips": []
       }
     },
     {
@@ -105,27 +102,26 @@
       "name": "Military Training Academy",
       "kind": "building",
       "domain": "land",
+      "category": "personnel",
       "prototype_model": "res://assets/models/military/training_academy.glb",
       "production_glb": "res://assets/models/military/production/training_academy.glb",
       "status": "not_acquired",
       "license_status": "pending_verification",
       "required": {
         "glb_gltf_2": true,
-        "pbr": {
-          "base_color": true,
-          "normal": true,
-          "roughness": true,
-          "metallic": true
-        },
+        "pbr_maps": [
+          "base_color",
+          "normal",
+          "roughness",
+          "metallic"
+        ],
         "lod": [
           "LOD0",
           "LOD1",
           "LOD2"
         ],
-        "skeleton_animation": [
-          "vehicle_motion",
-          "turret_or_rotor_if_applicable"
-        ]
+        "rigging": "not_required_for_static_building",
+        "animation_clips": []
       }
     },
     {
@@ -133,27 +129,26 @@
       "name": "Armory & Logistics Depot",
       "kind": "building",
       "domain": "land",
+      "category": "logistics",
       "prototype_model": "res://assets/models/military/armory.glb",
       "production_glb": "res://assets/models/military/production/armory.glb",
       "status": "not_acquired",
       "license_status": "pending_verification",
       "required": {
         "glb_gltf_2": true,
-        "pbr": {
-          "base_color": true,
-          "normal": true,
-          "roughness": true,
-          "metallic": true
-        },
+        "pbr_maps": [
+          "base_color",
+          "normal",
+          "roughness",
+          "metallic"
+        ],
         "lod": [
           "LOD0",
           "LOD1",
           "LOD2"
         ],
-        "skeleton_animation": [
-          "vehicle_motion",
-          "turret_or_rotor_if_applicable"
-        ]
+        "rigging": "not_required_for_static_building",
+        "animation_clips": []
       }
     },
     {
@@ -161,27 +156,26 @@
       "name": "Military Medical Centre",
       "kind": "building",
       "domain": "land",
+      "category": "support",
       "prototype_model": "res://assets/models/military/military_medical_centre.glb",
       "production_glb": "res://assets/models/military/production/military_hospital.glb",
       "status": "not_acquired",
       "license_status": "pending_verification",
       "required": {
         "glb_gltf_2": true,
-        "pbr": {
-          "base_color": true,
-          "normal": true,
-          "roughness": true,
-          "metallic": true
-        },
+        "pbr_maps": [
+          "base_color",
+          "normal",
+          "roughness",
+          "metallic"
+        ],
         "lod": [
           "LOD0",
           "LOD1",
           "LOD2"
         ],
-        "skeleton_animation": [
-          "vehicle_motion",
-          "turret_or_rotor_if_applicable"
-        ]
+        "rigging": "not_required_for_static_building",
+        "animation_clips": []
       }
     },
     {
@@ -189,27 +183,26 @@
       "name": "Security Watchtower",
       "kind": "building",
       "domain": "land",
+      "category": "security",
       "prototype_model": "res://assets/models/military/watchtower.glb",
       "production_glb": "res://assets/models/military/production/watchtower.glb",
       "status": "not_acquired",
       "license_status": "pending_verification",
       "required": {
         "glb_gltf_2": true,
-        "pbr": {
-          "base_color": true,
-          "normal": true,
-          "roughness": true,
-          "metallic": true
-        },
+        "pbr_maps": [
+          "base_color",
+          "normal",
+          "roughness",
+          "metallic"
+        ],
         "lod": [
           "LOD0",
           "LOD1",
           "LOD2"
         ],
-        "skeleton_animation": [
-          "vehicle_motion",
-          "turret_or_rotor_if_applicable"
-        ]
+        "rigging": "not_required_for_static_building",
+        "animation_clips": []
       }
     },
     {
@@ -217,27 +210,26 @@
       "name": "Military Checkpoint",
       "kind": "building",
       "domain": "land",
+      "category": "security",
       "prototype_model": "res://assets/models/military/checkpoint.glb",
       "production_glb": "res://assets/models/military/production/checkpoint.glb",
       "status": "not_acquired",
       "license_status": "pending_verification",
       "required": {
         "glb_gltf_2": true,
-        "pbr": {
-          "base_color": true,
-          "normal": true,
-          "roughness": true,
-          "metallic": true
-        },
+        "pbr_maps": [
+          "base_color",
+          "normal",
+          "roughness",
+          "metallic"
+        ],
         "lod": [
           "LOD0",
           "LOD1",
           "LOD2"
         ],
-        "skeleton_animation": [
-          "vehicle_motion",
-          "turret_or_rotor_if_applicable"
-        ]
+        "rigging": "not_required_for_static_building",
+        "animation_clips": []
       }
     },
     {
@@ -245,27 +237,26 @@
       "name": "Armoured Vehicle Motor Pool",
       "kind": "building",
       "domain": "land",
+      "category": "logistics",
       "prototype_model": "res://assets/models/military/motor_pool.glb",
       "production_glb": "res://assets/models/military/production/motor_pool.glb",
       "status": "not_acquired",
       "license_status": "pending_verification",
       "required": {
         "glb_gltf_2": true,
-        "pbr": {
-          "base_color": true,
-          "normal": true,
-          "roughness": true,
-          "metallic": true
-        },
+        "pbr_maps": [
+          "base_color",
+          "normal",
+          "roughness",
+          "metallic"
+        ],
         "lod": [
           "LOD0",
           "LOD1",
           "LOD2"
         ],
-        "skeleton_animation": [
-          "vehicle_motion",
-          "turret_or_rotor_if_applicable"
-        ]
+        "rigging": "not_required_for_static_building",
+        "animation_clips": []
       }
     },
     {
@@ -273,27 +264,26 @@
       "name": "Air Defence Station",
       "kind": "building",
       "domain": "land",
+      "category": "security",
       "prototype_model": "res://assets/models/military/watchtower.glb",
       "production_glb": "res://assets/models/military/production/air_defense.glb",
       "status": "not_acquired",
       "license_status": "pending_verification",
       "required": {
         "glb_gltf_2": true,
-        "pbr": {
-          "base_color": true,
-          "normal": true,
-          "roughness": true,
-          "metallic": true
-        },
+        "pbr_maps": [
+          "base_color",
+          "normal",
+          "roughness",
+          "metallic"
+        ],
         "lod": [
           "LOD0",
           "LOD1",
           "LOD2"
         ],
-        "skeleton_animation": [
-          "vehicle_motion",
-          "turret_or_rotor_if_applicable"
-        ]
+        "rigging": "not_required_for_static_building",
+        "animation_clips": []
       }
     },
     {
@@ -301,26 +291,28 @@
       "name": "Military Patrol Vehicle",
       "kind": "vehicle",
       "domain": "land",
+      "category": "ground_vehicle",
       "prototype_model": "res://assets/models/military/patrol_jeep.glb",
       "production_glb": "res://assets/models/military/production/patrol_jeep.glb",
       "status": "not_acquired",
       "license_status": "pending_verification",
       "required": {
         "glb_gltf_2": true,
-        "pbr": {
-          "base_color": true,
-          "normal": true,
-          "roughness": true,
-          "metallic": true
-        },
+        "pbr_maps": [
+          "base_color",
+          "normal",
+          "roughness",
+          "metallic"
+        ],
         "lod": [
           "LOD0",
           "LOD1",
           "LOD2"
         ],
-        "skeleton_animation": [
-          "vehicle_motion",
-          "turret_or_rotor_if_applicable"
+        "rigging": "animated_components_as_required",
+        "animation_clips": [
+          "move",
+          "turret_or_rotor_or_wheels_as_applicable"
         ]
       }
     },
@@ -329,26 +321,28 @@
       "name": "Armoured Transport Truck",
       "kind": "vehicle",
       "domain": "land",
+      "category": "ground_vehicle",
       "prototype_model": "res://assets/models/military/armoured_truck.glb",
       "production_glb": "res://assets/models/military/production/armoured_truck.glb",
       "status": "not_acquired",
       "license_status": "pending_verification",
       "required": {
         "glb_gltf_2": true,
-        "pbr": {
-          "base_color": true,
-          "normal": true,
-          "roughness": true,
-          "metallic": true
-        },
+        "pbr_maps": [
+          "base_color",
+          "normal",
+          "roughness",
+          "metallic"
+        ],
         "lod": [
           "LOD0",
           "LOD1",
           "LOD2"
         ],
-        "skeleton_animation": [
-          "vehicle_motion",
-          "turret_or_rotor_if_applicable"
+        "rigging": "animated_components_as_required",
+        "animation_clips": [
+          "move",
+          "turret_or_rotor_or_wheels_as_applicable"
         ]
       }
     },
@@ -357,26 +351,214 @@
       "name": "Armoured Personnel Carrier",
       "kind": "vehicle",
       "domain": "land",
+      "category": "ground_vehicle",
       "prototype_model": "res://assets/models/military/armoured_carrier.glb",
       "production_glb": "res://assets/models/military/production/armoured_carrier.glb",
       "status": "not_acquired",
       "license_status": "pending_verification",
       "required": {
         "glb_gltf_2": true,
-        "pbr": {
-          "base_color": true,
-          "normal": true,
-          "roughness": true,
-          "metallic": true
-        },
+        "pbr_maps": [
+          "base_color",
+          "normal",
+          "roughness",
+          "metallic"
+        ],
         "lod": [
           "LOD0",
           "LOD1",
           "LOD2"
         ],
-        "skeleton_animation": [
-          "vehicle_motion",
-          "turret_or_rotor_if_applicable"
+        "rigging": "animated_components_as_required",
+        "animation_clips": [
+          "move",
+          "turret_or_rotor_or_wheels_as_applicable"
+        ]
+      }
+    },
+    {
+      "catalog_id": "infantry_squad",
+      "name": "Infantry Squad",
+      "kind": "vehicle",
+      "domain": "land",
+      "category": "infantry",
+      "prototype_model": "res://assets/models/military/production/infantry_squad.glb",
+      "production_glb": "res://assets/models/military/production/infantry_squad.glb",
+      "status": "not_acquired",
+      "license_status": "pending_verification",
+      "required": {
+        "glb_gltf_2": true,
+        "pbr_maps": [
+          "base_color",
+          "normal",
+          "roughness",
+          "metallic"
+        ],
+        "lod": [
+          "LOD0",
+          "LOD1",
+          "LOD2"
+        ],
+        "rigging": "humanoid_skeleton_and_skin_weights",
+        "animation_clips": [
+          "idle",
+          "walk",
+          "run",
+          "move_command",
+          "combat_action"
+        ]
+      }
+    },
+    {
+      "catalog_id": "special_forces_team",
+      "name": "Special Forces Team",
+      "kind": "vehicle",
+      "domain": "land",
+      "category": "special_forces",
+      "prototype_model": "res://assets/models/military/production/special_forces_team.glb",
+      "production_glb": "res://assets/models/military/production/special_forces_team.glb",
+      "status": "not_acquired",
+      "license_status": "pending_verification",
+      "required": {
+        "glb_gltf_2": true,
+        "pbr_maps": [
+          "base_color",
+          "normal",
+          "roughness",
+          "metallic"
+        ],
+        "lod": [
+          "LOD0",
+          "LOD1",
+          "LOD2"
+        ],
+        "rigging": "humanoid_skeleton_and_skin_weights",
+        "animation_clips": [
+          "idle",
+          "walk",
+          "run",
+          "move_command",
+          "combat_action"
+        ]
+      }
+    },
+    {
+      "catalog_id": "main_battle_tank",
+      "name": "Main Battle Tank",
+      "kind": "vehicle",
+      "domain": "land",
+      "category": "armour",
+      "prototype_model": "res://assets/models/military/production/main_battle_tank.glb",
+      "production_glb": "res://assets/models/military/production/main_battle_tank.glb",
+      "status": "not_acquired",
+      "license_status": "pending_verification",
+      "required": {
+        "glb_gltf_2": true,
+        "pbr_maps": [
+          "base_color",
+          "normal",
+          "roughness",
+          "metallic"
+        ],
+        "lod": [
+          "LOD0",
+          "LOD1",
+          "LOD2"
+        ],
+        "rigging": "animated_components_as_required",
+        "animation_clips": [
+          "move",
+          "turret_or_rotor_or_wheels_as_applicable"
+        ]
+      }
+    },
+    {
+      "catalog_id": "self_propelled_artillery",
+      "name": "Self-Propelled Artillery",
+      "kind": "vehicle",
+      "domain": "land",
+      "category": "artillery",
+      "prototype_model": "res://assets/models/military/production/self_propelled_artillery.glb",
+      "production_glb": "res://assets/models/military/production/self_propelled_artillery.glb",
+      "status": "not_acquired",
+      "license_status": "pending_verification",
+      "required": {
+        "glb_gltf_2": true,
+        "pbr_maps": [
+          "base_color",
+          "normal",
+          "roughness",
+          "metallic"
+        ],
+        "lod": [
+          "LOD0",
+          "LOD1",
+          "LOD2"
+        ],
+        "rigging": "animated_components_as_required",
+        "animation_clips": [
+          "move",
+          "turret_or_rotor_or_wheels_as_applicable"
+        ]
+      }
+    },
+    {
+      "catalog_id": "mlrs_launcher",
+      "name": "Multiple Rocket Launcher",
+      "kind": "vehicle",
+      "domain": "land",
+      "category": "artillery",
+      "prototype_model": "res://assets/models/military/production/mlrs_launcher.glb",
+      "production_glb": "res://assets/models/military/production/mlrs_launcher.glb",
+      "status": "not_acquired",
+      "license_status": "pending_verification",
+      "required": {
+        "glb_gltf_2": true,
+        "pbr_maps": [
+          "base_color",
+          "normal",
+          "roughness",
+          "metallic"
+        ],
+        "lod": [
+          "LOD0",
+          "LOD1",
+          "LOD2"
+        ],
+        "rigging": "animated_components_as_required",
+        "animation_clips": [
+          "move",
+          "turret_or_rotor_or_wheels_as_applicable"
+        ]
+      }
+    },
+    {
+      "catalog_id": "logistics_supply_truck",
+      "name": "Military Logistics Supply Truck",
+      "kind": "vehicle",
+      "domain": "land",
+      "category": "logistics",
+      "prototype_model": "res://assets/models/military/production/logistics_supply_truck.glb",
+      "production_glb": "res://assets/models/military/production/logistics_supply_truck.glb",
+      "status": "not_acquired",
+      "license_status": "pending_verification",
+      "required": {
+        "glb_gltf_2": true,
+        "pbr_maps": [
+          "base_color",
+          "normal",
+          "roughness",
+          "metallic"
+        ],
+        "lod": [
+          "LOD0",
+          "LOD1",
+          "LOD2"
+        ],
+        "rigging": "animated_components_as_required",
+        "animation_clips": [
+          "move",
+          "turret_or_rotor_or_wheels_as_applicable"
         ]
       }
     },
@@ -385,27 +567,26 @@
       "name": "Air Force Command",
       "kind": "building",
       "domain": "air",
+      "category": "command",
       "prototype_model": "res://assets/models/military/army_headquarters.glb",
       "production_glb": "res://assets/models/military/production/air_force_command.glb",
       "status": "not_acquired",
       "license_status": "pending_verification",
       "required": {
         "glb_gltf_2": true,
-        "pbr": {
-          "base_color": true,
-          "normal": true,
-          "roughness": true,
-          "metallic": true
-        },
+        "pbr_maps": [
+          "base_color",
+          "normal",
+          "roughness",
+          "metallic"
+        ],
         "lod": [
           "LOD0",
           "LOD1",
           "LOD2"
         ],
-        "skeleton_animation": [
-          "vehicle_motion",
-          "turret_or_rotor_if_applicable"
-        ]
+        "rigging": "not_required_for_static_building",
+        "animation_clips": []
       }
     },
     {
@@ -413,27 +594,26 @@
       "name": "Military Airfield",
       "kind": "building",
       "domain": "air",
+      "category": "airbase",
       "prototype_model": "res://assets/models/military/military_base.glb",
       "production_glb": "res://assets/models/military/production/military_airfield.glb",
       "status": "not_acquired",
       "license_status": "pending_verification",
       "required": {
         "glb_gltf_2": true,
-        "pbr": {
-          "base_color": true,
-          "normal": true,
-          "roughness": true,
-          "metallic": true
-        },
+        "pbr_maps": [
+          "base_color",
+          "normal",
+          "roughness",
+          "metallic"
+        ],
         "lod": [
           "LOD0",
           "LOD1",
           "LOD2"
         ],
-        "skeleton_animation": [
-          "vehicle_motion",
-          "turret_or_rotor_if_applicable"
-        ]
+        "rigging": "not_required_for_static_building",
+        "animation_clips": []
       }
     },
     {
@@ -441,27 +621,26 @@
       "name": "Aircraft Hangar",
       "kind": "building",
       "domain": "air",
+      "category": "logistics",
       "prototype_model": "res://assets/models/military/motor_pool.glb",
       "production_glb": "res://assets/models/military/production/aircraft_hangar.glb",
       "status": "not_acquired",
       "license_status": "pending_verification",
       "required": {
         "glb_gltf_2": true,
-        "pbr": {
-          "base_color": true,
-          "normal": true,
-          "roughness": true,
-          "metallic": true
-        },
+        "pbr_maps": [
+          "base_color",
+          "normal",
+          "roughness",
+          "metallic"
+        ],
         "lod": [
           "LOD0",
           "LOD1",
           "LOD2"
         ],
-        "skeleton_animation": [
-          "vehicle_motion",
-          "turret_or_rotor_if_applicable"
-        ]
+        "rigging": "not_required_for_static_building",
+        "animation_clips": []
       }
     },
     {
@@ -469,27 +648,26 @@
       "name": "Military Radar Station",
       "kind": "building",
       "domain": "air",
+      "category": "surveillance",
       "prototype_model": "res://assets/models/military/watchtower.glb",
       "production_glb": "res://assets/models/military/production/radar_station.glb",
       "status": "not_acquired",
       "license_status": "pending_verification",
       "required": {
         "glb_gltf_2": true,
-        "pbr": {
-          "base_color": true,
-          "normal": true,
-          "roughness": true,
-          "metallic": true
-        },
+        "pbr_maps": [
+          "base_color",
+          "normal",
+          "roughness",
+          "metallic"
+        ],
         "lod": [
           "LOD0",
           "LOD1",
           "LOD2"
         ],
-        "skeleton_animation": [
-          "vehicle_motion",
-          "turret_or_rotor_if_applicable"
-        ]
+        "rigging": "not_required_for_static_building",
+        "animation_clips": []
       }
     },
     {
@@ -497,26 +675,28 @@
       "name": "Military Fighter Aircraft",
       "kind": "vehicle",
       "domain": "air",
+      "category": "air_vehicle",
       "prototype_model": "res://assets/models/military/fighter_jet.glb",
       "production_glb": "res://assets/models/military/production/fighter_jet.glb",
       "status": "not_acquired",
       "license_status": "pending_verification",
       "required": {
         "glb_gltf_2": true,
-        "pbr": {
-          "base_color": true,
-          "normal": true,
-          "roughness": true,
-          "metallic": true
-        },
+        "pbr_maps": [
+          "base_color",
+          "normal",
+          "roughness",
+          "metallic"
+        ],
         "lod": [
           "LOD0",
           "LOD1",
           "LOD2"
         ],
-        "skeleton_animation": [
-          "vehicle_motion",
-          "turret_or_rotor_if_applicable"
+        "rigging": "animated_components_as_required",
+        "animation_clips": [
+          "move",
+          "turret_or_rotor_or_wheels_as_applicable"
         ]
       }
     },
@@ -525,26 +705,28 @@
       "name": "Military Transport Helicopter",
       "kind": "vehicle",
       "domain": "air",
+      "category": "air_vehicle",
       "prototype_model": "res://assets/models/military/transport_helicopter.glb",
       "production_glb": "res://assets/models/military/production/transport_helicopter.glb",
       "status": "not_acquired",
       "license_status": "pending_verification",
       "required": {
         "glb_gltf_2": true,
-        "pbr": {
-          "base_color": true,
-          "normal": true,
-          "roughness": true,
-          "metallic": true
-        },
+        "pbr_maps": [
+          "base_color",
+          "normal",
+          "roughness",
+          "metallic"
+        ],
         "lod": [
           "LOD0",
           "LOD1",
           "LOD2"
         ],
-        "skeleton_animation": [
-          "vehicle_motion",
-          "turret_or_rotor_if_applicable"
+        "rigging": "animated_components_as_required",
+        "animation_clips": [
+          "move",
+          "turret_or_rotor_or_wheels_as_applicable"
         ]
       }
     },
@@ -553,26 +735,28 @@
       "name": "Military Rescue Helicopter",
       "kind": "vehicle",
       "domain": "air",
+      "category": "air_vehicle",
       "prototype_model": "res://assets/models/military/transport_helicopter.glb",
       "production_glb": "res://assets/models/military/production/rescue_helicopter.glb",
       "status": "not_acquired",
       "license_status": "pending_verification",
       "required": {
         "glb_gltf_2": true,
-        "pbr": {
-          "base_color": true,
-          "normal": true,
-          "roughness": true,
-          "metallic": true
-        },
+        "pbr_maps": [
+          "base_color",
+          "normal",
+          "roughness",
+          "metallic"
+        ],
         "lod": [
           "LOD0",
           "LOD1",
           "LOD2"
         ],
-        "skeleton_animation": [
-          "vehicle_motion",
-          "turret_or_rotor_if_applicable"
+        "rigging": "animated_components_as_required",
+        "animation_clips": [
+          "move",
+          "turret_or_rotor_or_wheels_as_applicable"
         ]
       }
     },
@@ -581,27 +765,26 @@
       "name": "Naval Headquarters",
       "kind": "building",
       "domain": "sea",
+      "category": "command",
       "prototype_model": "res://assets/models/military/army_headquarters.glb",
       "production_glb": "res://assets/models/military/production/naval_headquarters.glb",
       "status": "not_acquired",
       "license_status": "pending_verification",
       "required": {
         "glb_gltf_2": true,
-        "pbr": {
-          "base_color": true,
-          "normal": true,
-          "roughness": true,
-          "metallic": true
-        },
+        "pbr_maps": [
+          "base_color",
+          "normal",
+          "roughness",
+          "metallic"
+        ],
         "lod": [
           "LOD0",
           "LOD1",
           "LOD2"
         ],
-        "skeleton_animation": [
-          "vehicle_motion",
-          "turret_or_rotor_if_applicable"
-        ]
+        "rigging": "not_required_for_static_building",
+        "animation_clips": []
       }
     },
     {
@@ -609,27 +792,26 @@
       "name": "Naval Base",
       "kind": "building",
       "domain": "sea",
+      "category": "naval_base",
       "prototype_model": "res://assets/models/military/military_base.glb",
       "production_glb": "res://assets/models/military/production/naval_base.glb",
       "status": "not_acquired",
       "license_status": "pending_verification",
       "required": {
         "glb_gltf_2": true,
-        "pbr": {
-          "base_color": true,
-          "normal": true,
-          "roughness": true,
-          "metallic": true
-        },
+        "pbr_maps": [
+          "base_color",
+          "normal",
+          "roughness",
+          "metallic"
+        ],
         "lod": [
           "LOD0",
           "LOD1",
           "LOD2"
         ],
-        "skeleton_animation": [
-          "vehicle_motion",
-          "turret_or_rotor_if_applicable"
-        ]
+        "rigging": "not_required_for_static_building",
+        "animation_clips": []
       }
     },
     {
@@ -637,27 +819,26 @@
       "name": "Naval Dockyard",
       "kind": "building",
       "domain": "sea",
+      "category": "logistics",
       "prototype_model": "res://assets/models/military/motor_pool.glb",
       "production_glb": "res://assets/models/military/production/naval_dock.glb",
       "status": "not_acquired",
       "license_status": "pending_verification",
       "required": {
         "glb_gltf_2": true,
-        "pbr": {
-          "base_color": true,
-          "normal": true,
-          "roughness": true,
-          "metallic": true
-        },
+        "pbr_maps": [
+          "base_color",
+          "normal",
+          "roughness",
+          "metallic"
+        ],
         "lod": [
           "LOD0",
           "LOD1",
           "LOD2"
         ],
-        "skeleton_animation": [
-          "vehicle_motion",
-          "turret_or_rotor_if_applicable"
-        ]
+        "rigging": "not_required_for_static_building",
+        "animation_clips": []
       }
     },
     {
@@ -665,27 +846,26 @@
       "name": "Coastal Radar Station",
       "kind": "building",
       "domain": "sea",
+      "category": "surveillance",
       "prototype_model": "res://assets/models/military/watchtower.glb",
       "production_glb": "res://assets/models/military/production/coastal_radar.glb",
       "status": "not_acquired",
       "license_status": "pending_verification",
       "required": {
         "glb_gltf_2": true,
-        "pbr": {
-          "base_color": true,
-          "normal": true,
-          "roughness": true,
-          "metallic": true
-        },
+        "pbr_maps": [
+          "base_color",
+          "normal",
+          "roughness",
+          "metallic"
+        ],
         "lod": [
           "LOD0",
           "LOD1",
           "LOD2"
         ],
-        "skeleton_animation": [
-          "vehicle_motion",
-          "turret_or_rotor_if_applicable"
-        ]
+        "rigging": "not_required_for_static_building",
+        "animation_clips": []
       }
     },
     {
@@ -693,26 +873,28 @@
       "name": "Naval Patrol Boat",
       "kind": "vehicle",
       "domain": "sea",
+      "category": "naval_vessel",
       "prototype_model": "res://assets/models/military/patrol_boat.glb",
       "production_glb": "res://assets/models/military/production/patrol_boat.glb",
       "status": "not_acquired",
       "license_status": "pending_verification",
       "required": {
         "glb_gltf_2": true,
-        "pbr": {
-          "base_color": true,
-          "normal": true,
-          "roughness": true,
-          "metallic": true
-        },
+        "pbr_maps": [
+          "base_color",
+          "normal",
+          "roughness",
+          "metallic"
+        ],
         "lod": [
           "LOD0",
           "LOD1",
           "LOD2"
         ],
-        "skeleton_animation": [
-          "vehicle_motion",
-          "turret_or_rotor_if_applicable"
+        "rigging": "animated_components_as_required",
+        "animation_clips": [
+          "move",
+          "turret_or_rotor_or_wheels_as_applicable"
         ]
       }
     },
@@ -721,26 +903,28 @@
       "name": "Naval Corvette",
       "kind": "vehicle",
       "domain": "sea",
+      "category": "naval_vessel",
       "prototype_model": "res://assets/models/military/patrol_boat.glb",
       "production_glb": "res://assets/models/military/production/corvette.glb",
       "status": "not_acquired",
       "license_status": "pending_verification",
       "required": {
         "glb_gltf_2": true,
-        "pbr": {
-          "base_color": true,
-          "normal": true,
-          "roughness": true,
-          "metallic": true
-        },
+        "pbr_maps": [
+          "base_color",
+          "normal",
+          "roughness",
+          "metallic"
+        ],
         "lod": [
           "LOD0",
           "LOD1",
           "LOD2"
         ],
-        "skeleton_animation": [
-          "vehicle_motion",
-          "turret_or_rotor_if_applicable"
+        "rigging": "animated_components_as_required",
+        "animation_clips": [
+          "move",
+          "turret_or_rotor_or_wheels_as_applicable"
         ]
       }
     },
@@ -749,26 +933,28 @@
       "name": "Military Submarine",
       "kind": "vehicle",
       "domain": "sea",
+      "category": "naval_vessel",
       "prototype_model": "res://assets/models/military/submarine.glb",
       "production_glb": "res://assets/models/military/production/submarine.glb",
       "status": "not_acquired",
       "license_status": "pending_verification",
       "required": {
         "glb_gltf_2": true,
-        "pbr": {
-          "base_color": true,
-          "normal": true,
-          "roughness": true,
-          "metallic": true
-        },
+        "pbr_maps": [
+          "base_color",
+          "normal",
+          "roughness",
+          "metallic"
+        ],
         "lod": [
           "LOD0",
           "LOD1",
           "LOD2"
         ],
-        "skeleton_animation": [
-          "vehicle_motion",
-          "turret_or_rotor_if_applicable"
+        "rigging": "animated_components_as_required",
+        "animation_clips": [
+          "move",
+          "turret_or_rotor_or_wheels_as_applicable"
         ]
       }
     },
@@ -777,26 +963,28 @@
       "name": "Naval Support Ship",
       "kind": "vehicle",
       "domain": "sea",
+      "category": "naval_vessel",
       "prototype_model": "res://assets/models/military/patrol_boat.glb",
       "production_glb": "res://assets/models/military/production/support_ship.glb",
       "status": "not_acquired",
       "license_status": "pending_verification",
       "required": {
         "glb_gltf_2": true,
-        "pbr": {
-          "base_color": true,
-          "normal": true,
-          "roughness": true,
-          "metallic": true
-        },
+        "pbr_maps": [
+          "base_color",
+          "normal",
+          "roughness",
+          "metallic"
+        ],
         "lod": [
           "LOD0",
           "LOD1",
           "LOD2"
         ],
-        "skeleton_animation": [
-          "vehicle_motion",
-          "turret_or_rotor_if_applicable"
+        "rigging": "animated_components_as_required",
+        "animation_clips": [
+          "move",
+          "turret_or_rotor_or_wheels_as_applicable"
         ]
       }
     }
