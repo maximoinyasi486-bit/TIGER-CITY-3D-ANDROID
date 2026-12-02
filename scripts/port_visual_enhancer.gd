@@ -46,7 +46,7 @@ func build_port_facility(root: Node3D, kind: String) -> void:
 		for x in [-10.0, -5.0, 0.0, 5.0, 10.0]:
 			_cylinder(root, 0.18, 0.30, Vector3(x, 0.66, 7.65), steel)
 			_box(root, Vector3(0.36, 0.95, 0.30), Vector3(x, 0.88, 8.0), rubber)
-		_add_gantry_crane(root, Vector3(0.0, 0.0, 3.0), 18.0, 9.0, steel, safety)
+		_add_gantry_crane(root, Vector3(0.0, 0.0, 3.0), 18.0, 9.0, steel, safety, rubber)
 		_add_container_stack(root, Vector3(-7.0, 0.0, -1.0), 3, 2)
 		_add_container_stack(root, Vector3(7.0, 0.0, -1.0), 3, 2)
 		# Mast lights and high-visibility quay edge.
@@ -57,7 +57,7 @@ func build_port_facility(root: Node3D, kind: String) -> void:
 		root.set_meta("port_crane_count", 1)
 	elif kind == "port_container_terminal":
 		_box(root, Vector3(18.0, 0.18, 14.0), Vector3(0, 0.40, -1.0), asphalt)
-		_add_gantry_crane(root, Vector3(0.0, 0.0, 1.0), 16.0, 8.2, steel, safety)
+		_add_gantry_crane(root, Vector3(0.0, 0.0, 1.0), 16.0, 8.2, steel, safety, rubber)
 		_add_container_stack(root, Vector3(-5.5, 0.0, -4.5), 3, 2)
 		_add_container_stack(root, Vector3(5.5, 0.0, -4.5), 3, 2)
 		for lane in [-4.0, 0.0, 4.0]:
@@ -76,7 +76,7 @@ func build_port_facility(root: Node3D, kind: String) -> void:
 		_box(root, Vector3(12.0, 0.12, 0.24), Vector3(0, 0.56, 4.8), safety)
 	elif kind == "port_shipyard":
 		_box(root, Vector3(19.0, 0.18, 15.0), Vector3(0, 0.40, -1.0), asphalt)
-		_add_gantry_crane(root, Vector3(0.0, 0.0, 1.5), 17.0, 10.0, steel, safety)
+		_add_gantry_crane(root, Vector3(0.0, 0.0, 1.5), 17.0, 10.0, steel, safety, rubber)
 		# Dry-dock service rails and keel support blocks.
 		for x in [-3.0, 3.0]:
 			_box(root, Vector3(0.18, 0.20, 12.0), Vector3(x, 0.62, -1.0), steel)
@@ -95,7 +95,7 @@ func build_port_facility(root: Node3D, kind: String) -> void:
 		_box(root, Vector3(0.22, 0.62, 0.18), Vector3(x, 0.78, 2.72), rubber)
 	root.set_meta("port_visual_meshes", _count_meshes(root))
 
-func _add_gantry_crane(root: Node3D, center: Vector3, span: float, height: float, steel: Material, safety: Material) -> void:
+func _add_gantry_crane(root: Node3D, center: Vector3, span: float, height: float, steel: Material, safety: Material, rubber: Material) -> void:
 	var leg_x := span * 0.46
 	for x in [-leg_x, leg_x]:
 		_box(root, Vector3(0.42, height, 0.48), center + Vector3(x, height * 0.5 + 0.55, 0), steel)
