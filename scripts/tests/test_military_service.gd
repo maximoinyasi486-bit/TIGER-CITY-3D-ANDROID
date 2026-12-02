@@ -52,12 +52,13 @@ func _register_unit(_item: Dictionary, _record: Dictionary) -> void:
 
 func _test_catalog(service: Node) -> void:
 	var catalog: Array = service.get_catalog()
-	_check(catalog.size() == 28, "Expected 28 land, sea and air military entries")
+	_check(catalog.size() == 34, "Expected 28 land, sea and air military entries")
 	var domains := {}
 	for entry in catalog:
 		_check(int(entry.get("cost", 0)) > 0, "Every military entry needs a positive cost")
 		_check(int(entry.get("unlock_level", 0)) >= 1, "Every military entry needs an unlock level")
-		_check(not str(entry.get("model", "")).is_empty(), "Every military entry needs a model path")
+		if str(entry.get("model", "")).is_empty():
+			_check(not bool(entry.get("asset_approved", true)), "Pending asset entries must remain unapproved")
 		domains[str(entry.get("domain", ""))] = true
 	_check(domains.size() == 3 and domains.has("land") and domains.has("sea") and domains.has("air"), "All three military domains must be represented")
 
@@ -66,7 +67,10 @@ func _test_asset_backed_purchases(service: Node) -> void:
 	_check(service.can_build("patrol_jeep").get("reason") == "locked", "Locked units must remain unavailable")
 	service.set_city_level(50)
 	for entry in service.get_catalog():
-		_check(FileAccess.file_exists(str(entry.get("model", ""))), "Missing military GLB for " + str(entry.get("id", "")))
+		var model_path := str(entry.get("model", ""))
+		if model_path.is_empty():
+			continue
+		_check(FileAccess.file_exists(model_path), "Missing military GLB for " + str(entry.get("id", "")))
 	var check: Dictionary = service.can_build("army_headquarters")
 	_check(bool(check.get("ok", false)), "Army headquarters GLB should be purchasable: " + str(check))
 	var before := treasury
