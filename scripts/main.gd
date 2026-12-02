@@ -6,6 +6,8 @@ extends Node3D
 
 const GRID := 4.0
 const CITY_LIMIT := 96.0
+const LAND_LIMIT := 200.0
+const WORLD_LIMIT := 520.0
 const SAVE_PATH := "user://tiger_city_save.json"
 const SAVE_VERSION := 5
 const SAVE_TMP_PATH := "user://tiger_city_save.tmp"
@@ -17,7 +19,7 @@ const RailOperations = preload("res://scripts/rail_operations.gd")
 const RailPassengers = preload("res://scripts/rail_passengers.gd")
 const RailTimetable = preload("res://scripts/rail_timetable.gd")
 const BuildingCatalog = preload("res://scripts/building_catalog.gd")
-const MountainBuildingPlots = preload("res://scripts/mountain_building_plots.gd")
+const ShipCatalog = preload("res://scripts/ship_catalog.gd")
 const PLOT_SIZE := 8.0
 const PLOT_PRICE := 3500
 
@@ -203,13 +205,71 @@ func _setup_world() -> void:
 	city_items.name = "CityItems"
 	add_child(city_items)
 	_create_terrain_mesh()
+	_create_ocean_water()
+	_create_ocean_ships()
 	_create_terrain_rock_assets()
 	_create_terrain_vegetation()
-	_create_city_edge()
+	# Do not place a fixed-height curb along the city perimeter: the terrain
+	# is intentionally hilly there, so the old curb was buried in some places
+	# and exposed as broken black/white shards in others.
 	_initialize_starting_plots()
 	_create_plot_overlay()
 	_create_starting_roads()
 	_create_starting_district()
+	_create_neighboring_cities()
+
+func _create_ocean_water() -> void:
+	# A continuous open sea occupies the southern edge of the regional map.
+	# The shoreline overlaps the terrain edge slightly to avoid a visible water gap.
+	var beach := MeshInstance3D.new()
+	beach.name = "CoastalBeach"
+	var beach_mesh := PlaneMesh.new()
+	beach_mesh.size = Vector2(1080.0, 8.0)
+	beach.mesh = beach_mesh
+	beach.position = Vector3(0.0, -0.125, 240.0)
+	beach.material_override = _material(Color(0.72, 0.62, 0.43), 0.0, 0.94)
+	add_child(beach)
+	var sea := MeshInstance3D.new()
+	sea.name = "OpenOcean"
+	var sea_mesh := PlaneMesh.new()
+	sea_mesh.size = Vector2(1080.0, 300.0)
+	sea.mesh = sea_mesh
+	sea.position = Vector3(0.0, -0.115, 394.0)
+	var sea_material := ShaderMaterial.new()
+	sea_material.shader = preload("res://shaders/canal_water.gdshader")
+	sea_material.set_shader_parameter("deep_water", Color(0.008, 0.075, 0.19, 1.0))
+	sea_material.set_shader_parameter("shallow_water", Color(0.025, 0.28, 0.48, 1.0))
+	sea.material_override = sea_material
+	add_child(sea)
+
+
+func _create_ocean_ships() -> void:
+	# Showcase the imported cargo vessel and the CC0 Dutch Ship Medium sailing model.
+	var vessel_models := [
+		{"name": "OceanCargoShip_00", "path": "res://assets/models/maritime/cargo_ship.glb"},
+		{"name": "OceanSailingShip_01", "path": "res://assets/models/maritime/dutch_ship_medium/dutch_ship_medium.gltf"}
+	]
+	for index in vessel_models.size():
+		var ship := Node3D.new()
+		ship.name = str(vessel_models[index].name)
+		ship.position = Vector3(-210.0 + float(index) * 220.0, 0.16, 330.0 + float(index) * 46.0)
+		ship.set_meta("ocean_ship", true)
+		ship.set_meta("ocean_lane_z", ship.position.z)
+		var ship_path := str(vessel_models[index].path)
+		if ResourceLoader.exists(ship_path):
+			var ship_scene := load(ship_path) as PackedScene
+			if ship_scene:
+				var model := ship_scene.instantiate() as Node3D
+				if model:
+					_orient_asset_forward_x(model)
+					if index == 1:
+						model.scale = Vector3.ONE * 1.25
+					ship.add_child(model)
+		if ship.get_child_count() == 0:
+			push_error("Required ocean vessel model failed to load: " + ship_path)
+		city_items.add_child(ship)
+		ships.append(ship)
+
 
 func _make_terrain_texture() -> Texture2D:
 	var image := Image.create(256, 256, false, Image.FORMAT_RGBA8)
@@ -228,25 +288,9 @@ func _make_terrain_texture() -> Texture2D:
 	return ImageTexture.create_from_image(image)
 
 
-func _terrain_height(world_x: float, world_z: float) -> float:
-	# Deliberate landscape zones: flat buildable basin, rolling foothills,
-	# low valley corridors and distant mountain ridges.
-	var radius := Vector2(world_x, world_z).length()
-	var broad := terrain_broad_noise.get_noise_2d(world_x, world_z)
-	var ridge := terrain_ridge_noise.get_noise_2d(world_x, world_z)
-	var build_edge := smoothstep(42.0, 66.0, radius)
-	var foothill := smoothstep(58.0, 104.0, radius)
-	var mountain_belt := smoothstep(96.0, 148.0, radius)
-	var valley_a := exp(-pow((world_x + 82.0) / 25.0, 2.0)) * exp(-pow((world_z - 4.0) / 112.0, 2.0))
-	var valley_b := exp(-pow((world_z + 108.0) / 24.0, 2.0)) * exp(-pow((world_x - 20.0) / 112.0, 2.0))
-	var valley_c := exp(-pow((world_x - 106.0) / 27.0, 2.0)) * exp(-pow((world_z + 28.0) / 92.0, 2.0))
-	var rolling := (broad * 4.8 + ridge * 2.7) * foothill
-	var mountain_ridge := (1.0 - absf(ridge)) * 20.0 + maxf(0.0, broad + 0.12) * 13.0
-	var valley_cut := (valley_a + valley_b + valley_c) * 12.0
-	# Fine-scale erosion and ridgeline breakup, fading out across the flat city basin.
-	var erosion := terrain_ridge_noise.get_noise_2d(world_x * 1.55, world_z * 1.55) * 0.34
-	var micro_relief := terrain_broad_noise.get_noise_2d(world_x * 3.0, world_z * 3.0) * 0.09
-	return -0.16 + build_edge * (rolling + mountain_belt * mountain_ridge - valley_cut + (erosion + micro_relief) * foothill)
+func _terrain_height(_world_x: float, _world_z: float) -> float:
+	# The city map is intentionally level: no hills, ridges, valleys or mountain relief.
+	return -0.16
 
 func _terrain_slope(point: Vector3) -> float:
 	# Maximum local grade sampled around the plot, expressed as rise/run.
@@ -255,28 +299,16 @@ func _terrain_slope(point: Vector3) -> float:
 	var dz := (_terrain_height(point.x, point.z + sample) - _terrain_height(point.x, point.z - sample)) / (sample * 2.0)
 	return Vector2(dx, dz).length()
 
-func _terrain_color(height: float, world_x: float, world_z: float) -> Color:
-	# RGB channels are biome blend weights consumed by the terrain PBR shader:
-	# R = grass, G = red earth/dirt, B = exposed rock.
-	var radius := Vector2(world_x, world_z).length()
+func _terrain_color(_height: float, world_x: float, world_z: float) -> Color:
+	# A uniform, level urban plain: no outer rocky ring, foothills or mountain-coloured horizon.
 	var biome := terrain_biome_noise.get_noise_2d(world_x, world_z)
 	var detail := terrain_ridge_noise.get_noise_2d(world_x * 2.6, world_z * 2.6)
-	var soil_weight := clampf(0.16 + maxf(0.0, -biome) * 0.30 + maxf(0.0, detail) * 0.12, 0.0, 0.58)
-	var rock_weight := clampf(maxf(0.0, (height - 4.0) / 24.0) * 0.58, 0.0, 0.78)
-	if radius < 82.0:
-		soil_weight = clampf(0.22 + absf(detail) * 0.18, 0.12, 0.48)
-		rock_weight *= 0.12
-	elif radius > 118.0:
-		soil_weight = clampf(soil_weight + 0.12, 0.0, 0.68)
-		rock_weight = maxf(rock_weight, clampf((radius - 118.0) / 80.0 * 0.42, 0.0, 0.48))
-	if height > 14.0:
-		rock_weight = maxf(rock_weight, clampf((height - 14.0) / 24.0 * 0.72, 0.0, 0.82))
-	var grass_weight := maxf(0.04, 1.0 - soil_weight - rock_weight)
-	var total := grass_weight + soil_weight + rock_weight
-	return Color(grass_weight / total, soil_weight / total, rock_weight / total, 1.0)
+	var soil_weight := clampf(0.20 + maxf(0.0, -biome) * 0.12 + absf(detail) * 0.05, 0.16, 0.34)
+	var grass_weight := 1.0 - soil_weight
+	return Color(grass_weight, soil_weight, 0.0, 1.0)
 
 func _create_terrain_mesh() -> void:
-	# Triangulated height field: a flat central construction zone surrounded by dry hills and rocky ridges.
+	# The entire playable world, including its distant perimeter, is a level plain.
 	terrain_broad_noise = FastNoiseLite.new()
 	terrain_broad_noise.seed = 731942
 	terrain_broad_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
@@ -291,8 +323,10 @@ func _create_terrain_mesh() -> void:
 	terrain_biome_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
 	terrain_biome_noise.frequency = 0.026
 	terrain_biome_noise.fractal_octaves = 3
-	const TERRAIN_HALF_SIZE := 210.0
-	const TERRAIN_STEPS := 168
+	# Extend the level world far beyond the player's starter-city boundary so
+	# neighboring towns and regional transport corridors are part of the same map.
+	const TERRAIN_HALF_SIZE := 540.0
+	const TERRAIN_STEPS := 216
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for z in range(TERRAIN_STEPS):
@@ -309,13 +343,12 @@ func _create_terrain_mesh() -> void:
 				surface.set_color(_terrain_color(point.y, point.x, point.z))
 				surface.set_uv(Vector2(point.x / 34.0, point.z / 34.0))
 				surface.add_vertex(point)
-	# Weld identical grid vertices before normal generation so hills and slopes
-	# shade smoothly instead of looking like disconnected triangular panels.
+	# Weld identical grid vertices for a continuous flat ground surface.
 	surface.index()
 	surface.generate_normals()
 	var terrain_mesh := surface.commit()
 	var terrain := MeshInstance3D.new()
-	terrain.name = "EarthTerrain_Hills_Mountains"
+	terrain.name = "FlatCityGround"
 	terrain.mesh = terrain_mesh
 	var terrain_material := ShaderMaterial.new()
 	terrain_material.shader = preload("res://shaders/terrain_pbr.gdshader")
@@ -328,6 +361,8 @@ func _create_terrain_mesh() -> void:
 	add_child(terrain)
 
 func _create_terrain_rock_assets() -> void:
+	# Flat-city mode removes all mountain and rock outcrop props.
+	return
 	# Separate low-poly rock outcrops dress the mountain foothills.
 	var rock_positions := [
 		Vector2(-112, -76), Vector2(-145, -24), Vector2(-126, 94),
@@ -353,6 +388,8 @@ func _create_terrain_rock_assets() -> void:
 		add_child(outcrop)
 
 func _create_terrain_vegetation() -> void:
+	# Flat-city mode keeps the full terrain plane clear of hill-only woodland belts.
+	return
 	# Natural woodland belts on the outer hills; the central buildable district stays clear.
 	for index in range(360):
 		# Eight distinct woodland groves on outer slopes; keep the central buildable basin clear.
@@ -386,14 +423,14 @@ func _create_terrain_vegetation() -> void:
 				tree_root.add_child(shrub)
 
 func _initialize_starting_plots() -> void:
-	# A small 3x3 starter district is granted; all surrounding land must be purchased.
-	for plot_x in range(10, 14):
-		for plot_z in range(10, 13):
+	# A small starter district is granted; all surrounding land must be purchased.
+	for plot_x in range(23, 27):
+		for plot_z in range(23, 26):
 			owned_plots[str(plot_x) + ":" + str(plot_z)] = true
 
 func _plot_key(point: Vector3) -> String:
-	var plot_x := clampi(floori((point.x + CITY_LIMIT) / PLOT_SIZE), 0, int((CITY_LIMIT * 2.0) / PLOT_SIZE) - 1)
-	var plot_z := clampi(floori((point.z + CITY_LIMIT) / PLOT_SIZE), 0, int((CITY_LIMIT * 2.0) / PLOT_SIZE) - 1)
+	var plot_x := clampi(floori((point.x + LAND_LIMIT) / PLOT_SIZE), 0, int((LAND_LIMIT * 2.0) / PLOT_SIZE) - 1)
+	var plot_z := clampi(floori((point.z + LAND_LIMIT) / PLOT_SIZE), 0, int((LAND_LIMIT * 2.0) / PLOT_SIZE) - 1)
 	return str(plot_x) + ":" + str(plot_z)
 
 func _is_plot_owned(point: Vector3) -> bool:
@@ -421,20 +458,20 @@ func _create_plot_overlay() -> void:
 	plot_overlay.name = "LandOwnershipOverlay"
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var plot_count := int((CITY_LIMIT * 2.0) / PLOT_SIZE)
+	var plot_count := int((LAND_LIMIT * 2.0) / PLOT_SIZE)
 	var connected_service_cells := _service_map_connected_cells() if service_map_mode != "OFF" else {}
 	for plot_x in plot_count:
 		for plot_z in plot_count:
-			var x0 := -CITY_LIMIT + float(plot_x) * PLOT_SIZE + 0.12
+			var x0 := -LAND_LIMIT + float(plot_x) * PLOT_SIZE + 0.12
 			var x1 := x0 + PLOT_SIZE - 0.24
-			var z0 := -CITY_LIMIT + float(plot_z) * PLOT_SIZE + 0.12
+			var z0 := -LAND_LIMIT + float(plot_z) * PLOT_SIZE + 0.12
 			var z1 := z0 + PLOT_SIZE - 0.24
 			var key := str(plot_x) + ":" + str(plot_z)
 			var plot_center := Vector3((x0 + x1) * 0.5, 0.0, (z0 + z1) * 0.5)
 			var tint := Color(0.20, 0.68, 0.28, 0.13) if owned_plots.has(key) else Color(0.78, 0.55, 0.16, 0.10)
 			if service_map_mode != "OFF":
 				tint = _service_map_plot_color(plot_center, connected_service_cells)
-			for vertex in [Vector3(x0, 0.045, z0), Vector3(x1, 0.045, z0), Vector3(x1, 0.045, z1), Vector3(x0, 0.045, z0), Vector3(x1, 0.045, z1), Vector3(x0, 0.045, z1)]:
+			for vertex in [Vector3(x0, _terrain_height(x0, z0) + 0.12, z0), Vector3(x1, _terrain_height(x1, z0) + 0.12, z0), Vector3(x1, _terrain_height(x1, z1) + 0.12, z1), Vector3(x0, _terrain_height(x0, z0) + 0.12, z0), Vector3(x1, _terrain_height(x1, z1) + 0.12, z1), Vector3(x0, _terrain_height(x0, z1) + 0.12, z1)]:
 				surface.set_color(tint)
 				surface.add_vertex(vertex)
 	var mesh := surface.commit()
@@ -527,6 +564,85 @@ func _update_plot_overlay() -> void:
 	plot_overlay = null
 	_create_plot_overlay()
 
+func _create_neighboring_cities() -> void:
+	# Four substantial satellite cities are visible across the same flat regional world.
+	# Their street grids, mixed-use blocks and service/industrial edges make them read
+	# as settlements rather than isolated decorative building clusters.
+	var region_root := Node3D.new()
+	region_root.name = "RegionalNeighborCities"
+	add_child(region_root)
+	var towns := [
+		{"name": "NORTHFIELD", "center": Vector3(0.0, 0.0, -340.0), "seed": 11},
+		{"name": "EASTPORT", "center": Vector3(340.0, 0.0, 0.0), "seed": 23},
+		{"name": "SOUTHGATE", "center": Vector3(0.0, 0.0, 340.0), "seed": 37},
+		{"name": "WESTHAVEN", "center": Vector3(-340.0, 0.0, 0.0), "seed": 49}
+	]
+	var arterial_material := _material(Color(0.20, 0.21, 0.20), 0.02, 0.88)
+	var local_road_material := _material(Color(0.27, 0.28, 0.26), 0.01, 0.92)
+	for town in towns:
+		var center: Vector3 = town["center"]
+		var town_name := str(town["name"])
+		var seed_value := int(town["seed"])
+		var is_north_south := absf(center.z) > 0.1
+		# Continuous regional arterial meets each settlement's central boulevard.
+		var arterial := MeshInstance3D.new()
+		var arterial_mesh := BoxMesh.new()
+		arterial_mesh.size = Vector3(10.0, 0.14, 260.0) if is_north_south else Vector3(260.0, 0.14, 10.0)
+		arterial.mesh = arterial_mesh
+		arterial.position = Vector3(center.x * 0.617647, 0.025, center.z * 0.617647)
+		arterial.material_override = arterial_material
+		region_root.add_child(arterial)
+		# A connected 3-by-3 street grid gives the satellite town a readable urban footprint.
+		for street_offset in [-36.0, 0.0, 36.0]:
+			var cross_street := MeshInstance3D.new()
+			var cross_mesh := BoxMesh.new()
+			cross_mesh.size = Vector3(112.0, 0.12, 7.0) if is_north_south else Vector3(7.0, 0.12, 112.0)
+			cross_street.mesh = cross_mesh
+			cross_street.position = center + (Vector3(street_offset, 0.035, 0.0) if is_north_south else Vector3(0.0, 0.035, street_offset))
+			cross_street.material_override = local_road_material
+			region_root.add_child(cross_street)
+		for street_offset in [-36.0, 0.0, 36.0]:
+			var longitudinal_street := MeshInstance3D.new()
+			var longitudinal_mesh := BoxMesh.new()
+			longitudinal_mesh.size = Vector3(7.0, 0.12, 112.0) if is_north_south else Vector3(112.0, 0.12, 7.0)
+			longitudinal_street.mesh = longitudinal_mesh
+			longitudinal_street.position = center + (Vector3(0.0, 0.035, street_offset) if is_north_south else Vector3(street_offset, 0.035, 0.0))
+			longitudinal_street.material_override = local_road_material
+			region_root.add_child(longitudinal_street)
+		var name_tag := Label3D.new()
+		name_tag.name = town_name + "_RegionalSign"
+		name_tag.text = town_name + "  •  REGIONAL CITY"
+		name_tag.font_size = 56
+		name_tag.pixel_size = 0.014
+		name_tag.position = center + Vector3(0.0, 22.0, -62.0)
+		name_tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		name_tag.modulate = Color(0.94, 0.96, 0.91)
+		region_root.add_child(name_tag)
+		# 6 x 6 mixed-use blocks (36 buildings per town), with varied heights and silhouettes.
+		for building_index in range(36):
+			var row := building_index / 6
+			var column := building_index % 6
+			var local_x := (float(column) - 2.5) * 15.0
+			var local_z := (float(row) - 2.5) * 15.0
+			var building_root := Node3D.new()
+			building_root.name = town_name + "_Building_%02d" % building_index
+			building_root.position = center + Vector3(local_x, 0.0, local_z)
+			region_root.add_child(building_root)
+			var style := "home"
+			var floors := 2 + ((building_index * 3 + seed_value) % 7)
+			var paint := Color(0.72, 0.65, 0.53)
+			if building_index % 6 == 1 or building_index % 6 == 4:
+				style = "shop"
+				floors = 2 + (building_index % 5)
+				paint = Color(0.63, 0.70, 0.72)
+			elif building_index % 6 == 3:
+				style = "factory"
+				floors = 2 + (building_index % 4)
+				paint = Color(0.58, 0.60, 0.55)
+			_build_building(building_root, floors, paint, style)
+	_set_status("Regional world expanded: four connected neighboring cities with 144 mixed-use buildings.")
+
+
 func _create_city_edge() -> void:
 	for side in 4:
 		var curb := MeshInstance3D.new()
@@ -566,69 +682,34 @@ func _create_starting_roads() -> void:
 			canal_node.rotation.y = PI * 0.5
 	for z in range(6, 11, 1):
 		_add_city_item("canal", Vector3(12.0 * GRID, 0, float(z) * GRID), false)
-	# Permanent starter rail corridor continues from the city into the northern ridge.
+	# Extend the canal south from the starter district to the coastal port.
+	# Every tile shares the same recessed water surface so the channel is continuous.
+	for z in range(11, 61):
+		_add_city_item("canal", Vector3(-12.0 * GRID, 0, float(z) * GRID), false)
+	# A working cargo quay sits at the canal mouth beside the open sea.
+	_add_city_item("harbor", Vector3(-11.0 * GRID, 0, 60.0 * GRID), false)
+	var starter_harbor := city_items.get_child(city_items.get_child_count() - 1) as Node3D
+	if is_instance_valid(starter_harbor):
+		starter_harbor.rotation.y = -PI * 0.5
+	_create_ocean_ships()
+	# Permanent starter rail corridor continues across the flat northern district.
 	for z in range(-40, 46, 1):
 		_add_city_item("rail", Vector3(3.0 * GRID, 0, float(z) * GRID), false)
-	# The line terminates at the mountain portal instead of running beyond the
-	# terrain boundary. The final 64 m are enclosed in a continuous rail tunnel.
-	_build_rail_tunnel_gallery(Vector3(3.0 * GRID, 0, 148.0), 64.0)
+	# Flat-map layout has no mountain portal; keep the starter railway open and grade-level.
 	# A permanent modern passenger station is placed directly on the starter rail.
 	_add_city_item("station", Vector3(3.0 * GRID, 0, -32.0), false)
 	_create_canal_boat()
 	_create_mountain_access_roads()
+	_rebuild_road_surface_network()
 
 
 func _create_mountain_building_pads() -> void:
-	# These are actual fixed 8 m building plots, not an unrestricted hillside band.
-	# Their outlines follow the terrain and only safe grades are exposed to the player.
+	# Legacy entry point retained for existing startup flow; flat terrain has no mountain pads.
 	mountain_building_pads.clear()
-	for point in MountainBuildingPlots.candidate_points(GRID):
-		var key := _cell_key(point)
-		if mountain_building_pads.has(key) or road_network.has(key):
-			continue
-		if _terrain_slope(point) > 0.42:
-			continue
-		mountain_building_pads[key] = true
-		var outline := SurfaceTool.new()
-		outline.begin(Mesh.PRIMITIVE_LINES)
-		var half := 3.35
-		var corners := [
-			Vector3(point.x - half, _terrain_height(point.x - half, point.z - half) + 0.24, point.z - half),
-			Vector3(point.x + half, _terrain_height(point.x + half, point.z - half) + 0.24, point.z - half),
-			Vector3(point.x + half, _terrain_height(point.x + half, point.z + half) + 0.24, point.z + half),
-			Vector3(point.x - half, _terrain_height(point.x - half, point.z + half) + 0.24, point.z + half)
-		]
-		for edge in range(4):
-			outline.add_vertex(corners[edge])
-			outline.add_vertex(corners[(edge + 1) % 4])
-		var marker := MeshInstance3D.new()
-		marker.name = "MountainBuildingPad_" + key.replace(":", "_")
-		marker.mesh = outline.commit()
-		var material := StandardMaterial3D.new()
-		material.albedo_color = Color(0.30, 0.92, 0.48, 0.95)
-		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		marker.material_override = material
-		city_items.add_child(marker)
 
 func _create_mountain_access_roads() -> void:
-	# Permanent, pre-laid contour road loop around the outer foothill/mountain district.
-	# Players can build on prepared plots beside it; the road itself is fixed infrastructure.
-	var placed_cells := {}
-	for angle_degrees in range(0, 360, 3):
-		var angle := deg_to_rad(float(angle_degrees))
-		var raw := Vector3(cos(angle) * 80.0, 0.0, sin(angle) * 80.0)
-		var point := Vector3(snappedf(raw.x, GRID), 0.0, snappedf(raw.z, GRID))
-		var key := _cell_key(point)
-		if placed_cells.has(key) or road_network.has(key):
-			continue
-		placed_cells[key] = true
-		_add_city_item("road_2lane", point, false)
-		var road_node := city_items.get_child(city_items.get_child_count() - 1) as Node3D
-		if is_instance_valid(road_node):
-			var tangent_yaw := -angle + PI * 0.5
-			_align_road_to_terrain(road_node, point, tangent_yaw)
-	_create_mountain_building_pads()
-	_set_status("Mountain access loop and marked hillside building pads prepared.")
+	# No mountain perimeter roads or hillside building pads exist in flat-city mode.
+	mountain_building_pads.clear()
 
 func _build_rail_tunnel_gallery(center: Vector3, length: float) -> void:
 	var gallery := Node3D.new()
@@ -876,6 +957,12 @@ func _setup_ui() -> void:
 	industry_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	industry_tab.pressed.connect(_show_industries_catalogue)
 	catalogue_tabs.add_child(industry_tab)
+	var ships_tab := Button.new()
+	ships_tab.name = "ShipsCatalogueTab"
+	ships_tab.text = "🚢 SHIPS"
+	ships_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ships_tab.pressed.connect(_show_ships_catalogue)
+	catalogue_tabs.add_child(ships_tab)
 	build_scroll = ScrollContainer.new()
 	build_scroll.custom_minimum_size = Vector2(0, 320)
 	build_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -1031,7 +1118,7 @@ func _add_catalog_tool(parent: Control, entry: Dictionary) -> void:
 	var kind := str(entry.get("kind", ""))
 	var level := int(entry.get("level", 1))
 	var category := str(entry.get("category", "BUILD"))
-	var category_icon := "🏠" if category == "Residential" else "🏬" if category == "Commercial" else "🏭" if category == "Industrial" else "🌳" if category == "Leisure" else "🎓" if category == "Education" else "🚉" if category == "Transport" else "🚑" if category == "Public Services" else "⚡"
+	var category_icon := "🏠" if category == "Residential" else "🏬" if category == "Commercial" else "🏭" if category == "Industrial" else "🌳" if category == "Leisure" else "🎓" if category == "Education" else "🚉" if category == "Transport" else "🚑" if category == "Public Services" else "🚢" if category == "Maritime" else "⚡"
 	var button := Button.new()
 	button.text = category_icon + "\n" + str(entry.get("name", kind)) + "\nLV " + str(level)
 	button.custom_minimum_size = Vector2(78, 62)
@@ -1231,6 +1318,127 @@ func _show_industries_catalogue() -> void:
 		if not unlocked:
 			card.modulate = Color(0.48, 0.48, 0.48, 0.82)
 	_set_status("Industry catalogue: %d of %d factories unlocked at city level %d." % [mini(8, maxi(0, player_level - 1) / 2 + 1), 8, player_level])
+
+
+func _show_ships_catalogue() -> void:
+	industry_catalogue_active = false
+	if not is_instance_valid(build_scroll):
+		return
+	for child in build_scroll.get_children():
+		if child == build_grid:
+			build_grid.visible = false
+		else:
+			child.queue_free()
+	var catalogue := VBoxContainer.new()
+	catalogue.name = "ShipsCatalogue"
+	catalogue.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	build_scroll.add_child(catalogue)
+	var intro := Label.new()
+	intro.text = "MARITIME FLEET • CHOOSE YOUR VESSEL\nShips require a verified 3D model before they can be purchased."
+	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	catalogue.add_child(intro)
+	for entry in ShipCatalog.entries():
+		var kind := str(entry.get("kind", ""))
+		var model_path := "res://" + str(entry.get("model", ""))
+		var model_available := model_path != "" and ResourceLoader.exists(model_path)
+		var unlocked := creative_mode or player_level >= int(entry.get("level", 1))
+		var selectable := model_available and unlocked
+		var card := PanelContainer.new()
+		card.custom_minimum_size = Vector2(0, 148)
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_style_catalogue_card(card, selectable)
+		catalogue.add_child(card)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		card.add_child(row)
+		var thumb := SubViewportContainer.new()
+		thumb.custom_minimum_size = Vector2(104, 112)
+		thumb.stretch = true
+		row.add_child(thumb)
+		var view := SubViewport.new()
+		view.size = Vector2i(208, 224)
+		view.transparent_bg = false
+		view.render_target_update_mode = SubViewport.UPDATE_ONCE
+		thumb.add_child(view)
+		var root := Node3D.new()
+		view.add_child(root)
+		var details := VBoxContainer.new()
+		details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(details)
+		var title := Label.new()
+		title.text = str(entry.get("name", kind))
+		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		details.add_child(title)
+		var description := Label.new()
+		description.text = str(entry.get("description", "Maritime vessel"))
+		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		details.add_child(description)
+		var status := Label.new()
+		if not model_available:
+			status.text = "MODEL NOT IMPORTED • NOT SELECTABLE"
+			status.add_theme_color_override("font_color", Color(1.0, 0.62, 0.35))
+		elif not unlocked:
+			status.text = "LOCKED • REACH LEVEL %d" % int(entry.get("level", 1))
+		else:
+			status.text = "READY • %d COINS" % int(entry.get("cost", 0))
+		status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		details.add_child(status)
+		if model_available:
+			var packed := load(model_path) as PackedScene
+			if packed:
+				var model := packed.instantiate() as Node3D
+				if model:
+					model.scale = Vector3.ONE * 0.34
+					_orient_asset_forward_x(model)
+					root.add_child(model)
+					_enhance_model_materials(model)
+					var bounds := _collect_preview_bounds(model)
+					var center := bounds.get_center()
+					var radius := maxf(bounds.size.length() * 0.5, 2.0)
+					var cam := Camera3D.new()
+					cam.position = center + Vector3(radius * 1.5, radius * 0.9, radius * 1.8)
+					cam.look_at(center, Vector3.UP)
+					root.add_child(cam)
+					cam.current = true
+					var light := DirectionalLight3D.new()
+					light.rotation_degrees = Vector3(-38, -25, 0)
+					light.light_energy = 1.5
+					root.add_child(light)
+		var choose := Button.new()
+		choose.text = "SELECT / DEPLOY" if selectable else ("🔒 LEVEL LOCKED" if model_available else "MODEL REQUIRED")
+		choose.disabled = not selectable
+		choose.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		choose.pressed.connect(_spawn_catalog_ship.bind(kind))
+		details.add_child(choose)
+		if not selectable:
+			card.modulate = Color(0.64, 0.66, 0.68, 0.9)
+	_set_status("Ship catalogue: %d vessel types listed; only verified imported models can be deployed." % ShipCatalog.entries().size())
+
+
+func _spawn_catalog_ship(kind: String) -> void:
+	var entry := ShipCatalog.get_entry(kind)
+	if entry.is_empty():
+		return
+	var model_path := "res://" + str(entry.get("model", ""))
+	if model_path.is_empty() or not ResourceLoader.exists(model_path):
+		_set_status("This vessel is unavailable until its licensed 3D model is imported.")
+		return
+	var packed := load(model_path) as PackedScene
+	if packed == null:
+		_set_status("The vessel model could not be loaded.")
+		return
+	var cost := int(entry.get("cost", 0))
+	if not creative_mode and money < cost:
+		_set_status("Not enough coins to purchase this vessel.")
+		return
+	if not creative_mode:
+		money -= cost
+	var lane_z := 350.0 + float(ships.size() % 3) * 18.0
+	var lane_x := -180.0 + float(ships.size() % 8) * 42.0
+	_add_city_item(kind, Vector3(lane_x, 0.0, lane_z), true)
+	_set_status("%s deployed to the ocean shipping lane." % str(entry.get("name", kind)))
+	if not creative_mode:
+		_save_city(false)
 
 
 func _on_build_tool_selected(mode: String) -> void:
@@ -1443,8 +1651,8 @@ func _pan_camera(relative: Vector2) -> void:
 		forward = forward.normalized()
 	camera_pivot.position -= right * relative.x * distance * 0.0011
 	camera_pivot.position += forward * relative.y * distance * 0.0011
-	camera_pivot.position.x = clampf(camera_pivot.position.x, -CITY_LIMIT, CITY_LIMIT)
-	camera_pivot.position.z = clampf(camera_pivot.position.z, -CITY_LIMIT, CITY_LIMIT)
+	camera_pivot.position.x = clampf(camera_pivot.position.x, -WORLD_LIMIT, WORLD_LIMIT)
+	camera_pivot.position.z = clampf(camera_pivot.position.z, -WORLD_LIMIT, WORLD_LIMIT)
 
 func _zoom_camera(amount: float) -> void:
 	var distance := camera.position.length()
@@ -1486,7 +1694,7 @@ func _place_at_screen_position(screen_position: Vector2) -> void:
 	point.x = snappedf(point.x, GRID)
 	point.z = snappedf(point.z, GRID)
 	point.y = _terrain_height(point.x, point.z)
-	if absf(point.x) > CITY_LIMIT - GRID or absf(point.z) > CITY_LIMIT - GRID:
+	if absf(point.x) > LAND_LIMIT - GRID or absf(point.z) > LAND_LIMIT - GRID:
 		_play_sound("error")
 		_set_status("Outside city boundary")
 		return
@@ -1537,27 +1745,29 @@ func _place_item(kind: String, point: Vector3) -> void:
 		_set_status("TIGRESS: " + kind.replace("_", " ") + " unlocks at level " + str(required_level))
 		return
 	var key := _cell_key(point)
+	# A road crossing is an additional bridge structure, not a replacement for
+	# the canal. Keep the canal bed and its water mesh alive below the deck.
+	var canal_crossing := false
+	if kind in ["road", "road_2lane", "road_4lane"] and occupied.has(key):
+		for child in city_items.get_children():
+			if child is Node3D and str(child.name).begins_with("Canal_") and _cell_key(child.position) == key:
+				canal_crossing = true
+				break
+		if canal_crossing:
+			kind = "bridge"
+			free_infrastructure = true
 	if not creative_mode and not free_infrastructure and not _is_plot_owned(point):
 		_play_sound("error")
 		_set_status("Land not owned. Select BUY LAND and purchase this plot first.")
 		return
-	if occupied.has(key):
+	if occupied.has(key) and not canal_crossing:
 		_play_sound("error")
 		_set_status("Plot already occupied")
 		return
-	if _is_building_kind(kind):
-		var slope := _terrain_slope(point)
-		var mountain_zone := Vector2(point.x, point.z).length() >= 64.0 and Vector2(point.x, point.z).length() <= 96.0
-		if mountain_zone:
-			var mountain_ready := BuildingCatalog.is_mountain_building(kind) and mountain_building_pads.has(key) and slope <= 0.42
-			if not mountain_ready:
-				_play_sound("error")
-				_set_status("Mountain construction is limited to marked, safe pads and hillside-compatible buildings.")
-				return
-		elif slope > 0.20:
-			_play_sound("error")
-			_set_status("This building needs flatter land. Choose a marked mountain pad or a flatter city plot.")
-			return
+	if _is_building_kind(kind) and _terrain_slope(point) > 0.02:
+		_play_sound("error")
+		_set_status("This plot is not level enough for construction.")
+		return
 	if _is_building_kind(kind) and _has_road_clearance(point):
 		_play_sound("error")
 		_set_status("Cannot build on or directly beside a road. Leave a clear building setback.")
@@ -1630,7 +1840,13 @@ func _cell_key(point: Vector3) -> String:
 
 func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 	var root := Node3D.new()
-	root.name = kind.capitalize()
+	# Canal tiles need stable, unique names: Godot silently replaces duplicate
+	# sibling names with generated @Node3D@ names, hiding them from canal audits
+	# and any systems that enumerate canal segments by name.
+	if kind == "canal":
+		root.name = "Canal_%d_%d" % [roundi(point.x / GRID), roundi(point.z / GRID)]
+	else:
+		root.name = kind.capitalize()
 	root.position = Vector3(point.x, _terrain_height(point.x, point.z), point.z)
 	city_items.add_child(root)
 	var item_level := 1
@@ -1694,7 +1910,13 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 		"power", "water", "clinic", "waste":
 			_build_service(root, kind)
 		_:
-			if BuildingCatalog.is_building(kind):
+			if kind.begins_with("ship_"):
+				_build_ship_vessel(root, kind)
+				root.set_meta("ocean_ship", true)
+				root.set_meta("ship_kind", kind)
+				root.set_meta("ocean_lane_z", point.z)
+				ships.append(root)
+			elif BuildingCatalog.is_building(kind):
 				_build_progression_building(root, kind)
 			else:
 				root.queue_free()
@@ -1702,34 +1924,58 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 	occupied[_cell_key(point)] = true
 	if kind in ["road", "road_2lane", "road_4lane", "dirt_road", "bridge", "roundabout"]:
 		var road_key := _cell_key(point)
-		var road_height := _terrain_height(point.x, point.z) + (0.83 if kind == "bridge" else 0.18)
+		var road_height := _terrain_height(point.x, point.z) + 0.18
 		road_network[road_key] = Vector3(point.x, road_height, point.z)
 		road_network_revision += 1
 		road_nodes[road_key] = root
+		root.set_meta("road_kind", kind)
+		root.set_meta("road_width", 8.5 if kind == "road_4lane" else 6.55)
+		root.set_meta("road_length", GRID)
 		_orient_road_neighborhood(point)
+		if record:
+			_rebuild_road_surface_network()
 		var grid_x := roundi(point.x / GRID)
 		var grid_z := roundi(point.z / GRID)
 		if (grid_x % 4 == 0 and grid_z == 0) or (grid_z % 4 == 0 and grid_x == 0):
 			_build_streetlight(root)
 	if kind in ["rail", "station"]:
 		var rail_key := _cell_key(point)
-		var rail_height := _terrain_height(point.x, point.z) + 0.43
-		_align_rail_to_terrain(root, point)
-		# Grade-separated railway crossing: the train rises over the main road
-		# and descends back to ground level over a 32 m approach, never sharing
-		# the road surface or cutting through road traffic.
-		if kind == "rail" and absf(point.x - 3.0 * GRID) < 0.1 and absf(point.z) <= 40.0:
-			# Hold the track 4.4 m above the road corridor, then use a long,
-			# gradual approach so the starter dirt road can pass continuously below.
-			var rail_overpass_lift := 4.4 - maxf(0.0, absf(point.z) - 24.0) * 0.275
-			root.position.y += rail_overpass_lift
-			rail_height += rail_overpass_lift
+		var rail_overpass_lift := _starter_rail_overpass_lift(point)
+		var rail_overpass_grade := _starter_rail_overpass_grade(point)
+		root.position.y = _terrain_height(point.x, point.z) + rail_overpass_lift
+		_align_rail_to_terrain(root, point, rail_overpass_grade)
+		# Store the railhead elevation (the top of the steel rail), not the tile
+		# origin. The train path samples the same analytic curve between tiles.
+		var rail_height := root.position.y + 0.415
+		if rail_overpass_lift >= 0.55:
+			_build_rail_viaduct(root, rail_overpass_lift)
 		rail_network[rail_key] = Vector3(point.x, rail_height, point.z)
 		if kind == "rail":
 			_create_rail_signal(root, rail_key)
 	if record:
 		placed_items.append({"kind": kind, "x": point.x, "z": point.z})
 		_check_tigress_mission()
+
+func _build_ship_vessel(root: Node3D, kind: String) -> void:
+	var entry := ShipCatalog.get_entry(kind)
+	if entry.is_empty():
+		root.queue_free()
+		return
+	var model_path := "res://" + str(entry.get("model", ""))
+	if model_path.is_empty() or not ResourceLoader.exists(model_path):
+		root.queue_free()
+		return
+	var packed := load(model_path) as PackedScene
+	if packed == null:
+		root.queue_free()
+		return
+	var model := packed.instantiate() as Node3D
+	if model == null:
+		root.queue_free()
+		return
+	_orient_asset_forward_x(model)
+	root.add_child(model)
+
 
 func _build_industrial_model(root: Node3D, kind: String) -> void:
 	var path := _asset_scene_path(kind)
@@ -1776,15 +2022,20 @@ func _orient_road_neighborhood(point: Vector3) -> void:
 		_align_road_to_terrain(road_node, tile_point, yaw)
 
 func _align_road_to_terrain(road_node: Node3D, point: Vector3, yaw: float) -> void:
-	# Fit each road tile to the local terrain tangent so its surface follows hills
-	# instead of hovering above or cutting through the height-field mesh.
-	var sample := 0.8
-	var slope_x := (_terrain_height(point.x + sample, point.z) - _terrain_height(point.x - sample, point.z)) / (sample * 2.0)
-	var slope_z := (_terrain_height(point.x, point.z + sample) - _terrain_height(point.x, point.z - sample)) / (sample * 2.0)
-	var normal := Vector3(-slope_x, 1.0, -slope_z).normalized()
-	var terrain_alignment := Basis(Quaternion(Vector3.UP, normal))
+	# Keep road tiles on the cardinal routing grid. Tilting the entire tile
+	# rotated its kerbs and sidewalks into the hillside, creating exposed shards.
 	road_node.position.y = _terrain_height(point.x, point.z)
-	road_node.basis = terrain_alignment * Basis(Vector3.UP, yaw)
+	road_node.basis = Basis(Vector3.UP, yaw)
+	# Rebuild the terrain-conforming surface after its final cardinal heading is
+	# known; otherwise its sampled world heights would use the pre-rotation basis.
+	for child in road_node.get_children():
+		if child is MeshInstance3D and child.name == "TerrainConformingAsphalt":
+			var width := float(child.get_meta("road_width", 6.55))
+			var depth := float(child.get_meta("road_depth", GRID + 2.55))
+			var at: Vector3 = child.get_meta("road_origin", Vector3(0, 0.02, 0))
+			road_node.remove_child(child)
+			child.free()
+			_road_surface(road_node, width, depth, at)
 
 func _build_streetlight(root: Node3D) -> void:
 	# One detailed lamp at regular intervals keeps the road network readable
@@ -1838,131 +2089,207 @@ func _road_asphalt_material() -> StandardMaterial3D:
 			var coarse := noise.get_noise_2d(float(x), float(y))
 			var grain := noise.get_noise_2d(float(x) * 3.7, float(y) * 3.7)
 			var speckle := noise.get_noise_2d(float(x) * 11.0, float(y) * 11.0)
-			var value := clampf(0.34 + coarse * 0.09 + grain * 0.045 + speckle * 0.022, 0.16, 0.52)
-			image.set_pixel(x, y, Color(value, value * 1.015, value * 1.035, 1.0))
+			var value := clampf(0.61 + coarse * 0.055 + grain * 0.028 + speckle * 0.014, 0.48, 0.76)
+			image.set_pixel(x, y, Color(value, value * 1.012, value * 1.025, 1.0))
 	asphalt_material_cache = StandardMaterial3D.new()
-	# Use the licensed Poly Haven asphalt PBR maps already in the project;
-	# retain the procedural grain as a fallback if a texture cannot be loaded.
-	var asphalt_albedo := load("res://assets/textures/terrain/asphalt_albedo.jpg") as Texture2D
+	# Use a lighter neutral-grey asphalt albedo so roads read as real daylight
+	# pavement instead of near-black strips; retain the PBR normal map for grain.
 	var asphalt_normal := load("res://assets/textures/terrain/asphalt_normal.jpg") as Texture2D
-	if asphalt_albedo != null:
-		asphalt_material_cache.albedo_texture = asphalt_albedo
-	else:
-		asphalt_material_cache.albedo_texture = ImageTexture.create_from_image(image)
+	asphalt_material_cache.albedo_texture = ImageTexture.create_from_image(image)
 	if asphalt_normal != null:
 		asphalt_material_cache.normal_enabled = true
 		asphalt_material_cache.normal_texture = asphalt_normal
 		asphalt_material_cache.normal_scale = 0.32
-	# Dark charcoal finish keeps the main carriageway visibly asphalt-black even
-	# when the imported albedo texture is brighter than the target mobile display.
-	asphalt_material_cache.albedo_color = Color(0.48, 0.49, 0.50)
+	# The albedo map already contains dark asphalt values. A low tint multiplies
+	# that map and crushes the road to near-black, so keep the tint near neutral.
+	# This preserves the texture while lifting the rendered surface to charcoal grey.
+	asphalt_material_cache.albedo_color = Color(0.98, 0.99, 1.0)
 	asphalt_material_cache.roughness = 0.91
+	asphalt_material_cache.cull_mode = BaseMaterial3D.CULL_DISABLED
 	asphalt_material_cache.metallic = 0.0
 	asphalt_material_cache.uv1_scale = Vector3(0.32, 0.32, 0.32)
 	return asphalt_material_cache
 
 func _road_surface(root: Node3D, width: float, depth: float, at: Vector3) -> MeshInstance3D:
-	# Build a terrain-conforming asphalt crown from sampled world heights.
-	# A flat BoxMesh can leave wedge-shaped gaps where adjacent road tiles
-	# cross a changing grade; this quad follows the height field at every corner.
+	# Subdivide the asphalt ribbon and sample the height field at every vertex.
+	# Adjacent tiles share the same world-space edge heights, preventing wedges
+	# from appearing where the terrain grade changes.
 	var surface := MeshInstance3D.new()
 	surface.name = "TerrainConformingAsphalt"
-	var half_w := width * 0.5
-	var half_d := depth * 0.5
-	var corners := [
-		Vector3(-half_w, 0.0, -half_d),
-		Vector3(half_w, 0.0, -half_d),
-		Vector3(half_w, 0.0, half_d),
-		Vector3(-half_w, 0.0, half_d)
-	]
-	var vertices: Array[Vector3] = []
-	for corner in corners:
-		var world_corner := root.to_global(at + corner)
-		var world_surface := Vector3(world_corner.x, _terrain_height(world_corner.x, world_corner.z) + 0.13, world_corner.z)
-		vertices.append(root.to_local(world_surface))
-	var mesh := ArrayMesh.new()
+	const SUBDIVISIONS := 4
+	var vertices := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	for z_index in range(SUBDIVISIONS + 1):
+		for x_index in range(SUBDIVISIONS + 1):
+			var local_x := -width * 0.5 + width * float(x_index) / float(SUBDIVISIONS)
+			var local_z := -depth * 0.5 + depth * float(z_index) / float(SUBDIVISIONS)
+			var world_corner := root.to_global(at + Vector3(local_x, 0.0, local_z))
+			var world_surface := Vector3(world_corner.x, _terrain_height(world_corner.x, world_corner.z) + 0.16, world_corner.z)
+			vertices.append(root.to_local(world_surface))
+			uvs.append(Vector2(float(x_index) / float(SUBDIVISIONS), float(z_index) / float(SUBDIVISIONS)))
+	var indices := PackedInt32Array()
+	for z_index in range(SUBDIVISIONS):
+		for x_index in range(SUBDIVISIONS):
+			var p00 := z_index * (SUBDIVISIONS + 1) + x_index
+			var p10 := p00 + 1
+			var p01 := p00 + SUBDIVISIONS + 1
+			var p11 := p01 + 1
+			indices.append_array(PackedInt32Array([p00, p11, p10, p00, p01, p11]))
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
-	var packed_vertices := PackedVector3Array([vertices[0], vertices[2], vertices[1], vertices[0], vertices[3], vertices[2]])
-	arrays[Mesh.ARRAY_VERTEX] = packed_vertices
-	var packed_uv := PackedVector2Array([Vector2(0, 0), Vector2(1, 1), Vector2(1, 0), Vector2(0, 0), Vector2(0, 1), Vector2(1, 1)])
-	arrays[Mesh.ARRAY_TEX_UV] = packed_uv
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var normals := PackedVector3Array()
+	for _vertex in vertices:
+		normals.append(Vector3.UP)
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	var mesh := ArrayMesh.new()
 	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	surface.mesh = mesh
 	surface.position = at
+	surface.set_meta("road_width", width)
+	surface.set_meta("road_depth", depth)
+	surface.set_meta("road_origin", at)
 	surface.material_override = _road_asphalt_material()
 	root.add_child(surface)
 	return surface
 
+func _rebuild_road_surface_network() -> void:
+	# Construct one continuous union of square-ended road ribbons. Each arm
+	# terminates exactly on the tile boundary; matching neighbouring arms share
+	# that boundary, while intersections overlap into one connected paved area.
+	# Flat end caps prevent the rounded, scalloped cuts made by capsule rasterizing.
+	const SAMPLE := 0.05
+	var covered: Dictionary = {}
+	for road_key in road_nodes.keys():
+		var road_node := road_nodes[road_key] as Node3D
+		if not is_instance_valid(road_node):
+			continue
+		var road_kind := str(road_node.get_meta("road_kind", ""))
+		if road_kind not in ["road", "road_2lane", "road_4lane", "bridge"]:
+			continue
+		var half_width := float(road_node.get_meta("road_width", 6.55)) * 0.5
+		var directions: Array[Vector3] = []
+		for direction in [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK]:
+			var neighbor_key := _cell_key(road_node.global_position + direction * GRID)
+			if road_network.has(neighbor_key):
+				directions.append(direction)
+		if directions.is_empty():
+			directions = [Vector3.FORWARD, Vector3.BACK]
+		elif directions.size() == 1:
+			directions.append(-directions[0])
+		for direction in directions:
+			var center := Vector2(road_node.global_position.x, road_node.global_position.z)
+			var axis := Vector2(direction.x, direction.z).normalized()
+			var side := Vector2(-axis.y, axis.x)
+			var half_length := GRID * 0.5
+			var corners := [
+				center - axis * half_length - side * half_width,
+				center + axis * half_length - side * half_width,
+				center + axis * half_length + side * half_width,
+				center - axis * half_length + side * half_width
+			]
+			var min_x: float = float(corners[0].x)
+			var max_x: float = float(corners[0].x)
+			var min_z: float = float(corners[0].y)
+			var max_z: float = float(corners[0].y)
+			for corner in corners:
+				min_x = minf(min_x, corner.x)
+				max_x = maxf(max_x, corner.x)
+				min_z = minf(min_z, corner.y)
+				max_z = maxf(max_z, corner.y)
+			var min_ix := floori(min_x / SAMPLE)
+			var max_ix := ceili(max_x / SAMPLE)
+			var min_iz := floori(min_z / SAMPLE)
+			var max_iz := ceili(max_z / SAMPLE)
+			for iz in range(min_iz, max_iz):
+				for ix in range(min_ix, max_ix):
+					var sample_point := Vector2((float(ix) + 0.5) * SAMPLE, (float(iz) + 0.5) * SAMPLE)
+					var relative := sample_point - center
+					var along := relative.dot(axis)
+					var across := absf(relative.dot(side))
+					if absf(along) <= half_length and across <= half_width:
+						covered[str(ix) + ":" + str(iz)] = Vector2i(ix, iz)
+	var old_surface := city_items.get_node_or_null("ContinuousRoadNetworkSurface")
+	if is_instance_valid(old_surface):
+		city_items.remove_child(old_surface)
+		old_surface.free()
+	if covered.is_empty():
+		return
+	var vertices := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var normals := PackedVector3Array()
+	var indices := PackedInt32Array()
+	var vertex_lookup: Dictionary = {}
+	var quad_keys: Array = covered.keys()
+	quad_keys.sort()
+	for quad_key in quad_keys:
+		var cell: Vector2i = covered[quad_key]
+		var corners := [
+			Vector2i(cell.x, cell.y), Vector2i(cell.x + 1, cell.y),
+			Vector2i(cell.x, cell.y + 1), Vector2i(cell.x + 1, cell.y + 1)
+		]
+		var quad_indices: Array[int] = []
+		for corner in corners:
+			var vertex_key := str(corner.x) + ":" + str(corner.y)
+			if not vertex_lookup.has(vertex_key):
+				var world_x := float(corner.x) * SAMPLE
+				var world_z := float(corner.y) * SAMPLE
+				var vertex_index := vertices.size()
+				vertex_lookup[vertex_key] = vertex_index
+				vertices.append(Vector3(world_x, _terrain_height(world_x, world_z) + 0.19, world_z))
+				uvs.append(Vector2(world_x / 8.0, world_z / 8.0))
+				var normal_sample := 0.35
+				var slope_x := (_terrain_height(world_x + normal_sample, world_z) - _terrain_height(world_x - normal_sample, world_z)) / (normal_sample * 2.0)
+				var slope_z := (_terrain_height(world_x, world_z + normal_sample) - _terrain_height(world_x, world_z - normal_sample)) / (normal_sample * 2.0)
+				normals.append(Vector3(-slope_x, 1.0, -slope_z).normalized())
+			quad_indices.append(int(vertex_lookup[vertex_key]))
+		indices.append_array(PackedInt32Array([
+			quad_indices[0], quad_indices[3], quad_indices[1],
+			quad_indices[0], quad_indices[2], quad_indices[3]
+		]))
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = vertices
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_NORMAL] = normals
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var surface := MeshInstance3D.new()
+	surface.name = "ContinuousRoadNetworkSurface"
+	surface.mesh = mesh
+	surface.material_override = _road_asphalt_material()
+	city_items.add_child(surface)
+
 func _build_road(root: Node3D) -> void:
-	# Asphalt carriageway, concrete sidewalks, raised kerbs and tactile street edges.
-	_road_surface(root, 6.55, GRID + 1.6, Vector3(0, 0.02, 0))
-	for side in [-1.0, 1.0]:
-		_box(root, Vector3(0.82, 0.18, GRID + 1.6), Vector3(side * 3.58, 0.035, 0), Color(0.48, 0.48, 0.45), 0.0, 0.92)
-		_box(root, Vector3(0.18, 0.24, GRID + 1.6), Vector3(side * 3.18, 0.055, 0), Color(0.62, 0.62, 0.58), 0.0, 0.86)
-		_box(root, Vector3(0.06, 0.025, GRID + 1.6), Vector3(side * 2.92, 0.115, 0), Color(0.91, 0.88, 0.76), 0.0, 0.78)
-	# Continuous double yellow centre lines with broken white lane guidance.
+	# Asphalt is generated once for the whole paved network. Per-cell nodes
+	# retain only their lane markings, avoiding overlapping surface geometry.
 	for offset in [-0.075, 0.075]:
-		_box(root, Vector3(0.045, 0.018, GRID + 1.6), Vector3(offset, 0.112, 0), Color(0.96, 0.72, 0.12), 0.0, 0.48)
-	for z in [-2.55, -1.15, 1.15, 2.55]:
-		_box(root, Vector3(0.045, 0.018, 0.52), Vector3(-1.48, 0.113, z), Color(0.92, 0.92, 0.86), 0.0, 0.5)
-		_box(root, Vector3(0.045, 0.018, 0.52), Vector3(1.48, 0.113, z), Color(0.92, 0.92, 0.86), 0.0, 0.5)
-	# Reflective cat-eye studs and drainage grates at the kerb.
-	for z in [-2.8, -0.9, 0.9, 2.8]:
-		for side in [-1.0, 1.0]:
-			_box(root, Vector3(0.13, 0.025, 0.08), Vector3(side * 2.72, 0.125, z), Color(0.92, 0.84, 0.55), 0.25, 0.28)
-	for grate_z in [-2.65, 2.65]:
-		_box(root, Vector3(0.28, 0.025, 0.34), Vector3(2.78, 0.14, grate_z), Color(0.12, 0.14, 0.15), 0.55, 0.42)
-		for slot in [-0.10, 0.0, 0.10]:
-			_box(root, Vector3(0.025, 0.012, 0.28), Vector3(2.78, 0.16, grate_z + slot), Color(0.62, 0.64, 0.64), 0.65, 0.32)
-	# A recessed cast-iron inspection cover and subtle concrete joints.
-	var manhole := MeshInstance3D.new()
-	var manhole_mesh := CylinderMesh.new()
-	manhole_mesh.top_radius = 0.28
-	manhole_mesh.bottom_radius = 0.28
-	manhole_mesh.height = 0.025
-	manhole.mesh = manhole_mesh
-	manhole.position = Vector3(-2.45, 0.115, 2.1)
-	manhole.material_override = _material(Color(0.19, 0.20, 0.20), 0.42, 0.58)
-	root.add_child(manhole)
+		_box(root, Vector3(0.045, 0.018, GRID), Vector3(offset, 0.17, 0), Color(0.96, 0.72, 0.12), 0.0, 0.48)
+	for z in [-1.35, 1.35]:
+		_box(root, Vector3(0.045, 0.018, 0.72), Vector3(-1.48, 0.17, z), Color(0.92, 0.92, 0.86), 0.0, 0.5)
+		_box(root, Vector3(0.045, 0.018, 0.72), Vector3(1.48, 0.17, z), Color(0.92, 0.92, 0.86), 0.0, 0.5)
 
 func _build_road_variant(root: Node3D, kind: String) -> void:
 	if kind == "dirt_road":
-		# Broad, uneven laterite track with two wheel ruts, gravel shoulders
-		# and scattered stones; no painted lane markings.
-		_box(root, Vector3(GRID + 1.6, 0.12, GRID + 1.6), Vector3(0, -0.01, 0), Color(0.31, 0.22, 0.13), 0.0, 1.0)
-		_box(root, Vector3(2.75, 0.055, GRID + 1.6), Vector3(0, 0.075, 0), Color(0.48, 0.34, 0.21), 0.0, 0.98)
+		# Broad laterite track remains a separate surface type.
+		_box(root, Vector3(GRID, 0.12, GRID), Vector3(0, -0.01, 0), Color(0.31, 0.22, 0.13), 0.0, 1.0)
+		_box(root, Vector3(2.75, 0.055, GRID), Vector3(0, 0.075, 0), Color(0.48, 0.34, 0.21), 0.0, 0.98)
 		for x in [-0.78, 0.78]:
-			_box(root, Vector3(0.34, 0.035, GRID + 1.6), Vector3(x, 0.105, 0), Color(0.25, 0.19, 0.13), 0.0, 1.0)
-		for z in [-2.7, -1.2, 0.3, 1.8, 3.0]:
+			_box(root, Vector3(0.34, 0.035, GRID), Vector3(x, 0.105, 0), Color(0.25, 0.19, 0.13), 0.0, 1.0)
+		for z in [-1.2, 1.2]:
 			_box(root, Vector3(2.45, 0.018, 0.12), Vector3(0, 0.115, z), Color(0.56, 0.41, 0.27), 0.0, 1.0)
-		for stone in 8:
-			var stone_mesh := MeshInstance3D.new()
-			var pebble := SphereMesh.new()
-			pebble.radius = 0.07 + float(stone % 3) * 0.025
-			pebble.height = pebble.radius * 0.8
-			stone_mesh.mesh = pebble
-			stone_mesh.position = Vector3(-1.7 + float((stone * 7) % 9) * 0.42, 0.13, -1.8 + float((stone * 5) % 9) * 0.43)
-			stone_mesh.material_override = _material(Color(0.42, 0.38, 0.31), 0.0, 1.0)
-			root.add_child(stone_mesh)
 		return
-	_road_surface(root, 6.55, GRID + 1.6, Vector3(0, 0.02, 0))
-	for side in [-1.0, 1.0]:
-		_box(root, Vector3(0.82, 0.18, GRID + 1.6), Vector3(side * 3.58, 0.035, 0), Color(0.48, 0.48, 0.45), 0.0, 0.92)
-		_box(root, Vector3(0.18, 0.24, GRID + 1.6), Vector3(side * 3.18, 0.055, 0), Color(0.62, 0.62, 0.58), 0.0, 0.86)
-		_box(root, Vector3(0.06, 0.025, GRID + 1.6), Vector3(side * 2.92, 0.115, 0), Color(0.91, 0.88, 0.76), 0.0, 0.78)
+	# The shared network surface is generated after road graph registration;
+	# do not stamp overlapping asphalt or kerbs into individual road tiles.
 	if kind == "road_4lane":
 		for offset in [-0.14, 0.0, 0.14]:
-			_box(root, Vector3(0.045, 0.018, GRID), Vector3(offset, 0.113, 0), Color(0.96, 0.72, 0.12), 0.0, 0.48)
-		for x in [-2.05, -0.72, 0.72, 2.05]:
-			for z in [-2.55, -1.15, 1.15, 2.55]:
-				_box(root, Vector3(0.045, 0.018, 0.52), Vector3(x, 0.113, z), Color(0.92, 0.92, 0.86), 0.0, 0.5)
+			_box(root, Vector3(0.045, 0.018, GRID), Vector3(offset, 0.17, 0), Color(0.96, 0.72, 0.12), 0.0, 0.48)
 	else:
 		for offset in [-0.075, 0.075]:
-			_box(root, Vector3(0.045, 0.018, GRID + 1.6), Vector3(offset, 0.112, 0), Color(0.96, 0.72, 0.12), 0.0, 0.48)
-		for z in [-2.55, -1.15, 1.15, 2.55]:
-			_box(root, Vector3(0.045, 0.018, 0.52), Vector3(-1.48, 0.113, z), Color(0.92, 0.92, 0.86), 0.0, 0.5)
-			_box(root, Vector3(0.045, 0.018, 0.52), Vector3(1.48, 0.113, z), Color(0.92, 0.92, 0.86), 0.0, 0.5)
+			_box(root, Vector3(0.045, 0.018, GRID), Vector3(offset, 0.17, 0), Color(0.96, 0.72, 0.12), 0.0, 0.48)
 
 func _build_roundabout(root: Node3D) -> void:
 	var asphalt := MeshInstance3D.new()
@@ -2080,17 +2407,29 @@ func _build_tunnel(root: Node3D) -> void:
 
 func _build_rail(root: Node3D) -> void:
 	# Ballast bed, closely spaced sleepers, steel rails and fasteners.
-	# Slight overlap between adjacent ballast beds and rail lengths hides hairline
-	# seams when the track follows a changing terrain grade.
-	_box(root, Vector3(GRID + 0.28, 0.16, GRID + 0.28), Vector3(0, 0.02, 0), Color(0.31, 0.29, 0.25), 0.0, 0.96)
-	_box(root, Vector3(1.72, 0.12, GRID + 0.28), Vector3(0, 0.11, 0), Color(0.22, 0.22, 0.21), 0.0, 0.98)
+	# Slight overlap between adjacent ballast beds and rail lengths hides seams on the level track.
+	_box(root, Vector3(GRID + 0.72, 0.16, GRID + 0.72), Vector3(0, 0.02, 0), Color(0.31, 0.29, 0.25), 0.0, 0.96)
+	_box(root, Vector3(1.72, 0.12, GRID + 0.72), Vector3(0, 0.11, 0), Color(0.22, 0.22, 0.21), 0.0, 0.98)
 	for z in [-1.85, -1.48, -1.11, -0.74, -0.37, 0.0, 0.37, 0.74, 1.11, 1.48, 1.85]:
 		_box(root, Vector3(1.72, 0.13, 0.19), Vector3(0, 0.20, z), Color(0.30, 0.22, 0.15), 0.04, 0.88)
 	for x in [-0.62, 0.62]:
-		_box(root, Vector3(0.15, 0.19, GRID + 0.28), Vector3(x, 0.32, 0), Color(0.62, 0.65, 0.67), 0.82, 0.24)
+		_box(root, Vector3(0.15, 0.19, GRID + 0.72), Vector3(x, 0.32, 0), Color(0.30, 0.33, 0.35), 0.72, 0.38)
 		for z in [-1.48, -0.74, 0.0, 0.74, 1.48]:
 			_box(root, Vector3(0.27, 0.055, 0.12), Vector3(x, 0.43, z), Color(0.32, 0.34, 0.35), 0.75, 0.3)
 
+
+func _build_rail_viaduct(root: Node3D, lift: float) -> void:
+	# A continuous-looking girder supports the ballast. Keep the underside clear
+	# between spans: per-tile transverse caps created repeated white bars across
+	# the rails in the camera view and visually read as floating crossbeams.
+	var concrete := _material(Color(0.40, 0.44, 0.46), 0.08, 0.9)
+	_box_material(root, Vector3(4.45, 0.42, GRID + 0.72), Vector3(0, -0.31, 0), concrete)
+	var pier_height: float = maxf(1.0, lift + 0.02)
+	for x in [-1.58, 1.58]:
+		_box_material(root, Vector3(0.48, pier_height, 0.48), Vector3(x, -pier_height * 0.5 - 0.02, 0), concrete)
+	# Slim continuous side parapets; no cross-track beams or end caps.
+	for x in [-2.16, 2.16]:
+		_box_material(root, Vector3(0.12, 0.38, GRID + 0.72), Vector3(x, 0.06, 0), concrete)
 
 
 func _create_rail_signal(root: Node3D, rail_key: String) -> void:
@@ -2148,12 +2487,30 @@ func _apply_player_rail_switch(point: Vector3) -> void:
 	_set_status("Rail switch %s → %s" % [rail_key, selected_route])
 
 
-func _align_rail_to_terrain(rail_node: Node3D, point: Vector3) -> void:
-	# Keep the track bed tangent to the sampled ground surface on hills.
+func _starter_rail_overpass_lift(point: Vector3) -> float:
+	# The starter line crosses the east-west road at x=12 m. Use one analytic
+	# smoothstep profile for rail tiles, station approaches and train movement.
+	if absf(point.x - 3.0 * GRID) > 0.1 or absf(point.z) > 90.0:
+		return 0.0
+	var t := clampf((90.0 - absf(point.z)) / 72.0, 0.0, 1.0)
+	var smooth := t * t * (3.0 - 2.0 * t)
+	return 4.4 * smooth
+
+func _starter_rail_overpass_grade(point: Vector3) -> float:
+	# Exact dY/dZ derivative of the lift curve; zero on the crown and outside
+	# the 18..90 m transition, continuous at both ends.
+	if absf(point.x - 3.0 * GRID) > 0.1 or absf(point.z) <= 18.0 or absf(point.z) >= 90.0:
+		return 0.0
+	var t := (90.0 - absf(point.z)) / 72.0
+	return -4.4 * 6.0 * t * (1.0 - t) * signf(point.z) / 72.0
+
+func _align_rail_to_terrain(rail_node: Node3D, point: Vector3, extra_grade_z: float = 0.0) -> void:
+	# Align local +Z to the combined terrain/overpass tangent. Applying the
+	# analytic grade prevents the railhead from becoming a staircase of slabs.
 	var sample := 0.8
 	var slope_x := (_terrain_height(point.x + sample, point.z) - _terrain_height(point.x - sample, point.z)) / (sample * 2.0)
 	var slope_z := (_terrain_height(point.x, point.z + sample) - _terrain_height(point.x, point.z - sample)) / (sample * 2.0)
-	var normal := Vector3(-slope_x, 1.0, -slope_z).normalized()
+	var normal := Vector3(-slope_x, 1.0, -(slope_z + extra_grade_z)).normalized()
 	rail_node.basis = Basis(Quaternion(Vector3.UP, normal))
 
 func _build_drainage(root: Node3D) -> void:
@@ -2167,52 +2524,66 @@ func _build_drainage(root: Node3D) -> void:
 		_box(root, Vector3(0.86, 0.035, 0.07), Vector3(0, 0.50, z), Color(0.24, 0.26, 0.26), 0.5, 0.45)
 
 func _build_canal(root: Node3D) -> void:
-	# Wide, deep, continuous waterway sized for a small cargo vessel or boat.
+	# Deep concrete-lined canal with a visibly continuous animated water plane.
+	# Water stays recessed below the bridge deck and spans the full tile length.
 	_box(root, Vector3(4.0, 0.28, GRID), Vector3(0, -0.34, 0), Color(0.38, 0.32, 0.23), 0.0, 0.98)
-	_box(root, Vector3(2.85, 0.12, GRID), Vector3(0, 0.10, 0), Color(0.035, 0.34, 0.52), 0.18, 0.12)
+	var water := MeshInstance3D.new()
+	water.name = "CanalWaterSurface"
+	var water_mesh := PlaneMesh.new()
+	water_mesh.size = Vector2(2.85, GRID + 0.08)
+	water.mesh = water_mesh
+	water.position = Vector3(0, -0.055, 0)
+	water.material_override = ShaderMaterial.new()
+	(water.material_override as ShaderMaterial).shader = preload("res://shaders/canal_water.gdshader")
+	root.add_child(water)
 	for side in [-1.0, 1.0]:
 		_box(root, Vector3(0.58, 0.42, GRID), Vector3(side * 1.68, 0.02, 0), Color(0.48, 0.40, 0.28), 0.0, 0.96)
 		_box(root, Vector3(0.10, 0.32, GRID), Vector3(side * 1.37, 0.10, 0), Color(0.42, 0.43, 0.40), 0.0, 0.9)
 
 func _build_bridge(root: Node3D) -> void:
-	# Repeatable reinforced concrete bridge deck with continuous edge barriers,
-	# visible bearings and deep piers that reach down towards the valley floor.
-	var concrete := _material(Color(0.39, 0.42, 0.43), 0.12, 0.82)
-	var barrier := _material(Color(0.68, 0.70, 0.69), 0.18, 0.66)
-	_box_material(root, Vector3(GRID, 0.34, GRID), Vector3(0, 0.68, 0), concrete)
-	_box_material(root, Vector3(GRID, 0.12, 0.28), Vector3(0, 0.94, -1.84), barrier)
-	_box_material(root, Vector3(GRID, 0.12, 0.28), Vector3(0, 0.94, 1.84), barrier)
-	for x in [-1.35, 1.35]:
-		for z in [-1.35, 1.35]:
-			_box_material(root, Vector3(0.52, 2.8, 0.52), Vector3(x, -0.78, z), concrete)
-	_box(root, Vector3(0.12, 0.025, GRID), Vector3(0, 0.87, 0), Color(0.96, 0.78, 0.18))
-	for x in [-1.55, 1.55]:
-		_box(root, Vector3(0.10, 0.10, GRID), Vector3(x, 1.08, 0), Color(0.88, 0.89, 0.86))
+	# Asphalt is supplied by the shared road mesh. A structural concrete deck
+	# sits just below it, with restrained edge barriers and longitudinal girders.
+	var concrete := _material(Color(0.43, 0.47, 0.48), 0.08, 0.9)
+	var barrier := _material(Color(0.48, 0.52, 0.53), 0.18, 0.78)
+	var deck_length := GRID + 0.16
+	# The road surface is at local Y=0.19. Put the deck top on that exact
+	# plane, with enough width to meet the shared 6.55 m asphalt ribbon.
+	_box_material(root, Vector3(6.72, 0.16, deck_length),
+		Vector3(0.0, 0.09, 0.0), concrete)
+	for side in [-1.0, 1.0]:
+		_box_material(root, Vector3(0.13, 0.34, deck_length),
+			Vector3(side * 3.27, 0.42, 0.0), barrier)
+	# Continuous longitudinal steel girders carry the deck between canal banks.
+	for side in [-1.0, 1.0]:
+		_box_material(root, Vector3(0.22, 0.42, deck_length),
+			Vector3(side * 2.72, -0.17, 0.0), concrete)
+
 
 func _build_station(root: Node3D) -> void:
-	# Modern elevated concourse with a long covered platform beside the through track.
+	# Compact single-platform station for the grade-separated starter line.
+	# The through track remains clear; passenger facilities sit on its east side.
 	var concrete := _material(Color(0.58, 0.61, 0.62), 0.12, 0.82)
 	var dark_metal := _material(Color(0.10, 0.16, 0.21), 0.72, 0.28)
 	var glazing := _material(Color(0.055, 0.22, 0.30, 0.72), 0.35, 0.12)
 	glazing.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_box_material(root, Vector3(7.4, 0.30, 18.0), Vector3(3.25, 0.35, 0.0), concrete)
-	_box_material(root, Vector3(7.1, 0.12, 18.0), Vector3(3.25, 0.56, 0.0), _material(Color(0.28, 0.31, 0.32), 0.1, 0.92))
-	# Platform edge safety strip and tactile warning tiles.
-	_box(root, Vector3(0.24, 0.035, 17.4), Vector3(-0.42, 0.75, 0.0), Color(0.96, 0.72, 0.12))
-	for z in range(-8, 9, 2):
-		_box(root, Vector3(0.38, 0.045, 0.72), Vector3(-0.12, 0.77, float(z)), Color(0.88, 0.84, 0.66))
-	# Glass passenger concourse, roof canopy, columns and LED information board.
-	_box_material(root, Vector3(4.8, 2.4, 6.0), Vector3(5.0, 1.85, -5.2), glazing)
-	_box_material(root, Vector3(5.2, 0.24, 6.5), Vector3(5.0, 3.18, -5.2), dark_metal)
-	for x in [1.0, 5.4]:
-		for z in [-8.0, -1.0, 7.0]:
-			_box_material(root, Vector3(0.16, 3.0, 0.16), Vector3(x, 1.95, z), dark_metal)
-	_box_material(root, Vector3(7.8, 0.22, 18.8), Vector3(3.25, 3.52, 0.0), dark_metal)
-	_box(root, Vector3(3.8, 0.58, 0.10), Vector3(5.0, 2.25, -2.0), Color(0.025, 0.12, 0.19))
-	_box(root, Vector3(3.2, 0.28, 0.08), Vector3(5.0, 2.28, -1.92), Color(0.12, 0.78, 0.88), 0.0, 0.25)
-	_box(root, Vector3(0.8, 0.42, 0.12), Vector3(3.25, 4.02, -9.35), Color(0.02, 0.10, 0.16))
-	_box(root, Vector3(0.58, 0.18, 0.14), Vector3(3.25, 4.04, -9.26), Color(0.95, 0.76, 0.18))
+	_box_material(root, Vector3(4.8, 0.28, 12.0),
+		Vector3(3.0, 0.34, 0.0), concrete)
+	_box_material(root, Vector3(4.55, 0.10, 11.7),
+		Vector3(3.0, 0.53, 0.0), _material(Color(0.28, 0.31, 0.32), 0.1, 0.92))
+	# Platform safety strip runs parallel to the rails.
+	_box(root, Vector3(0.18, 0.035, 11.4), Vector3(0.62, 0.68, 0.0), Color(0.96, 0.72, 0.12))
+	for z in range(-5, 6, 2):
+		_box(root, Vector3(0.30, 0.04, 0.42), Vector3(0.88, 0.70, float(z)), Color(0.88, 0.84, 0.66))
+	# Small glazed waiting room and a proportionate canopy, fully supported.
+	_box_material(root, Vector3(3.0, 2.05, 3.8), Vector3(4.0, 1.72, -2.6), glazing)
+	_box_material(root, Vector3(3.45, 0.18, 4.25), Vector3(4.0, 2.84, -2.6), dark_metal)
+	for x in [2.45, 5.55]:
+		for z in [-4.35, -0.85]:
+			_box_material(root, Vector3(0.12, 2.65, 0.12), Vector3(x, 1.55, z), dark_metal)
+	_box(root, Vector3(2.25, 0.42, 0.08), Vector3(4.0, 2.05, -0.58), Color(0.025, 0.12, 0.19))
+	_box(root, Vector3(1.85, 0.18, 0.06), Vector3(4.0, 2.08, -0.48), Color(0.12, 0.78, 0.88), 0.0, 0.25)
 	_build_rail(root)
+
 
 func _create_canal_boat() -> void:
 	var boat := Node3D.new()
@@ -2367,10 +2738,14 @@ func _build_building(root: Node3D, floors: int, paint: Color, style: String) -> 
 			root.add_child(building_model)
 			_normalize_building_model(building_model, float(floors) * 2.35)
 			_ground_model_on_foundation(root, building_model)
-			var finish_height := float(floors) * 2.35
+			# Imported GLBs have different roof heights even after plot normalization.
+			# Anchor every procedural roof detail to the actual grounded mesh bounds,
+			# not the requested floor count (which left rooftop panels visibly floating).
+			var finish_height := _building_model_top_height(root, building_model)
+			# Imported GLBs already contain their authored facade detail. Avoid
+			# stamping fixed-coordinate glazing over models with different footprints;
+			# it creates detached dark panels on narrow towers and apartments.
 			_add_modern_building_finish(root, style, paint, finish_height)
-			if floors >= 7 or style == "tower":
-				_add_tower_glazing(root, finish_height)
 			_box(root, Vector3(1.35, 0.045, 0.72), Vector3(0, 0.225, -2.12), Color(0.58, 0.57, 0.52), 0.0, 0.9)
 			return
 	var height := float(floors) * 2.35
@@ -2487,6 +2862,24 @@ func _ground_model_on_foundation(root: Node3D, model: Node3D) -> void:
 	if is_finite(lowest_y):
 		model.position.y += 0.20 - lowest_y
 
+
+func _building_model_top_height(root: Node3D, model: Node3D) -> float:
+	# Measure the imported model after normalization and foundation placement.
+	# The bounds are transformed into the building root's local space so roof
+	# equipment and glazing remain attached regardless of the source GLB origin.
+	var highest_y := 0.20
+	var pending: Array[Node] = [model]
+	while not pending.is_empty():
+		var current: Node = pending.pop_back()
+		if current is MeshInstance3D:
+			var mesh_node := current as MeshInstance3D
+			if mesh_node.mesh != null:
+				var local_transform := root.global_transform.affine_inverse() * mesh_node.global_transform
+				var bounds: AABB = local_transform * mesh_node.get_aabb()
+				highest_y = maxf(highest_y, bounds.position.y + bounds.size.y)
+		for child in current.get_children():
+			pending.append(child)
+	return highest_y
 
 func _build_service(root: Node3D, kind: String) -> void:
 	var base_color := Color(0.35, 0.43, 0.52)
@@ -2739,6 +3132,7 @@ func _rebuild_city() -> void:
 	_create_starting_roads()
 	for entry in placed_items:
 		_add_city_item(str(entry.kind), Vector3(float(entry.x), 0, float(entry.z)), false)
+	_rebuild_road_surface_network()
 	road_network_revision += 1
 
 func _vehicle_wheel(root: Node3D, at: Vector3, radius: float = 0.34) -> void:
@@ -2806,31 +3200,20 @@ func _build_modern_vehicle(root: Node3D, kind: String, paint: Color) -> void:
 				for z in [-0.80, 0.80]:
 					_vehicle_wheel(root, Vector3(x, 0.36, z), 0.29)
 
-func _add_modern_building_finish(root: Node3D, style: String, paint: Color, height: float) -> void:
-	var glass := _material(Color(0.08, 0.20, 0.27), 0.38, 0.12)
-	var metal := _material(Color(0.22, 0.25, 0.28), 0.72, 0.28)
+func _add_modern_building_finish(root: Node3D, style: String, _paint: Color, height: float) -> void:
+	# Imported building meshes have their own windows, facade bands and roof
+	# silhouette. Keep only a compact rooftop service unit within the centre
+	# of the normalized footprint; no fixed-width panels are allowed to float
+	# beyond the actual GLB facade.
 	var concrete := _material(Color(0.68, 0.68, 0.64), 0.0, 0.88)
-	# Finished podium, glazed entrance, facade fins and rooftop equipment.
-	_box_material(root, Vector3(3.82, 0.12, 3.82), Vector3(0, 0.23, 0), concrete)
-	_box_material(root, Vector3(1.18, 1.72, 0.08), Vector3(0, 1.02, -1.94), glass)
-	_box_material(root, Vector3(1.38, 0.10, 0.10), Vector3(0, 1.92, -1.94), metal)
-	if style == "tower":
-		for x in [-1.72, -0.88, 0.0, 0.88, 1.72]:
-			_box_material(root, Vector3(0.045, height * 0.92, 0.06), Vector3(x, height * 0.50 + 0.30, -1.88), metal)
-		_box_material(root, Vector3(3.92, 0.18, 3.92), Vector3(0, height + 0.34, 0), metal)
-		for x in [-1.15, 1.15]:
-			_box_material(root, Vector3(0.65, 0.22, 0.65), Vector3(x, height + 0.54, 0.65), concrete)
-	elif style == "factory":
-		for x in [-1.2, 1.2]:
-			_box_material(root, Vector3(0.18, 2.2, 0.18), Vector3(x, 1.35, -1.70), metal)
-		_box_material(root, Vector3(1.10, 0.28, 1.10), Vector3(0.9, height + 0.55, 0.8), metal)
-	else:
-		for floor_index in range(maxi(1, int(height / 2.35))):
-			var y := 0.70 + float(floor_index) * 2.35
-			for x in [-1.05, 1.05]:
-				_box_material(root, Vector3(0.72, 0.92, 0.07), Vector3(x, y, -1.90), glass)
-				_box_material(root, Vector3(0.80, 0.07, 0.18), Vector3(x, y - 0.52, -1.96), metal)
-		_box_material(root, Vector3(0.82, 0.22, 0.82), Vector3(1.28, height + 0.52, 1.18), concrete)
+	var metal := _material(Color(0.22, 0.25, 0.28), 0.72, 0.28)
+	var plant_width := 0.72 if style == "tower" else 0.58
+	var plant_depth := 0.62 if style == "tower" else 0.48
+	_box_material(root, Vector3(plant_width, 0.28, plant_depth),
+		Vector3(0.0, height + 0.14, 0.0), concrete)
+	_box_material(root, Vector3(plant_width * 0.72, 0.08, plant_depth * 0.72),
+		Vector3(0.0, height + 0.32, 0.0), metal)
+
 
 func _create_traffic() -> void:
 	# Detailed mixed fleet: cars, taxis, trucks, buses, emergency and service vehicles.
@@ -2868,19 +3251,27 @@ func _create_traffic() -> void:
 	road_keys.sort()
 	if road_keys.is_empty():
 		return
+	var used_spawn_points: Array[Vector3] = []
 	for index in vehicle_paths.size():
 		var vehicle := Node3D.new()
 		vehicle.name = "TrafficVehicle_%02d_%s" % [index + 1, "Truck" if index < 8 else "RoadUser"]
-		# Keep the heavy fleet visible on the main east-west avenue at launch;
-		# cars and service vehicles use the north-south avenue. Both are real road tiles.
-		var start_key := ""
-		if index < 8:
-			start_key = _cell_key(Vector3(-68.0 + float(index) * 16.0, 0.0, 0.0))
-		else:
-			start_key = _cell_key(Vector3(0.0, 0.0, -36.0 + float(index - 8) * 4.0))
-		if not road_network.has(start_key):
-			var slot := int(float(index) * float(road_keys.size()) / float(vehicle_paths.size()))
-			start_key = str(road_keys[slot % road_keys.size()])
+		# Assign every vehicle a distinct road node with a real spatial headway.
+		# This prevents the startup fleet from stacking at intersections or
+		# overlapping long trucks before the traffic controller begins braking.
+		var start_key := str(road_keys[posmod(index * maxi(1, int(road_keys.size() / vehicle_paths.size())), road_keys.size())])
+		var minimum_spacing := 15.0 if index < 8 else 11.0
+		for offset in road_keys.size():
+			var candidate_key := str(road_keys[posmod(index * maxi(1, int(road_keys.size() / vehicle_paths.size())) + offset, road_keys.size())])
+			var candidate_point: Vector3 = road_network[candidate_key]
+			var spawn_is_clear := true
+			for other_spawn in used_spawn_points:
+				if candidate_point.distance_to(other_spawn) < minimum_spacing:
+					spawn_is_clear = false
+					break
+			if spawn_is_clear:
+				start_key = candidate_key
+				break
+		used_spawn_points.append(road_network[start_key])
 		vehicle.set_meta("road_key", start_key)
 		vehicle.set_meta("route_cycle", 0)
 		var destination_key := _choose_traffic_destination(start_key, index, 0)
@@ -2920,6 +3311,15 @@ func _orient_asset_forward_x(model: Node3D) -> void:
 	# GLB assets in this project use local -Z as their nose; the road/rail spline
 	# simulation defines forward as +X. Rotate the imported child, not its mover.
 	model.rotation.y = -PI * 0.5
+
+func _orient_train_coach_forward_x(model: Node3D) -> void:
+	# Coach assets are not guaranteed to share the locomotive's authored axis.
+	# Inspect the unrotated mesh bounds and align the longest horizontal axis to
+	# the consist's local X direction before the parent train follows the rails.
+	var bounds := _measure_model_bounds(model)
+	if bounds.size.x <= 0.001 and bounds.size.z <= 0.001:
+		return
+	model.rotation.y = 0.0 if bounds.size.x >= bounds.size.z else -PI * 0.5
 
 func _normalize_train_model(model: Node3D, target_length: float = 12.0) -> void:
 	var bounds := _measure_model_bounds(model)
@@ -3022,13 +3422,13 @@ func _create_trains() -> void:
 		train.set_meta("rail_key", "")
 		train.set_meta("next_rail_key", "")
 		train.set_meta("rail_progress", float(index) * 20.0)
-		train.set_meta("dispatch_wait_remaining", RailTimetable.scheduled_delay(index, 18.0))
-		# Distinct detailed CC0 rail models: metro passenger unit, rail locomotive
-		# for freight, and the separately sourced detailed locomotive for express.
-		var train_path := "res://assets/models/transit_real/subway_train.glb"
-		if index == 1:
-			train_path = "res://assets/models/transit_real/train_locomotive.glb"
-		elif index == 2:
+		train.set_meta("dispatch_wait_remaining", RailTimetable.scheduled_delay(index, 2.0))
+		# Each consist has a powered locomotive at its head; the express uses the
+		# higher-detail variant while passenger/freight use the standard model.
+		# Passenger and freight use the detailed standard locomotive; express
+		# uses the high-detail locomotive. Each pulls one aligned coach.
+		var train_path := "res://assets/models/transit_real/train_locomotive.glb"
+		if index == 2:
 			train_path = "res://assets/models/transit_real/train_locomotive_hd.glb"
 		if ResourceLoader.exists(train_path):
 			var train_scene := load(train_path) as PackedScene
@@ -3046,17 +3446,17 @@ func _create_trains() -> void:
 		if ResourceLoader.exists(coach_path):
 			var coach_scene := load(coach_path) as PackedScene
 			if coach_scene:
-				for coach_index in 3:
+				for coach_index in 1:
 					var coach_model := coach_scene.instantiate() as Node3D
 					if coach_model:
-						coach_model.name = "Coach_%02d" % (coach_index + 1)
+						coach_model.name = "Coach_%02d" % (coach_index + 2)
 						_enhance_model_materials(coach_model)
-						_orient_asset_forward_x(coach_model)
+						_orient_train_coach_forward_x(coach_model)
 						_normalize_train_model(coach_model, 8.0)
 						coach_model.position.x = -10.5 * float(coach_index + 1)
 						train.add_child(coach_model)
 		else:
-			push_warning("Train coach asset missing; train will run without the requested ten coaches: " + coach_path)
+			push_warning("Train coach asset missing; train will run without its single passenger coach: " + coach_path)
 		if not ResourceLoader.exists(train_path):
 			push_warning("Train model missing: " + train_path)
 		if train.get_child_count() == 0:
@@ -3167,7 +3567,7 @@ func _update_trains(delta: float) -> void:
 		var a: Vector3 = rail_network[current_key]
 		var b: Vector3 = rail_network[next_key] if rail_network.has(next_key) else a
 		var direction := (b - a).normalized()
-		var speed := 7.0
+		var speed: float = [10.0, 8.0, 15.0][index]
 		var signal_aspect := RailOperations.signal_state(current_key, next_key, str(index), block_occupancy)
 		train.set_meta("signal_state", signal_aspect)
 		_set_rail_signal_aspect(current_key, signal_aspect)
@@ -3198,6 +3598,9 @@ func _update_trains(delta: float) -> void:
 		b = rail_network[next_key] if rail_network.has(next_key) else a
 		direction = (b - a).normalized()
 		train.position = a.lerp(b, progress / GRID)
+		# Correct the linear segment interpolation back onto the exact same
+		# continuous grade curve used by the rail geometry.
+		train.position.y = _terrain_height(train.position.x, train.position.z) + 0.415 + _starter_rail_overpass_lift(train.position)
 		if direction.length_squared() > 0.0:
 			# Keep the consist upright. Pitching a 100 m consist as one rigid body
 			# made its tail swing tens of metres above/below the rails on mountain grades.
@@ -3381,6 +3784,10 @@ func _process(delta: float) -> void:
 				ship.position.x = -43.0 + fposmod(float(ship.get_meta("canal_distance", 0.0)) + delta * 3.2, 86.0)
 				ship.set_meta("canal_distance", float(ship.get_meta("canal_distance", 0.0)) + delta * 3.2)
 				ship.position.y = 0.18 + sin(Time.get_ticks_msec() * 0.0018) * 0.035
+			elif ship.has_meta("ocean_ship") and bool(ship.get_meta("ocean_ship")):
+				ship.position.x = -270.0 + fposmod(float(ship.position.x) + 270.0 + delta * (4.5 + float(index)), 540.0)
+				ship.position.y = 0.16 + sin(Time.get_ticks_msec() * 0.0015 + float(index)) * 0.055
+				ship.rotation.y = 0.0
 			else:
 				ship.position.y = 0.22 + sin(Time.get_ticks_msec() * 0.0018 + float(index)) * 0.045
 				ship.rotation.y = sin(Time.get_ticks_msec() * 0.0007 + float(index)) * 0.035
@@ -3646,7 +4053,7 @@ func _relocate_selected_building(raw_point: Vector3) -> void:
 	destination.x = snappedf(destination.x, GRID)
 	destination.z = snappedf(destination.z, GRID)
 	destination.y = _terrain_height(destination.x, destination.z)
-	if absf(destination.x) > CITY_LIMIT - GRID or absf(destination.z) > CITY_LIMIT - GRID:
+	if absf(destination.x) > LAND_LIMIT - GRID or absf(destination.z) > LAND_LIMIT - GRID:
 		_set_status("Destination is outside the city boundary.")
 		return
 	var old_item: Dictionary = placed_items[selected_item_index].duplicate(true)
@@ -4005,7 +4412,16 @@ func _load_city() -> void:
 		creative_button.text = "FREE BUILD: ON" if creative_mode else "FREE BUILD: OFF"
 	owned_plots.clear()
 	for plot_key in parsed.get("owned_plots", []):
-		owned_plots[str(plot_key)] = true
+		var saved_parts := str(plot_key).split(":")
+		if saved_parts.size() == 2:
+			# Older saves used a 192 m land grid centered on the city.
+			# Shift those plot indices into the expanded 400 m mountain land grid.
+			var saved_x := int(saved_parts[0])
+			var saved_z := int(saved_parts[1])
+			if saved_x < 24 and saved_z < 24:
+				saved_x += 13
+				saved_z += 13
+			owned_plots[str(saved_x) + ":" + str(saved_z)] = true
 	var skipped_items := 0
 	# Backward compatibility: protect previously built structures and roads from older saves.
 	if owned_plots.is_empty():
@@ -4116,7 +4532,7 @@ func _unlock_adjacent_plot() -> bool:
 			var nx: int = px + offset.x
 			var nz: int = pz + offset.y
 			var key := str(nx) + ":" + str(nz)
-			if nx >= 0 and nz >= 0 and nx < int(CITY_LIMIT * 2.0 / PLOT_SIZE) and nz < int(CITY_LIMIT * 2.0 / PLOT_SIZE) and not owned_plots.has(key) and not candidates.has(key):
+			if nx >= 0 and nz >= 0 and nx < int(LAND_LIMIT * 2.0 / PLOT_SIZE) and nz < int(LAND_LIMIT * 2.0 / PLOT_SIZE) and not owned_plots.has(key) and not candidates.has(key):
 				candidates.append(key)
 	candidates.sort()
 	if candidates.is_empty():

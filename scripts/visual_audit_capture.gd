@@ -19,27 +19,65 @@ func _capture_city() -> void:
 		push_error("Visual audit failed: gameplay camera is missing")
 		quit(1)
 		return
-	# Frame the complete straight starter rail corridor, not the unrelated default camera offset.
 	var camera_pivot := game.get_node("CameraPivot") as Node3D
 	camera_pivot.position = Vector3.ZERO
-	# Oblique 3D audit view shows trains, rail, buildings, roads and traffic together.
-	camera.position = Vector3(78.0, 108.0, 116.0)
-	camera.look_at(Vector3(0.0, 0.0, 0.0), Vector3.UP)
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = 164.0
-	camera.far = 500.0
+	camera.far = 1600.0
 	camera.make_current()
 	camera.force_update_transform()
 	print("VISUAL_AUDIT_CAMERA_CURRENT=", camera.current)
 	var city_items := game.get_node("CityItems")
 	print("VISUAL_AUDIT_CITY_ITEMS=", city_items.get_child_count())
-	# Keep the real city visible in the evidence capture.
 	city_items.visible = true
-	# Stage all three real imported train models at separate, known nodes on the
-	# straight starter track so the audit proves each consist is visible and aligned.
+	# Verify that the two real maritime models are instantiated in the live ocean scene.
+	for vessel_name in ["OceanCargoShip_00", "OceanSailingShip_01"]:
+		var vessel := city_items.get_node_or_null(vessel_name) as Node3D
+		if vessel == null or _count_mesh_instances(vessel) < 1:
+			push_error("Visual audit failed: imported maritime vessel is missing or has no meshes: " + vessel_name)
+			quit(1)
+			return
+		print("VISUAL_AUDIT_VESSEL name=", vessel_name, " mesh_count=", _count_mesh_instances(vessel), " bounds=", _measure_node_bounds(vessel))
+	var regional_cities := game.get_node_or_null("RegionalNeighborCities") as Node3D
+	if regional_cities == null:
+		push_error("Visual audit failed: neighboring regional cities are missing")
+		quit(1)
+		return
+	var regional_building_count := 0
+	var regional_town_sign_count := 0
+	for regional_child in regional_cities.get_children():
+		if str(regional_child.name).contains("_Building_"):
+			regional_building_count += 1
+		if str(regional_child.name).ends_with("_RegionalSign"):
+			regional_town_sign_count += 1
+	print("VISUAL_AUDIT_REGIONAL_BUILDINGS=", regional_building_count)
+	print("VISUAL_AUDIT_REGIONAL_TOWN_SIGNS=", regional_town_sign_count)
+	if regional_building_count < 144 or regional_town_sign_count != 4:
+		push_error("Visual audit failed: regional world must contain four signed towns and at least 144 buildings")
+		quit(1)
+		return
+
+	# Build a true perpendicular crossing over the existing north-south canal.
+	# Preserve the canal tile under the bridge: the visual audit must catch dry gaps
+	# caused by deleting water geometry when the bridge deck is added.
+	for canal_z in range(28, 53, 4):
+		game.call("_add_city_item", "canal", Vector3(0.0, 0.0, float(canal_z)), false)
+	game.call("_add_city_item", "road", Vector3(-8.0, 0.0, 40.0), false)
+	for bridge_x in [-4.0, 0.0, 4.0]:
+		game.call("_add_city_item", "bridge", Vector3(bridge_x, 0.0, 40.0), false)
+		var bridge_node := city_items.get_child(city_items.get_child_count() - 1) as Node3D
+		if is_instance_valid(bridge_node):
+			bridge_node.rotation.y = PI * 0.5
+	game.call("_add_city_item", "road", Vector3(8.0, 0.0, 40.0), false)
+	game.call("_rebuild_road_surface_network")
+	print("VISUAL_AUDIT_FIXTURE_CITY_ITEMS=", city_items.get_child_count())
+	for fixture_child in city_items.get_children():
+		if fixture_child is Node3D and (str(fixture_child.name).to_lower().contains("canal") or str(fixture_child.name).to_lower().contains("water")):
+			print("VISUAL_AUDIT_FIXTURE_NODE name=", fixture_child.name, " position=", (fixture_child as Node3D).global_position)
+
+	# Stage the three imported trains on their actual starter rail nodes.
 	var trains: Array = game.get("trains")
 	var rail_network: Dictionary = game.get("rail_network")
-	var audit_z_positions := [-40.0, 0.0, 40.0]
+	var audit_z_positions := [-120.0, 0.0, 120.0]
 	if trains.size() != 3:
 		push_error("Visual audit failed: expected exactly three train consists")
 		quit(1)
@@ -58,14 +96,50 @@ func _capture_city() -> void:
 		train.set_meta("rail_key", rail_key)
 		train.set_meta("next_rail_key", str(game.call("_choose_next_rail_key", rail_key, "", train_index)))
 		train.set_meta("rail_progress", 0.0)
+		train.set_meta("dispatch_wait_remaining", 0.0)
 		train.position = rail_network[rail_key]
+		var coach := train.get_node_or_null("Coach_02") as Node3D
+		if coach == null:
+			push_error("Visual audit failed: passenger coach missing from " + train.name)
+			quit(1)
+			return
+		var coach_bounds := _measure_node_bounds(coach)
+		if coach_bounds.size.z < coach_bounds.size.x:
+			push_error("Visual audit failed: coach is crosswise to the north-south rail on " + train.name + " bounds=" + str(coach_bounds.size))
+			quit(1)
+			return
 		train.visible = true
 		print("VISUAL_AUDIT_TRAIN index=", train_index, " name=", train.name, " rail_key=", rail_key, " position=", train.position, " mesh_count=", _count_mesh_instances(train), " world_bounds=", _measure_node_bounds(train))
 	if not trains[0].visible or not trains[1].visible or not trains[2].visible:
 		push_error("Visual audit failed: all three trains are not visible")
 		quit(1)
 		return
+	var train_positions_before: Array[Vector3] = []
+	for train in trains:
+		train_positions_before.append((train as Node3D).position)
+	game.call("_update_trains", 1.0)
+	for train_index in trains.size():
+		var moved_train := trains[train_index] as Node3D
+		if moved_train.position.distance_to(train_positions_before[train_index]) < 1.0:
+			push_error("Visual audit failed: locomotive did not advance on rail: " + moved_train.name)
+			quit(1)
+			return
+		print("VISUAL_AUDIT_TRAIN_MOVED index=", train_index, " distance=", moved_train.position.distance_to(train_positions_before[train_index]))
 	var traffic: Array = game.get("traffic")
+	var traffic_positions_before: Array[Vector3] = []
+	for vehicle in traffic:
+		traffic_positions_before.append((vehicle as Node3D).position)
+	game.call("_update_traffic", 1.0)
+	var moving_vehicles := 0
+	for vehicle_index in traffic.size():
+		var moving_vehicle := traffic[vehicle_index] as Node3D
+		if moving_vehicle.position.distance_to(traffic_positions_before[vehicle_index]) > 0.5:
+			moving_vehicles += 1
+	print("VISUAL_AUDIT_TRAFFIC_MOVED=", moving_vehicles, "/", traffic.size())
+	if moving_vehicles < int(traffic.size() * 0.55):
+		push_error("Visual audit failed: too few road vehicles are moving")
+		quit(1)
+		return
 	var truck_count := 0
 	var vehicle_mesh_count := 0
 	for vehicle in traffic:
@@ -77,33 +151,75 @@ func _capture_city() -> void:
 		push_error("Visual audit failed: expected 18 visible traffic models including 8 trucks")
 		quit(1)
 		return
-	for frame_index in range(12):
-		await process_frame
-		await RenderingServer.frame_post_draw
-	var viewport := root.get_viewport()
-	var screenshot := viewport.get_texture().get_image()
-	if screenshot.is_empty():
-		push_error("Visual audit failed: viewport returned an empty image")
+
+	var canal_water_surfaces := 0
+	var closeup_canal_found := false
+	for child in city_items.get_children():
+		if child is Node3D and str(child.name).begins_with("Canal_"):
+			var canal_node := child as Node3D
+			var canal_world_position := canal_node.global_position
+			var canal_local_position := canal_node.position
+			print("VISUAL_AUDIT_CANAL_POSITION local=", canal_local_position, " world=", canal_world_position)
+			# The crossing uses a three-tile bridge and adjacent exposed canal tiles.
+			# Accept any canal tile in that deliberately framed crossing corridor.
+			if absf(canal_world_position.x) <= 4.1 and canal_world_position.z >= 28.0 and canal_world_position.z <= 52.0:
+				closeup_canal_found = true
+			if absf(canal_local_position.x) <= 4.1 and canal_local_position.z >= 28.0 and canal_local_position.z <= 52.0:
+				closeup_canal_found = true
+			var pending_canal: Array[Node] = [child]
+			while not pending_canal.is_empty():
+				var canal_part: Node = pending_canal.pop_back()
+				if canal_part is MeshInstance3D and canal_part.name == "CanalWaterSurface" and (canal_part as MeshInstance3D).visible:
+					canal_water_surfaces += 1
+				for canal_child in canal_part.get_children():
+					pending_canal.append(canal_child)
+	print("VISUAL_AUDIT_CANAL_WATER_SURFACES=", canal_water_surfaces, " CLOSEUP_CANAL=", closeup_canal_found)
+	if canal_water_surfaces < 1 or not closeup_canal_found:
+		push_error("Visual audit failed: close-up crossing fixture has no visible canal water surface")
 		quit(1)
 		return
-	# Reject a flat clear-colour capture: it is not visual evidence of the game.
-	var first := screenshot.get_pixel(8, 8)
-	var varied_pixels := 0
-	for y in range(0, screenshot.get_height(), 36):
-		for x in range(0, screenshot.get_width(), 36):
-			if (absf(screenshot.get_pixel(x, y).r - first.r) + absf(screenshot.get_pixel(x, y).g - first.g) + absf(screenshot.get_pixel(x, y).b - first.b)) > 0.06:
-				varied_pixels += 1
-	if varied_pixels < 20:
-		push_error("Visual audit failed: screenshot appears to contain only the clear colour")
-		quit(1)
-		return
-	var output_path := "/tmp/tiger-city-visual-audit.png"
-	var result := screenshot.save_png(output_path)
-	if result != OK:
-		push_error("Visual audit failed to save PNG: " + str(result))
-		quit(1)
-		return
-	print("VISUAL_AUDIT_IMAGE=", output_path, " SIZE=", screenshot.get_size(), " VARIED_SAMPLES=", varied_pixels)
+
+	# Four targeted views replace the old single distant overview so road seams,
+	# bridge banks, building facades and rail/station alignment can be inspected.
+	var audit_views := [
+		{"name": "regional-world", "target": Vector3(0.0, 0.0, 0.0), "offset": Vector3(0.0, 480.0, 520.0), "size": 600.0},
+		{"name": "ocean-vessels", "target": Vector3(0.0, 0.0, 365.0), "offset": Vector3(48.0, 34.0, 42.0), "size": 100.0},
+		{"name": "junction", "target": Vector3(-4.0, 0.0, 0.0), "offset": Vector3(8.0, 10.0, 10.0), "size": 13.0},
+		{"name": "canal-bridge", "target": Vector3(0.0, -0.08, 40.0), "offset": Vector3(16.0, 10.0, 12.0), "size": 17.0},
+		{"name": "building-facades", "target": Vector3(-4.0, 1.0, -8.0), "offset": Vector3(9.0, 9.0, 12.0), "size": 17.0},
+		{"name": "rail-station", "target": Vector3(12.0, 1.0, -32.0), "offset": Vector3(11.0, 10.0, 13.0), "size": 20.0}
+	]
+	for view in audit_views:
+		camera.position = view.target + view.offset
+		camera.look_at(view.target, Vector3.UP)
+		camera.size = float(view.size)
+		camera.make_current()
+		camera.force_update_transform()
+		for frame_index in range(4):
+			await process_frame
+			await RenderingServer.frame_post_draw
+		var screenshot := root.get_viewport().get_texture().get_image()
+		if screenshot.is_empty() or screenshot.get_width() < 320 or screenshot.get_height() < 180:
+			push_error("Visual audit failed: empty or undersized " + str(view.name) + " view")
+			quit(1)
+			return
+		var varied_pixels := 0
+		var first := screenshot.get_pixel(8, 8)
+		for y in range(0, screenshot.get_height(), 36):
+			for x in range(0, screenshot.get_width(), 36):
+				if (absf(screenshot.get_pixel(x, y).r - first.r) + absf(screenshot.get_pixel(x, y).g - first.g) + absf(screenshot.get_pixel(x, y).b - first.b)) > 0.06:
+					varied_pixels += 1
+		if varied_pixels < 20:
+			push_error("Visual audit failed: " + str(view.name) + " view appears blank")
+			quit(1)
+			return
+		var output_path := "/tmp/tiger-city-visual-audit-" + str(view.name) + ".png"
+		var result := screenshot.save_png(output_path)
+		if result != OK:
+			push_error("Visual audit failed to save " + str(view.name) + " PNG: " + str(result))
+			quit(1)
+			return
+		print("VISUAL_AUDIT_IMAGE=", output_path, " SIZE=", screenshot.get_size(), " VARIED_SAMPLES=", varied_pixels)
 	quit(0)
 
 
