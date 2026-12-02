@@ -861,7 +861,7 @@ func _asset_scene_path(kind: String) -> String:
 		"residential": return "res://assets/models/real_city/houses/house_modern.glb"
 		"rail": return "res://assets/models/transit_real/train.commuter.glb"
 		"station": return "res://assets/models/transit/station.glb"
-		"canal": return "res://assets/models/maritime/cargo_ship.glb"
+		"canal": return "res://assets/models/maritime/vessel.cargo.glb"
 		"hospital": return "res://assets/scenes/hospital.tscn"
 		"school": return "res://assets/scenes/school.tscn"
 		"fire_station": return "res://assets/scenes/fire_station.tscn"
