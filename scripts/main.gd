@@ -1424,16 +1424,16 @@ func _spawn_catalog_ship(kind: String) -> void:
 	if model_path == "" or not ResourceLoader.exists(model_path):
 		_set_status("This vessel is unavailable until its licensed 3D model is imported.")
 		return
+	var packed := load(model_path) as PackedScene
+	if packed == null:
+		_set_status("The vessel model could not be loaded.")
+		return
 	var cost := int(entry.get("cost", 0))
 	if not creative_mode and money < cost:
 		_set_status("Not enough coins to purchase this vessel.")
 		return
 	if not creative_mode:
 		money -= cost
-	var packed := load(model_path) as PackedScene
-	if packed == null:
-		_set_status("The vessel model could not be loaded.")
-		return
 	var ship := Node3D.new()
 	ship.name = str(entry.get("name", kind)).replace(" ", "") + "_Fleet"
 	ship.position = Vector3(-180.0 + float(ships.size()) * 38.0, 0.16, 350.0)
