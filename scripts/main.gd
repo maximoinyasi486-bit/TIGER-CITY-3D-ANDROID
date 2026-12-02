@@ -4043,7 +4043,7 @@ func _waterborne_pose(world_position: Vector3, hull_length: float, hull_beam: fl
 	var starboard_wave := _ocean_swell_height(center + starboard * half_beam, wave_time)
 	var port_wave := _ocean_swell_height(center - starboard * half_beam, wave_time)
 	return {
-		"height": world_position.y + center_wave * WAVE_HEIGHT,
+		"heave": center_wave * WAVE_HEIGHT,
 		"pitch": atan2(bow_wave - stern_wave, hull_length),
 		"roll": -atan2(starboard_wave - port_wave, hull_beam)
 	}
@@ -4053,7 +4053,7 @@ func _apply_waterborne_motion(vessel: Node3D, base_height: float, hull_length: f
 	# Sample the same traveling sea at bow, stern, port and starboard.
 	const WAVE_SPEED := 0.62
 	var pose := _waterborne_pose(vessel.position, hull_length, hull_beam, heading_yaw, Time.get_ticks_msec() * 0.001 * WAVE_SPEED)
-	vessel.position.y = base_height + float(pose.height) - vessel.position.y
+	vessel.position.y = base_height + float(pose.heave)
 	vessel.basis = Basis(Vector3.UP, heading_yaw) * Basis(Vector3(0.0, 0.0, 1.0), float(pose.pitch)) * Basis(Vector3(1.0, 0.0, 0.0), float(pose.roll))
 
 
