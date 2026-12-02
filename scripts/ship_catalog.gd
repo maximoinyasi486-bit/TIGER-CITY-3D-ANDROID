@@ -8,7 +8,8 @@ const ENTRIES := [
 	{"kind":"ship_bulk","name":"Bulk carrier","description":"Ore and grain carrier","level":10,"cost":30000,"model":"assets/models/maritime/bulk_carrier.glb","class":"bulk"},
 	{"kind":"ship_fishing","name":"Fishing trawler","description":"Commercial fishing vessel","level":3,"cost":12000,"model":"assets/models/maritime/fishing_trawler.glb","class":"fishing"},
 	{"kind":"ship_tug","name":"Harbor tugboat","description":"Port manoeuvring vessel","level":2,"cost":9000,"model":"assets/models/maritime/tugboat.glb","class":"tug"},
-	{"kind":"ship_yacht","name":"Luxury yacht","description":"Private leisure vessel","level":15,"cost":35000,"model":"assets/models/maritime/luxury_yacht.glb","class":"yacht"}
+	{"kind":"ship_yacht","name":"Luxury yacht","description":"Private leisure vessel","level":15,"cost":35000,"model":"assets/models/maritime/luxury_yacht.glb","class":"yacht"},
+	{"kind":"ship_sailing","name":"Dutch sailing vessel","description":"Detailed heritage sailing ship with hull, rigging and sail PBR maps","level":6,"cost":24000,"model":"assets/models/maritime/dutch_ship_medium/dutch_ship_medium.gltf","class":"sailing"}
 ]
 
 static func entries() -> Array:
