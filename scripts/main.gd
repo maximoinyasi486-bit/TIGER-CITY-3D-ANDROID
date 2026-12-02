@@ -26,6 +26,11 @@ const BUILD_COSTS := {
 	"power": 4200, "water": 3200, "clinic": 3800,
 	"school": 3400, "police": 3600, "waste": 2800,
 	"road_2lane": 180, "road_4lane": 320, "dirt_road": 80, "tunnel": 2400,
+	# Zero-cost canal pieces are still catalogued here so custom waterways
+	# survive save/load and are reconstructed into the navigation graph.
+	"canal": 0, "canal_x": 0, "canal_wide": 0, "canal_narrow": 0,
+	"canal_x_wide": 0, "canal_x_narrow": 0,
+	"canal_corner_ne": 0, "canal_corner_se": 0, "canal_corner_sw": 0, "canal_corner_nw": 0, "canal_junction_t": 0,
 	"rail": 520, "drainage": 260, "harbor": 6500,
 	"bridge": 900, "station": 4200, "skyscraper": 12000,
 	"roundabout": 1400, "water_pipe": 220, "sewer": 240, "culvert": 480,
