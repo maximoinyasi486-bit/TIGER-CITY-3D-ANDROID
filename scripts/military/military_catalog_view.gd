@@ -77,10 +77,23 @@ func _add_item_card(item: Dictionary) -> void:
 	meta.text = "%s  •  $%s  •  Level %s" % [str(item.get("domain", "land")).to_upper(), _format_number(int(item.get("cost", 0))), str(item.get("unlock_level", 1))]
 	meta.add_theme_font_size_override("font_size", 12)
 	column.add_child(meta)
+	var quality := Label.new()
+	var model_path := str(item.get("model", ""))
+	var model_available := not model_path.is_empty() and ResourceLoader.exists(model_path)
+	if not model_available:
+		quality.text = "MODEL MISSING"
+	elif bool(item.get("model_shared", false)):
+		quality.text = "PROTOTYPE • SHARED MODEL"
+	else:
+		quality.text = "PROTOTYPE • LOW-POLY • NOT ART-APPROVED"
+	quality.add_theme_font_size_override("font_size", 10)
+	quality.add_theme_color_override("font_color", Color(1.0, 0.72, 0.35))
+	quality.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	column.add_child(quality)
 	var locked := _city_level < int(item.get("unlock_level", 1))
 	var choose := Button.new()
 	choose.text = "LOCKED — REACH LEVEL %d" % int(item.get("unlock_level", 1)) if locked else "SELECT"
-	choose.disabled = locked
+	choose.disabled = locked or not model_available
 	choose.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var item_id := str(item.get("id", ""))
 	choose.pressed.connect(func() -> void: item_selected.emit(item_id))
