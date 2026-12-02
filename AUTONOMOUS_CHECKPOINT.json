@@ -3,7 +3,7 @@
   "branch": "autonomous/production-roadmap",
   "status": "verification_blocked",
   "last_verified_sha": "b7a903aa4909ace7c5384c4b170a2ed9c1021a06",
-  "last_verification_run_id": 46809808824,
+  "last_verification_run_id": 46809818707,
   "last_verification_conclusion": "cancelled",
   "pending_run_ids": [
     46240609439,
@@ -48,7 +48,7 @@
     "Godot CI exposed a missing PBR apply_texture_maps helper and three incorrect _box material arguments in port boat geometry. Both were corrected in commits cfe15be, 002cd4b, 48b1ea8 and 9223887; full revalidation is pending in run 46809495564."
   ],
   "pending_verification_sha": "9223887c1ac90923f50ce64ac492ad68011f2976",
-  "last_verification_sha": "34641ab469cc182cc4a2bbe10889af74469ec2fa",
+  "last_verification_sha": "f8b1a00586e9719486a508e20f7b53c1b9ed180b",
   "last_run_attempt": 1,
   "last_successful_verification": "2026-12-02T04:06:55.012Z",
   "last_observed_steps": {
@@ -66,8 +66,8 @@
   "failed_jobs": [],
   "last_implementation_sha": "9223887c1ac90923f50ce64ac492ad68011f2976",
   "blocking_failure": {
-    "run_id": 46809808824,
-    "sha": "34641ab469cc182cc4a2bbe10889af74469ec2fa",
+    "run_id": 46809818707,
+    "sha": "f8b1a00586e9719486a508e20f7b53c1b9ed180b",
     "conclusion": "cancelled",
     "attempt": 1,
     "failed_jobs": [],
