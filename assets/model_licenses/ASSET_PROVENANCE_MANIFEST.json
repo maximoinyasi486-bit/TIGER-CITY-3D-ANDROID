@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "license_rules": [
+    {
+      "pattern": "assets/models/real_city/**",
+      "status": "documented",
+      "spdx": "MIT",
+      "source": "https://github.com/KunalSiyag/gridfall/tree/97a546079c6368b6bc4623ac7fd2c331dbd39ec3",
+      "record": "assets/model_licenses/GRIDFALL-ZONES-CIVIC-SOURCES.md"
+    },
+    {
+      "pattern": "assets/models/vehicles_hd/vehicle.truck.high_detail.glb",
+      "status": "project_authored",
+      "spdx": "NO-THIRD-PARTY-ASSET",
+      "source": "scripts/generate_high_detail_truck.py",
+      "record": "assets/model_licenses/HIGH-DETAIL-TRUCK-ASSET.md"
+    },
+    {
+      "pattern": "assets/models/vehicles_hd/**",
+      "status": "documented",
+      "spdx": "MIT",
+      "source": "https://github.com/KunalSiyag/gridfall/tree/97a546079c6368b6bc4623ac7fd2c331dbd39ec3",
+      "record": "assets/model_licenses/GRIDFALL-ASSET-LICENSE.md"
+    },
+    {
+      "pattern": "assets/models/buildings_hd/**",
+      "status": "documented",
+      "spdx": "MIT",
+      "source": "https://github.com/KunalSiyag/gridfall/tree/97a546079c6368b6bc4623ac7fd2c331dbd39ec3",
+      "record": "assets/model_licenses/GRIDFALL-ASSET-LICENSE.md"
+    },
+    {
+      "pattern": "assets/models/transit_real/**",
+      "status": "documented",
+      "spdx": "CC0-1.0",
+      "source": "https://github.com/emehtata/roadragetaxi/tree/4afc82435200c5931a0ab7b4ed4785a6aa2ad257",
+      "record": "assets/model_licenses/RAIL-MODEL-SOURCES.md"
+    },
+    {
+      "pattern": "assets/models/real_city/vehicles/**",
+      "status": "documented",
+      "spdx": "MIT",
+      "source": "https://github.com/KunalSiyag/gridfall/tree/97a546079c6368b6bc4623ac7fd2c331dbd39ec3",
+      "record": "assets/model_licenses/REAL-CITY-ASSET-SOURCES.md"
+    },
+    {
+      "pattern": "assets/models/maritime/**",
+      "status": "review_required",
+      "spdx": "UNKNOWN",
+      "source": "",
+      "record": "assets/model_licenses/IMPORT_STATUS.md",
+      "notes": "Cargo ship file exists, but the current repository records do not establish its exact upstream file, source commit and licence. Do not redistribute until this row is resolved."
+    },
+    {
+      "pattern": "assets/models/buildings/**",
+      "status": "review_required",
+      "spdx": "UNKNOWN",
+      "source": "",
+      "record": "assets/models/README.md",
+      "notes": "Legacy building GLBs need file-level source and licence provenance."
+    },
+    {
+      "pattern": "assets/models/vehicles/**",
+      "status": "review_required",
+      "spdx": "UNKNOWN",
+      "source": "",
+      "record": "assets/models/README.md",
+      "notes": "Legacy vehicle GLBs need file-level source and licence provenance."
+    },
+    {
+      "pattern": "assets/models/transit/**",
+      "status": "review_required",
+      "spdx": "UNKNOWN",
+      "source": "",
+      "record": "assets/models/README.md",
+      "notes": "Legacy transit GLBs need file-level source and licence provenance."
+    }
+  ]
+}
