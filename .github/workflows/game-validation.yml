@@ -76,6 +76,9 @@ jobs:
       - name: Validate literal Godot resource paths
         run: python scripts/validate_resource_paths.py
 
+      - name: Import project resources before Godot regression tests
+        run: godot --headless --editor --path . --quit
+
       - name: Test autonomous checkpoint state transitions
         run: python -m unittest scripts/test_autonomous_loop_state.py
 
@@ -109,10 +112,8 @@ jobs:
       - name: Run SimCity building catalogue and progression tests
         run: godot --headless --path . --script res://scripts/tests/test_building_catalog.gd
 
-      - name: Import project and validate scripts and GLB assets
-        run: |
-          godot --version
-          godot --headless --editor --path . --quit
+      - name: Validate Godot version after import
+        run: godot --version
 
       - name: Launch gameplay smoke test
         run: |
