@@ -196,3 +196,12 @@ Active branch: `autonomous/production-roadmap`
 - Added directional berth-approach validation: a route must end at the berth, contain a sufficiently long final approach leg and align with the permitted approach direction. Route assignment now checks this before vessels can use the route.
 - Added regression tests for short straight/bending channels, narrow-channel rejection, vessel width, valid/sideways berth approaches and missing approach legs.
 - Validation has not yet run against Godot CI; no claim of passing tests or screenshot evidence yet.
+
+
+## 2026-12-02 — Player-buildable canal catalogue
+- Added four canal construction tools to the build catalogue: standard north-south, standard east-west, wide-channel and narrow-channel segments.
+- Each segment creates its own excavated bed, water surface and embankments; the east-west tool rotates the segment so players can extend waterways in either direction.
+- Canal pieces are free infrastructure: no coin charge, no player-level gate and no plot ownership purchase required. They still respect occupied-cell placement to prevent overlapping other infrastructure.
+- Placed canal cells register with the existing waterway navigation network and are included in city rebuild/save data through the existing placement recording path.
+- Fixed the old canal preview mapping that incorrectly displayed a cargo ship model; canal selection now shows a waterway placement label instead.
+- Godot CI validation for this catalogue addition is pending.
