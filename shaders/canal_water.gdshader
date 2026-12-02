@@ -1,8 +1,8 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 
-uniform vec4 deep_water : source_color = vec4(0.018, 0.20, 0.30, 1.0);
-uniform vec4 shallow_water : source_color = vec4(0.035, 0.39, 0.52, 1.0);
+uniform vec4 deep_water : source_color = vec4(0.012, 0.13, 0.27, 1.0);
+uniform vec4 shallow_water : source_color = vec4(0.025, 0.34, 0.56, 1.0);
 
 varying vec3 canal_world_position;
 
