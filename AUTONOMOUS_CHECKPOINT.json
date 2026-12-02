@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
   "branch": "autonomous/production-roadmap",
-  "status": "ready_for_development",
+  "status": "verification_blocked",
   "last_verified_sha": "b7a903aa4909ace7c5384c4b170a2ed9c1021a06",
-  "last_verification_run_id": 46810044396,
-  "last_verification_conclusion": "success",
+  "last_verification_run_id": 46810977211,
+  "last_verification_conclusion": "cancelled",
   "pending_run_ids": [
     46240609439,
     46240684043,
@@ -51,7 +51,7 @@
     "Latest implementation adds procedural ORM/normal maps, vessel material wiring, port economy/upkeep, waterway clearance tests and a dedicated harbor screenshot. Full validation pending run 46810275706."
   ],
   "pending_verification_sha": "a40d43c040f31cac02052dbf56bfbfbad2ddbe37",
-  "last_verification_sha": "a5d251ff289791c3d824492076f7e5fcb4f9019f",
+  "last_verification_sha": "1f6a9fc2823ed0a47fd70cb6fa305a5252ac6aad",
   "last_run_attempt": 1,
   "last_successful_verification": "2026-12-02T04:32:34.208Z",
   "last_observed_steps": {
@@ -67,5 +67,13 @@
   },
   "last_observed_at": "2026-11-29T07:30:08Z",
   "failed_jobs": [],
-  "last_implementation_sha": "a40d43c040f31cac02052dbf56bfbfbad2ddbe37"
+  "last_implementation_sha": "a40d43c040f31cac02052dbf56bfbfbad2ddbe37",
+  "blocking_failure": {
+    "run_id": 46810977211,
+    "sha": "1f6a9fc2823ed0a47fd70cb6fa305a5252ac6aad",
+    "conclusion": "cancelled",
+    "attempt": 1,
+    "failed_jobs": [],
+    "message": "Automatic retry limit reached or run was cancelled. Inspect the linked job logs, fix the cause and push a new commit."
+  }
 }
