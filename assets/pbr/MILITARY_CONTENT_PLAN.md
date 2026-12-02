@@ -26,7 +26,7 @@ MilitaryService now exposes explicit adapters and fails closed until the game ro
 ## GLB/PBR asset requirements
 Every catalog model path is a required delivery path, not evidence that a file exists. Each delivered asset must be a valid GLB 2.0 binary with source URL, creator, license and attribution under assets/model_licenses/. Supply albedo, normal, roughness, metallic and AO maps where appropriate, with Android 2K and desktop 4K variants. Do not substitute primitives or describe an asset as licensed until provenance and import are verified.
 
-**Current asset status:** no military GLB files have been confirmed present. The missing model paths must remain visible to CI until genuine licensed assets are added. The PR is not production-complete.
+**Current asset status:** 16 original procedural GLBs are present under CC0 1.0. They are first-pass low-poly assets with metallic-roughness material factors; separate high-resolution albedo, normal, roughness and metallic texture maps are not yet supplied. Some catalogue entries intentionally reuse shared models. This is not yet the final photorealistic asset set.
 
 ## Acceptance gates
 - All military GLBs and PBR maps exist, import in Godot 4.4.1 and pass visual review.
