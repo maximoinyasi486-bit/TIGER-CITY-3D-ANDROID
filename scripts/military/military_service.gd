@@ -50,7 +50,7 @@ func can_build(item_id: String) -> Dictionary:
 	if city_level < int(item.unlock_level):
 		return {"ok":false,"reason":"locked","required_level":int(item.unlock_level)}
 	var model_path := str(item.get("model", ""))
-	if model_path.is_empty() or not ResourceLoader.exists(model_path):
+	if model_path.is_empty() or not FileAccess.file_exists(model_path):
 		return {"ok":false,"reason":"missing_model","model":model_path}
 	if not integrations_ready():
 		return {"ok":false,"reason":"integration_unavailable"}
