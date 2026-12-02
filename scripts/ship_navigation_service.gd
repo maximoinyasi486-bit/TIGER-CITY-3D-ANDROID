@@ -141,7 +141,13 @@ func advance_vessel(vessel_id: String, delta: float, speed: float = DEFAULT_SPEE
 	var vessel: Dictionary = vessels[vessel_id]
 	var state := int(vessel.state)
 	if state != VesselState.OUTBOUND and state != VesselState.RETURNING:
-		return {"ok": true, "state": state, "position": Vector3.ZERO}
+		var parked_position := Vector3.ZERO
+		var parked_direction := Vector3.ZERO
+		var parked_route: Array = vessel.route
+		if not parked_route.is_empty():
+			var parked_point: Array = parked_route[mini(int(vessel.route_index), parked_route.size() - 1)]
+			parked_position = Vector3(float(parked_point[0]), 0.16, float(parked_point[1]))
+		return {"ok": true, "state": state, "position": parked_position, "direction": parked_direction}
 	var route: Array = vessel.route
 	var index := int(vessel.route_index)
 	var remaining := maxf(0.0, speed) * maxf(0.0, delta)
