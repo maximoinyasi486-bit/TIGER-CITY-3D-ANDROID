@@ -94,6 +94,15 @@ static func has_width_clearance(vessel_beam: float, channel_width: float, safety
 
 ## A berth is enterable only when the final route leg is long enough and
 ## approaches the berth from the permitted channel-facing direction.
+static func path_has_width_clearance(route_keys: Array, widths: Dictionary, vessel_beam: float, safety_margin: float = 0.35) -> bool:
+	if route_keys.is_empty():
+		return false
+	for key_value in route_keys:
+		var key := str(key_value)
+		if not widths.has(key) or not has_width_clearance(vessel_beam, float(widths[key]), safety_margin):
+			return false
+	return true
+
 static func has_berth_approach(route: Array[Vector3], berth: Vector3, approach_direction: Vector3, minimum_leg: float = 3.0, max_angle_degrees: float = 35.0) -> bool:
 	if route.size() < 2 or approach_direction.length_squared() < 0.0001:
 		return false
