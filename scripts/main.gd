@@ -3016,13 +3016,23 @@ func _process(delta: float) -> void:
 		# wind turbine, water tower and sewage plant), so count each service once.
 		var utility_cost := _count_kind("power") * 55 + _count_kind("water") * 38 + _count_kind("waste") * 42 + _count_kind("sewer") * 3 + _count_kind("water_pipe") * 2
 		var public_service_cost := _count_kind("clinic") * 28 + _count_kind("school") * 24 + _count_kind("police") * 30 + _count_kind("fire_station") * 32
-		expenses_per_minute = road_cost + transit_cost + utility_cost + public_service_cost
+		var port_upkeep := _count_kind("harbor") * 25 + _count_kind("port_authority") * 18 + _count_kind("container_terminal") * 35 + _count_kind("port_warehouse") * 12 + _count_kind("port_cold_storage") * 25 + _count_kind("ferry_terminal") * 30 + _count_kind("shipyard") * 40 + _count_kind("coast_guard") * 22 + _count_kind("tugboat_depot") * 16 + _count_kind("marina") * 8
+		expenses_per_minute = road_cost + transit_cost + utility_cost + public_service_cost + port_upkeep
 		money += income_per_minute - expenses_per_minute
 		_refresh_stats()
 	port_simulation_elapsed += delta
 	if port_simulation_elapsed >= 1.0:
 		port_simulation_elapsed = 0.0
+		var previous_port_income := int(port_state.get("cargo_revenue", 0)) + int(port_state.get("passenger_revenue", 0))
+		var previous_deliveries := int(port_state.get("cargo_deliveries", 0))
 		port_state = PortOperations.advance(port_state, 1.0)
+		var current_port_income := int(port_state.get("cargo_revenue", 0)) + int(port_state.get("passenger_revenue", 0))
+		var income_delta := current_port_income - previous_port_income
+		freight_deliveries += int(port_state.get("cargo_deliveries", 0)) - previous_deliveries
+		if income_delta > 0:
+			money += income_delta
+			_refresh_stats()
+			_set_status("PORT LOGISTICS: +%d coins • cargo stock %d • passengers waiting %d" % [income_delta, int(port_state.get("cargo_stock", 0)), int(port_state.get("passengers_waiting", 0))])
 	_update_daylight()
 
 func _update_daylight() -> void:
