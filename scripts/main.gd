@@ -2682,7 +2682,7 @@ func _build_maritime_building(root: Node3D, kind: String, floors: int, paint: Co
 	for unit_index in range(3):
 		_box_material(root, Vector3(0.72, 0.34, 0.62), Vector3(-1.55 + float(unit_index) * 1.55, 0.54 + height, 0.45), steel)
 		_box_material(root, Vector3(0.48, 0.08, 0.42), Vector3(-1.55 + float(unit_index) * 1.55, 0.76 + height, 0.45), concrete)
-	var mast := _box_material(root, Vector3(0.07, 1.45, 0.07), Vector3(2.2, 1.02 + height, 1.75), steel)
+	_box_material(root, Vector3(0.07, 1.45, 0.07), Vector3(2.2, 1.02 + height, 1.75), steel)
 	_box_material(root, Vector3(0.48, 0.06, 0.06), Vector3(2.2, 1.55 + height, 1.75), safety)
 	# All port variants receive a clear identity through distinct functional
 	# equipment; this is intentionally lightweight for mobile rendering.
