@@ -1,6 +1,6 @@
 extends RefCounted
-## Shared physically based surface definitions for the Android-first renderer.
-## Values are authored for Godot's metallic/roughness workflow and GL Compatibility.
+## Shared PBR profiles and texture-channel wiring for Godot's metallic/roughness workflow.
+## ORM convention: R = ambient occlusion, G = roughness, B = metallic.
 
 const SURFACE_PROFILES := {
 	"asphalt": {"metallic": 0.0, "roughness": 0.94, "specular": 0.18},
@@ -14,7 +14,6 @@ const SURFACE_PROFILES := {
 	"vegetation": {"metallic": 0.0, "roughness": 0.96, "specular": 0.12},
 	"hull_paint": {"metallic": 0.28, "roughness": 0.32, "specular": 0.48}
 }
-
 const QUALITY_LIMITS := {
 	"low": {"max_specular": 0.38},
 	"medium": {"max_specular": 0.5},
@@ -36,6 +35,24 @@ static func create_material(surface: String, tint: Color = Color.WHITE, quality:
 		material.albedo_color.a = minf(material.albedo_color.a, 0.82)
 		material.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return material
+
+static func apply_texture_maps(material: StandardMaterial3D, albedo: Texture2D = null, normal: Texture2D = null, orm: Texture2D = null, normal_scale: float = 0.5) -> void:
+	if material == null:
+		return
+	if albedo != null:
+		material.albedo_texture = albedo
+	if normal != null:
+		material.normal_enabled = true
+		material.normal_texture = normal
+		material.normal_scale = clampf(normal_scale, 0.0, 2.0)
+	if orm != null:
+		material.ao_enabled = true
+		material.ao_texture = orm
+		material.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+		material.roughness_texture = orm
+		material.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+		material.metallic_texture = orm
+		material.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
 
 static func apply_response(material: StandardMaterial3D, metallic: float, roughness: float, quality: String = "medium") -> void:
 	if material == null:
