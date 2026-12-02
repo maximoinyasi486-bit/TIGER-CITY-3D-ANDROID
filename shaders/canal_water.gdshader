@@ -52,7 +52,7 @@ void fragment() {
     water_color = mix(water_color, shallow_water.rgb, crest_light * 0.38);
 
     ALBEDO = water_color;
-    ROUGHNESS = 0.20;
+    ROUGHNESS = 0.32;
     METALLIC = 0.0;
-    SPECULAR = 0.88;
+    SPECULAR = 0.58;
 }
