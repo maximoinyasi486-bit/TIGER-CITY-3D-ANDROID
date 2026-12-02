@@ -382,6 +382,32 @@ func _terrain_color(_height: float, world_x: float, world_z: float) -> Color:
 	var grass_weight := 1.0 - soil_weight
 	return Color(grass_weight, soil_weight, 0.0, 1.0)
 
+
+func _append_coastal_terrain_triangle(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
+	var input: Array[Vector3] = [a, b, c]
+	var clipped: Array[Vector3] = []
+	for index in range(input.size()):
+		var current: Vector3 = input[index]
+		var next: Vector3 = input[(index + 1) % input.size()]
+		var current_distance := current.z - _coastline_z(current.x)
+		var next_distance := next.z - _coastline_z(next.x)
+		var current_inside := current_distance <= 0.0
+		var next_inside := next_distance <= 0.0
+		if current_inside:
+			clipped.append(current)
+		if current_inside != next_inside:
+			var denominator := current_distance - next_distance
+			if absf(denominator) > 0.00001:
+				clipped.append(current.lerp(next, clampf(current_distance / denominator, 0.0, 1.0)))
+	if clipped.size() < 3:
+		return
+	for index in range(1, clipped.size() - 1):
+		for point in [clipped[0], clipped[index], clipped[index + 1]]:
+			surface.set_color(_terrain_color(point.y, point.x, point.z))
+			surface.set_uv(Vector2(point.x / 34.0, point.z / 34.0))
+			surface.add_vertex(point)
+
+
 func _create_terrain_mesh() -> void:
 	# The entire playable world, including its distant perimeter, is a level plain.
 	terrain_broad_noise = FastNoiseLite.new()
@@ -410,18 +436,15 @@ func _create_terrain_mesh() -> void:
 			var x1 := -TERRAIN_HALF_SIZE + float(x + 1) * (TERRAIN_HALF_SIZE * 2.0 / float(TERRAIN_STEPS))
 			var z0 := -TERRAIN_HALF_SIZE + float(z) * (TERRAIN_HALF_SIZE * 2.0 / float(TERRAIN_STEPS))
 			var z1 := -TERRAIN_HALF_SIZE + float(z + 1) * (TERRAIN_HALF_SIZE * 2.0 / float(TERRAIN_STEPS))
-			# Do not generate land triangles seaward of the curved southern coast.
-			# A conservative edge test avoids terrain poking through the sandy foreshore.
-			if z1 > minf(_coastline_z(x0), _coastline_z(x1)):
-				continue
 			var p00 := Vector3(x0, _terrain_height(x0, z0), z0)
 			var p10 := Vector3(x1, _terrain_height(x1, z0), z0)
 			var p01 := Vector3(x0, _terrain_height(x0, z1), z1)
 			var p11 := Vector3(x1, _terrain_height(x1, z1), z1)
-			for point in [p00, p01, p10, p10, p01, p11]:
-				surface.set_color(_terrain_color(point.y, point.x, point.z))
-				surface.set_uv(Vector2(point.x / 34.0, point.z / 34.0))
-				surface.add_vertex(point)
+			# Clip each terrain triangle against the interpolated shoreline. This
+			# creates an exact continuous coast edge instead of dropping whole 5 m
+			# grid cells (the source of the previous stair-step silhouette).
+			_append_coastal_terrain_triangle(surface, p00, p01, p10)
+			_append_coastal_terrain_triangle(surface, p10, p01, p11)
 	# Weld identical grid vertices for a continuous flat ground surface.
 	surface.index()
 	surface.generate_normals()
