@@ -112,7 +112,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y xvfb
-          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --script res://scripts/visual_audit_capture.gd
+          timeout 90s env LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --script res://scripts/visual_audit_capture.gd
 
       - name: Analyze screenshot integrity and render sanity
         run: |
