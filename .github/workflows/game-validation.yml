@@ -74,6 +74,9 @@ jobs:
       - name: Test autonomous checkpoint state transitions
         run: python -m unittest scripts/test_autonomous_loop_state.py
 
+      - name: Run shared PBR material regression tests
+        run: godot --headless --path . --script res://scripts/tests/test_pbr_material_library.gd
+
       - name: Run city save recovery regression tests
         run: godot --headless --path . --script res://scripts/tests/test_city_save_store.gd
       - name: Run deterministic road routing regression tests
