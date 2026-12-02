@@ -1398,13 +1398,6 @@ func _show_ships_catalogue() -> void:
 					light.rotation_degrees = Vector3(-38, -25, 0)
 					light.light_energy = 1.5
 					root.add_child(light)
-		else:
-			var missing := Label.new()
-			missing.text = "🚢\n3D MODEL\nPENDING"
-			missing.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			missing.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			missing.add_theme_color_override("font_color", Color(0.72, 0.78, 0.82))
-			root.add_child(missing)
 		var choose := Button.new()
 		choose.text = "SELECT / DEPLOY" if selectable else ("🔒 LEVEL LOCKED" if model_available else "MODEL REQUIRED")
 		choose.disabled = not selectable
