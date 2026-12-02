@@ -183,6 +183,7 @@ func _capture_city() -> void:
 	# bridge banks, building facades and rail/station alignment can be inspected.
 	var audit_views := [
 		{"name": "regional-world", "target": Vector3(0.0, 0.0, 0.0), "offset": Vector3(0.0, 480.0, 520.0), "size": 600.0},
+		{"name": "natural-coastline-closeup", "target": Vector3(0.0, -0.05, 224.0), "offset": Vector3(0.0, 92.0, 62.0), "size": 118.0},
 		{"name": "ocean-vessels", "target": Vector3(0.0, 0.0, 365.0), "offset": Vector3(48.0, 34.0, 42.0), "size": 100.0},
 		{"name": "junction", "target": Vector3(-4.0, 0.0, 0.0), "offset": Vector3(8.0, 10.0, 10.0), "size": 13.0},
 		{"name": "canal-bridge", "target": Vector3(0.0, -0.08, 40.0), "offset": Vector3(16.0, 10.0, 12.0), "size": 17.0},
