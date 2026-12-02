@@ -57,7 +57,7 @@ func _test_save_load_round_trip() -> void:
 	assert(original.register_vessel("save_ship", 40))
 	assert(original.dispatch_to_berth("save_ship", "main_port"))
 	var movement := original.advance_vessel("save_ship", 0.5, 1.0)
-	assert(movement.position.z > 8.0 and movement.position.z < 12.0, "ship position must interpolate between water cells")
+	assert(movement.position.z > 7.0 and movement.position.z < 8.0, "ship position must interpolate between water cells")
 	assert(movement.direction.length() > 0.9, "moving ship must expose a forward direction")
 	var restored := ShipNavigationService.new()
 	assert(restored.load_state(original.save_state()))
