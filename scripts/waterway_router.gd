@@ -85,3 +85,28 @@ static func has_clearance(candidate: Vector3, occupied_positions: Array[Vector3]
 		if candidate.distance_squared_to(occupied_position) < required * required:
 			return false
 	return true
+
+## Require room for the vessel beam plus a safety margin on both sides.
+static func has_width_clearance(vessel_beam: float, channel_width: float, safety_margin: float = 0.35) -> bool:
+	if vessel_beam <= 0.0 or channel_width <= 0.0:
+		return false
+	return channel_width >= vessel_beam + maxf(0.0, safety_margin) * 2.0
+
+## A berth is enterable only when the final route leg is long enough and
+## approaches the berth from the permitted channel-facing direction.
+static func has_berth_approach(route: Array[Vector3], berth: Vector3, approach_direction: Vector3, minimum_leg: float = 3.0, max_angle_degrees: float = 35.0) -> bool:
+	if route.size() < 2 or approach_direction.length_squared() < 0.0001:
+		return false
+	var final_point: Vector3 = route[route.size() - 1]
+	var previous_point: Vector3 = route[route.size() - 2]
+	if final_point.distance_to(berth) > 0.75:
+		return false
+	var leg := final_point - previous_point
+	leg.y = 0.0
+	var approach := approach_direction.normalized()
+	approach.y = 0.0
+	if leg.length() < maxf(0.1, minimum_leg):
+		return false
+	if approach.length_squared() < 0.0001:
+		return false
+	return leg.normalized().dot(approach) >= cos(deg_to_rad(clampf(max_angle_degrees, 0.0, 89.0)))
