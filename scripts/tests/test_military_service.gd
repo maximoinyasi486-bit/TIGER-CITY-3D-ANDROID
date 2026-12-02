@@ -1,14 +1,14 @@
 extends SceneTree
 
 const MilitaryServiceScript = preload("res://scripts/military/military_service.gd")
-const MilitaryCatalog = preload("res://scripts/military/military_catalog.gd")
 
 var treasury := 1000000
 var placement_calls := 0
 var registration_calls := 0
+var failed := false
 
 func _initialize() -> void:
-	var service = MilitaryServiceScript.new()
+	var service: Node = MilitaryServiceScript.new()
 	root.add_child(service)
 	service.configure_integrations(
 		Callable(self, "_get_treasury"),
@@ -18,12 +18,21 @@ func _initialize() -> void:
 		Callable(self, "_register_unit"),
 		Callable(self, "_register_unit")
 	)
-	assert(service.integrations_ready(), "All required city adapters must be configured")
+	_check(service.integrations_ready(), "City adapters should be configured")
 	_test_catalog(service)
 	_test_asset_backed_purchases(service)
 	_test_state_round_trip(service)
-	print("MILITARY SERVICE TESTS PASSED")
-	quit()
+	if failed:
+		push_error("MILITARY SERVICE TESTS FAILED")
+		quit(1)
+	else:
+		print("MILITARY SERVICE TESTS PASSED")
+		quit(0)
+
+func _check(condition: bool, message: String) -> void:
+	if not condition:
+		failed = true
+		push_error(message)
 
 func _get_treasury() -> int:
 	return treasury
@@ -40,31 +49,33 @@ func _register_unit(_item: Dictionary, _record: Dictionary) -> void:
 
 func _test_catalog(service: Node) -> void:
 	var catalog: Array = service.get_catalog()
-	assert(catalog.size() == 28, "Expected 28 land, sea and air military entries")
+	_check(catalog.size() == 28, "Expected 28 land, sea and air military entries")
 	var domains := {}
 	for entry in catalog:
-		assert(int(entry.get("cost", 0)) > 0)
-		assert(int(entry.get("unlock_level", 0)) >= 1)
-		assert(not str(entry.get("model", "")).is_empty())
+		_check(int(entry.get("cost", 0)) > 0, "Every military entry needs a positive cost")
+		_check(int(entry.get("unlock_level", 0)) >= 1, "Every military entry needs an unlock level")
+		_check(not str(entry.get("model", "")).is_empty(), "Every military entry needs a model path")
 		domains[str(entry.get("domain", ""))] = true
-	assert(domains.size() == 3 and domains.has("land") and domains.has("sea") and domains.has("air"))
+	_check(domains.size() == 3 and domains.has("land") and domains.has("sea") and domains.has("air"), "All three military domains must be represented")
 
 func _test_asset_backed_purchases(service: Node) -> void:
 	service.set_city_level(1)
-	assert(service.can_build("patrol_jeep").get("reason") == "locked")
+	_check(service.can_build("patrol_jeep").get("reason") == "locked", "Locked units must remain unavailable")
 	service.set_city_level(50)
 	for entry in service.get_catalog():
-		assert(FileAccess.file_exists(str(entry.get("model", ""))), "Missing military GLB for " + str(entry.get("id", "")))
+		_check(FileAccess.file_exists(str(entry.get("model", ""))), "Missing military GLB for " + str(entry.get("id", "")))
 	var check: Dictionary = service.can_build("army_headquarters")
-	assert(check.get("ok", false), "Licensed GLB-backed installation should be purchasable")
+	_check(bool(check.get("ok", false)), "Army headquarters GLB should be purchasable: " + str(check))
 	var before := treasury
-	assert(service.build_installation("army_headquarters", Vector2i(1, 1)))
-	assert(treasury == before - 180000, "Installation must debit the shared city treasury")
-	assert(placement_calls == 1, "Installation must use the city placement validator")
+	var built: bool = service.build_installation("army_headquarters", Vector2i(1, 1))
+	_check(built, "Installation purchase should succeed")
+	_check(treasury == before - 180000, "Installation must debit the shared city treasury")
+	_check(placement_calls == 1, "Installation must use the city placement validator")
 	before = treasury
-	assert(service.purchase_vehicle("fighter_jet"))
-	assert(treasury == before - 320000, "Vehicle must debit the shared city treasury")
-	assert(registration_calls == 1, "Vehicle must be registered with its domain movement adapter")
+	var purchased: bool = service.purchase_vehicle("fighter_jet")
+	_check(purchased, "Fighter jet purchase should succeed")
+	_check(treasury == before - 320000, "Vehicle must debit the shared city treasury")
+	_check(registration_calls == 1, "Vehicle must be registered with its domain adapter")
 
 func _test_state_round_trip(service: Node) -> void:
 	service.restore_state({
@@ -76,9 +87,12 @@ func _test_state_round_trip(service: Node) -> void:
 		"last_upkeep": 4200
 	})
 	var state: Dictionary = service.serialize_state()
-	assert(state.city_level == 22)
-	assert(state.installations.size() == 1)
-	assert(state.installations[0].upgrade_level == 3, "Upgrade levels must be clamped to 1-3")
-	assert(state.vehicles.size() == 1)
-	assert(state.trained_personnel == 120)
-	assert(state.assigned_personnel == 80)
+	_check(int(state.get("city_level", 0)) == 22, "City level must survive save/load")
+	var installations: Array = state.get("installations", [])
+	var vehicles: Array = state.get("vehicles", [])
+	_check(installations.size() == 1, "Unknown installations must be discarded")
+	if not installations.is_empty():
+		_check(int(installations[0].get("upgrade_level", 0)) == 3, "Upgrade levels must clamp to 1-3")
+	_check(vehicles.size() == 1, "Unknown vehicles must be discarded")
+	_check(int(state.get("trained_personnel", 0)) == 120, "Trained personnel must survive save/load")
+	_check(int(state.get("assigned_personnel", 0)) == 80, "Personnel assignment must survive save/load")
