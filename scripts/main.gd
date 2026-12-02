@@ -1737,8 +1737,15 @@ func _build_harbor(root: Node3D) -> void:
 	port_state = PortOperations.add_berth(port_state, "cargo_" + berth_suffix, "cargo")
 	port_state = PortOperations.add_berth(port_state, "ferry_" + berth_suffix, "passenger")
 	port_state = PortOperations.dock_vessel(port_state, "cargo_ship_" + berth_suffix, "cargo", "cargo_" + berth_suffix, 60)
-	port_state = PortOperations.queue_passengers(port_state, 18)
-	port_state = PortOperations.dock_vessel(port_state, "ferry_" + berth_suffix, "ferry", "ferry_" + berth_suffix, 40)
+	var ferry_id := "ferry_" + berth_suffix
+	var ferry_registered := false
+	for vessel_data in port_state.get("vessels", []):
+		if str(vessel_data.get("id", "")) == ferry_id:
+			ferry_registered = true
+			break
+	if not ferry_registered:
+		port_state = PortOperations.queue_passengers(port_state, 18)
+	port_state = PortOperations.dock_vessel(port_state, ferry_id, "ferry", ferry_id, 40)
 
 
 
