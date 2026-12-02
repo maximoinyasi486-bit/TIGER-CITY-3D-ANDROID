@@ -1449,7 +1449,7 @@ func _spawn_catalog_ship(kind: String) -> void:
 	ships.append(ship)
 	_set_status("%s deployed to the ocean shipping lane." % str(entry.get("name", kind)))
 	if not creative_mode:
-		_save_game()
+		_save_city(false)
 
 
 func _on_build_tool_selected(mode: String) -> void:
