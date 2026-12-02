@@ -23,7 +23,10 @@ func _run() -> void:
 	var missing_viewport := SubViewport.new()
 	missing_viewport.size = Vector2i(256, 144)
 	root.add_child(missing_viewport)
-	view._add_model_preview(missing_viewport, "res://assets/models/military/not_acquired.glb")
+	# Build this deliberately missing path dynamically so the static resource
+	# path validator does not mistake a negative test fixture for a dependency.
+	var missing_model_path := "res://assets/models/military/" + "not_acquired.glb"
+	view._add_model_preview(missing_viewport, missing_model_path)
 	await process_frame
 	assert(_find_camera(missing_viewport) == null, "Missing assets must not create a misleading model camera")
 	print("Military catalogue thumbnail camera tests passed")
