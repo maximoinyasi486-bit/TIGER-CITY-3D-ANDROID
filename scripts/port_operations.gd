@@ -68,24 +68,40 @@ static func advance(source: Dictionary, delta: float) -> Dictionary:
 	var elapsed := maxf(0.0, delta)
 	for vessel_index in state.vessels.size():
 		var vessel: Dictionary = state.vessels[vessel_index]
-		if str(vessel.get("status", "")) != "docked":
-			continue
-		var remaining := maxf(0.0, float(vessel.get("service_remaining", 0.0)) - elapsed)
-		vessel["service_remaining"] = remaining
-		if remaining <= 0.0:
-			if str(vessel.get("type", "")) == "cargo":
-				var delivered := int(vessel.get("capacity", 0))
-				state.cargo_stock += delivered
-				state.cargo_revenue += delivered * 5
-				state.cargo_deliveries += 1
-				vessel["last_service_count"] = delivered
-			elif str(vessel.get("type", "")) == "ferry":
-				var boarded := mini(state.passengers_waiting, int(vessel.get("capacity", 0)))
-				state.passengers_waiting -= boarded
-				state.passenger_revenue += boarded * 3
-				state.passenger_trips += 1
-				vessel["last_service_count"] = boarded
-			vessel["status"] = "ready_to_depart"
+		var status := str(vessel.get("status", ""))
+		if status == "underway":
+			var voyage_left := maxf(0.0, float(vessel.get("voyage_remaining", 0.0)) - elapsed)
+			vessel["voyage_remaining"] = voyage_left
+			if voyage_left <= 0.0:
+				for berth_index in state.berths.size():
+					var berth: Dictionary = state.berths[berth_index]
+					if str(berth.get("id", "")) != str(vessel.get("berth_id", "")):
+						continue
+					if str(berth.get("occupied_by", "")) == "":
+						berth["occupied_by"] = str(vessel.get("id", ""))
+						state.berths[berth_index] = berth
+						vessel["status"] = "docked"
+						vessel["service_remaining"] = 8.0
+					else:
+						vessel["voyage_remaining"] = 2.0
+					break
+		elif status == "docked":
+			var remaining := maxf(0.0, float(vessel.get("service_remaining", 0.0)) - elapsed)
+			vessel["service_remaining"] = remaining
+			if remaining <= 0.0:
+				if str(vessel.get("type", "")) == "cargo":
+					var delivered := int(vessel.get("capacity", 0))
+					state.cargo_stock += delivered
+					state.cargo_revenue += delivered * 5
+					state.cargo_deliveries += 1
+					vessel["last_service_count"] = delivered
+				elif str(vessel.get("type", "")) == "ferry":
+					var boarded := mini(state.passengers_waiting, int(vessel.get("capacity", 0)))
+					state.passengers_waiting -= boarded
+					state.passenger_revenue += boarded * 3
+					state.passenger_trips += 1
+					vessel["last_service_count"] = boarded
+				vessel["status"] = "ready_to_depart"
 		state.vessels[vessel_index] = vessel
 	return state
 
@@ -101,6 +117,7 @@ static func depart(source: Dictionary, vessel_id: String) -> Dictionary:
 				berth["occupied_by"] = ""
 				state.berths[berth_index] = berth
 		vessel["status"] = "underway"
+		vessel["voyage_remaining"] = 10.0
 		state.vessels[vessel_index] = vessel
 		return state
 	return state
