@@ -139,3 +139,16 @@ Active branch: `autonomous/production-roadmap`
 - Implementation commits: `c1dc0d8` (material library), `22e0c76` (regression tests), `42313b5` (main integration), workflow wiring follows in the current head.
 - Verification is pending: Godot 4.4.1 CI must parse/import the project, pass the PBR regression test and complete the existing gameplay/visual audit before this slice can be called verified.
 - Limitations: this is a shared material-response foundation, not a complete texture/ORM import pipeline, not proof that every imported GLB has valid PBR maps, and not an ultra-realistic visual sign-off. No new licensed assets, Android APK or physical-device profiling were produced in this slice. Main remains unchanged.
+
+
+## 2026-12-02 — PBR ORM, GLB provenance audit and port operations (CI pending)
+- Extended `scripts/pbr_material_library.gd` with packed ORM texture support using R=AO, G=roughness, B=metallic; added channel wiring tests.
+- Added neutral authored ORM maps for asphalt, grass and dirt. Existing albedo/normal source maps remain the spatial detail maps; neutral ORM maps are baseline material response, not scanned high-frequency texture content.
+- Updated terrain shader to sample grass/dirt ORM roughness and AO. Road asphalt now applies its ORM map through the shared material helper.
+- Changed world lighting to sky-based ambient contribution and background reflection response, a mobile-compatible baseline rather than screen-space reflections.
+- Added `ASSET_PROVENANCE_MANIFEST.json` and `scripts/validate_glb_assets.py`; CI validates GLB v2 containers, mesh presence, referenced images/buffers and licence-record coverage. Assets without exact provenance are flagged `review_required`, not falsely certified.
+- Added `scripts/port_operations.gd`: exclusive berth occupancy, cargo unloading/revenue, passenger queues/boarding/fare revenue, vessel dispatch and automatic berth turnaround.
+- Added port facilities: authority, container terminal, warehouse, cold storage, ferry terminal, shipyard, coast guard, tugboat depot and marina. Added procedural tug/ferry/patrol/yacht visuals and harbour ferry/tug models.
+- Added player controls for ferry passenger queues and vessel dispatch; port state is saved and restored.
+- Added port regression tests and a CI step. Full validation is pending; do not mark the slice verified until Godot tests, import, gameplay smoke and visual audit pass.
+- Limitations: no navigable waterway graph yet; harbour currently uses fixed berths/service timers. Preview boats are procedural visuals, not provenance-verified high-detail GLBs. Cargo ship provenance remains flagged for review. No APK/device QA or merge to main.
