@@ -64,7 +64,7 @@ func _test_maritime_catalogues() -> void:
 		assert(not kind.is_empty() and not seen.has(kind), "Ship kinds must be unique")
 		seen[kind] = true
 		assert(not str(vessel.get("model", "")).is_empty(), "Every vessel needs an explicit model path")
-	assert(ShipCatalog.get_entry("ship_container").get("model", "") == "res://assets/models/maritime/cargo_ship.glb")
+	assert(ShipCatalog.get_entry("ship_container").get("model", "") == "assets/models/maritime/cargo_ship.glb")
 	assert(ResourceLoader.exists("res://assets/models/maritime/cargo_ship.glb"),
 		"Container ship model must exist before it can be selected")
 
