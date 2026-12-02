@@ -1,15 +1,14 @@
 extends SceneTree
 const BuildingCatalog = preload("res://scripts/building_catalog.gd")
-const MountainBuildingPlots = preload("res://scripts/mountain_building_plots.gd")
+const MainScene = preload("res://scripts/main.gd")
 
 func _initialize() -> void:
 	_test_catalog_integrity()
 	_test_progression_unlocks()
 	_test_building_profiles()
 	_test_category_coverage()
-	_test_mountain_buildings()
-	_test_mountain_plot_layout()
-	print("BUILDING CATALOG TESTS PASSED")
+	_test_flat_terrain_across_world()
+	print("BUILDING CATALOG AND FLAT TERRAIN TESTS PASSED")
 	quit()
 
 func _test_catalog_integrity() -> void:
@@ -52,21 +51,14 @@ func _test_category_coverage() -> void:
 		assert(BuildingCatalog.entries_for_category(category).size() >= int(minimums[category]), "Not enough entries in " + category)
 	assert(BuildingCatalog.CATALOG.size() >= 68, "Catalogue must contain broad SimCity-style variety")
 
-func _test_mountain_plot_layout() -> void:
-	var points := MountainBuildingPlots.candidate_points(4.0)
-	assert(points.size() == 24, "Mountain district should expose 24 deterministic candidate pads")
-	var keys := {}
-	for point in points:
-		var radius := Vector2(point.x, point.z).length()
-		assert(radius >= 64.0 and radius <= 96.0, "Mountain pad must remain inside the prepared hillside district")
-		var key := MountainBuildingPlots.cell_key(point, 4.0)
-		assert(not keys.has(key), "Mountain pad cells must be unique")
-		keys[key] = true
-	assert(MountainBuildingPlots.candidate_points(4.0) == points, "Mountain pad layout must be deterministic")
-
-func _test_mountain_buildings() -> void:
-	assert(BuildingCatalog.is_mountain_building("residential_cottage"))
-	assert(BuildingCatalog.is_mountain_building("residential_villa"))
-	assert(BuildingCatalog.is_mountain_building("hotel"))
-	assert(BuildingCatalog.is_mountain_building("leisure_mountain_resort"))
-	assert(not BuildingCatalog.is_mountain_building("residential_highrise"))
+func _test_flat_terrain_across_world() -> void:
+	var world := MainScene.new()
+	# Sample the full generated terrain extent, including distant map edges.
+	for x in [-540.0, -400.0, -200.0, -96.0, 0.0, 96.0, 200.0, 400.0, 540.0]:
+		for z in [-540.0, -400.0, -200.0, -96.0, 0.0, 96.0, 200.0, 400.0, 540.0]:
+			assert(is_equal_approx(world._terrain_height(x, z), -0.16),
+				"Terrain must remain level at (%s, %s)" % [x, z])
+			assert(is_zero_approx(world._terrain_slope(Vector3(x, 0.0, z))),
+				"Flat terrain must have zero grade at (%s, %s)" % [x, z])
+	assert(world.LAND_LIMIT == 200.0, "Buildable land boundary must remain inside the expanded flat world")
+	world.free()
