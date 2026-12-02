@@ -94,6 +94,9 @@ jobs:
       - name: Run port berth, cargo and passenger regression tests
         run: godot --headless --path . --script res://scripts/tests/test_port_operations.gd
 
+      - name: Run deterministic waterway navigation regression tests
+        run: godot --headless --path . --script res://scripts/tests/test_waterway_router.gd
+
       - name: Import project and validate scripts and GLB assets
         run: |
           godot --version
