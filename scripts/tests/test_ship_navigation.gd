@@ -21,7 +21,7 @@ func _make_connected_service() -> ShipNavigationService:
 func _test_inland_waterway_reaches_ocean_and_berth() -> void:
 	var service := _make_connected_service()
 	var route := service.find_ocean_route_to_berth("main_port")
-	assert(route.size() == 2, "ocean entrance must connect to berth by water")
+	assert(route.size() == 4, "ocean entrance must connect to berth by every intermediate water cell")
 	assert(route[0] == Vector2i(-2, 2))
 	assert(route[route.size() - 1] == Vector2i(-2, -1))
 	for index in range(1, route.size()):
