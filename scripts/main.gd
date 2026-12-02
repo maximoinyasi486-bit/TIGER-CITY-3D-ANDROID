@@ -7,7 +7,7 @@ extends Node3D
 const GRID := 4.0
 const CITY_LIMIT := 96.0
 const SAVE_PATH := "user://tiger_city_save.json"
-const SAVE_VERSION := 5
+const SAVE_VERSION := 6
 const SAVE_TMP_PATH := "user://tiger_city_save.tmp"
 const SAVE_BACKUP_PATH := "user://tiger_city_save.bak"
 const CitySaveStore = preload("res://scripts/city_save_store.gd")
@@ -18,6 +18,8 @@ const RailPassengers = preload("res://scripts/rail_passengers.gd")
 const RailTimetable = preload("res://scripts/rail_timetable.gd")
 const BuildingCatalog = preload("res://scripts/building_catalog.gd")
 const MountainBuildingPlots = preload("res://scripts/mountain_building_plots.gd")
+const MilitaryServiceScript = preload("res://scripts/military/military_service.gd")
+const MilitaryCatalog = preload("res://scripts/military/military_catalog.gd")
 const PLOT_SIZE := 8.0
 const PLOT_PRICE := 3500
 
@@ -43,6 +45,8 @@ const BUILD_COSTS := {
 }
 
 var money := 25000
+var military_service: Node
+var military_units: Array[Node3D] = []
 var population := 0
 var jobs_available := 0
 var employed_citizens := 0
@@ -153,6 +157,11 @@ func _ready() -> void:
 	# handles InputEventScreenTouch directly; allowing both streams can place
 	# a building twice from one physical tap on some devices.
 	Input.emulate_mouse_from_touch = false
+	military_service = MilitaryServiceScript.new()
+	military_service.name = "MilitaryService"
+	add_child(military_service)
+	_configure_military_integrations()
+	military_service.military_alert.connect(_on_military_alert)
 	audio_manager = preload("res://scripts/audio_manager.gd").new()
 	audio_manager.name = "AudioManager"
 	add_child(audio_manager)
@@ -750,6 +759,11 @@ func _setup_ui() -> void:
 	tigress_button.custom_minimum_size = Vector2(140, 42)
 	tigress_button.pressed.connect(_show_tigress_mission)
 	top_row.add_child(tigress_button)
+	var military_button := Button.new()
+	military_button.text = "MILITARY"
+	military_button.custom_minimum_size = Vector2(112, 42)
+	military_button.pressed.connect(_show_military_catalog)
+	top_row.add_child(military_button)
 	mission_claim_button = Button.new()
 	mission_claim_button.text = "CLAIM"
 	mission_claim_button.disabled = true
@@ -1494,6 +1508,17 @@ func _place_at_screen_position(screen_position: Vector2) -> void:
 		_buy_plot(point)
 	elif selected_mode == "erase":
 		_erase_at(point)
+	elif selected_mode.begins_with("military:"):
+		var military_id := selected_mode.trim_prefix("military:")
+		var military_cell := _grid_cell(point.x, point.z)
+		if military_service.build_installation(military_id, military_cell):
+			_spawn_military_installation(military_id, military_cell)
+			_save_city(false)
+			_refresh_stats()
+			_set_status("Military installation deployed: " + military_id.replace("_", " ").to_upper())
+		else:
+			_play_sound("error")
+			_set_status("Military placement failed: check unlock, land, clearance, funds and licensed GLB asset.")
 	else:
 		_place_item(selected_mode, point)
 
@@ -3411,6 +3436,8 @@ func _process(delta: float) -> void:
 		var public_service_cost := _count_kind("clinic") * 28 + _count_kind("school") * 24 + _count_kind("police") * 30 + _count_kind("fire_station") * 32
 		expenses_per_minute = road_cost + transit_cost + utility_cost + public_service_cost
 		money += income_per_minute - expenses_per_minute
+		if is_instance_valid(military_service):
+			military_service.simulate_month()
 		_refresh_stats()
 	_update_daylight()
 
@@ -3919,7 +3946,148 @@ func _refresh_catalog_unlocks() -> void:
 			node.disabled = locked
 			node.modulate = Color(0.48, 0.48, 0.48, 0.72) if locked else Color.WHITE
 
+
+func _configure_military_integrations() -> void:
+	military_service.configure_integrations(
+		func() -> int: return money,
+		func(value: int) -> void: money = maxi(0, value),
+		_military_validate_placement,
+		_register_military_ground_vehicle,
+		_register_military_aircraft,
+		_register_military_vessel
+	)
+
+func _on_military_alert(message: String) -> void:
+	_set_status("MILITARY: " + message)
+
+func _military_validate_placement(item: Dictionary, grid_position: Vector2i) -> Dictionary:
+	var center := Vector3(float(grid_position.x) * GRID, 0.0, float(grid_position.y) * GRID)
+	if absf(center.x) > CITY_LIMIT - GRID or absf(center.z) > CITY_LIMIT - GRID:
+		return {"ok": false, "reason": "outside_city"}
+	if not _is_plot_owned(center):
+		return {"ok": false, "reason": "land_not_owned"}
+	if occupied.has(_cell_key(center)):
+		return {"ok": false, "reason": "occupied"}
+	if _terrain_slope(center) > 0.20:
+		return {"ok": false, "reason": "slope"}
+	if _has_road_clearance(center):
+		return {"ok": false, "reason": "road_clearance"}
+	return {"ok": true}
+
+func _instantiate_military_model(item_id: String) -> Node3D:
+	var item := MilitaryCatalog.get_item(item_id)
+	var model_path := str(item.get("model", ""))
+	if model_path.is_empty() or not ResourceLoader.exists(model_path):
+		return null
+	var packed := load(model_path) as PackedScene
+	if packed == null:
+		return null
+	var instance := packed.instantiate() as Node3D
+	if instance != null:
+		_enhance_model_materials(instance)
+	return instance
+
+func _spawn_military_installation(item_id: String, grid_position: Vector2i) -> void:
+	var model := _instantiate_military_model(item_id)
+	if model == null:
+		push_error("Military GLB unavailable after validated purchase: " + item_id)
+		return
+	var root := Node3D.new()
+	root.name = "Military_" + item_id
+	root.position = Vector3(float(grid_position.x) * GRID, _terrain_height(float(grid_position.x) * GRID, float(grid_position.y) * GRID), float(grid_position.y) * GRID)
+	root.add_child(model)
+	city_items.add_child(root)
+	occupied[_cell_key(root.position)] = true
+	root.set_meta("military_item_id", item_id)
+
+func _spawn_military_vehicle(item: Dictionary, record: Dictionary) -> void:
+	var item_id := str(item.get("id", ""))
+	var model := _instantiate_military_model(item_id)
+	if model == null:
+		push_error("Military vehicle GLB unavailable after validated purchase: " + item_id)
+		return
+	var root := Node3D.new()
+	root.name = "MilitaryUnit_" + item_id
+	root.add_child(model)
+	root.set_meta("military_domain", str(item.get("domain", "")))
+	root.set_meta("military_item_id", item_id)
+	root.position = Vector3(0.0, 0.4, 0.0)
+	city_items.add_child(root)
+	military_units.append(root)
+
+func _register_military_ground_vehicle(item: Dictionary, record: Dictionary) -> void:
+	_spawn_military_vehicle(item, record)
+
+func _register_military_aircraft(item: Dictionary, record: Dictionary) -> void:
+	_spawn_military_vehicle(item, record)
+
+func _register_military_vessel(item: Dictionary, record: Dictionary) -> void:
+	_spawn_military_vehicle(item, record)
+
+func _rebuild_military_assets() -> void:
+	military_units.clear()
+	for installation in military_service.installations:
+		var grid_position: Vector2i = installation.get("grid_position", Vector2i.ZERO)
+		_spawn_military_installation(str(installation.get("id", "")), grid_position)
+	for vehicle in military_service.vehicles:
+		_spawn_military_vehicle(MilitaryCatalog.get_item(str(vehicle.get("id", ""))), vehicle)
+
+func _show_military_catalog() -> void:
+	var popup := PopupPanel.new()
+	popup.name = "MilitaryCatalogPopup"
+	var panel := VBoxContainer.new()
+	panel.custom_minimum_size = Vector2(420, 520)
+	popup.add_child(panel)
+	var heading := Label.new()
+	heading.text = "MILITARY COMMAND • LAND / SEA / AIR"
+	heading.add_theme_font_size_override("font_size", 18)
+	panel.add_child(heading)
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(400, 450)
+	panel.add_child(scroll)
+	var list := VBoxContainer.new()
+	scroll.add_child(list)
+	for item in military_service.get_catalog():
+		var item_id := str(item.get("id", ""))
+		var model_path := str(item.get("model", ""))
+		var available := bool(item.get("unlocked", false)) and ResourceLoader.exists(model_path)
+		var entry_button := Button.new()
+		var domain := str(item.get("domain", "")).to_upper()
+		var kind := str(item.get("kind", "")).to_upper()
+		entry_button.text = "%s • %s • L%d • %s" % [domain, str(item.get("name", item_id)), int(item.get("unlock_level", 1)), str(item.get("cost", 0))]
+		entry_button.disabled = not available
+		if not bool(item.get("unlocked", false)):
+			entry_button.tooltip_text = "Unlocks at city level %d" % int(item.get("unlock_level", 1))
+		elif not ResourceLoader.exists(model_path):
+			entry_button.tooltip_text = "Licensed GLB asset is not installed yet"
+		if kind == "BUILDING":
+			entry_button.pressed.connect(func() -> void:
+				current_mode = "military:" + item_id
+				placement_armed = true
+				popup.hide()
+				_set_status("Select an owned clear plot to place " + str(item.get("name", item_id)))
+			)
+		else:
+			entry_button.pressed.connect(func() -> void:
+				if military_service.purchase_vehicle(item_id):
+					_save_city(false)
+					_refresh_stats()
+					_set_status("Military vehicle purchased: " + str(item.get("name", item_id)))
+				else:
+					_set_status("Vehicle purchase unavailable: verify funds, unlock and licensed GLB.")
+				popup.hide()
+			)
+		list.add_child(entry_button)
+	var close_button := Button.new()
+	close_button.text = "CLOSE"
+	close_button.pressed.connect(popup.hide)
+	panel.add_child(close_button)
+	add_child(popup)
+	popup.popup_centered()
+
 func _refresh_stats() -> void:
+	if is_instance_valid(military_service):
+		military_service.set_city_level(player_level)
 	_refresh_catalog_unlocks()
 	_update_city_services()
 	_update_control_center_report()
@@ -3959,6 +4127,7 @@ func _save_city(show_message := true) -> void:
 		"rail_switch_routes": rail_switch_routes,
 		"rail_fare_revenue": rail_fare_revenue,
 		"owned_plots": owned_plots.keys(),
+		"military": military_service.serialize_state() if is_instance_valid(military_service) else {},
 		"saved_at": Time.get_datetime_string_from_system()
 	}
 	var result: Dictionary = CitySaveStore.write_atomic(payload, SAVE_PATH, SAVE_TMP_PATH, SAVE_BACKUP_PATH)
@@ -3981,6 +4150,9 @@ func _load_city() -> void:
 		return
 	var parsed: Dictionary = result.get("data", {})
 	var recovered_backup := str(result.get("source", "")) == SAVE_BACKUP_PATH
+	if is_instance_valid(military_service):
+		military_service.restore_state(parsed.get("military", {}) if parsed.get("military", {}) is Dictionary else {})
+		military_service.set_city_level(player_level)
 	placed_items.clear()
 	bus_routes.clear()
 	for saved_route in parsed.get("bus_routes", []):
@@ -4022,6 +4194,7 @@ func _load_city() -> void:
 			else:
 				skipped_items += 1
 	_rebuild_city()
+	_rebuild_military_assets()
 	population = clampi(int(parsed.get("population", _count_kind("residential") * 8)), 0, _count_kind("residential") * 12)
 	_refresh_stats()
 	if skipped_items > 0:
