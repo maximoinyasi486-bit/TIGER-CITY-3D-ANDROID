@@ -1,5 +1,6 @@
 extends SceneTree
 const BuildingCatalog = preload("res://scripts/building_catalog.gd")
+const ShipCatalog = preload("res://scripts/ship_catalog.gd")
 const MainScene = preload("res://scripts/main.gd")
 
 func _initialize() -> void:
@@ -7,6 +8,7 @@ func _initialize() -> void:
 	_test_progression_unlocks()
 	_test_building_profiles()
 	_test_category_coverage()
+	_test_maritime_catalogues()
 	_test_flat_terrain_across_world()
 	print("BUILDING CATALOG AND FLAT TERRAIN TESTS PASSED")
 	quit()
@@ -50,6 +52,22 @@ func _test_category_coverage() -> void:
 	for category in minimums:
 		assert(BuildingCatalog.entries_for_category(category).size() >= int(minimums[category]), "Not enough entries in " + category)
 	assert(BuildingCatalog.CATALOG.size() >= 68, "Catalogue must contain broad SimCity-style variety")
+
+func _test_maritime_catalogues() -> void:
+	assert(BuildingCatalog.entries_for_category("Maritime").size() >= 7,
+		"Maritime building catalogue must include port facilities")
+	var vessels := ShipCatalog.entries()
+	assert(vessels.size() >= 8, "Ship catalogue must expose a range of vessel classes")
+	var seen := {}
+	for vessel in vessels:
+		var kind := str(vessel.get("kind", ""))
+		assert(not kind.is_empty() and not seen.has(kind), "Ship kinds must be unique")
+		seen[kind] = true
+		assert(not str(vessel.get("model", "")).is_empty(), "Every vessel needs an explicit model path")
+	assert(ShipCatalog.get_entry("ship_container").get("model", "") == "res://assets/models/maritime/cargo_ship.glb")
+	assert(ResourceLoader.exists("res://assets/models/maritime/cargo_ship.glb"),
+		"Container ship model must exist before it can be selected")
+
 
 func _test_flat_terrain_across_world() -> void:
 	var world := MainScene.new()
