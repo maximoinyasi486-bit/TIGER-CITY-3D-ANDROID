@@ -63,7 +63,8 @@ static func get_asset_quality_report() -> Dictionary:
 	var shared_entries: Array[String] = []
 	for item_id in ITEMS:
 		var model_path := str(ITEMS[item_id].get("model", ""))
-		model_usage[model_path] = int(model_usage.get(model_path, 0)) + 1
+		if not model_path.is_empty():
+			model_usage[model_path] = int(model_usage.get(model_path, 0)) + 1
 	for item_id in ITEMS:
 		var model_path := str(ITEMS[item_id].get("model", ""))
 		if not model_path.is_empty() and int(model_usage.get(model_path, 0)) > 1:
