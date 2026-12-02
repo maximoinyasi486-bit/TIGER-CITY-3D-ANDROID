@@ -169,3 +169,13 @@ Deliver a stable, polished Android-first 3D city builder with deep construction,
 - [x] Make canal construction free and exempt from plot purchase and player-level gates.
 - [x] Register placed segments with the waterway network and persistent city placement records.
 - [ ] Validate canal geometry, waterway connectivity, save/rebuild and vessel navigation in Godot CI and visual evidence.
+
+
+## 2026-12-02 — Canal construction and player-waterway navigation
+- [x] Record the actual water width for every placed canal cell and reject routes that do not fit the narrowest segment.
+- [x] Add drag-to-build on mouse and touch with gap-free grid interpolation and orientation-aware straight pieces.
+- [x] Add four L-corner catalogue pieces and a T-junction with continuous central water/bed geometry.
+- [x] Persist all free canal, horizontal wide/narrow, corner and junction pieces through save/load.
+- [x] Route the canal motorboat over the live waterway network instead of a hard-coded straight line.
+- [ ] Pass current-head Godot CI, including the visual audit that asserts a boat traverses and moves along a player-built canal extension.
+- [ ] Inspect the uploaded screenshot artifact and confirm the canal boat, water surface and connector joins are visually sound.
