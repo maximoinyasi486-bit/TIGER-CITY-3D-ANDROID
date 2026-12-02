@@ -9,7 +9,7 @@ const CITY_LIMIT := 96.0
 const LAND_LIMIT := 200.0
 const WORLD_LIMIT := 520.0
 const SAVE_PATH := "user://tiger_city_save.json"
-const SAVE_VERSION := 5
+const SAVE_VERSION := 6
 const SAVE_TMP_PATH := "user://tiger_city_save.tmp"
 const SAVE_BACKUP_PATH := "user://tiger_city_save.bak"
 const CitySaveStore = preload("res://scripts/city_save_store.gd")
@@ -20,6 +20,7 @@ const RailPassengers = preload("res://scripts/rail_passengers.gd")
 const RailTimetable = preload("res://scripts/rail_timetable.gd")
 const BuildingCatalog = preload("res://scripts/building_catalog.gd")
 const ShipCatalog = preload("res://scripts/ship_catalog.gd")
+const ShipNavigation = preload("res://scripts/ship_navigation_service.gd")
 const PLOT_SIZE := 8.0
 const PLOT_PRICE := 3500
 
@@ -82,6 +83,7 @@ var rail_station_waiting: Dictionary = {}
 var rail_fare_revenue: int = 0
 var trains: Array[Node3D] = []
 var ships: Array[Node3D] = []
+var ship_navigation: ShipNavigation
 var street_lights: Array[SpotLight3D] = []
 var surface_texture_cache: Dictionary = {}
 var terrain_broad_noise: FastNoiseLite
@@ -206,7 +208,6 @@ func _setup_world() -> void:
 	add_child(city_items)
 	_create_terrain_mesh()
 	_create_ocean_water()
-	_create_ocean_ships()
 	_create_terrain_rock_assets()
 	_create_terrain_vegetation()
 	# Do not place a fixed-height curb along the city perimeter: the terrain
@@ -215,6 +216,7 @@ func _setup_world() -> void:
 	_initialize_starting_plots()
 	_create_plot_overlay()
 	_create_starting_roads()
+	_setup_ship_navigation()
 	_create_starting_district()
 	_create_neighboring_cities()
 
@@ -253,9 +255,11 @@ func _create_ocean_ships() -> void:
 	for index in vessel_models.size():
 		var ship := Node3D.new()
 		ship.name = str(vessel_models[index].name)
-		ship.position = Vector3(-210.0 + float(index) * 220.0, 0.16, 330.0 + float(index) * 46.0)
+		ship.position = Vector3(-48.0, 0.16, 264.0) if index == 0 else Vector3(10.0, 0.16, 376.0)
 		ship.set_meta("ocean_ship", true)
 		ship.set_meta("ocean_lane_z", ship.position.z)
+		if index == 0:
+			ship.set_meta("navigation_vessel_id", "cargo_ship_01")
 		var ship_path := str(vessel_models[index].path)
 		if ResourceLoader.exists(ship_path):
 			var ship_scene := load(ship_path) as PackedScene
@@ -270,6 +274,30 @@ func _create_ocean_ships() -> void:
 			push_error("Required ocean vessel model failed to load: " + ship_path)
 		city_items.add_child(ship)
 		ships.append(ship)
+
+
+func _setup_ship_navigation() -> void:
+	# Rebuild the navigable graph from the actual canal tiles in the live scene.
+	# Canal meshes are four metres long; rotated east-west segments are sampled
+	# along their local Z axis after applying the node's world transform.
+	ship_navigation = ShipNavigation.new()
+	for child in city_items.get_children():
+		if not child is Node3D or not str(child.name).begins_with("Canal_"):
+			continue
+		var canal := child as Node3D
+		var axis := Vector3(0.0, 0.0, GRID).rotated(Vector3.UP, canal.rotation.y)
+		var cell := ship_navigation.world_to_cell(canal.global_position)
+		var next_cell := ship_navigation.world_to_cell(canal.global_position + axis)
+		var center := cell
+		ship_navigation.register_water_cell(center, Vector3(canal.global_position.x, 0.16, canal.global_position.z))
+		ship_navigation.register_water_cell(next_cell, Vector3(canal.global_position.x + axis.x, 0.16, canal.global_position.z + axis.z))
+	# The southern canal mouth opens into the ocean; this short approach is
+	# deliberately registered as water, not as a straight-line shortcut.
+	ship_navigation.connect_water_run(Vector2i(-12, 60), Vector2i(-12, 66))
+	ship_navigation.register_ocean_cell(Vector2i(-12, 66))
+	ship_navigation.register_berth("main_port_berth", Vector2i(-12, 60))
+	ship_navigation.register_vessel("cargo_ship_01", 80)
+	ship_navigation.dispatch_to_berth("cargo_ship_01", "main_port_berth")
 
 
 func _make_terrain_texture() -> Texture2D:
@@ -2627,20 +2655,7 @@ func _build_harbor(root: Node3D) -> void:
 	basin.position = Vector3(0, 0.12, -1.15)
 	basin.material_override = _material(Color(0.05, 0.34, 0.48, 0.82), 0.25, 0.18)
 	root.add_child(basin)
-	var ship := Node3D.new()
-	ship.name = "HarborShip"
-	ship.position = Vector3(0, 0.22, -1.15)
-	var ship_path := "res://assets/models/maritime/cargo_ship.glb"
-	if ResourceLoader.exists(ship_path):
-		var ship_scene := load(ship_path) as PackedScene
-		if ship_scene:
-			ship.add_child(ship_scene.instantiate())
-	if ship.get_child_count() == 0:
-		_box(ship, Vector3(1.65, 0.28, 0.58), Vector3.ZERO, Color(0.12, 0.18, 0.23), 0.25, 0.3)
-		_box(ship, Vector3(0.62, 0.48, 0.48), Vector3(-0.22, 0.34, 0), Color(0.86, 0.86, 0.80))
-		_box(ship, Vector3(0.72, 0.08, 0.54), Vector3(-0.2, 0.62, 0), Color(0.82, 0.24, 0.12))
-	root.add_child(ship)
-	ships.append(ship)
+	# The berth is kept clear: the live navigation-controlled cargo vessel docks here.
 
 func _build_progression_building(root: Node3D, kind: String) -> void:
 	var profile: Dictionary = BuildingCatalog.profile(kind)
@@ -3249,6 +3264,7 @@ func _rebuild_city() -> void:
 	for entry in placed_items:
 		_add_city_item(str(entry.kind), Vector3(float(entry.x), 0, float(entry.z)), false)
 	_rebuild_road_surface_network()
+	_setup_ship_navigation()
 	road_network_revision += 1
 
 func _vehicle_wheel(root: Node3D, at: Vector3, radius: float = 0.34) -> void:
@@ -3896,7 +3912,20 @@ func _process(delta: float) -> void:
 	for index in ships.size():
 		var ship := ships[index]
 		if is_instance_valid(ship):
-			if ship.has_meta("canal_boat") and bool(ship.get_meta("canal_boat")):
+			if ship.has_meta("navigation_vessel_id") and ship_navigation != null:
+				var vessel_id := str(ship.get_meta("navigation_vessel_id"))
+				var movement := ship_navigation.advance_vessel(vessel_id, delta, 3.2)
+				if bool(movement.get("ok", false)):
+					var vessel_position: Vector3 = movement.get("position", ship.position)
+					ship.position = vessel_position + Vector3(0.0, sin(Time.get_ticks_msec() * 0.0018) * 0.035, 0.0)
+					var heading: Vector3 = movement.get("direction", Vector3.ZERO)
+					if heading.length_squared() > 0.001:
+						ship.rotation.y = atan2(-heading.z, heading.x)
+					if int(movement.get("state", -1)) == ShipNavigation.VesselState.BERTHED and not bool(ship.get_meta("return_dispatched", false)):
+						ship_navigation.load_berth_cargo(vessel_id, 60)
+						ship_navigation.dispatch_return(vessel_id)
+						ship.set_meta("return_dispatched", true)
+			elif ship.has_meta("canal_boat") and bool(ship.get_meta("canal_boat")):
 				ship.position.x = -43.0 + fposmod(float(ship.get_meta("canal_distance", 0.0)) + delta * 3.2, 86.0)
 				ship.set_meta("canal_distance", float(ship.get_meta("canal_distance", 0.0)) + delta * 3.2)
 				ship.position.y = 0.18 + sin(Time.get_ticks_msec() * 0.0018) * 0.035
@@ -4481,6 +4510,7 @@ func _save_city(show_message := true) -> void:
 		"rail_station_waiting": rail_station_waiting,
 		"rail_switch_routes": rail_switch_routes,
 		"rail_fare_revenue": rail_fare_revenue,
+		"ship_navigation": ship_navigation.save_state() if ship_navigation != null else {},
 		"owned_plots": owned_plots.keys(),
 		"saved_at": Time.get_datetime_string_from_system()
 	}
@@ -4554,6 +4584,10 @@ func _load_city() -> void:
 			else:
 				skipped_items += 1
 	_rebuild_city()
+	var saved_ship_navigation: Variant = parsed.get("ship_navigation", {})
+	if saved_ship_navigation is Dictionary and not saved_ship_navigation.is_empty():
+		if not ship_navigation.load_state(saved_ship_navigation):
+			push_warning("Saved vessel state was invalid; rebuilt navigation from current canals")
 	population = clampi(int(parsed.get("population", _count_kind("residential") * 8)), 0, _count_kind("residential") * 12)
 	_refresh_stats()
 	if skipped_items > 0:

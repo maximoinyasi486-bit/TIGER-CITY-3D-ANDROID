@@ -97,6 +97,17 @@ jobs:
       - name: Run SimCity building catalogue and progression tests
         run: godot --headless --path . --script res://scripts/tests/test_building_catalog.gd
 
+      - name: Run ship navigation, berth cargo and voyage persistence tests
+        run: |
+          set -euo pipefail
+          log_file="$(mktemp)"
+          godot --headless --path . --script res://scripts/tests/test_ship_navigation.gd 2>&1 | tee "$log_file"
+          if grep -E 'SCRIPT ERROR:|Parse Error:|Compile Error:|Failed to load script' "$log_file"; then
+            echo "Godot reported a script or assertion error during ship navigation validation."
+            exit 1
+          fi
+          grep -q 'SHIP_NAVIGATION_TESTS_PASSED' "$log_file" || { echo "Ship navigation regression tests did not report success."; exit 1; }
+
       - name: Run detailed seaport geometry regression tests
         run: |
           set -euo pipefail
@@ -144,6 +155,10 @@ jobs:
       - name: Capture focused seaport facilities screenshot
         run: |
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/port_visual_audit_capture.gd
+
+      - name: Capture and verify full ship voyage with save/load
+        run: |
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/ship_voyage_visual_audit.gd
 
       - name: Analyze screenshot integrity and render sanity
         run: |
