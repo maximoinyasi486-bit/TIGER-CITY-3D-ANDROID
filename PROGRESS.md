@@ -177,3 +177,13 @@ Active branch: `autonomous/production-roadmap`
 - Added the missing `apply_texture_maps()` implementation and tests for ORM red/green/blue channel wiring; updated the terrain shader to consume ORM maps.
 - Corrected the vessel detail meshes to use the material-aware mesh helper.
 - Earlier CI runs were not treated as passed: run [46808725936](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/46808725936) reached import/smoke but visual audit reported these parse errors. Current fix is being revalidated by run [46809495564](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/46809495564).
+
+
+## 2026-12-02 — PBR texture generation, vessel materials and port visual QA (verification pending)
+- Added procedural tiled ORM generation for asphalt, grass, dirt, hull paint and other surface classes. The map channels are R=AO, G=roughness, B=metallic; the generator creates bounded spatial variation instead of using a flat constant map.
+- Added procedural tangent-space normal-map generation and tests. Imported maritime GLB surfaces receive generated hull normal/ORM detail while retaining their imported albedo/material colours.
+- Added city-economy integration: port cargo and passenger revenue is credited to city coins; completed cargo deliveries increment the existing freight mission counter; each port facility contributes upkeep.
+- Added a dedicated port visual audit capture that stages a harbor, connected canals, container terminal, authority office, warehouse, cold storage, ferry terminal, shipyard, coast guard, tugboat depot and marina. CI uploads both the general city screenshot and port screenshot.
+- Added waterway clearance regression coverage and connected the clearance check to live vessel movement.
+- Full prior Godot 4.4.1 run [46809745047](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/46809745047) passed all then-current tests, project import, gameplay smoke test, screenshot capture, screenshot analysis and artifact upload. It predates the latest procedural normal/ORM and dedicated port screenshot additions.
+- Current latest validation run [46810275706](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/46810275706) is pending. No APK/device QA or merge to main.
