@@ -151,3 +151,14 @@ Deliver a stable, polished Android-first 3D city builder with deep construction,
 - [ ] Build production-grade water traffic scheduling, berth approach and collision/clearance model.
 - [ ] Obtain higher-detail maritime GLBs/PBR variants where the low-poly Kenney fleet is not sufficient for close camera views.
 - Legacy `cargo_ship.glb` remains flagged for provenance review and is not used as a verified distribution asset.
+
+
+## 2026-12-02 — PBR procedural maps and port visual/economy integration
+- [x] Generate spatially varied ORM maps (AO/roughness/metallic) for asphalt, terrain and hull materials.
+- [x] Generate tiled procedural normal detail for maritime GLB surfaces.
+- [x] Credit cargo/passenger revenue to city funds and add port facility upkeep.
+- [x] Add safe-passing distance checks for underway vessels.
+- [x] Add dedicated CI harbor screenshot showing port buildings, berths and maritime GLB fleet.
+- [ ] Full validation of the latest procedural texture + port screenshot changes.
+- [ ] Replace low-poly close-up maritime models with higher-detail licensed models where appropriate.
+- [ ] Complete waterway berth approach curves, vessel-draft/width clearance and full multi-vessel scheduling.
