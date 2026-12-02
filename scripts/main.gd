@@ -304,6 +304,9 @@ func _create_ocean_water() -> void:
 			for point in [p00, p01, p10, p10, p01, p11]:
 				sea_surface.set_uv(Vector2(point.x / 24.0, point.z / 24.0))
 				sea_surface.add_vertex(point)
+	# Weld shared grid vertices before normal generation. Without indexing,
+	# every triangle keeps a separate flat normal and the ocean reads as tiles.
+	sea_surface.index()
 	sea_surface.generate_normals()
 	var sea := MeshInstance3D.new()
 	sea.name = "CurvedOpenOcean"
