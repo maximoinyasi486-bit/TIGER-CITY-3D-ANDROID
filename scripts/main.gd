@@ -722,6 +722,10 @@ func _setup_ui() -> void:
 	_add_tool(build_grid, "🚇\nTunnel", "tunnel")
 	_add_tool(build_grid, "🚆\nRail", "rail")
 	_add_tool(build_grid, "▤\nDrain", "drainage")
+	_add_tool(build_grid, "🌊\nCanal N–S", "canal")
+	_add_tool(build_grid, "🌊\nCanal E–W", "canal_x")
+	_add_tool(build_grid, "🌊\nCanal wide", "canal_wide")
+	_add_tool(build_grid, "🌊\nCanal narrow", "canal_narrow")
 	_add_tool(build_grid, "⚓\nHarbor", "harbor")
 	_add_tool(build_grid, "🌉\nBridge", "bridge")
 	_add_tool(build_grid, "⭘\nRoundabout", "roundabout")
@@ -858,7 +862,10 @@ func _on_build_tool_selected(mode: String) -> void:
 		_set_status("Asset preview: " + mode.replace("vehicle_", "").replace("preview_", "").replace("_", " ").capitalize())
 		return
 	_set_mode(mode)
-	_show_asset_preview(mode)
+	if not mode.begins_with("canal"):
+		_show_asset_preview(mode)
+	else:
+		asset_preview_title.text = "WATERWAY SEGMENT • " + mode.replace("_", " ").to_upper() + " • FREE PLACEMENT"
 
 func _asset_scene_path(kind: String) -> String:
 	match kind:
@@ -1140,7 +1147,7 @@ func _intersect_terrain_ray(screen_position: Vector2) -> Variant:
 
 func _place_item(kind: String, point: Vector3) -> void:
 	# Core transport infrastructure is always free and unlocked, even in Career mode.
-	var free_infrastructure := kind in ["road", "road_2lane", "road_4lane", "dirt_road", "rail", "tunnel", "bridge"]
+	var free_infrastructure := kind in ["road", "road_2lane", "road_4lane", "dirt_road", "rail", "tunnel", "bridge", "canal", "canal_x", "canal_wide", "canal_narrow"]
 	var required_level := _required_level(kind)
 	if not creative_mode and not free_infrastructure and player_level < required_level:
 		_set_status("TIGRESS: " + kind.replace("_", " ") + " unlocks at level " + str(required_level))
@@ -1221,8 +1228,10 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 			_build_rail(root)
 		"drainage":
 			_build_drainage(root)
-		"canal":
-			_build_canal(root)
+		"canal", "canal_x", "canal_wide", "canal_narrow":
+			_build_canal(root, kind)
+			if kind == "canal_x":
+				root.rotation.y = PI * 0.5
 		"harbor":
 			_build_harbor(root)
 		"bridge":
@@ -1259,7 +1268,7 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 			root.queue_free()
 			return
 	occupied[_cell_key(point)] = true
-	if kind == "canal":
+	if kind in ["canal", "canal_x", "canal_wide", "canal_narrow"]:
 		var water_key := _cell_key(point)
 		waterway_network[water_key] = Vector3(point.x, _terrain_height(point.x, point.z) + 0.16, point.z)
 		_refresh_port_water_routes()
@@ -1649,13 +1658,20 @@ func _build_drainage(root: Node3D) -> void:
 	for z in [-1.5, -0.75, 0.0, 0.75, 1.5]:
 		_box(root, Vector3(0.86, 0.035, 0.07), Vector3(0, 0.50, z), Color(0.24, 0.26, 0.26), 0.5, 0.45)
 
-func _build_canal(root: Node3D) -> void:
-	# Wide, deep, continuous waterway sized for a small cargo vessel or boat.
-	_box(root, Vector3(4.0, 0.28, GRID), Vector3(0, -0.34, 0), Color(0.38, 0.32, 0.23), 0.0, 0.98)
-	_box(root, Vector3(2.85, 0.12, GRID), Vector3(0, 0.10, 0), Color(0.035, 0.34, 0.52), 0.18, 0.12)
+func _build_canal(root: Node3D, kind: String = "canal") -> void:
+	# Modular canal pieces with matching bed, water and embankments. Widths
+	# are deliberately distinct so players can choose a boat-sized channel.
+	var water_width := 2.85
+	if kind == "canal_narrow":
+		water_width = 2.05
+	elif kind == "canal_wide":
+		water_width = 4.35
+	var bank_width := water_width + 1.15
+	_box(root, Vector3(bank_width, 0.28, GRID), Vector3(0, -0.34, 0), Color(0.38, 0.32, 0.23), 0.0, 0.98)
+	_box(root, Vector3(water_width, 0.12, GRID), Vector3(0, 0.10, 0), Color(0.035, 0.34, 0.52), 0.18, 0.12)
 	for side in [-1.0, 1.0]:
-		_box(root, Vector3(0.58, 0.42, GRID), Vector3(side * 1.68, 0.02, 0), Color(0.48, 0.40, 0.28), 0.0, 0.96)
-		_box(root, Vector3(0.10, 0.32, GRID), Vector3(side * 1.37, 0.10, 0), Color(0.42, 0.43, 0.40), 0.0, 0.9)
+		_box(root, Vector3(0.58, 0.42, GRID), Vector3(side * (water_width * 0.5 + 0.29), 0.02, 0), Color(0.48, 0.40, 0.28), 0.0, 0.96)
+		_box(root, Vector3(0.10, 0.32, GRID), Vector3(side * (water_width * 0.5 + 0.08), 0.10, 0), Color(0.42, 0.43, 0.40), 0.0, 0.9)
 
 func _build_bridge(root: Node3D) -> void:
 	# Repeatable reinforced concrete bridge deck with continuous edge barriers,
