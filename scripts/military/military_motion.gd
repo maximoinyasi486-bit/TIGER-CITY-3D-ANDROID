@@ -2,7 +2,7 @@ extends RefCounted
 class_name MilitaryMotion
 ## Deterministic waypoint motion shared by aircraft and naval vessels.
 
-static func advance_route(points: Array[Vector3], distance: float, speed: float, delta: float, loop_route: bool = true) -> Dictionary:
+static func advance_route(points: Array, distance: float, speed: float, delta: float, loop_route: bool = true) -> Dictionary:
 	if points.size() < 2:
 		return {"position": points[0] if not points.is_empty() else Vector3.ZERO, "distance": 0.0, "segment": 0}
 	var lengths: Array[float] = []
