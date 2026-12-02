@@ -1,0 +1,24 @@
+extends SceneTree
+
+const Waterways = preload("res://scripts/waterway_router.gd")
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _expect(value: bool, message: String) -> void:
+	if not value:
+		push_error("WATERWAY ROUTER TEST FAILED: " + message)
+		quit(1)
+
+func _run() -> void:
+	var straight := {"0:0": Vector3(0, 0, 0), "1:0": Vector3(4, 0, 0), "2:0": Vector3(8, 0, 0)}
+	_expect(Waterways.find_path(straight, "0:0", "2:0") == ["0:0", "1:0", "2:0"], "straight channel should route all cells")
+	var bend := {"0:0": Vector3.ZERO, "1:0": Vector3(4, 0, 0), "1:1": Vector3(4, 0, 4), "2:1": Vector3(8, 0, 4)}
+	_expect(Waterways.find_path(bend, "0:0", "2:1") == ["0:0", "1:0", "1:1", "2:1"], "turning channel should route around the bend")
+	var split := {"0:0": Vector3.ZERO, "1:0": Vector3(4, 0, 0), "8:8": Vector3(32, 0, 32)}
+	_expect(Waterways.find_path(split, "0:0", "8:8").is_empty(), "disconnected waterways must not invent a route")
+	_expect(Waterways.nearest_key(bend, Vector3(3.8, 0, 0.2)) == "1:0", "nearest channel node should be selected")
+	_expect(Waterways.farthest_reachable_key(bend, "0:0") == "2:1", "farthest reachable endpoint should be deterministic")
+	_expect(Waterways.find_path(bend, "missing", "2:1").is_empty(), "unknown start should return no path")
+	print("WATERWAY ROUTER TESTS: PASS (straight, bends, disconnected channels, nearest berth node and deterministic farthest endpoint)")
+	quit(0)
