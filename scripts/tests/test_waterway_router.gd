@@ -18,6 +18,8 @@ func _run() -> void:
 	var split := {"0:0": Vector3.ZERO, "1:0": Vector3(4, 0, 0), "8:8": Vector3(32, 0, 32)}
 	_expect(Waterways.find_path(split, "0:0", "8:8").is_empty(), "disconnected waterways must not invent a route")
 	_expect(Waterways.nearest_key(bend, Vector3(3.8, 0, 0.2)) == "1:0", "nearest channel node should be selected")
+	var elevation_variant := {"0:0": Vector3(0, 80, 0), "1:0": Vector3(4, 0, 0)}
+	_expect(Waterways.nearest_key(elevation_variant, Vector3(0.1, 0, 0)) == "0:0", "nearest waterway cell must use horizontal distance, not terrain elevation")
 	_expect(Waterways.farthest_reachable_key(bend, "0:0") == "2:1", "farthest reachable endpoint should be deterministic")
 	_expect(Waterways.find_path(bend, "missing", "2:1").is_empty(), "unknown start should return no path")
 	_expect(not Waterways.has_clearance(Vector3(1, 0, 0), [Vector3.ZERO], 2.2), "nearby vessel must block unsafe passing")
