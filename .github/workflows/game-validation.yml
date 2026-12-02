@@ -91,6 +91,9 @@ jobs:
       - name: Run rail block, signal, switch and station regression tests
         run: godot --headless --path . --script res://scripts/tests/test_rail_operations.gd
 
+      - name: Run port berth, cargo and passenger regression tests
+        run: godot --headless --path . --script res://scripts/tests/test_port_operations.gd
+
       - name: Import project and validate scripts and GLB assets
         run: |
           godot --version
