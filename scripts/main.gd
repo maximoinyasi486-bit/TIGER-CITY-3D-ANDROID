@@ -19,6 +19,7 @@ const RailOperations = preload("res://scripts/rail_operations.gd")
 const RailPassengers = preload("res://scripts/rail_passengers.gd")
 const RailTimetable = preload("res://scripts/rail_timetable.gd")
 const BuildingCatalog = preload("res://scripts/building_catalog.gd")
+const ShipCatalog = preload("res://scripts/ship_catalog.gd")
 const PLOT_SIZE := 8.0
 const PLOT_PRICE := 3500
 
@@ -950,6 +951,12 @@ func _setup_ui() -> void:
 	industry_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	industry_tab.pressed.connect(_show_industries_catalogue)
 	catalogue_tabs.add_child(industry_tab)
+	var ships_tab := Button.new()
+	ships_tab.name = "ShipsCatalogueTab"
+	ships_tab.text = "🚢 SHIPS"
+	ships_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ships_tab.pressed.connect(_show_ships_catalogue)
+	catalogue_tabs.add_child(ships_tab)
 	build_scroll = ScrollContainer.new()
 	build_scroll.custom_minimum_size = Vector2(0, 320)
 	build_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -1105,7 +1112,7 @@ func _add_catalog_tool(parent: Control, entry: Dictionary) -> void:
 	var kind := str(entry.get("kind", ""))
 	var level := int(entry.get("level", 1))
 	var category := str(entry.get("category", "BUILD"))
-	var category_icon := "🏠" if category == "Residential" else "🏬" if category == "Commercial" else "🏭" if category == "Industrial" else "🌳" if category == "Leisure" else "🎓" if category == "Education" else "🚉" if category == "Transport" else "🚑" if category == "Public Services" else "⚡"
+	var category_icon := "🏠" if category == "Residential" else "🏬" if category == "Commercial" else "🏭" if category == "Industrial" else "🌳" if category == "Leisure" else "🎓" if category == "Education" else "🚉" if category == "Transport" else "🚑" if category == "Public Services" else "🚢" if category == "Maritime" else "⚡"
 	var button := Button.new()
 	button.text = category_icon + "\n" + str(entry.get("name", kind)) + "\nLV " + str(level)
 	button.custom_minimum_size = Vector2(78, 62)
@@ -1305,6 +1312,144 @@ func _show_industries_catalogue() -> void:
 		if not unlocked:
 			card.modulate = Color(0.48, 0.48, 0.48, 0.82)
 	_set_status("Industry catalogue: %d of %d factories unlocked at city level %d." % [mini(8, maxi(0, player_level - 1) / 2 + 1), 8, player_level])
+
+
+func _show_ships_catalogue() -> void:
+	industry_catalogue_active = false
+	if not is_instance_valid(build_scroll):
+		return
+	for child in build_scroll.get_children():
+		if child == build_grid:
+			build_grid.visible = false
+		else:
+			child.queue_free()
+	var catalogue := VBoxContainer.new()
+	catalogue.name = "ShipsCatalogue"
+	catalogue.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	build_scroll.add_child(catalogue)
+	var intro := Label.new()
+	intro.text = "MARITIME FLEET • CHOOSE YOUR VESSEL\nShips require a verified 3D model before they can be purchased."
+	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	catalogue.add_child(intro)
+	for entry in ShipCatalog.entries():
+		var kind := str(entry.get("kind", ""))
+		var model_path := str(entry.get("model", ""))
+		var model_available := model_path != "" and ResourceLoader.exists(model_path)
+		var unlocked := creative_mode or player_level >= int(entry.get("level", 1))
+		var selectable := model_available and unlocked
+		var card := PanelContainer.new()
+		card.custom_minimum_size = Vector2(0, 148)
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_style_catalogue_card(card, selectable)
+		catalogue.add_child(card)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		card.add_child(row)
+		var thumb := SubViewportContainer.new()
+		thumb.custom_minimum_size = Vector2(104, 112)
+		thumb.stretch = true
+		row.add_child(thumb)
+		var view := SubViewport.new()
+		view.size = Vector2i(208, 224)
+		view.transparent_bg = false
+		view.render_target_update_mode = SubViewport.UPDATE_ONCE
+		thumb.add_child(view)
+		var root := Node3D.new()
+		view.add_child(root)
+		var details := VBoxContainer.new()
+		details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(details)
+		var title := Label.new()
+		title.text = str(entry.get("name", kind))
+		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		details.add_child(title)
+		var description := Label.new()
+		description.text = str(entry.get("description", "Maritime vessel"))
+		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		details.add_child(description)
+		var status := Label.new()
+		if not model_available:
+			status.text = "MODEL NOT IMPORTED • NOT SELECTABLE"
+			status.add_theme_color_override("font_color", Color(1.0, 0.62, 0.35))
+		elif not unlocked:
+			status.text = "LOCKED • REACH LEVEL %d" % int(entry.get("level", 1))
+		else:
+			status.text = "READY • %d COINS" % int(entry.get("cost", 0))
+		status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		details.add_child(status)
+		if model_available:
+			var packed := load(model_path) as PackedScene
+			if packed:
+				var model := packed.instantiate() as Node3D
+				if model:
+					model.scale = Vector3.ONE * 0.34
+					_orient_asset_forward_x(model)
+					root.add_child(model)
+					_enhance_model_materials(model)
+					var bounds := _collect_preview_bounds(model)
+					var center := bounds.get_center()
+					var radius := maxf(bounds.size.length() * 0.5, 2.0)
+					var cam := Camera3D.new()
+					cam.position = center + Vector3(radius * 1.5, radius * 0.9, radius * 1.8)
+					cam.look_at(center, Vector3.UP)
+					root.add_child(cam)
+					cam.current = true
+					var light := DirectionalLight3D.new()
+					light.rotation_degrees = Vector3(-38, -25, 0)
+					light.light_energy = 1.5
+					root.add_child(light)
+		else:
+			var missing := Label.new()
+			missing.text = "🚢\n3D MODEL\nPENDING"
+			missing.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			missing.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			missing.add_theme_color_override("font_color", Color(0.72, 0.78, 0.82))
+			root.add_child(missing)
+		var choose := Button.new()
+		choose.text = "SELECT / DEPLOY" if selectable else ("🔒 LEVEL LOCKED" if model_available else "MODEL REQUIRED")
+		choose.disabled = not selectable
+		choose.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		choose.pressed.connect(_spawn_catalog_ship.bind(kind))
+		details.add_child(choose)
+		if not selectable:
+			card.modulate = Color(0.64, 0.66, 0.68, 0.9)
+	_set_status("Ship catalogue: %d vessel types listed; only verified imported models can be deployed." % ShipCatalog.entries().size())
+
+
+func _spawn_catalog_ship(kind: String) -> void:
+	var entry := ShipCatalog.get_entry(kind)
+	if entry.is_empty():
+		return
+	var model_path := str(entry.get("model", ""))
+	if model_path == "" or not ResourceLoader.exists(model_path):
+		_set_status("This vessel is unavailable until its licensed 3D model is imported.")
+		return
+	var cost := int(entry.get("cost", 0))
+	if not creative_mode and money < cost:
+		_set_status("Not enough coins to purchase this vessel.")
+		return
+	if not creative_mode:
+		money -= cost
+	var packed := load(model_path) as PackedScene
+	if packed == null:
+		_set_status("The vessel model could not be loaded.")
+		return
+	var ship := Node3D.new()
+	ship.name = str(entry.get("name", kind)).replace(" ", "") + "_Fleet"
+	ship.position = Vector3(-180.0 + float(ships.size()) * 38.0, 0.16, 350.0)
+	ship.set_meta("ocean_ship", true)
+	ship.set_meta("ship_kind", kind)
+	ship.set_meta("ocean_lane_z", ship.position.z)
+	var model := packed.instantiate() as Node3D
+	if model == null:
+		return
+	_orient_asset_forward_x(model)
+	ship.add_child(model)
+	city_items.add_child(ship)
+	ships.append(ship)
+	_set_status("%s deployed to the ocean shipping lane." % str(entry.get("name", kind)))
+	if not creative_mode:
+		_save_game()
 
 
 func _on_build_tool_selected(mode: String) -> void:
