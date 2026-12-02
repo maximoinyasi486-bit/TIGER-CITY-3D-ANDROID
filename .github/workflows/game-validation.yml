@@ -34,7 +34,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: tiger-city-validation-${{ github.ref }}
+  group: tiger-city-validation-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
@@ -118,6 +118,30 @@ jobs:
             exit 1
           fi
           grep -q 'PORT VISUAL ENHANCER TESTS PASSED' "$log_file" || { echo "Port visual regression test did not report success."; exit 1; }
+
+      - name: Run natural coastline and shoreline variation regression tests
+        run: |
+          set -euo pipefail
+          log_file="$(mktemp)"
+          # A failed SceneTree assertion can otherwise leave headless Godot alive
+          # without reaching quit(); cap this focused regression test explicitly.
+          timeout --signal=TERM --kill-after=10s 120s godot --headless --path . --script res://scripts/tests/test_natural_coastline.gd 2>&1 | tee "$log_file"
+          if grep -E 'SCRIPT ERROR:|Parse Error:|Compile Error:|Failed to load script|ERROR:' "$log_file"; then
+            echo "Godot reported an error during coastline validation."
+            exit 1
+          fi
+          grep -q 'NATURAL COASTLINE TESTS PASSED' "$log_file" || { echo "Natural coastline regression test did not report success."; exit 1; }
+
+      - name: Run multi-frame ocean swell and vessel rocking regression
+        run: |
+          set -euo pipefail
+          log_file="$(mktemp)"
+          timeout --signal=TERM --kill-after=10s 120s godot --headless --path . --script res://tests/water_motion_regression.gd 2>&1 | tee "$log_file"
+          if grep -E 'SCRIPT ERROR:|Parse Error:|Compile Error:|Failed to load script|ERROR:' "$log_file"; then
+            echo "Godot reported an error during water motion validation."
+            exit 1
+          fi
+          grep -q 'WATER_MOTION_AUDIT PASS' "$log_file" || { echo "Water motion regression did not report success."; exit 1; }
 
       - name: Install virtual display for real renderer validation
         run: |

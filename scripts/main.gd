@@ -1,6 +1,6 @@
 extends Node3D
 ## TIGER-CITY-3D — Android-first city builder for Godot 4.4.
-## Procedural 3D city assets are generated at runtime; no placeholder cube-only city.
+## Procedural 3D city assets are generated at runtime; coastal terrain is clipped to a curved natural shoreline.
 ## Heavy traffic uses the repository-generated, material-batched articulated high-detail truck GLB asset; keep the asset import validated.
 ## Rail close-range assets include separately licensed detailed CC0 models; keep their provenance and categories intact.
 
@@ -220,31 +220,103 @@ func _setup_world() -> void:
 	_create_starting_district()
 	_create_neighboring_cities()
 
+
+func _ensure_terrain_noise() -> void:
+	if terrain_broad_noise == null:
+		terrain_broad_noise = FastNoiseLite.new()
+		terrain_broad_noise.seed = 731942
+		terrain_broad_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+		terrain_broad_noise.frequency = 0.018
+		terrain_broad_noise.fractal_octaves = 4
+	if terrain_ridge_noise == null:
+		terrain_ridge_noise = FastNoiseLite.new()
+		terrain_ridge_noise.seed = 29481
+		terrain_ridge_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+		terrain_ridge_noise.frequency = 0.042
+	if terrain_biome_noise == null:
+		terrain_biome_noise = FastNoiseLite.new()
+		terrain_biome_noise.seed = 518207
+		terrain_biome_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+		terrain_biome_noise.frequency = 0.026
+		terrain_biome_noise.fractal_octaves = 3
+
+
+func _coastline_z(world_x: float) -> float:
+	_ensure_terrain_noise()
+	# Large deterministic bays and headlands remain visible at regional camera zoom.
+	# Secondary wavelets and low-frequency noise break up the sinusoidal silhouette.
+	var broad := sin(world_x * 0.0082 + 0.7) * 24.0
+	var secondary := sin(world_x * 0.021 + 1.9) * 10.0
+	var local := sin(world_x * 0.057 - 0.4) * 3.0
+	var noise := terrain_broad_noise.get_noise_2d(world_x * 0.48, 913.0) * 6.0
+	return 222.0 + broad + secondary + local + noise
+
+
 func _create_ocean_water() -> void:
-	# Bring the coast close to the city and overlap the canal mouth with the sea.
-	# The beach is a narrow transition strip; the open-water plane begins just
-	# beyond it so the inland river visibly empties into the ocean beside the port.
+	# Wide, continuous sandy foreshore follows the exact same coast as the terrain cut.
+	# The wider 36 m strip is deliberately readable from the regional and close cameras.
+	const HALF_WIDTH := 540.0
+	const X_STEPS := 720
+	const BEACH_LANDWARD := 24.0
+	const BEACH_SEAWARD := 12.0
+	var beach_surface := SurfaceTool.new()
+	beach_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for x_index in range(X_STEPS):
+		var x0 := -HALF_WIDTH + float(x_index) * (HALF_WIDTH * 2.0 / float(X_STEPS))
+		var x1 := -HALF_WIDTH + float(x_index + 1) * (HALF_WIDTH * 2.0 / float(X_STEPS))
+		var z00 := _coastline_z(x0) - BEACH_LANDWARD
+		var z01 := _coastline_z(x0) + BEACH_SEAWARD
+		var z10 := _coastline_z(x1) - BEACH_LANDWARD
+		var z11 := _coastline_z(x1) + BEACH_SEAWARD
+		var p00 := Vector3(x0, -0.105, z00)
+		var p01 := Vector3(x0, -0.112, z01)
+		var p10 := Vector3(x1, -0.105, z10)
+		var p11 := Vector3(x1, -0.112, z11)
+		for point in [p00, p01, p10, p10, p01, p11]:
+			beach_surface.set_uv(Vector2(point.x / 10.0, point.z / 6.0))
+			beach_surface.add_vertex(point)
+	beach_surface.generate_normals()
 	var beach := MeshInstance3D.new()
-	beach.name = "CoastalBeach"
-	var beach_mesh := PlaneMesh.new()
-	beach_mesh.size = Vector2(1080.0, 8.0)
-	beach.mesh = beach_mesh
-	beach.position = Vector3(0.0, -0.125, 216.0)
-	beach.material_override = _material(Color(0.72, 0.62, 0.43), 0.0, 0.94)
+	beach.name = "NaturalSandyBeach"
+	beach.mesh = beach_surface.commit()
+	beach.material_override = _material(Color(0.86, 0.75, 0.55), 0.0, 0.98)
 	add_child(beach)
+
+	var sea_surface := SurfaceTool.new()
+	sea_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const SEA_ROWS := 300
+	for x_index in range(X_STEPS):
+		var x0 := -HALF_WIDTH + float(x_index) * (HALF_WIDTH * 2.0 / float(X_STEPS))
+		var x1 := -HALF_WIDTH + float(x_index + 1) * (HALF_WIDTH * 2.0 / float(X_STEPS))
+		var shore0 := _coastline_z(x0) + BEACH_SEAWARD
+		var shore1 := _coastline_z(x1) + BEACH_SEAWARD
+		for row in range(SEA_ROWS):
+			var t0 := float(row) / float(SEA_ROWS)
+			var t1 := float(row + 1) / float(SEA_ROWS)
+			var z00 := shore0 + (520.0 - shore0) * t0
+			var z01 := shore0 + (520.0 - shore0) * t1
+			var z10 := shore1 + (520.0 - shore1) * t0
+			var z11 := shore1 + (520.0 - shore1) * t1
+			var p00 := Vector3(x0, -0.105, z00)
+			var p01 := Vector3(x0, -0.105, z01)
+			var p10 := Vector3(x1, -0.105, z10)
+			var p11 := Vector3(x1, -0.105, z11)
+			for point in [p00, p01, p10, p10, p01, p11]:
+				sea_surface.set_uv(Vector2(point.x / 24.0, point.z / 24.0))
+				sea_surface.add_vertex(point)
+	# Weld shared grid vertices before normal generation. Without indexing,
+	# every triangle keeps a separate flat normal and the ocean reads as tiles.
+	sea_surface.index()
+	sea_surface.generate_normals()
 	var sea := MeshInstance3D.new()
-	sea.name = "OpenOcean"
-	var sea_mesh := PlaneMesh.new()
-	sea_mesh.size = Vector2(1080.0, 300.0)
-	sea.mesh = sea_mesh
-	sea.position = Vector3(0.0, -0.105, 370.0)
+	sea.name = "CurvedOpenOcean"
+	sea.mesh = sea_surface.commit()
 	var sea_material := ShaderMaterial.new()
 	sea_material.shader = preload("res://shaders/canal_water.gdshader")
 	sea_material.set_shader_parameter("deep_water", Color(0.008, 0.075, 0.19, 1.0))
 	sea_material.set_shader_parameter("shallow_water", Color(0.025, 0.28, 0.48, 1.0))
 	sea.material_override = sea_material
 	add_child(sea)
-
 
 func _create_ocean_ships() -> void:
 	# Showcase the imported cargo vessel and the CC0 Dutch Ship Medium sailing model.
@@ -258,6 +330,9 @@ func _create_ocean_ships() -> void:
 		ship.position = Vector3(-48.0, 0.16, 264.0) if index == 0 else Vector3(10.0, 0.16, 376.0)
 		ship.set_meta("ocean_ship", true)
 		ship.set_meta("ocean_lane_z", ship.position.z)
+		ship.set_meta("water_base_y", ship.position.y)
+		ship.set_meta("water_hull_length", 16.0 if index == 0 else 9.0)
+		ship.set_meta("water_hull_beam", 4.2 if index == 0 else 2.8)
 		if index == 0:
 			ship.set_meta("navigation_vessel_id", "cargo_ship_01")
 		var ship_path := str(vessel_models[index].path)
@@ -329,6 +404,7 @@ func _terrain_slope(point: Vector3) -> float:
 	return Vector2(dx, dz).length()
 
 func _terrain_color(_height: float, world_x: float, world_z: float) -> Color:
+	_ensure_terrain_noise()
 	# A uniform, level urban plain: no outer rocky ring, foothills or mountain-coloured horizon.
 	var biome := terrain_biome_noise.get_noise_2d(world_x, world_z)
 	var detail := terrain_ridge_noise.get_noise_2d(world_x * 2.6, world_z * 2.6)
@@ -336,22 +412,53 @@ func _terrain_color(_height: float, world_x: float, world_z: float) -> Color:
 	var grass_weight := 1.0 - soil_weight
 	return Color(grass_weight, soil_weight, 0.0, 1.0)
 
+
+func _coastline_intersection(a: Vector3, b: Vector3) -> Vector3:
+	# Solve against the actual curved coast, not the straight chord between
+	# two sampled shoreline values. This prevents vertices leaking into the sea.
+	var low := 0.0
+	var high := 1.0
+	var low_distance := a.z - _coastline_z(a.x)
+	for _iteration in range(28):
+		var middle := (low + high) * 0.5
+		var point := a.lerp(b, middle)
+		var distance := point.z - _coastline_z(point.x)
+		if (distance <= 0.0) == (low_distance <= 0.0):
+			low = middle
+		else:
+			high = middle
+	return a.lerp(b, (low + high) * 0.5)
+
+
+func _append_coastal_terrain_triangle(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
+	_ensure_terrain_noise()
+	var input: Array[Vector3] = [a, b, c]
+	var clipped: Array[Vector3] = []
+	for index in range(input.size()):
+		var current: Vector3 = input[index]
+		var next: Vector3 = input[(index + 1) % input.size()]
+		var current_distance := current.z - _coastline_z(current.x)
+		var next_distance := next.z - _coastline_z(next.x)
+		var current_inside := current_distance <= 0.0
+		var next_inside := next_distance <= 0.0
+		if current_inside:
+			clipped.append(current)
+		if current_inside != next_inside:
+			var denominator := current_distance - next_distance
+			if absf(denominator) > 0.00001:
+				clipped.append(_coastline_intersection(current, next))
+	if clipped.size() < 3:
+		return
+	for index in range(1, clipped.size() - 1):
+		for point in [clipped[0], clipped[index], clipped[index + 1]]:
+			surface.set_color(_terrain_color(point.y, point.x, point.z))
+			surface.set_uv(Vector2(point.x / 34.0, point.z / 34.0))
+			surface.add_vertex(point)
+
+
 func _create_terrain_mesh() -> void:
 	# The entire playable world, including its distant perimeter, is a level plain.
-	terrain_broad_noise = FastNoiseLite.new()
-	terrain_broad_noise.seed = 731942
-	terrain_broad_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
-	terrain_broad_noise.frequency = 0.018
-	terrain_broad_noise.fractal_octaves = 4
-	terrain_ridge_noise = FastNoiseLite.new()
-	terrain_ridge_noise.seed = 29481
-	terrain_ridge_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
-	terrain_ridge_noise.frequency = 0.042
-	terrain_biome_noise = FastNoiseLite.new()
-	terrain_biome_noise.seed = 518207
-	terrain_biome_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
-	terrain_biome_noise.frequency = 0.026
-	terrain_biome_noise.fractal_octaves = 3
+	_ensure_terrain_noise()
 	# Extend the level world far beyond the player's starter-city boundary so
 	# neighboring towns and regional transport corridors are part of the same map.
 	const TERRAIN_HALF_SIZE := 540.0
@@ -368,10 +475,11 @@ func _create_terrain_mesh() -> void:
 			var p10 := Vector3(x1, _terrain_height(x1, z0), z0)
 			var p01 := Vector3(x0, _terrain_height(x0, z1), z1)
 			var p11 := Vector3(x1, _terrain_height(x1, z1), z1)
-			for point in [p00, p01, p10, p10, p01, p11]:
-				surface.set_color(_terrain_color(point.y, point.x, point.z))
-				surface.set_uv(Vector2(point.x / 34.0, point.z / 34.0))
-				surface.add_vertex(point)
+			# Clip each terrain triangle against the interpolated shoreline. This
+			# creates an exact continuous coast edge instead of dropping whole 5 m
+			# grid cells (the source of the previous stair-step silhouette).
+			_append_coastal_terrain_triangle(surface, p00, p01, p10)
+			_append_coastal_terrain_triangle(surface, p10, p01, p11)
 	# Weld identical grid vertices for a continuous flat ground surface.
 	surface.index()
 	surface.generate_normals()
@@ -603,7 +711,7 @@ func _create_neighboring_cities() -> void:
 	var towns := [
 		{"name": "NORTHFIELD", "center": Vector3(0.0, 0.0, -340.0), "seed": 11},
 		{"name": "EASTPORT", "center": Vector3(340.0, 0.0, 0.0), "seed": 23},
-		{"name": "SOUTHGATE", "center": Vector3(0.0, 0.0, 340.0), "seed": 37},
+		{"name": "SOUTHGATE", "center": Vector3(0.0, 0.0, 150.0), "seed": 37},
 		{"name": "WESTHAVEN", "center": Vector3(-340.0, 0.0, 0.0), "seed": 49}
 	]
 	var arterial_material := _material(Color(0.20, 0.21, 0.20), 0.02, 0.88)
@@ -1953,6 +2061,9 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 				root.set_meta("ocean_ship", true)
 				root.set_meta("ship_kind", kind)
 				root.set_meta("ocean_lane_z", point.z)
+				root.set_meta("water_base_y", root.position.y)
+				root.set_meta("water_hull_length", 16.0)
+				root.set_meta("water_hull_beam", 4.2)
 				ships.append(root)
 			elif BuildingCatalog.is_building(kind):
 				_build_progression_building(root, kind)
@@ -2635,6 +2746,9 @@ func _create_canal_boat() -> void:
 	boat.position = Vector3(-43.0, 0.18, 40.0)
 	boat.set_meta("canal_boat", true)
 	boat.set_meta("canal_distance", 0.0)
+	boat.set_meta("water_base_y", boat.position.y)
+	boat.set_meta("water_hull_length", 2.65)
+	boat.set_meta("water_hull_beam", 1.05)
 	_box(boat, Vector3(2.65, 0.34, 1.05), Vector3.ZERO, Color(0.055, 0.12, 0.17), 0.22, 0.28)
 	_box(boat, Vector3(1.35, 0.58, 0.82), Vector3(-0.18, 0.42, 0), Color(0.82, 0.83, 0.78), 0.15, 0.35)
 	_box(boat, Vector3(0.94, 0.30, 0.86), Vector3(-0.18, 0.50, 0), Color(0.035, 0.16, 0.23), 0.25, 0.12)
@@ -3905,6 +4019,44 @@ func _update_traffic(delta: float) -> void:
 			var vehicle_pitch := atan2(front_ground - rear_ground, axle_half_span * 2.0)
 			vehicle.basis = Basis(Vector3.UP, vehicle_yaw) * Basis(Vector3(0, 0, 1), vehicle_pitch)
 
+func _ocean_swell_height(world_xz: Vector2, wave_time: float) -> float:
+	# Must remain numerically identical to ocean_swell() in canal_water.gdshader.
+	var phase_a := world_xz.dot(Vector2(0.86, 0.50).normalized()) * 0.027 - wave_time * 0.82
+	var phase_b := world_xz.dot(Vector2(-0.31, 0.95).normalized()) * 0.043 + wave_time * 0.59
+	var phase_c := world_xz.dot(Vector2(0.98, -0.19).normalized()) * 0.061 - wave_time * 1.07
+	var phase_d := world_xz.dot(Vector2(0.42, -0.91).normalized()) * 0.092 + wave_time * 0.73
+	var phase_e := world_xz.dot(Vector2(-0.77, -0.64).normalized()) * 0.135 - wave_time * 1.21
+	return sin(phase_a) * 0.43 + sin(phase_b) * 0.27 + sin(phase_c) * 0.15 + sin(phase_d) * 0.10 + sin(phase_e) * 0.05
+
+
+func _waterborne_pose(world_position: Vector3, hull_length: float, hull_beam: float, heading_yaw: float, wave_time: float) -> Dictionary:
+	# Deterministic pose calculation is shared by runtime buoyancy and the regression audit.
+	const WAVE_HEIGHT := 1.65
+	var forward := Vector2(cos(heading_yaw), -sin(heading_yaw))
+	var starboard := Vector2(sin(heading_yaw), cos(heading_yaw))
+	var center := Vector2(world_position.x, world_position.z)
+	var half_length := hull_length * 0.5
+	var half_beam := hull_beam * 0.5
+	var center_wave := _ocean_swell_height(center, wave_time)
+	var bow_wave := _ocean_swell_height(center + forward * half_length, wave_time)
+	var stern_wave := _ocean_swell_height(center - forward * half_length, wave_time)
+	var starboard_wave := _ocean_swell_height(center + starboard * half_beam, wave_time)
+	var port_wave := _ocean_swell_height(center - starboard * half_beam, wave_time)
+	return {
+		"heave": center_wave * WAVE_HEIGHT,
+		"pitch": atan2(bow_wave - stern_wave, hull_length),
+		"roll": -atan2(starboard_wave - port_wave, hull_beam)
+	}
+
+
+func _apply_waterborne_motion(vessel: Node3D, base_height: float, hull_length: float, hull_beam: float, heading_yaw: float) -> void:
+	# Sample the same traveling sea at bow, stern, port and starboard.
+	const WAVE_SPEED := 0.62
+	var pose := _waterborne_pose(vessel.position, hull_length, hull_beam, heading_yaw, Time.get_ticks_msec() * 0.001 * WAVE_SPEED)
+	vessel.position.y = base_height + float(pose.heave)
+	vessel.basis = Basis(Vector3.UP, heading_yaw) * Basis(Vector3(0.0, 0.0, 1.0), float(pose.pitch)) * Basis(Vector3(1.0, 0.0, 0.0), float(pose.roll))
+
+
 func _process(delta: float) -> void:
 	_update_traffic(delta)
 	_update_trains(delta)
@@ -3912,30 +4064,35 @@ func _process(delta: float) -> void:
 	for index in ships.size():
 		var ship := ships[index]
 		if is_instance_valid(ship):
+			var base_height := float(ship.get_meta("water_base_y", 0.16))
+			var hull_length := float(ship.get_meta("water_hull_length", 10.0))
+			var hull_beam := float(ship.get_meta("water_hull_beam", 3.0))
+			var heading_yaw := ship.rotation.y
 			if ship.has_meta("navigation_vessel_id") and ship_navigation != null:
 				var vessel_id := str(ship.get_meta("navigation_vessel_id"))
 				var movement := ship_navigation.advance_vessel(vessel_id, delta, 3.2)
 				if bool(movement.get("ok", false)):
 					var vessel_position: Vector3 = movement.get("position", ship.position)
-					ship.position = vessel_position + Vector3(0.0, sin(Time.get_ticks_msec() * 0.0018) * 0.035, 0.0)
+					ship.position.x = vessel_position.x
+					ship.position.z = vessel_position.z
 					var heading: Vector3 = movement.get("direction", Vector3.ZERO)
 					if heading.length_squared() > 0.001:
-						ship.rotation.y = atan2(-heading.z, heading.x)
+						heading_yaw = atan2(-heading.z, heading.x)
 					if int(movement.get("state", -1)) == ShipNavigation.VesselState.BERTHED and not bool(ship.get_meta("return_dispatched", false)):
 						ship_navigation.load_berth_cargo(vessel_id, 60)
 						ship_navigation.dispatch_return(vessel_id)
 						ship.set_meta("return_dispatched", true)
+					_apply_waterborne_motion(ship, base_height, hull_length, hull_beam, heading_yaw)
 			elif ship.has_meta("canal_boat") and bool(ship.get_meta("canal_boat")):
 				ship.position.x = -43.0 + fposmod(float(ship.get_meta("canal_distance", 0.0)) + delta * 3.2, 86.0)
 				ship.set_meta("canal_distance", float(ship.get_meta("canal_distance", 0.0)) + delta * 3.2)
-				ship.position.y = 0.18 + sin(Time.get_ticks_msec() * 0.0018) * 0.035
+				_apply_waterborne_motion(ship, base_height, hull_length, hull_beam, 0.0)
 			elif ship.has_meta("ocean_ship") and bool(ship.get_meta("ocean_ship")):
 				ship.position.x = -270.0 + fposmod(float(ship.position.x) + 270.0 + delta * (4.5 + float(index)), 540.0)
-				ship.position.y = 0.16 + sin(Time.get_ticks_msec() * 0.0015 + float(index)) * 0.055
-				ship.rotation.y = 0.0
+				heading_yaw = 0.0
+				_apply_waterborne_motion(ship, base_height, hull_length, hull_beam, heading_yaw)
 			else:
-				ship.position.y = 0.22 + sin(Time.get_ticks_msec() * 0.0018 + float(index)) * 0.045
-				ship.rotation.y = sin(Time.get_ticks_msec() * 0.0007 + float(index)) * 0.035
+				_apply_waterborne_motion(ship, base_height, hull_length, hull_beam, heading_yaw)
 	autosave_elapsed += delta
 	economy_elapsed += delta
 	day_clock = fposmod(day_clock + delta / 900.0, 1.0)
