@@ -132,6 +132,17 @@ jobs:
           fi
           grep -q 'NATURAL COASTLINE TESTS PASSED' "$log_file" || { echo "Natural coastline regression test did not report success."; exit 1; }
 
+      - name: Run multi-frame ocean swell and vessel rocking regression
+        run: |
+          set -euo pipefail
+          log_file="$(mktemp)"
+          timeout --signal=TERM --kill-after=10s 120s godot --headless --path . --script res://tests/water_motion_regression.gd 2>&1 | tee "$log_file"
+          if grep -E 'SCRIPT ERROR:|Parse Error:|Compile Error:|Failed to load script|ERROR:' "$log_file"; then
+            echo "Godot reported an error during water motion validation."
+            exit 1
+          fi
+          grep -q 'WATER_MOTION_AUDIT PASS' "$log_file" || { echo "Water motion regression did not report success."; exit 1; }
+
       - name: Install virtual display for real renderer validation
         run: |
           sudo apt-get update
