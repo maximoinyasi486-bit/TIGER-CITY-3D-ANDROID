@@ -330,6 +330,9 @@ func _create_ocean_ships() -> void:
 		ship.position = Vector3(-48.0, 0.16, 264.0) if index == 0 else Vector3(10.0, 0.16, 376.0)
 		ship.set_meta("ocean_ship", true)
 		ship.set_meta("ocean_lane_z", ship.position.z)
+		ship.set_meta("water_base_y", ship.position.y)
+		ship.set_meta("water_hull_length", 16.0 if index == 0 else 9.0)
+		ship.set_meta("water_hull_beam", 4.2 if index == 0 else 2.8)
 		if index == 0:
 			ship.set_meta("navigation_vessel_id", "cargo_ship_01")
 		var ship_path := str(vessel_models[index].path)
@@ -2740,6 +2743,9 @@ func _create_canal_boat() -> void:
 	boat.position = Vector3(-43.0, 0.18, 40.0)
 	boat.set_meta("canal_boat", true)
 	boat.set_meta("canal_distance", 0.0)
+	boat.set_meta("water_base_y", boat.position.y)
+	boat.set_meta("water_hull_length", 2.65)
+	boat.set_meta("water_hull_beam", 1.05)
 	_box(boat, Vector3(2.65, 0.34, 1.05), Vector3.ZERO, Color(0.055, 0.12, 0.17), 0.22, 0.28)
 	_box(boat, Vector3(1.35, 0.58, 0.82), Vector3(-0.18, 0.42, 0), Color(0.82, 0.83, 0.78), 0.15, 0.35)
 	_box(boat, Vector3(0.94, 0.30, 0.86), Vector3(-0.18, 0.50, 0), Color(0.035, 0.16, 0.23), 0.25, 0.12)
@@ -4010,6 +4016,37 @@ func _update_traffic(delta: float) -> void:
 			var vehicle_pitch := atan2(front_ground - rear_ground, axle_half_span * 2.0)
 			vehicle.basis = Basis(Vector3.UP, vehicle_yaw) * Basis(Vector3(0, 0, 1), vehicle_pitch)
 
+func _ocean_swell_height(world_xz: Vector2, wave_time: float) -> float:
+	# Keep this equation identical to ocean_swell() in canal_water.gdshader.
+	# The shader displaces the water mesh with this exact traveling swell field.
+	var phase_a := world_xz.dot(Vector2(0.86, 0.50).normalized()) * 0.027 - wave_time * 0.82
+	var phase_b := world_xz.dot(Vector2(-0.31, 0.95).normalized()) * 0.043 + wave_time * 0.59
+	var phase_c := world_xz.dot(Vector2(0.98, -0.19).normalized()) * 0.061 - wave_time * 1.07
+	return sin(phase_a) * 0.54 + sin(phase_b) * 0.30 + sin(phase_c) * 0.16
+
+
+func _apply_waterborne_motion(vessel: Node3D, base_height: float, hull_length: float, hull_beam: float, heading_yaw: float) -> void:
+	# Sample the same wave at bow, stern, port and starboard. Their height
+	# differences drive real heave, pitch and roll instead of unrelated bobbing.
+	const WAVE_SPEED := 0.62
+	const WAVE_HEIGHT := 1.65
+	var wave_time := Time.get_ticks_msec() * 0.001 * WAVE_SPEED
+	var forward := Vector2(cos(heading_yaw), -sin(heading_yaw))
+	var starboard := Vector2(sin(heading_yaw), cos(heading_yaw))
+	var center := Vector2(vessel.position.x, vessel.position.z)
+	var half_length := hull_length * 0.5
+	var half_beam := hull_beam * 0.5
+	var center_wave := _ocean_swell_height(center, wave_time)
+	var bow_wave := _ocean_swell_height(center + forward * half_length, wave_time)
+	var stern_wave := _ocean_swell_height(center - forward * half_length, wave_time)
+	var starboard_wave := _ocean_swell_height(center + starboard * half_beam, wave_time)
+	var port_wave := _ocean_swell_height(center - starboard * half_beam, wave_time)
+	var pitch := atan2(bow_wave - stern_wave, hull_length)
+	var roll := -atan2(starboard_wave - port_wave, hull_beam)
+	vessel.position.y = base_height + center_wave * WAVE_HEIGHT
+	vessel.basis = Basis(Vector3.UP, heading_yaw) * Basis(Vector3(0.0, 0.0, 1.0), pitch) * Basis(Vector3(1.0, 0.0, 0.0), roll)
+
+
 func _process(delta: float) -> void:
 	_update_traffic(delta)
 	_update_trains(delta)
@@ -4017,30 +4054,35 @@ func _process(delta: float) -> void:
 	for index in ships.size():
 		var ship := ships[index]
 		if is_instance_valid(ship):
+			var base_height := float(ship.get_meta("water_base_y", 0.16))
+			var hull_length := float(ship.get_meta("water_hull_length", 10.0))
+			var hull_beam := float(ship.get_meta("water_hull_beam", 3.0))
+			var heading_yaw := ship.rotation.y
 			if ship.has_meta("navigation_vessel_id") and ship_navigation != null:
 				var vessel_id := str(ship.get_meta("navigation_vessel_id"))
 				var movement := ship_navigation.advance_vessel(vessel_id, delta, 3.2)
 				if bool(movement.get("ok", false)):
 					var vessel_position: Vector3 = movement.get("position", ship.position)
-					ship.position = vessel_position + Vector3(0.0, sin(Time.get_ticks_msec() * 0.0018) * 0.035, 0.0)
+					ship.position.x = vessel_position.x
+					ship.position.z = vessel_position.z
 					var heading: Vector3 = movement.get("direction", Vector3.ZERO)
 					if heading.length_squared() > 0.001:
-						ship.rotation.y = atan2(-heading.z, heading.x)
+						heading_yaw = atan2(-heading.z, heading.x)
 					if int(movement.get("state", -1)) == ShipNavigation.VesselState.BERTHED and not bool(ship.get_meta("return_dispatched", false)):
 						ship_navigation.load_berth_cargo(vessel_id, 60)
 						ship_navigation.dispatch_return(vessel_id)
 						ship.set_meta("return_dispatched", true)
+					_apply_waterborne_motion(ship, base_height, hull_length, hull_beam, heading_yaw)
 			elif ship.has_meta("canal_boat") and bool(ship.get_meta("canal_boat")):
 				ship.position.x = -43.0 + fposmod(float(ship.get_meta("canal_distance", 0.0)) + delta * 3.2, 86.0)
 				ship.set_meta("canal_distance", float(ship.get_meta("canal_distance", 0.0)) + delta * 3.2)
-				ship.position.y = 0.18 + sin(Time.get_ticks_msec() * 0.0018) * 0.035
+				_apply_waterborne_motion(ship, base_height, hull_length, hull_beam, 0.0)
 			elif ship.has_meta("ocean_ship") and bool(ship.get_meta("ocean_ship")):
 				ship.position.x = -270.0 + fposmod(float(ship.position.x) + 270.0 + delta * (4.5 + float(index)), 540.0)
-				ship.position.y = 0.16 + sin(Time.get_ticks_msec() * 0.0015 + float(index)) * 0.055
-				ship.rotation.y = 0.0
+				heading_yaw = 0.0
+				_apply_waterborne_motion(ship, base_height, hull_length, hull_beam, heading_yaw)
 			else:
-				ship.position.y = 0.22 + sin(Time.get_ticks_msec() * 0.0018 + float(index)) * 0.045
-				ship.rotation.y = sin(Time.get_ticks_msec() * 0.0007 + float(index)) * 0.035
+				_apply_waterborne_motion(ship, base_height, hull_length, hull_beam, heading_yaw)
 	autosave_elapsed += delta
 	economy_elapsed += delta
 	day_clock = fposmod(day_clock + delta / 900.0, 1.0)
