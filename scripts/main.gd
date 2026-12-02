@@ -294,10 +294,10 @@ func _create_terrain_mesh() -> void:
 	terrain_material.set_shader_parameter("world_tiling", 0.115)
 	terrain_material.set_shader_parameter("grass_albedo_tex", load("res://assets/textures/terrain/grass_albedo.jpg"))
 	terrain_material.set_shader_parameter("grass_normal_tex", load("res://assets/textures/terrain/grass_normal.jpg"))
-	terrain_material.set_shader_parameter("grass_orm_tex", load("res://assets/textures/pbr/grass_orm.svg"))
+	terrain_material.set_shader_parameter("grass_orm_tex", PBRMaterialLibrary.create_orm_texture("vegetation", 128, 23))
 	terrain_material.set_shader_parameter("dirt_albedo_tex", load("res://assets/textures/terrain/dirt_albedo.jpg"))
 	terrain_material.set_shader_parameter("dirt_normal_tex", load("res://assets/textures/terrain/dirt_normal.jpg"))
-	terrain_material.set_shader_parameter("dirt_orm_tex", load("res://assets/textures/pbr/dirt_orm.svg"))
+	terrain_material.set_shader_parameter("dirt_orm_tex", PBRMaterialLibrary.create_orm_texture("dirt", 128, 29))
 	terrain.material_override = terrain_material
 	add_child(terrain)
 
@@ -1388,7 +1388,7 @@ func _road_asphalt_material() -> StandardMaterial3D:
 		asphalt_material_cache.normal_enabled = true
 		asphalt_material_cache.normal_texture = asphalt_normal
 		asphalt_material_cache.normal_scale = 0.32
-	var asphalt_orm := load("res://assets/textures/pbr/asphalt_orm.svg") as Texture2D
+	var asphalt_orm := PBRMaterialLibrary.create_orm_texture("asphalt", 128, 41) as Texture2D
 	PBRMaterialLibrary.apply_texture_maps(asphalt_material_cache, asphalt_albedo, asphalt_normal, asphalt_orm, 0.32)
 	asphalt_material_cache.albedo_color = Color(0.92, 0.92, 0.92)
 	asphalt_material_cache.roughness = 0.91
