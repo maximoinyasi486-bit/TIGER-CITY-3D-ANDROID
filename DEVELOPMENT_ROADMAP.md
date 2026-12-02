@@ -134,3 +134,11 @@ Deliver a stable, polished Android-first 3D city builder with deep construction,
 - [ ] Add container loading/unloading, cold-chain inventory, warehouse logistics, jobs/upkeep and Tigress missions.
 - [ ] Complete full Godot visual review, Android profiling and physical-device QA.
 - Current implementation is pending full CI validation; checked boxes describe code added, not a verified release milestone.
+
+
+## 2026-12-02 — Waterway navigation graph
+- [x] Add deterministic shortest-path routing over connected canal cells.
+- [x] Attach harbor vessel movement to canal routes with endpoint reversal and graph rebuild after placement changes.
+- [ ] Add vessel clearance, safe passing/collision avoidance, approach curves and berth occupancy integration.
+- [ ] Add multi-vessel traffic scheduling, tide/current and passenger/cargo routes.
+- Verification pending on current Godot 4.4.1 workflow.
