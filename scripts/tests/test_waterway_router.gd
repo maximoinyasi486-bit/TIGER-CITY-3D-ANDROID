@@ -29,6 +29,9 @@ func _run() -> void:
 	_expect(Waterways.path_has_width_clearance(["1:0", "2:0"], widths, 2.0, 0.4), "route must fit its narrowest actual canal segment")
 	_expect(not Waterways.path_has_width_clearance(["0:0", "1:0"], widths, 2.0, 0.4), "route must reject a narrow segment even when later segments are wide")
 	_expect(not Waterways.path_has_width_clearance(["missing"], widths, 1.0), "route must reject missing width metadata")
+	var bend_widths := {"0:0": 2.85, "1:0": 2.85, "1:1": 4.35, "2:1": 2.85}
+	_expect(Waterways.path_has_width_clearance(["0:0", "1:0", "1:1", "2:1"], bend_widths, 2.0, 0.4), "boat should fit a player-built bend and T-junction width profile")
+	_expect(not Waterways.path_has_width_clearance(["0:0", "1:0", "1:1", "2:1"], bend_widths, 3.2, 0.4), "wide vessel must be rejected by the narrowest segment")
 	var good_berth_route: Array[Vector3] = [Vector3(0, 0, 0), Vector3(0, 0, 4), Vector3(0, 0, 8)]
 	_expect(Waterways.has_berth_approach(good_berth_route, Vector3(0, 0, 8), Vector3(0, 0, 1), 3.0), "straight aligned berth approach should be accepted")
 	_expect(not Waterways.has_berth_approach(good_berth_route, Vector3(0, 0, 8), Vector3(1, 0, 0), 3.0), "sideways berth approach should be rejected")
