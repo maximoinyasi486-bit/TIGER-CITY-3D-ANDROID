@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
   "branch": "autonomous/production-roadmap",
-  "status": "verification_pending",
+  "status": "verification_retry_pending",
   "last_verified_sha": "b7a903aa4909ace7c5384c4b170a2ed9c1021a06",
-  "last_verification_run_id": 46812908497,
-  "last_verification_conclusion": "success",
+  "last_verification_run_id": 46813421974,
+  "last_verification_conclusion": "cancelled",
   "pending_run_ids": [
     46813421974
   ],
@@ -47,7 +47,7 @@
     "2026-12-02: Validation concurrency now cancels stale same-branch CI runs so the latest commit can be tested without waiting behind obsolete imports."
   ],
   "pending_verification_sha": "f2265bd11305b143b0e1dcdf127769003c719399",
-  "last_verification_sha": "5ae009c1a2cc3c0803dee564d249896ccb7d6f4a",
+  "last_verification_sha": "f2265bd11305b143b0e1dcdf127769003c719399",
   "last_run_attempt": 1,
   "last_successful_verification": "2026-12-02T04:56:12Z",
   "last_observed_steps": {
