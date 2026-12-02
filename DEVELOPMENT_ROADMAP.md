@@ -122,3 +122,15 @@ Deliver a stable, polished Android-first 3D city builder with deep construction,
 - Added deterministic Godot regression coverage and a CI step for the shared surface library.
 - **Still unfinished:** renderer/environment audit, proper ORM texture import and assignment, texture compression/mipmap/texel-density policy, GLB material/UV/normal/scale/licence audit, reflection/shadow tuning, Android profiling and visual comparison captures.
 - This slice is implementation-in-progress only until the new full validation run passes. Do not claim the PBR roadmap or seaport milestone complete.
+
+
+## 2026-12-02 — PBR/asset audit and seaport vertical slice
+- [x] Add packed ORM channel contract and apply terrain/road ORM response (neutral authored maps; detailed source ORM maps remain a future asset task).
+- [x] Add automated GLB container/reference audit and per-category licence provenance manifest.
+- [x] Flag assets with unverified file-level source/licence data rather than treating them as approved redistribution assets.
+- [x] Add port building catalogue and deterministic berth/cargo/passenger service loop with save/load.
+- [ ] Complete waterway navigation graph, route planning, collision/clearance and docking approach paths.
+- [ ] Replace procedural preview boats with provenance-verified high-detail vessel GLBs (cargo, ferry, yacht, patrol, tug and water taxi).
+- [ ] Add container loading/unloading, cold-chain inventory, warehouse logistics, jobs/upkeep and Tigress missions.
+- [ ] Complete full Godot visual review, Android profiling and physical-device QA.
+- Current implementation is pending full CI validation; checked boxes describe code added, not a verified release milestone.
