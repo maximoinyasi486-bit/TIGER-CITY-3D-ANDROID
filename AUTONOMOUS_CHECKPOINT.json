@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "branch": "autonomous/production-roadmap",
-  "status": "verification_pending",
+  "status": "verification_blocked",
   "last_verified_sha": "b7a903aa4909ace7c5384c4b170a2ed9c1021a06",
-  "last_verification_run_id": 46809015679,
+  "last_verification_run_id": 46809173283,
   "last_verification_conclusion": "cancelled",
   "pending_run_ids": [
     46240609439,
@@ -46,7 +46,7 @@
     "2026-12-02: Imported seven pinned Kenney Watercraft Kit GLBs from GoWay commit 4092a33b9ee3275d0e4823a4530152dc74310bbc; workflow 46808909719 passed checksum validation and committed assets plus CC0 provenance. Current Godot CI is pending."
   ],
   "pending_verification_sha": "2c9083f090136f6e4ae99bc339f6e44aeb1ceddd",
-  "last_verification_sha": "9fd9514213f7e6a96e98ae95963c80460d0a4b4c",
+  "last_verification_sha": "845b0cbc92f27541794c945f24da0b16283272af",
   "last_run_attempt": 1,
   "last_successful_verification": "2026-12-02T04:06:55.012Z",
   "last_observed_steps": {
@@ -64,8 +64,8 @@
   "failed_jobs": [],
   "last_implementation_sha": "416eb4092fa1860142d8ca9ffbaefa233ed822af",
   "blocking_failure": {
-    "run_id": 46809015679,
-    "sha": "9fd9514213f7e6a96e98ae95963c80460d0a4b4c",
+    "run_id": 46809173283,
+    "sha": "845b0cbc92f27541794c945f24da0b16283272af",
     "conclusion": "cancelled",
     "attempt": 1,
     "failed_jobs": [],
