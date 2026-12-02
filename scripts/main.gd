@@ -1212,11 +1212,12 @@ func _show_industries_catalogue() -> void:
 		var thumb_radius := maxf(thumb_bounds.size.length() * 0.5, 1.0)
 		var thumb_camera := Camera3D.new()
 		thumb_camera.position = thumb_center + Vector3(thumb_radius * 1.55, thumb_radius * 1.05, thumb_radius * 1.75)
-		thumb_camera.look_at(thumb_center, Vector3.UP)
 		thumb_camera.near = 0.01
 		thumb_camera.far = maxf(200.0, thumb_radius * 12.0)
 		thumb_camera.fov = 42.0
+		# look_at() needs a valid global transform, so attach the camera first.
 		thumb_root.add_child(thumb_camera)
+		thumb_camera.look_at(thumb_center, Vector3.UP)
 		thumb_camera.current = true
 		var thumb_light := DirectionalLight3D.new()
 		thumb_light.rotation_degrees = Vector3(-42, -28, 0)
@@ -1326,11 +1327,12 @@ func _show_asset_preview(kind: String) -> void:
 	var radius := maxf(bounds.size.length() * 0.5, 1.0)
 	var camera_preview := Camera3D.new()
 	camera_preview.position = center + Vector3(radius * 1.45, radius * 0.9, radius * 1.65)
-	camera_preview.look_at(center, Vector3.UP)
 	camera_preview.near = 0.01
 	camera_preview.far = maxf(500.0, radius * 10.0)
 	camera_preview.fov = 42.0
+	# Attach before look_at() so the camera has a valid global transform.
 	preview_root.add_child(camera_preview)
+	camera_preview.look_at(center, Vector3.UP)
 	camera_preview.current = true
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-42, -28, 0)
