@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "branch": "autonomous/production-roadmap",
-  "status": "verification_pending",
+  "status": "ready_for_development",
   "last_verified_sha": "b7a903aa4909ace7c5384c4b170a2ed9c1021a06",
-  "last_verification_run_id": 46811060596,
+  "last_verification_run_id": 46811973576,
   "last_verification_conclusion": "success",
   "pending_run_ids": [
     46240609439,
@@ -14,7 +14,6 @@
     46808373910,
     46808725936,
     46810275706,
-    46811973576,
     46812019514
   ],
   "retry_policy": {
@@ -53,9 +52,9 @@
     "Added four free canal catalogue tools: standard N-S, standard E-W, wide, narrow. Free of coins, level locks and plot purchase; occupied-cell safety retained. Latest Godot CI pending run 46812019514."
   ],
   "pending_verification_sha": "3dbef1b644849ea671bdc6190266a0768109098a",
-  "last_verification_sha": "8afa8cd74f7fc675cebb4b13b135f074d2b0b79b",
+  "last_verification_sha": "def184ea6f5d8585b70f590a88c2b9458c8d38d3",
   "last_run_attempt": 1,
-  "last_successful_verification": "2026-12-02T04:43:40.876Z",
+  "last_successful_verification": "2026-12-02T04:48:41.460Z",
   "last_observed_steps": {
     "Python checkpoint state tests": "success",
     "Godot city save recovery regression tests": "success",
