@@ -69,6 +69,10 @@ func build_port_facility(root: Node3D, kind: String) -> void:
 			_box(root, Vector3(0.12, 3.0, 0.12), Vector3(float(x), 1.8, -1.5), steel)
 		for gate in range(5):
 			_box(root, Vector3(1.2, 1.45, 0.12), Vector3(-4.8 + float(gate) * 2.4, 1.1, 3.2), glass)
+		for mullion in range(10):
+			_box(root, Vector3(0.045, 1.55, 0.10), Vector3(-5.4 + float(mullion) * 1.2, 1.1, 3.28), steel)
+		for bollard_x in [-5.0, -3.0, 3.0, 5.0]:
+			_cylinder(root, 0.13, 0.82, Vector3(bollard_x, 0.82, 5.4), safety)
 		_box(root, Vector3(12.0, 0.12, 0.24), Vector3(0, 0.56, 4.8), safety)
 	elif kind == "port_shipyard":
 		_box(root, Vector3(19.0, 0.18, 15.0), Vector3(0, 0.40, -1.0), asphalt)
