@@ -205,3 +205,14 @@ Active branch: `autonomous/production-roadmap`
 - Placed canal cells register with the existing waterway navigation network and are included in city rebuild/save data through the existing placement recording path.
 - Fixed the old canal preview mapping that incorrectly displayed a cargo ship model; canal selection now shows a waterway placement label instead.
 - Godot CI validation for this catalogue addition is pending.
+
+
+## 2026-12-02 — Player-built canal navigation and construction geometry
+- Added per-cell water-width metadata derived from the selected canal piece (narrow 2.05 m, standard 2.85 m, wide 4.35 m); vessel route assignment checks every cell on the route rather than a single hard-coded channel width.
+- Added mouse and Android touch drag-to-build. Fast pointer movement is interpolated cell-by-cell, and straight pieces are oriented along the drag direction; wide/narrow width is retained for east-west pieces.
+- Added free catalogue pieces for four L-corner orientations and a T-junction. Connector arms overlap the centre basin and adjacent straight tiles; all pieces are registered in the waterway graph.
+- Added zero-cost catalogue entries for all canal piece variants so custom canals and connectors survive save/load and rebuild.
+- Replaced the canal demo boat's fixed straight-line movement with route following over the actual waterway graph. It joins the nearest connected player canal, checks the narrowest segment against its 0.9 m beam, and follows the resulting path.
+- Expanded the CI visual audit to extend the starter canal with a player-built segment, place the canal boat on that extension, assert the route traverses it, and verify the boat moves.
+- Godot CI run [46812908497](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/46812908497) passed all tests, import, gameplay smoke test and existing visual audit for the connector/drag implementation before the final canal-boat movement audit was added. Current full-head validation [46813421974](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/46813421974) is running; boat movement proof is not yet marked passed.
+- Main remains unchanged.
