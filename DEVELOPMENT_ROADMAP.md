@@ -142,3 +142,12 @@ Deliver a stable, polished Android-first 3D city builder with deep construction,
 - [ ] Add vessel clearance, safe passing/collision avoidance, approach curves and berth occupancy integration.
 - [ ] Add multi-vessel traffic scheduling, tide/current and passenger/cargo routes.
 - Verification pending on current Godot 4.4.1 workflow.
+
+
+## 2026-12-02 — CC0 maritime fleet import
+- [x] Import seven watercraft GLBs from pinned GoWay/Kenney source and verify every SHA-256.
+- [x] Add file-level CC0-1.0 provenance record and manifest entry.
+- [x] Use licensed cargo, liner/ferry, tug, motorboat/patrol, sailboat/yacht and fishing models in harbor catalogue/previews.
+- [ ] Build production-grade water traffic scheduling, berth approach and collision/clearance model.
+- [ ] Obtain higher-detail maritime GLBs/PBR variants where the low-poly Kenney fleet is not sufficient for close camera views.
+- Legacy `cargo_ship.glb` remains flagged for provenance review and is not used as a verified distribution asset.
