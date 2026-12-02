@@ -20,6 +20,7 @@ const BuildingCatalog = preload("res://scripts/building_catalog.gd")
 const MountainBuildingPlots = preload("res://scripts/mountain_building_plots.gd")
 const MilitaryServiceScript = preload("res://scripts/military/military_service.gd")
 const MilitaryCatalog = preload("res://scripts/military/military_catalog.gd")
+const MilitaryBaseLayout = preload("res://scripts/military/military_base_layout.gd")
 const MilitaryMotion = preload("res://scripts/military/military_motion.gd")
 const MilitaryCatalogViewScript = preload("res://scripts/military/military_catalog_view.gd")
 const PLOT_SIZE := 8.0
