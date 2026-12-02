@@ -245,10 +245,10 @@ func _coastline_z(world_x: float) -> float:
 	_ensure_terrain_noise()
 	# Large deterministic bays and headlands remain visible at regional camera zoom.
 	# Secondary wavelets and low-frequency noise break up the sinusoidal silhouette.
-	var broad := sin(world_x * 0.0082 + 0.7) * 34.0
-	var secondary := sin(world_x * 0.021 + 1.9) * 16.0
-	var local := sin(world_x * 0.057 - 0.4) * 5.5
-	var noise := terrain_broad_noise.get_noise_2d(world_x * 0.48, 913.0) * 10.0
+	var broad := sin(world_x * 0.0082 + 0.7) * 24.0
+	var secondary := sin(world_x * 0.021 + 1.9) * 10.0
+	var local := sin(world_x * 0.057 - 0.4) * 3.0
+	var noise := terrain_broad_noise.get_noise_2d(world_x * 0.48, 913.0) * 6.0
 	return 222.0 + broad + secondary + local + noise
 
 
