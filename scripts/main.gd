@@ -1920,10 +1920,10 @@ func _build_port_vessel(root: Node3D, vessel_type: String) -> void:
 	_box(root, Vector3(length, 0.34, width), Vector3.ZERO, hull_color, 0.25, 0.34)
 	_box(root, Vector3(length * 0.48, 0.54, width * 0.72), Vector3(-length * 0.12, 0.40, 0), cabin_color, 0.08, 0.48)
 	_box(root, Vector3(length * 0.40, 0.27, width * 0.74), Vector3(-length * 0.12, 0.50, 0), Color(0.045, 0.18, 0.25), 0.18, 0.16)
-	_box(root, Vector3(0.16, 0.28, 0.16), Vector3(-length * 0.38, 0.78, 0), _material(Color(0.14, 0.18, 0.20), 0.72, 0.32))
-	_box(root, Vector3(length * 0.22, 0.10, width * 0.72), Vector3(length * 0.28, 0.22, 0), _material(accent, 0.22, 0.38))
+	_box_material(root, Vector3(0.16, 0.28, 0.16), Vector3(-length * 0.38, 0.78, 0), _material(Color(0.14, 0.18, 0.20), 0.72, 0.32))
+	_box_material(root, Vector3(length * 0.22, 0.10, width * 0.72), Vector3(length * 0.28, 0.22, 0), _material(accent, 0.22, 0.38))
 	for side in [-1.0, 1.0]:
-		_box(root, Vector3(0.08, 0.10, 0.08), Vector3(length * 0.38, 0.28, side * width * 0.34), _material(Color(1.0, 0.82, 0.48), 0.0, 0.24))
+		_box_material(root, Vector3(0.08, 0.10, 0.08), Vector3(length * 0.38, 0.28, side * width * 0.34), _material(Color(1.0, 0.82, 0.48), 0.0, 0.24))
 
 func _build_building(root: Node3D, floors: int, paint: Color, style: String) -> void:
 	var asset_path := "res://assets/models/buildings/residential.glb"
