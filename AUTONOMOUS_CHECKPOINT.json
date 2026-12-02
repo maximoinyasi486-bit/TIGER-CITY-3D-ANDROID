@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
   "branch": "autonomous/production-roadmap",
-  "status": "verification_pending",
+  "status": "ready_for_development",
   "last_verified_sha": "b7a903aa4909ace7c5384c4b170a2ed9c1021a06",
-  "last_verification_run_id": 46811030106,
-  "last_verification_conclusion": "cancelled",
+  "last_verification_run_id": 46810986962,
+  "last_verification_conclusion": "success",
   "pending_run_ids": [
     46240609439,
     46240684043,
@@ -14,7 +14,6 @@
     46808373910,
     46808725936,
     46810275706,
-    46810986962,
     46811060596
   ],
   "retry_policy": {
@@ -54,9 +53,9 @@
     "Added vessel beam metadata and channel-width clearance, increased dynamic passing distance for larger hulls, and directional berth approach validation. New regression cases cover short channels, narrow-channel rejection, and aligned versus sideways berth entry. Godot validation pending runs 46810986962 and 46811060596."
   ],
   "pending_verification_sha": "8afa8cd74f7fc675cebb4b13b135f074d2b0b79b",
-  "last_verification_sha": "9262df77554d2691430f5b997d3765d4310b888d",
+  "last_verification_sha": "a5eb82e06572f465934c54b74b630ea8915a90d1",
   "last_run_attempt": 1,
-  "last_successful_verification": "2026-12-02T04:32:34.208Z",
+  "last_successful_verification": "2026-12-02T04:39:55.093Z",
   "last_observed_steps": {
     "Python checkpoint state tests": "success",
     "Godot city save recovery regression tests": "success",
