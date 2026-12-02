@@ -2633,13 +2633,113 @@ func _build_progression_building(root: Node3D, kind: String) -> void:
 	var floors := int(profile.get("floors", 2))
 	var paint: Color = profile.get("color", Color(0.55, 0.58, 0.62))
 	var style := str(profile.get("style", "civic"))
-	if style == "civic":
+	if str(profile.get("category", "")) == "Maritime":
+		_build_maritime_building(root, kind, floors, paint)
+	elif style == "civic":
 		_build_civic_landmark(root, kind, floors, paint)
 	else:
 		_build_building(root, floors, paint, style)
 	root.set_meta("building_kind", kind)
 	root.set_meta("building_level", int(profile.get("level", 1)))
 	root.set_meta("building_capacity", int(profile.get("capacity", 0)))
+
+
+func _build_maritime_building(root: Node3D, kind: String, floors: int, paint: Color) -> void:
+	# Port facilities use their own architecture language rather than the generic
+	# civic landmark block: marine-grade concrete, steel framing, glazed control
+	# rooms, loading doors and equipment silhouettes are separately modelled.
+	var concrete := _material(Color(0.43, 0.46, 0.46), 0.04, 0.88)
+	var asphalt := _material(Color(0.16, 0.19, 0.20), 0.02, 0.94)
+	var steel := _material(Color(0.22, 0.27, 0.29), 0.78, 0.34)
+	var glass := _material(Color(0.075, 0.24, 0.31), 0.62, 0.19)
+	var trim := _material(paint, 0.22, 0.42)
+	var safety := _material(Color(0.94, 0.57, 0.12), 0.32, 0.48)
+	var deck := _box(root, Vector3(7.7, 0.34, 7.7), Vector3(0, 0.08, 0), Color(0.34, 0.37, 0.37), 0.05, 0.92)
+	deck.material_override = concrete
+	_box_material(root, Vector3(7.35, 0.035, 7.35), Vector3(0, 0.27, 0), asphalt)
+	# Drain channels and edge safety markings make the paved apron read as a
+	# working industrial waterfront rather than a plain coloured foundation.
+	for edge in [-3.45, 3.45]:
+		_box_material(root, Vector3(0.09, 0.045, 7.0), Vector3(edge, 0.31, 0), safety)
+		_box_material(root, Vector3(7.0, 0.045, 0.09), Vector3(0, 0.31, edge), safety)
+	for drain_index in range(5):
+		_box_material(root, Vector3(0.08, 0.025, 0.52), Vector3(-2.4 + float(drain_index) * 1.2, 0.32, 3.05), steel)
+	var height := maxf(2.8, float(floors) * 1.45)
+	var body_width := 5.45
+	var body_depth := 4.35
+	var body_y := 0.34 + height * 0.5
+	var body := _box(root, Vector3(body_width, height, body_depth), Vector3(0, body_y, 0.55), paint, 0.08, 0.76)
+	body.material_override = trim
+	# Continuous glazed bands, deep mullions and a projecting canopy.
+	for side in 2:
+		var z := -1.68 if side == 0 else 2.78
+		_box_material(root, Vector3(4.72, minf(1.05, height * 0.32), 0.055), Vector3(0, 0.34 + minf(1.65, height * 0.48), z), glass)
+		for mullion in range(7):
+			_box_material(root, Vector3(0.045, minf(1.12, height * 0.34), 0.075), Vector3(-2.25 + float(mullion) * 0.75, 0.34 + minf(1.65, height * 0.48), z), steel)
+	_box_material(root, Vector3(6.15, 0.16, 1.15), Vector3(0, 1.85, -2.05), steel)
+	_box_material(root, Vector3(5.85, 0.10, 0.95), Vector3(0, 1.96, -2.05), trim)
+	# Roof plant, ventilation and antenna equipment.
+	for unit_index in range(3):
+		_box_material(root, Vector3(0.72, 0.34, 0.62), Vector3(-1.55 + float(unit_index) * 1.55, 0.54 + height, 0.45), steel)
+		_box_material(root, Vector3(0.48, 0.08, 0.42), Vector3(-1.55 + float(unit_index) * 1.55, 0.76 + height, 0.45), concrete)
+	var mast := _box_material(root, Vector3(0.07, 1.45, 0.07), Vector3(2.2, 1.02 + height, 1.75), steel)
+	_box_material(root, Vector3(0.48, 0.06, 0.06), Vector3(2.2, 1.55 + height, 1.75), safety)
+	# All port variants receive a clear identity through distinct functional
+	# equipment; this is intentionally lightweight for mobile rendering.
+	match kind:
+		"port_container_terminal":
+			for row in range(3):
+				for column in range(3):
+					var container_color := Color(0.68, 0.22, 0.12) if (row + column) % 2 == 0 else Color(0.12, 0.34, 0.48)
+					var container := _box(root, Vector3(1.05, 0.72, 0.82), Vector3(-2.35 + float(column) * 1.65, 0.70 + float(row) * 0.76, -2.55 + float(row % 2) * 1.35), container_color, 0.38, 0.55)
+					container.material_override = _material(container_color, 0.38, 0.55)
+			for x in [-2.65, 2.65]:
+				_box_material(root, Vector3(0.22, 3.6, 0.22), Vector3(x, 2.1, 2.75), steel)
+			_box_material(root, Vector3(5.65, 0.22, 0.28), Vector3(0, 3.82, 2.75), safety)
+			_box_material(root, Vector3(0.18, 0.16, 5.25), Vector3(0, 3.68, 0.15), steel)
+		"port_passenger_terminal":
+			_box_material(root, Vector3(5.2, 0.18, 1.35), Vector3(0, 0.62, -2.95), glass)
+			for gate_index in range(4):
+				_box_material(root, Vector3(0.82, 1.25, 0.10), Vector3(-1.65 + float(gate_index) * 1.1, 0.96, -1.69), glass)
+			_box_material(root, Vector3(5.7, 0.18, 1.0), Vector3(0, 2.45, 2.85), trim)
+		"port_shipyard":
+			_box_material(root, Vector3(6.2, 0.18, 1.15), Vector3(0, 0.52, -2.9), steel)
+			for support_x in [-2.65, 2.65]:
+				_box_material(root, Vector3(0.28, 4.0, 0.28), Vector3(support_x, 2.25, 2.8), safety)
+			_box_material(root, Vector3(5.6, 0.3, 0.34), Vector3(0, 4.25, 2.8), steel)
+		"port_customs":
+			for column in range(5):
+				_box_material(root, Vector3(0.12, 2.0, 0.12), Vector3(-2.0 + float(column), 1.35, -1.8), steel)
+		"port_lighthouse":
+			var tower := CylinderMesh.new()
+			tower.top_radius = 0.48
+			tower.bottom_radius = 0.78
+			tower.height = 6.8
+			var tower_node := MeshInstance3D.new()
+			tower_node.mesh = tower
+			tower_node.position = Vector3(0, 3.72, 0.2)
+			tower_node.material_override = _material(Color(0.84, 0.82, 0.72), 0.02, 0.68)
+			root.add_child(tower_node)
+			_box_material(root, Vector3(1.15, 0.42, 1.15), Vector3(0, 7.18, 0.2), safety)
+		"port_fish_market":
+			for bay in range(3):
+				_box_material(root, Vector3(1.25, 1.25, 0.12), Vector3(-1.65 + float(bay) * 1.65, 1.1, -1.72), glass)
+				_box_material(root, Vector3(1.3, 0.12, 0.18), Vector3(-1.65 + float(bay) * 1.65, 1.82, -1.72), safety)
+		"port_coast_guard":
+			_box_material(root, Vector3(2.2, 0.42, 1.05), Vector3(0, 0.65, -2.85), safety)
+			_box_material(root, Vector3(0.12, 2.2, 0.12), Vector3(2.4, 1.55, 2.35), steel)
+			_box_material(root, Vector3(0.75, 0.10, 0.75), Vector3(2.4, 2.72, 2.35), glass)
+	# Flood-rated exterior lights are low-cost emissive accents, not dynamic lights.
+	var lamp_material := StandardMaterial3D.new()
+	lamp_material.albedo_color = Color(1.0, 0.78, 0.42)
+	lamp_material.emission_enabled = true
+	lamp_material.emission = Color(1.0, 0.48, 0.16)
+	lamp_material.emission_energy_multiplier = 0.7
+	for lamp_x in [-2.7, 2.7]:
+		_box_material(root, Vector3(0.12, 0.12, 0.12), Vector3(lamp_x, 0.48, -2.85), lamp_material)
+	root.set_meta("port_facility", true)
+	root.set_meta("port_kind", kind)
+	root.set_meta("port_floor_area", body_width * body_depth * float(floors))
 
 func _build_civic_landmark(root: Node3D, kind: String, floors: int, paint: Color) -> void:
 	var height := float(floors) * 1.9
