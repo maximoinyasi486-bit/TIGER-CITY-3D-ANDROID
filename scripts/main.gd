@@ -2964,18 +2964,15 @@ func _process(delta: float) -> void:
 						var flat_target := Vector3(target.x, current.y, target.z)
 						var movement := flat_target - current
 						var candidate := current.move_toward(flat_target, delta * 2.8)
-						var blocked := false
+						var underway_positions: Array[Vector3] = []
 						for other in ships:
 							if other == ship or not is_instance_valid(other) or not other.has_meta("port_vessel_id"):
 								continue
-							var other_underway := false
 							for other_data in port_state.get("vessels", []):
-								if str(other_data.get("id", "")) == str(other.get_meta("port_vessel_id", "")):
-									other_underway = str(other_data.get("status", "")) == "underway"
+								if str(other_data.get("id", "")) == str(other.get_meta("port_vessel_id", "")) and str(other_data.get("status", "")) == "underway":
+									underway_positions.append(other.global_position)
 									break
-							if other_underway and candidate.distance_to(other.global_position) < 2.2:
-								blocked = true
-								break
+						var blocked := not WaterwayRouter.has_clearance(candidate, underway_positions, 2.2)
 						if not blocked:
 							ship.global_position = candidate
 							if movement.length_squared() > 0.0001:
