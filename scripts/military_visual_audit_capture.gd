@@ -43,7 +43,7 @@ func _capture() -> void:
 		push_error("Military visual audit: military base GLB has no visible mesh")
 		quit(1)
 		return
-	_frame_camera(Vector3(12.0, 0.0, 12.0), 26.0)
+	_frame_node(base_root, 22.0)
 	if not await _settle_and_save("base"):
 		quit(1)
 		return
@@ -53,15 +53,15 @@ func _capture() -> void:
 		push_error("Military visual audit: fighter aircraft GLB has no visible mesh")
 		quit(1)
 		return
-	_frame_camera(Vector3(0.0, 22.0, 0.0), 76.0)
-	if not await _settle_and_save("aircraft"):
-		quit(1)
-		return
-	var before_air := aircraft.position
+	var before_air := aircraft.global_position
 	for frame_index in 45:
 		await process_frame
-	if aircraft.position.distance_to(before_air) < 0.5:
+	if aircraft.global_position.distance_to(before_air) < 0.5:
 		push_error("Military visual audit: aircraft did not move along its air route")
+		quit(1)
+		return
+	_frame_node(aircraft, 28.0)
+	if not await _settle_and_save("aircraft"):
 		quit(1)
 		return
 	game.call("_spawn_military_vehicle", {"id":"patrol_boat","domain":"sea"}, {"id":"patrol_boat"})
@@ -70,15 +70,15 @@ func _capture() -> void:
 		push_error("Military visual audit: naval vessel GLB has no visible mesh")
 		quit(1)
 		return
-	_frame_camera(Vector3(0.0, 0.0, 40.0), 100.0)
-	if not await _settle_and_save("naval"):
-		quit(1)
-		return
-	var before_sea := vessel.position
+	var before_sea := vessel.global_position
 	for frame_index in 45:
 		await process_frame
-	if vessel.position.distance_to(before_sea) < 0.5:
+	if vessel.global_position.distance_to(before_sea) < 0.5:
 		push_error("Military visual audit: naval vessel did not move along the canal route")
+		quit(1)
+		return
+	_frame_node(vessel, 24.0)
+	if not await _settle_and_save("naval"):
 		quit(1)
 		return
 	print("MILITARY_VISUAL_AUDIT_PASSED catalog=1 base=1 aircraft=1 naval=1 movement=air+sea")
@@ -90,10 +90,11 @@ func _find_military_unit(item_id: String) -> Node3D:
 			return unit
 	return null
 
-func _frame_camera(center: Vector3, distance: float) -> void:
-	pivot.position = center
-	camera.position = Vector3(distance * 0.72, distance * 0.62, distance * 0.72)
-	camera.look_at(pivot.position, Vector3.UP)
+func _frame_node(target: Node3D, distance: float) -> void:
+	var center := target.global_position
+	pivot.global_position = center
+	camera.global_position = center + Vector3(distance * 0.72, distance * 0.62, distance * 0.72)
+	camera.look_at(center, Vector3.UP)
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
 	camera.size = distance
 	camera.far = 500.0
