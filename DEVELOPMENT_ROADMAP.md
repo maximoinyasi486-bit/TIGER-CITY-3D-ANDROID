@@ -179,3 +179,13 @@ Deliver a stable, polished Android-first 3D city builder with deep construction,
 - [x] Route the canal motorboat over the live waterway network instead of a hard-coded straight line.
 - [ ] Pass current-head Godot CI [46813633424](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/46813633424), including the visual audit that asserts a boat traverses a player-built straight, L-corner and east-west channel.
 - [ ] Inspect the uploaded screenshot artifact and confirm the canal boat, water surface and connector joins are visually sound.
+
+
+## 2026-12-02 — Port operations
+- [x] Register port facilities and their compatible berth types in persistent state.
+- [x] Add finite storage capacity for container terminals, warehouses and cold storage.
+- [x] Cap cargo unloading to available capacity and account for overflow without paying revenue for rejected cargo.
+- [x] Expose live port status in the control panel.
+- [x] Add regression coverage for facility idempotency, capacity, overflow and revenue.
+- [ ] Pass latest-head Godot editor import, gameplay smoke test and 3D screenshot audit.
+- [ ] Verify vessel movement between berths and player-built waterways in the captured scene.
