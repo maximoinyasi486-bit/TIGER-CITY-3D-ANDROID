@@ -54,7 +54,11 @@ static func nearest_key(network: Dictionary, point: Vector3) -> String:
 	for key_value in keys:
 		var key := str(key_value)
 		var candidate: Vector3 = network[key]
-		var distance := point.distance_squared_to(candidate)
+		# Channel matching is a map-plane query; terrain/water elevation must not
+		# make a horizontally adjacent canal cell appear farther away.
+		var dx := point.x - candidate.x
+		var dz := point.z - candidate.z
+		var distance := dx * dx + dz * dz
 		if distance < best_distance:
 			best_distance = distance
 			best_key = key
