@@ -221,7 +221,28 @@ func _setup_world() -> void:
 	_create_neighboring_cities()
 
 
+func _ensure_terrain_noise() -> void:
+	if terrain_broad_noise == null:
+		terrain_broad_noise = FastNoiseLite.new()
+		terrain_broad_noise.seed = 731942
+		terrain_broad_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+		terrain_broad_noise.frequency = 0.018
+		terrain_broad_noise.fractal_octaves = 4
+	if terrain_ridge_noise == null:
+		terrain_ridge_noise = FastNoiseLite.new()
+		terrain_ridge_noise.seed = 29481
+		terrain_ridge_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+		terrain_ridge_noise.frequency = 0.042
+	if terrain_biome_noise == null:
+		terrain_biome_noise = FastNoiseLite.new()
+		terrain_biome_noise.seed = 518207
+		terrain_biome_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+		terrain_biome_noise.frequency = 0.026
+		terrain_biome_noise.fractal_octaves = 3
+
+
 func _coastline_z(world_x: float) -> float:
+	_ensure_terrain_noise()
 	# Deterministic broad coves and headlands; the city stays inland while the southern
 	# edge varies naturally instead of following one ruler-straight line.
 	var broad := sin(world_x * 0.0105 + 0.7) * 17.0
@@ -375,6 +396,7 @@ func _terrain_slope(point: Vector3) -> float:
 	return Vector2(dx, dz).length()
 
 func _terrain_color(_height: float, world_x: float, world_z: float) -> Color:
+	_ensure_terrain_noise()
 	# A uniform, level urban plain: no outer rocky ring, foothills or mountain-coloured horizon.
 	var biome := terrain_biome_noise.get_noise_2d(world_x, world_z)
 	var detail := terrain_ridge_noise.get_noise_2d(world_x * 2.6, world_z * 2.6)
@@ -383,7 +405,25 @@ func _terrain_color(_height: float, world_x: float, world_z: float) -> Color:
 	return Color(grass_weight, soil_weight, 0.0, 1.0)
 
 
+func _coastline_intersection(a: Vector3, b: Vector3) -> Vector3:
+	# Solve against the actual curved coast, not the straight chord between
+	# two sampled shoreline values. This prevents vertices leaking into the sea.
+	var low := 0.0
+	var high := 1.0
+	var low_distance := a.z - _coastline_z(a.x)
+	for _iteration in range(28):
+		var middle := (low + high) * 0.5
+		var point := a.lerp(b, middle)
+		var distance := point.z - _coastline_z(point.x)
+		if (distance <= 0.0) == (low_distance <= 0.0):
+			low = middle
+		else:
+			high = middle
+	return a.lerp(b, (low + high) * 0.5)
+
+
 func _append_coastal_terrain_triangle(surface: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
+	_ensure_terrain_noise()
 	var input: Array[Vector3] = [a, b, c]
 	var clipped: Array[Vector3] = []
 	for index in range(input.size()):
@@ -398,7 +438,7 @@ func _append_coastal_terrain_triangle(surface: SurfaceTool, a: Vector3, b: Vecto
 		if current_inside != next_inside:
 			var denominator := current_distance - next_distance
 			if absf(denominator) > 0.00001:
-				clipped.append(current.lerp(next, clampf(current_distance / denominator, 0.0, 1.0)))
+				clipped.append(_coastline_intersection(current, next))
 	if clipped.size() < 3:
 		return
 	for index in range(1, clipped.size() - 1):
@@ -410,20 +450,7 @@ func _append_coastal_terrain_triangle(surface: SurfaceTool, a: Vector3, b: Vecto
 
 func _create_terrain_mesh() -> void:
 	# The entire playable world, including its distant perimeter, is a level plain.
-	terrain_broad_noise = FastNoiseLite.new()
-	terrain_broad_noise.seed = 731942
-	terrain_broad_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
-	terrain_broad_noise.frequency = 0.018
-	terrain_broad_noise.fractal_octaves = 4
-	terrain_ridge_noise = FastNoiseLite.new()
-	terrain_ridge_noise.seed = 29481
-	terrain_ridge_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
-	terrain_ridge_noise.frequency = 0.042
-	terrain_biome_noise = FastNoiseLite.new()
-	terrain_biome_noise.seed = 518207
-	terrain_biome_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
-	terrain_biome_noise.frequency = 0.026
-	terrain_biome_noise.fractal_octaves = 3
+	_ensure_terrain_noise()
 	# Extend the level world far beyond the player's starter-city boundary so
 	# neighboring towns and regional transport corridors are part of the same map.
 	const TERRAIN_HALF_SIZE := 540.0
