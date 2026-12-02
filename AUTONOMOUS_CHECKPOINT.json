@@ -1,13 +1,11 @@
 {
   "schema_version": 1,
   "branch": "autonomous/production-roadmap",
-  "status": "verification_retry_pending",
+  "status": "verification_blocked",
   "last_verified_sha": "b7a903aa4909ace7c5384c4b170a2ed9c1021a06",
   "last_verification_run_id": 46814406999,
   "last_verification_conclusion": "cancelled",
-  "pending_run_ids": [
-    46814406999
-  ],
+  "pending_run_ids": [],
   "retry_policy": {
     "max_attempts": 2,
     "retry_only_failed_jobs": true
@@ -65,5 +63,13 @@
   },
   "last_observed_at": "2026-12-02T04:56:12Z",
   "failed_jobs": [],
-  "last_implementation_sha": "15c7f99c768f4c2fe0519e9a692e2448d96c61b0"
+  "last_implementation_sha": "15c7f99c768f4c2fe0519e9a692e2448d96c61b0",
+  "blocking_failure": {
+    "run_id": 46814406999,
+    "sha": "8207e8a933de359ff5c9560287bf7b00d1cca198",
+    "conclusion": "cancelled",
+    "attempt": 1,
+    "failed_jobs": [],
+    "message": "Automatic retry limit reached or run was cancelled. Inspect the linked job logs, fix the cause and push a new commit."
+  }
 }
