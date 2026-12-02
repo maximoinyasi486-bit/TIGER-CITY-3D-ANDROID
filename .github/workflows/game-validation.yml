@@ -148,6 +148,10 @@ jobs:
         run: |
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/port_visual_audit_capture.gd
 
+      - name: Capture and verify full ship voyage with save/load
+        run: |
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/ship_voyage_visual_audit.gd
+
       - name: Analyze screenshot integrity and render sanity
         run: |
           python -m pip install --disable-pip-version-check Pillow
