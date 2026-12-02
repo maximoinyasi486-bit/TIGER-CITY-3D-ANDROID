@@ -160,3 +160,13 @@ Active branch: `autonomous/production-roadmap`
 - Added `scripts/tests/test_waterway_router.gd` for straight channels, bends, disconnected networks, nearest-node selection and deterministic endpoint selection; wired it into Godot CI.
 - This is the first connected navigation graph slice. Collision-aware passing, vessel size/under-keel clearance, berth approach curves, tide/current and multiple route scheduling are not yet implemented.
 - CI verification is pending on the latest development head. No APK/device QA or merge to main.
+
+
+## 2026-12-02 — Verified maritime fleet imported
+- Added `.github/workflows/import-maritime-assets.yml` to import seven Kenney Watercraft Kit GLBs from the pinned GoWay commit `4092a33b9ee3275d0e4823a4530152dc74310bbc`.
+- The import workflow completed successfully: [run 46808909719](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/46808909719). Each downloaded GLB was SHA-256 checked before commit.
+- Added cargo ship, ocean liner (ferry-class visual), tugboat, fishing boat, sailboat/yacht, motorboat (patrol/water taxi visual) and tall ship assets under `assets/models/maritime/`.
+- Added `MARITIME-ASSET-SOURCES.md`; the seven imported vessel models are documented as CC0-1.0. The legacy `cargo_ship.glb` remains explicitly flagged `review_required` and is no longer used by the harbor preview.
+- Harbor cargo ship, ferry, tugboat, marina yacht, coast-guard patrol craft and water-taxi previews now use the imported maritime GLBs, with existing procedural fallback visuals.
+- Port cargo/ferry visuals are linked to berth state: dispatch sends them along connected canal routes; simple separation checks prevent close overlap with another underway port vessel. This is a first-pass route-following model, not a complete maritime traffic simulator.
+- Full validation of the latest branch head is pending; no APK/device QA or main merge.
