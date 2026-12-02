@@ -114,3 +114,11 @@ Deliver a stable, polished Android-first 3D city builder with deep construction,
 - The visual-audit analyzer and regression tests were also added to this development branch to restore the full CI path after PR #7 exposed missing scripts on main.
 - Implementation SHA: `665e0be5a7196039f70917f144d5d7c79fbcf9c4`. CI has not yet completed on this SHA; do not mark the rail milestone verified.
 - Remaining rail scope: buildable/player-operable switch assets and UI, explicit signal visualization, station platform passenger operations, and multi-train timetable/scheduling. Existing 44 m train-spacing safeguard remains active. No Android APK/device QA performed.
+
+
+## PBR modernization — foundation slice in progress (2026-12-02)
+- Implemented the first shared PBR material-response layer in `scripts/pbr_material_library.gd` with ten surface profiles and low/medium/high quality specular caps.
+- Integrated it into the common procedural material creation path in `scripts/main.gd`; existing material callers continue to supply their own metallic and roughness values.
+- Added deterministic Godot regression coverage and a CI step for the shared surface library.
+- **Still unfinished:** renderer/environment audit, proper ORM texture import and assignment, texture compression/mipmap/texel-density policy, GLB material/UV/normal/scale/licence audit, reflection/shadow tuning, Android profiling and visual comparison captures.
+- This slice is implementation-in-progress only until the new full validation run passes. Do not claim the PBR roadmap or seaport milestone complete.
