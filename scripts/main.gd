@@ -82,6 +82,7 @@ var trains: Array[Node3D] = []
 var ships: Array[Node3D] = []
 var street_lights: Array[SpotLight3D] = []
 var surface_texture_cache: Dictionary = {}
+var surface_normal_cache: Dictionary = {}
 var terrain_broad_noise: FastNoiseLite
 var terrain_ridge_noise: FastNoiseLite
 var terrain_biome_noise: FastNoiseLite
@@ -2614,31 +2615,58 @@ func _box_material(parent: Node3D, size: Vector3, at: Vector3, mat: Material) ->
 	mesh_instance.material_override = mat
 	parent.add_child(mesh_instance)
 
+func _make_surface_normal_texture(texture_key: String) -> Texture2D:
+	if surface_normal_cache.has(texture_key):
+		return surface_normal_cache[texture_key]
+	const TEXTURE_SIZE := 128
+	var noise := FastNoiseLite.new()
+	noise.seed = absi(hash(texture_key)) + 1709
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	noise.frequency = 0.075
+	noise.fractal_octaves = 3
+	noise.fractal_gain = 0.48
+	var pixels := Image.create(TEXTURE_SIZE, TEXTURE_SIZE, false, Image.FORMAT_RGBA8)
+	for py in TEXTURE_SIZE:
+		for px in TEXTURE_SIZE:
+			var x := float(px)
+			var y := float(py)
+			var dx := noise.get_noise_2d(x + 1.0, y) - noise.get_noise_2d(x - 1.0, y)
+			var dy := noise.get_noise_2d(x, y + 1.0) - noise.get_noise_2d(x, y - 1.0)
+			var normal := Vector3(-dx * 3.2, -dy * 3.2, 1.0).normalized()
+			pixels.set_pixel(px, py, Color(normal.x * 0.5 + 0.5, normal.y * 0.5 + 0.5, normal.z * 0.5 + 0.5, 1.0))
+	var texture := ImageTexture.create_from_image(pixels)
+	surface_normal_cache[texture_key] = texture
+	return texture
+
 func _material(color: Color, metallic := 0.0, roughness := 0.72) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = color
 	mat.metallic = metallic
 	mat.roughness = roughness
 	mat.uv1_triplanar = true
-	mat.uv1_scale = Vector3(1.8, 1.8, 1.8)
+	mat.uv1_scale = Vector3(1.35, 1.35, 1.35)
 	if roughness >= 0.65 and metallic < 0.2:
 		var texture_key := color.to_html(false)
 		if not surface_texture_cache.has(texture_key):
-			var pixels := Image.create(96, 96, false, Image.FORMAT_RGBA8)
+			const TEXTURE_SIZE := 128
+			var pixels := Image.create(TEXTURE_SIZE, TEXTURE_SIZE, false, Image.FORMAT_RGBA8)
 			var noise := FastNoiseLite.new()
 			noise.seed = absi(hash(texture_key))
 			noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 			noise.frequency = 0.075
 			noise.fractal_octaves = 3
 			noise.fractal_gain = 0.48
-			for py in 96:
-				for px in 96:
+			for py in TEXTURE_SIZE:
+				for px in TEXTURE_SIZE:
 					var broad := noise.get_noise_2d(float(px), float(py))
 					var fine := noise.get_noise_2d(float(px) * 2.7, float(py) * 2.7)
 					var grain := clampf(0.88 + broad * 0.11 + fine * 0.045, 0.68, 1.08)
 					pixels.set_pixel(px, py, Color(grain, grain, grain, 1.0))
 			surface_texture_cache[texture_key] = ImageTexture.create_from_image(pixels)
 		mat.albedo_texture = surface_texture_cache[texture_key]
+		mat.normal_enabled = true
+		mat.normal_texture = _make_surface_normal_texture(texture_key)
+		mat.normal_scale = 0.28
 	return mat
 
 func _enhance_model_materials(node: Node) -> void:
@@ -2653,6 +2681,13 @@ func _enhance_model_materials(node: Node) -> void:
 					var tuned := (source_material as StandardMaterial3D).duplicate() as StandardMaterial3D
 					tuned.roughness = clampf(tuned.roughness, 0.28, 0.94)
 					tuned.metallic = clampf(tuned.metallic, 0.0, 0.82)
+					# Add subtle procedural micro-normal detail only when the source
+					# material has no authored normal map; preserve imported PBR maps.
+					if tuned.normal_texture == null and tuned.roughness >= 0.58 and tuned.metallic < 0.25:
+						var detail_key := "imported_" + str(mesh_instance.mesh.resource_path) + "_" + str(surface_index)
+						tuned.normal_enabled = true
+						tuned.normal_texture = _make_surface_normal_texture(detail_key)
+						tuned.normal_scale = 0.16
 					mesh_instance.set_surface_override_material(surface_index, tuned)
 	for child in node.get_children():
 		_enhance_model_materials(child)
