@@ -4020,23 +4020,21 @@ func _update_traffic(delta: float) -> void:
 			vehicle.basis = Basis(Vector3.UP, vehicle_yaw) * Basis(Vector3(0, 0, 1), vehicle_pitch)
 
 func _ocean_swell_height(world_xz: Vector2, wave_time: float) -> float:
-	# Keep this equation identical to ocean_swell() in canal_water.gdshader.
-	# The shader displaces the water mesh with this exact traveling swell field.
+	# Must remain numerically identical to ocean_swell() in canal_water.gdshader.
 	var phase_a := world_xz.dot(Vector2(0.86, 0.50).normalized()) * 0.027 - wave_time * 0.82
 	var phase_b := world_xz.dot(Vector2(-0.31, 0.95).normalized()) * 0.043 + wave_time * 0.59
 	var phase_c := world_xz.dot(Vector2(0.98, -0.19).normalized()) * 0.061 - wave_time * 1.07
-	return sin(phase_a) * 0.54 + sin(phase_b) * 0.30 + sin(phase_c) * 0.16
+	var phase_d := world_xz.dot(Vector2(0.42, -0.91).normalized()) * 0.092 + wave_time * 0.73
+	var phase_e := world_xz.dot(Vector2(-0.77, -0.64).normalized()) * 0.135 - wave_time * 1.21
+	return sin(phase_a) * 0.43 + sin(phase_b) * 0.27 + sin(phase_c) * 0.15 + sin(phase_d) * 0.10 + sin(phase_e) * 0.05
 
 
-func _apply_waterborne_motion(vessel: Node3D, base_height: float, hull_length: float, hull_beam: float, heading_yaw: float) -> void:
-	# Sample the same wave at bow, stern, port and starboard. Their height
-	# differences drive real heave, pitch and roll instead of unrelated bobbing.
-	const WAVE_SPEED := 0.62
+func _waterborne_pose(world_position: Vector3, hull_length: float, hull_beam: float, heading_yaw: float, wave_time: float) -> Dictionary:
+	# Deterministic pose calculation is shared by runtime buoyancy and the regression audit.
 	const WAVE_HEIGHT := 1.65
-	var wave_time := Time.get_ticks_msec() * 0.001 * WAVE_SPEED
 	var forward := Vector2(cos(heading_yaw), -sin(heading_yaw))
 	var starboard := Vector2(sin(heading_yaw), cos(heading_yaw))
-	var center := Vector2(vessel.position.x, vessel.position.z)
+	var center := Vector2(world_position.x, world_position.z)
 	var half_length := hull_length * 0.5
 	var half_beam := hull_beam * 0.5
 	var center_wave := _ocean_swell_height(center, wave_time)
@@ -4044,10 +4042,19 @@ func _apply_waterborne_motion(vessel: Node3D, base_height: float, hull_length: f
 	var stern_wave := _ocean_swell_height(center - forward * half_length, wave_time)
 	var starboard_wave := _ocean_swell_height(center + starboard * half_beam, wave_time)
 	var port_wave := _ocean_swell_height(center - starboard * half_beam, wave_time)
-	var pitch := atan2(bow_wave - stern_wave, hull_length)
-	var roll := -atan2(starboard_wave - port_wave, hull_beam)
-	vessel.position.y = base_height + center_wave * WAVE_HEIGHT
-	vessel.basis = Basis(Vector3.UP, heading_yaw) * Basis(Vector3(0.0, 0.0, 1.0), pitch) * Basis(Vector3(1.0, 0.0, 0.0), roll)
+	return {
+		"height": world_position.y + center_wave * WAVE_HEIGHT,
+		"pitch": atan2(bow_wave - stern_wave, hull_length),
+		"roll": -atan2(starboard_wave - port_wave, hull_beam)
+	}
+
+
+func _apply_waterborne_motion(vessel: Node3D, base_height: float, hull_length: float, hull_beam: float, heading_yaw: float) -> void:
+	# Sample the same traveling sea at bow, stern, port and starboard.
+	const WAVE_SPEED := 0.62
+	var pose := _waterborne_pose(vessel.position, hull_length, hull_beam, heading_yaw, Time.get_ticks_msec() * 0.001 * WAVE_SPEED)
+	vessel.position.y = base_height + float(pose.height) - vessel.position.y
+	vessel.basis = Basis(Vector3.UP, heading_yaw) * Basis(Vector3(0.0, 0.0, 1.0), float(pose.pitch)) * Basis(Vector3(1.0, 0.0, 0.0), float(pose.roll))
 
 
 func _process(delta: float) -> void:
