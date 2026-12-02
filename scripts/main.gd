@@ -758,6 +758,7 @@ func _setup_ui() -> void:
 	_add_tool(build_grid, "🚤\nTugboat preview", "vessel_tug")
 	_add_tool(build_grid, "🛥\nYacht preview", "vessel_yacht")
 	_add_tool(build_grid, "🛟\nPatrol boat preview", "vessel_patrol")
+	_add_tool(build_grid, "🚕\nWater taxi preview", "vessel_water_taxi")
 	_add_tool(build_grid, "🚜\nExcavator", "excavator")
 	_add_tool(build_grid, "🚏\nBus stop", "bus_stop")
 	_add_tool(build_grid, "⛲\nFountain", "park_fountain")
@@ -1746,8 +1747,9 @@ func _build_harbor(root: Node3D) -> void:
 	_load_port_vessel(tug, "res://assets/models/maritime/vessel.tug.glb", 0.05, "tug")
 	root.add_child(tug)
 	ships.append(tug)
-	_refresh_port_water_routes()
 	var berth_suffix := str(roundi(root.position.x)) + "_" + str(roundi(root.position.z))
+	ship.set_meta("port_vessel_id", "cargo_ship_" + berth_suffix)
+	ferry.set_meta("port_vessel_id", "ferry_" + berth_suffix)
 	port_state = PortOperations.add_berth(port_state, "cargo_" + berth_suffix, "cargo")
 	port_state = PortOperations.add_berth(port_state, "ferry_" + berth_suffix, "passenger")
 	port_state = PortOperations.dock_vessel(port_state, "cargo_ship_" + berth_suffix, "cargo", "cargo_" + berth_suffix, 60)
@@ -1760,6 +1762,7 @@ func _build_harbor(root: Node3D) -> void:
 	if not ferry_registered:
 		port_state = PortOperations.queue_passengers(port_state, 18)
 	port_state = PortOperations.dock_vessel(port_state, ferry_id, "ferry", ferry_id, 40)
+	_refresh_port_water_routes()
 
 
 
@@ -1782,8 +1785,9 @@ func _refresh_port_water_routes() -> void:
 	if waterway_network.size() < 2:
 		return
 	for ship in ships:
-		if not is_instance_valid(ship) or bool(ship.get_meta("canal_boat", false)):
+		if not is_instance_valid(ship) or bool(ship.get_meta("canal_boat", false)) or not ship.has_meta("port_vessel_id"):
 			continue
+		ship.set_meta("water_home_position", ship.global_position)
 		var start_key := WaterwayRouter.nearest_key(waterway_network, ship.global_position)
 		var end_key := WaterwayRouter.farthest_reachable_key(waterway_network, start_key)
 		var route_keys := WaterwayRouter.find_path(waterway_network, start_key, end_key)
@@ -1858,7 +1862,10 @@ func _build_port_facility(root: Node3D, kind: String) -> void:
 			_box_material(root, Vector3(1.25, 1.0, 1.15), Vector3(0.82, 1.95, 0.45), glass)
 			_box_material(root, Vector3(1.5, 0.12, 1.4), Vector3(0.82, 2.52, 0.45), safety)
 			_box_material(root, Vector3(0.08, 1.25, 0.08), Vector3(1.25, 3.18, 0.45), steel)
-			_build_port_vessel(root, "patrol")
+			var patrol := Node3D.new()
+			patrol.position = Vector3(0.0, 0.18, 1.2)
+			_load_port_vessel(patrol, "res://assets/models/maritime/vessel.motorboat.glb", 0.18, "patrol")
+			root.add_child(patrol)
 		"tugboat_depot":
 			_box_material(root, Vector3(3.2, 1.25, 2.8), Vector3(0, 0.82, 0), white)
 			_box_material(root, Vector3(3.5, 0.16, 3.0), Vector3(0, 1.52, 0), steel)
@@ -1868,6 +1875,14 @@ func _build_port_facility(root: Node3D, kind: String) -> void:
 				_box_material(root, Vector3(0.72, 0.18, 1.0), Vector3(0, 0.35, z), _material(Color(0.43, 0.35, 0.24), 0.0, 0.84))
 				for x in [-0.38, 0.38]:
 					_box_material(root, Vector3(0.08, 0.5, 0.08), Vector3(x, 0.60, z), steel)
+			var yacht := Node3D.new()
+			yacht.position = Vector3(0.9, 0.28, 0.0)
+			_load_port_vessel(yacht, "res://assets/models/maritime/vessel.sailboat.glb", 0.12, "yacht")
+			root.add_child(yacht)
+			var water_taxi := Node3D.new()
+			water_taxi.position = Vector3(-0.9, 0.25, 0.9)
+			_load_port_vessel(water_taxi, "res://assets/models/maritime/vessel.motorboat.glb", 0.18, "patrol")
+			root.add_child(water_taxi)
 
 func _load_port_vessel(root: Node3D, asset_path: String, model_scale: float, fallback_type: String) -> void:
 	if ResourceLoader.exists(asset_path):
@@ -2929,26 +2944,51 @@ func _process(delta: float) -> void:
 				ship.position.x = -43.0 + fposmod(float(ship.get_meta("canal_distance", 0.0)) + delta * 3.2, 86.0)
 				ship.set_meta("canal_distance", float(ship.get_meta("canal_distance", 0.0)) + delta * 3.2)
 				ship.position.y = 0.18 + sin(Time.get_ticks_msec() * 0.0018) * 0.035
-			elif ship.has_meta("water_route"):
-				var route: Array = ship.get_meta("water_route", [])
-				if route.size() >= 2:
-					var route_index := clampi(int(ship.get_meta("water_route_index", 0)), 0, route.size() - 1)
-					var target: Vector3 = route[route_index]
-					var current := ship.global_position
-					var flat_target := Vector3(target.x, current.y, target.z)
-					var movement := flat_target - current
-					if movement.length_squared() > 0.0001:
-						ship.global_position = current.move_toward(flat_target, delta * 2.8)
-						ship.rotation.y = atan2(-movement.z, movement.x)
-					if ship.global_position.distance_to(flat_target) < 0.55:
-						var direction := int(ship.get_meta("water_route_direction", 1))
-						route_index += direction
-						if route_index < 0 or route_index >= route.size():
-							direction *= -1
-							route_index = clampi(route_index, 0, route.size() - 1)
-						ship.set_meta("water_route_direction", direction)
-						ship.set_meta("water_route_index", route_index)
-					ship.global_position.y = target.y + sin(Time.get_ticks_msec() * 0.0018 + float(index)) * 0.035
+			elif ship.has_meta("water_route") and ship.has_meta("port_vessel_id"):
+				var vessel_id := str(ship.get_meta("port_vessel_id", ""))
+				var vessel_status := "docked"
+				for vessel_data in port_state.get("vessels", []):
+					if str(vessel_data.get("id", "")) == vessel_id:
+						vessel_status = str(vessel_data.get("status", "docked"))
+						break
+				var home: Vector3 = ship.get_meta("water_home_position", ship.global_position)
+				if vessel_status != "underway":
+					ship.global_position = home
+					ship.global_position.y += sin(Time.get_ticks_msec() * 0.0018 + float(index)) * 0.035
+				else:
+					var route: Array = ship.get_meta("water_route", [])
+					if route.size() >= 2:
+						var route_index := clampi(int(ship.get_meta("water_route_index", 0)), 0, route.size() - 1)
+						var target: Vector3 = route[route_index]
+						var current := ship.global_position
+						var flat_target := Vector3(target.x, current.y, target.z)
+						var movement := flat_target - current
+						var candidate := current.move_toward(flat_target, delta * 2.8)
+						var blocked := false
+						for other in ships:
+							if other == ship or not is_instance_valid(other) or not other.has_meta("port_vessel_id"):
+								continue
+							var other_underway := false
+							for other_data in port_state.get("vessels", []):
+								if str(other_data.get("id", "")) == str(other.get_meta("port_vessel_id", "")):
+									other_underway = str(other_data.get("status", "")) == "underway"
+									break
+							if other_underway and candidate.distance_to(other.global_position) < 2.2:
+								blocked = true
+								break
+						if not blocked:
+							ship.global_position = candidate
+							if movement.length_squared() > 0.0001:
+								ship.rotation.y = atan2(-movement.z, movement.x)
+						if ship.global_position.distance_to(flat_target) < 0.55:
+							var direction := int(ship.get_meta("water_route_direction", 1))
+							route_index += direction
+							if route_index < 0 or route_index >= route.size():
+								direction *= -1
+								route_index = clampi(route_index, 0, route.size() - 1)
+							ship.set_meta("water_route_direction", direction)
+							ship.set_meta("water_route_index", route_index)
+						ship.global_position.y = target.y + sin(Time.get_ticks_msec() * 0.0018 + float(index)) * 0.035
 			else:
 				ship.position.y = 0.22 + sin(Time.get_ticks_msec() * 0.0018 + float(index)) * 0.045
 				ship.rotation.y = sin(Time.get_ticks_msec() * 0.0007 + float(index)) * 0.035
