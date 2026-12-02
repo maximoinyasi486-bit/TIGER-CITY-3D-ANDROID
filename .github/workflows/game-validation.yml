@@ -123,7 +123,9 @@ jobs:
         run: |
           set -euo pipefail
           log_file="$(mktemp)"
-          godot --headless --path . --script res://scripts/tests/test_natural_coastline.gd 2>&1 | tee "$log_file"
+          # A failed SceneTree assertion can otherwise leave headless Godot alive
+          # without reaching quit(); cap this focused regression test explicitly.
+          timeout --signal=TERM --kill-after=10s 120s godot --headless --path . --script res://scripts/tests/test_natural_coastline.gd 2>&1 | tee "$log_file"
           if grep -E 'SCRIPT ERROR:|Parse Error:|Compile Error:|Failed to load script|ERROR:' "$log_file"; then
             echo "Godot reported an error during coastline validation."
             exit 1
