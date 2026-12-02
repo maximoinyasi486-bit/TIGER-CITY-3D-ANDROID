@@ -1,9 +1,9 @@
 {
   "schema_version": 1,
   "branch": "autonomous/production-roadmap",
-  "status": "verification_blocked",
+  "status": "verification_retry_pending",
   "last_verified_sha": "b7a903aa4909ace7c5384c4b170a2ed9c1021a06",
-  "last_verification_run_id": 46813421974,
+  "last_verification_run_id": 46813633424,
   "last_verification_conclusion": "cancelled",
   "pending_run_ids": [
     46813633424
@@ -48,7 +48,7 @@
     "2026-12-02: Visual audit now stages an isolated player-built waterway with a straight run, NE L-corner and east-west extension. It relocates the canal motorboat to that channel, asserts the computed route traverses those cells, and checks that the boat's world position changes while following the route. Current CI run 46813633424 pending."
   ],
   "pending_verification_sha": "a8d870af42c9b071fb6fdf8f93a11b20c9dad871",
-  "last_verification_sha": "f2265bd11305b143b0e1dcdf127769003c719399",
+  "last_verification_sha": "a8d870af42c9b071fb6fdf8f93a11b20c9dad871",
   "last_run_attempt": 1,
   "last_successful_verification": "2026-12-02T04:56:12Z",
   "last_observed_steps": {
