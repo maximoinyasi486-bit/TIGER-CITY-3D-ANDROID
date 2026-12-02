@@ -9,6 +9,7 @@ func _initialize() -> void:
 	_test_building_profiles()
 	_test_category_coverage()
 	_test_maritime_catalogues()
+	_test_maritime_building_geometry()
 	_test_flat_terrain_across_world()
 	print("BUILDING CATALOG AND FLAT TERRAIN TESTS PASSED")
 	quit()
@@ -80,6 +81,26 @@ func _test_maritime_catalogues() -> void:
 	]:
 		assert(ResourceLoader.exists("res://assets/models/maritime/dutch_ship_medium/textures/" + texture_name),
 			"Dutch Ship Medium PBR texture missing: " + texture_name)
+
+
+func _test_maritime_building_geometry() -> void:
+	var world := MainScene.new()
+	for entry in BuildingCatalog.entries_for_category("Maritime"):
+		var kind := str(entry.get("kind", ""))
+		var facility := Node3D.new()
+		world._build_progression_building(facility, kind)
+		assert(facility.get_meta("port_facility", false), "Maritime entry did not use its dedicated port builder: " + kind)
+		assert(facility.get_meta("port_kind", "") == kind, "Port identity metadata mismatch: " + kind)
+		assert(_count_mesh_instances(facility) >= 24, "Port facility needs detailed geometry: " + kind)
+		facility.free()
+	world.free()
+
+
+func _count_mesh_instances(node: Node) -> int:
+	var total := 1 if node is MeshInstance3D else 0
+	for child in node.get_children():
+		total += _count_mesh_instances(child)
+	return total
 
 
 func _test_flat_terrain_across_world() -> void:
