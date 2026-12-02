@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "branch": "autonomous/production-roadmap",
-  "status": "ready_for_development",
+  "status": "verification_pending",
   "last_verified_sha": "b7a903aa4909ace7c5384c4b170a2ed9c1021a06",
   "last_verification_run_id": 46811060596,
   "last_verification_conclusion": "success",
@@ -13,21 +13,21 @@
     46808259504,
     46808373910,
     46808725936,
-    46810275706
+    46810275706,
+    46811973576,
+    46812019514
   ],
   "retry_policy": {
     "max_attempts": 2,
     "retry_only_failed_jobs": true
   },
-  "next_milestone": "verify-short-canal-width-and-berth-entry",
+  "next_milestone": "verify-player-canal-catalogue-and-navigation",
   "next_actions": [
-    "Complete latest Godot 4.4.1 CI run 46810275706; inspect both city and port screenshots and fix any actual failure.",
-    "Add maximum harbor-to-waterway snap distance so vessels cannot cross land to reach an unrelated canal; add explicit berth approach and return paths.",
-    "Add vessel-specific width/draft clearance, multi-vessel route reservation, overtaking rules and collision tests.",
-    "Add cargo terminal crane loading/unloading, cold-storage inventory, warehouse logistics, passenger schedules, port jobs and Tigress missions.",
-    "Audit every imported GLB's PBR map usage, UVs, normals, bounds, LOD and Android memory; find higher-detail licensed maritime assets for close-up views.",
-    "Resolve legacy cargo_ship.glb and remaining legacy building model provenance; keep unknown files flagged until resolved.",
-    "Run Android renderer profiles, APK export and physical-device tests. Keep main unchanged until all production gates pass."
+    "Verify canal catalogue tools, placement, terrain geometry and saved placement rebuild in Godot CI.",
+    "Add per-segment navigable width metadata so narrow/standard/wide canal width affects vessel-specific routing, not just appearance.",
+    "Add freehand drag-to-place continuous canal construction and corner/junction pieces with deterministic waterway connectivity.",
+    "Run visual audit of canal widths, water level, embankment joins and boats navigating newly player-built channels.",
+    "Keep main unchanged until tests and screenshot evidence pass."
   ],
   "human_approval_required_for": [
     "Merging into main",
@@ -49,9 +49,10 @@
     "2026-12-02: Imported seven pinned Kenney Watercraft Kit GLBs from GoWay commit 4092a33b9ee3275d0e4823a4530152dc74310bbc; workflow 46808909719 passed checksum validation and committed assets plus CC0 provenance. Current Godot CI is pending.",
     "Godot CI exposed a missing PBR apply_texture_maps helper and three incorrect _box material arguments in port boat geometry. Both were corrected in commits cfe15be, 002cd4b, 48b1ea8 and 9223887; full revalidation is pending in run 46809495564.",
     "Latest implementation adds procedural ORM/normal maps, vessel material wiring, port economy/upkeep, waterway clearance tests and a dedicated harbor screenshot. Full validation pending run 46810275706.",
-    "Added vessel beam metadata and channel-width clearance, increased dynamic passing distance for larger hulls, and directional berth approach validation. New regression cases cover short channels, narrow-channel rejection, and aligned versus sideways berth entry. Godot validation pending runs 46810986962 and 46811060596."
+    "Added vessel beam metadata and channel-width clearance, increased dynamic passing distance for larger hulls, and directional berth approach validation. New regression cases cover short channels, narrow-channel rejection, and aligned versus sideways berth entry. Godot validation pending runs 46810986962 and 46811060596.",
+    "Added four free canal catalogue tools: standard N-S, standard E-W, wide, narrow. Free of coins, level locks and plot purchase; occupied-cell safety retained. Latest Godot CI pending run 46812019514."
   ],
-  "pending_verification_sha": "8afa8cd74f7fc675cebb4b13b135f074d2b0b79b",
+  "pending_verification_sha": "3dbef1b644849ea671bdc6190266a0768109098a",
   "last_verification_sha": "8afa8cd74f7fc675cebb4b13b135f074d2b0b79b",
   "last_run_attempt": 1,
   "last_successful_verification": "2026-12-02T04:43:40.876Z",
@@ -68,5 +69,5 @@
   },
   "last_observed_at": "2026-11-29T07:30:08Z",
   "failed_jobs": [],
-  "last_implementation_sha": "8afa8cd74f7fc675cebb4b13b135f074d2b0b79b"
+  "last_implementation_sha": "3dbef1b644849ea671bdc6190266a0768109098a"
 }
