@@ -219,14 +219,15 @@ func _setup_world() -> void:
 	_create_neighboring_cities()
 
 func _create_ocean_water() -> void:
-	# A continuous open sea occupies the southern edge of the regional map.
-	# The shoreline overlaps the terrain edge slightly to avoid a visible water gap.
+	# Bring the coast close to the city and overlap the canal mouth with the sea.
+	# The beach is a narrow transition strip; the open-water plane begins just
+	# beyond it so the inland river visibly empties into the ocean beside the port.
 	var beach := MeshInstance3D.new()
 	beach.name = "CoastalBeach"
 	var beach_mesh := PlaneMesh.new()
 	beach_mesh.size = Vector2(1080.0, 8.0)
 	beach.mesh = beach_mesh
-	beach.position = Vector3(0.0, -0.125, 240.0)
+	beach.position = Vector3(0.0, -0.125, 216.0)
 	beach.material_override = _material(Color(0.72, 0.62, 0.43), 0.0, 0.94)
 	add_child(beach)
 	var sea := MeshInstance3D.new()
@@ -234,7 +235,7 @@ func _create_ocean_water() -> void:
 	var sea_mesh := PlaneMesh.new()
 	sea_mesh.size = Vector2(1080.0, 300.0)
 	sea.mesh = sea_mesh
-	sea.position = Vector3(0.0, -0.115, 394.0)
+	sea.position = Vector3(0.0, -0.105, 370.0)
 	var sea_material := ShaderMaterial.new()
 	sea_material.shader = preload("res://shaders/canal_water.gdshader")
 	sea_material.set_shader_parameter("deep_water", Color(0.008, 0.075, 0.19, 1.0))
@@ -682,8 +683,11 @@ func _create_starting_roads() -> void:
 			canal_node.rotation.y = PI * 0.5
 	for z in range(6, 11, 1):
 		_add_city_item("canal", Vector3(12.0 * GRID, 0, float(z) * GRID), false)
-	# Extend the canal south from the starter district to the coastal port.
-	# Every tile shares the same recessed water surface so the channel is continuous.
+	# Extend the river upstream into the mainland, then south from the starter
+	# district to the coastal port. The upstream and coastal runs share the same
+	# grid and water height, forming one continuous inland-to-ocean waterway.
+	for z in range(-8, 11):
+		_add_city_item("canal", Vector3(-12.0 * GRID, 0, float(z) * GRID), false)
 	for z in range(11, 61):
 		_add_city_item("canal", Vector3(-12.0 * GRID, 0, float(z) * GRID), false)
 	# A working cargo quay sits at the canal mouth beside the open sea.
@@ -2532,9 +2536,15 @@ func _build_canal(root: Node3D) -> void:
 	var water_mesh := PlaneMesh.new()
 	water_mesh.size = Vector2(2.85, GRID + 0.08)
 	water.mesh = water_mesh
-	water.position = Vector3(0, -0.055, 0)
-	water.material_override = ShaderMaterial.new()
-	(water.material_override as ShaderMaterial).shader = preload("res://shaders/canal_water.gdshader")
+	# _add_city_item places the tile origin at terrain height (-0.16 m).
+	# Raise the water above the flat ground while keeping it below the canal coping;
+	# the former -0.055 local offset buried the entire surface under the terrain.
+	water.position = Vector3(0, 0.13, 0)
+	var water_material := ShaderMaterial.new()
+	water_material.shader = preload("res://shaders/canal_water.gdshader")
+	water_material.set_shader_parameter("deep_water", Color(0.006, 0.105, 0.19, 1.0))
+	water_material.set_shader_parameter("shallow_water", Color(0.025, 0.39, 0.49, 1.0))
+	water.material_override = water_material
 	root.add_child(water)
 	for side in [-1.0, 1.0]:
 		_box(root, Vector3(0.58, 0.42, GRID), Vector3(side * 1.68, 0.02, 0), Color(0.48, 0.40, 0.28), 0.0, 0.96)
