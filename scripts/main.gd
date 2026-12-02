@@ -864,7 +864,7 @@ func _on_build_tool_selected(mode: String) -> void:
 	_set_mode(mode)
 	if not mode.begins_with("canal"):
 		_show_asset_preview(mode)
-	else:
+	elif is_instance_valid(asset_preview_title):
 		asset_preview_title.text = "WATERWAY SEGMENT • " + mode.replace("_", " ").to_upper() + " • FREE PLACEMENT"
 
 func _asset_scene_path(kind: String) -> String:
@@ -872,7 +872,7 @@ func _asset_scene_path(kind: String) -> String:
 		"residential": return "res://assets/models/real_city/houses/house_modern.glb"
 		"rail": return "res://assets/models/transit_real/train.commuter.glb"
 		"station": return "res://assets/models/transit/station.glb"
-		"canal": return "res://assets/models/maritime/vessel.cargo.glb"
+		"canal": return ""
 		"hospital": return "res://assets/scenes/hospital.tscn"
 		"school": return "res://assets/scenes/school.tscn"
 		"fire_station": return "res://assets/scenes/fire_station.tscn"
