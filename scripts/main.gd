@@ -20,6 +20,7 @@ const BuildingCatalog = preload("res://scripts/building_catalog.gd")
 const MountainBuildingPlots = preload("res://scripts/mountain_building_plots.gd")
 const MilitaryServiceScript = preload("res://scripts/military/military_service.gd")
 const MilitaryCatalog = preload("res://scripts/military/military_catalog.gd")
+const MilitaryMotion = preload("res://scripts/military/military_motion.gd")
 const PLOT_SIZE := 8.0
 const PLOT_PRICE := 3500
 
@@ -3398,6 +3399,7 @@ func _update_traffic(delta: float) -> void:
 func _process(delta: float) -> void:
 	_update_traffic(delta)
 	_update_trains(delta)
+	_update_military_air_sea_motion(delta)
 	_animate_city(delta)
 	for index in ships.size():
 		var ship := ships[index]
@@ -4002,6 +4004,7 @@ func _spawn_military_installation(item_id: String, grid_position: Vector2i) -> v
 
 func _spawn_military_vehicle(item: Dictionary, record: Dictionary) -> void:
 	var item_id := str(item.get("id", ""))
+	var domain := str(item.get("domain", ""))
 	var model := _instantiate_military_model(item_id)
 	if model == null:
 		push_error("Military vehicle GLB unavailable after validated purchase: " + item_id)
@@ -4009,11 +4012,66 @@ func _spawn_military_vehicle(item: Dictionary, record: Dictionary) -> void:
 	var root := Node3D.new()
 	root.name = "MilitaryUnit_" + item_id
 	root.add_child(model)
-	root.set_meta("military_domain", str(item.get("domain", "")))
+	root.set_meta("military_domain", domain)
 	root.set_meta("military_item_id", item_id)
-	root.position = Vector3(0.0, 0.4, 0.0)
+	root.set_meta("military_motion_distance", 0.0)
+	if domain == "air":
+		root.position = Vector3(0.0, 22.0, 0.0)
+	elif domain == "sea":
+		# The starter canal is a validated water corridor at z=40; naval units
+		# follow it in both directions rather than floating over the city grid.
+		root.position = Vector3(-43.0, 0.22, 40.0)
+		root.set_meta("military_motion_kind", "sea")
+	else:
+		root.position = Vector3(0.0, 0.4, 0.0)
 	city_items.add_child(root)
 	military_units.append(root)
+	if domain == "land" and not road_network.is_empty():
+		var nearest_key := ""
+		var nearest_distance := INF
+		for candidate_variant in road_network.keys():
+			var candidate := str(candidate_variant)
+			var candidate_distance: float = root.position.distance_squared_to(road_network[candidate])
+			if candidate_distance < nearest_distance:
+				nearest_distance = candidate_distance
+				nearest_key = candidate
+		if not nearest_key.is_empty():
+			var traffic_index := traffic.size()
+			var destination := _choose_traffic_destination(nearest_key, traffic_index, 0)
+			root.set_meta("road_key", nearest_key)
+			root.set_meta("destination_road_key", destination)
+			root.set_meta("next_road_key", _choose_next_road_key(nearest_key, "", traffic_index, destination))
+			root.set_meta("previous_road_key", "")
+			root.set_meta("route_cycle", 0)
+			root.set_meta("route_revision", road_network_revision)
+			root.set_meta("road_progress", 0.0)
+			root.set_meta("home_road_key", nearest_key)
+			root.set_meta("public_bus", false)
+			traffic.append(root)
+
+func _update_military_air_sea_motion(delta: float) -> void:
+	var aircraft_route: Array[Vector3] = [
+		Vector3(-52.0, 24.0, -52.0), Vector3(52.0, 24.0, -52.0),
+		Vector3(52.0, 24.0, 52.0), Vector3(-52.0, 24.0, 52.0)
+	]
+	var naval_route: Array[Vector3] = [Vector3(-43.0, 0.22, 40.0), Vector3(43.0, 0.22, 40.0)]
+	for unit in military_units:
+		if not is_instance_valid(unit):
+			continue
+		var domain := str(unit.get_meta("military_domain", ""))
+		if domain == "air":
+			var movement: Dictionary = MilitaryMotion.advance_route(aircraft_route, float(unit.get_meta("military_motion_distance", 0.0)), 16.0, delta)
+			unit.set_meta("military_motion_distance", float(movement.distance))
+			var previous_position := unit.position
+			unit.position = movement.position
+			var direction := unit.position - previous_position
+			if direction.length_squared() > 0.0001:
+				unit.look_at(unit.position + direction, Vector3.UP)
+		elif domain == "sea":
+			var movement: Dictionary = MilitaryMotion.advance_route(naval_route, float(unit.get_meta("military_motion_distance", 0.0)), 3.2, delta)
+			unit.set_meta("military_motion_distance", float(movement.distance))
+			unit.position = movement.position
+			unit.position.y += sin(Time.get_ticks_msec() * 0.0018) * 0.035
 
 func _register_military_ground_vehicle(item: Dictionary, record: Dictionary) -> void:
 	_spawn_military_vehicle(item, record)
