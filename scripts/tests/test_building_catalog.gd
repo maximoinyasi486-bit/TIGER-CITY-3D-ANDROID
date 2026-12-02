@@ -67,6 +67,19 @@ func _test_maritime_catalogues() -> void:
 	assert(ShipCatalog.get_entry("ship_container").get("model", "") == "assets/models/maritime/cargo_ship.glb")
 	assert(ResourceLoader.exists("res://assets/models/maritime/cargo_ship.glb"),
 		"Container ship model must exist before it can be selected")
+	var sailing := ShipCatalog.get_entry("ship_sailing")
+	assert(not sailing.is_empty(), "Imported CC0 sailing vessel must be registered")
+	assert(sailing.get("model", "") == "assets/models/maritime/dutch_ship_medium/dutch_ship_medium.gltf")
+	assert(ResourceLoader.exists("res://assets/models/maritime/dutch_ship_medium/dutch_ship_medium.gltf"),
+		"Imported Dutch Ship Medium glTF must be available after Godot import")
+	assert(ResourceLoader.exists("res://assets/models/maritime/dutch_ship_medium/dutch_ship_medium.bin"),
+		"Dutch Ship Medium geometry buffer must be present")
+	for texture_name in [
+		"dutch_ship_medium_hull_diff_1k.jpg", "dutch_ship_medium_hull_nor_gl_1k.jpg",
+		"dutch_ship_medium_rigging_diff_1k.jpg", "dutch_ship_medium_sails_diff_1k.jpg"
+	]:
+		assert(ResourceLoader.exists("res://assets/models/maritime/dutch_ship_medium/textures/" + texture_name),
+			"Dutch Ship Medium PBR texture missing: " + texture_name)
 
 
 func _test_flat_terrain_across_world() -> void:
