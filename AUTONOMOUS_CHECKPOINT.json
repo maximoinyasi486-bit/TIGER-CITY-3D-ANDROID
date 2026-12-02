@@ -7,7 +7,8 @@
   "last_verification_conclusion": "cancelled",
   "pending_run_ids": [
     46240609439,
-    46240684043
+    46240684043,
+    46806916823
   ],
   "retry_policy": {
     "max_attempts": 2,
@@ -40,7 +41,7 @@
     "Rail operations implementation is in progress on autonomous/production-roadmap at 665e0be5a7196039f70917f144d5d7c79fbcf9c4; CI verification pending. Switch route selection exists as an integration API but buildable player-operated switch controls are not yet implemented.",
     "2026-12-02: Added a shared PBR material library, integrated it into the procedural material factory, added deterministic Godot tests and wired them into game-validation.yml. CI verification pending; this does not complete the full PBR roadmap."
   ],
-  "pending_verification_sha": "665e0be5a7196039f70917f144d5d7c79fbcf9c4",
+  "pending_verification_sha": "5d5cf553cb152757509db7d5749d317518c4a505",
   "last_verification_sha": "42313b5936df188424ed18781fe565c22b4a5862",
   "last_run_attempt": 1,
   "last_successful_verification": "2026-11-29T08:22:57.667Z",
@@ -57,7 +58,7 @@
   },
   "last_observed_at": "2026-11-29T07:30:08Z",
   "failed_jobs": [],
-  "last_implementation_sha": "42313b5936df188424ed18781fe565c22b4a5862",
+  "last_implementation_sha": "5d5cf553cb152757509db7d5749d317518c4a505",
   "blocking_failure": {
     "run_id": 46806867823,
     "sha": "42313b5936df188424ed18781fe565c22b4a5862",
