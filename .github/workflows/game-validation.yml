@@ -35,7 +35,8 @@ permissions:
 
 concurrency:
   group: tiger-city-validation-${{ github.ref }}
-  cancel-in-progress: false
+  # New commits supersede stale validation on the same branch; validate the newest tree.
+  cancel-in-progress: true
 
 jobs:
   validate:
