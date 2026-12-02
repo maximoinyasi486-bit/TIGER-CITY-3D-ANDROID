@@ -3,7 +3,7 @@
   "branch": "autonomous/production-roadmap",
   "status": "verification_blocked",
   "last_verified_sha": "b7a903aa4909ace7c5384c4b170a2ed9c1021a06",
-  "last_verification_run_id": 46813106625,
+  "last_verification_run_id": 46813286558,
   "last_verification_conclusion": "cancelled",
   "pending_run_ids": [
     46240609439,
@@ -51,7 +51,7 @@
     "Added four free canal catalogue tools: standard N-S, standard E-W, wide, narrow. Free of coins, level locks and plot purchase; occupied-cell safety retained. Latest Godot CI pending run 46812019514."
   ],
   "pending_verification_sha": "3dbef1b644849ea671bdc6190266a0768109098a",
-  "last_verification_sha": "4d320c12a7795f35ed14b5b72bb2a49f624445d7",
+  "last_verification_sha": "f392c5054432d8ddc3dd147e2efb3d97f8bfeb47",
   "last_run_attempt": 1,
   "last_successful_verification": "2026-12-02T04:52:15.249Z",
   "last_observed_steps": {
@@ -69,8 +69,8 @@
   "failed_jobs": [],
   "last_implementation_sha": "3dbef1b644849ea671bdc6190266a0768109098a",
   "blocking_failure": {
-    "run_id": 46813106625,
-    "sha": "4d320c12a7795f35ed14b5b72bb2a49f624445d7",
+    "run_id": 46813286558,
+    "sha": "f392c5054432d8ddc3dd147e2efb3d97f8bfeb47",
     "conclusion": "cancelled",
     "attempt": 1,
     "failed_jobs": [],
