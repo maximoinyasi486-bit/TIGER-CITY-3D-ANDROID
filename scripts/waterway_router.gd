@@ -78,3 +78,10 @@ static func farthest_reachable_key(network: Dictionary, start_key: String) -> St
 			if int(distances[next_key]) > int(distances[farthest]) or (int(distances[next_key]) == int(distances[farthest]) and next_key < farthest):
 				farthest = next_key
 	return farthest
+
+static func has_clearance(candidate: Vector3, occupied_positions: Array[Vector3], minimum_separation: float) -> bool:
+	var required := maxf(0.0, minimum_separation)
+	for occupied_position in occupied_positions:
+		if candidate.distance_squared_to(occupied_position) < required * required:
+			return false
+	return true
