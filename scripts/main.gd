@@ -220,31 +220,77 @@ func _setup_world() -> void:
 	_create_starting_district()
 	_create_neighboring_cities()
 
+
+func _coastline_z(world_x: float) -> float:
+	# Deterministic broad coves and headlands; the city stays inland while the southern
+	# edge varies naturally instead of following one ruler-straight line.
+	var broad := sin(world_x * 0.0105 + 0.7) * 17.0
+	var secondary := sin(world_x * 0.027 + 1.9) * 7.0
+	var local := sin(world_x * 0.061 - 0.4) * 2.8
+	var noise := terrain_broad_noise.get_noise_2d(world_x * 0.72, 913.0) * 7.0
+	return 222.0 + broad + secondary + local + noise
+
+
 func _create_ocean_water() -> void:
-	# Bring the coast close to the city and overlap the canal mouth with the sea.
-	# The beach is a narrow transition strip; the open-water plane begins just
-	# beyond it so the inland river visibly empties into the ocean beside the port.
+	# A curved, continuous shoreline replaces the old straight beach and rectangular
+	# ocean overlap. The sandy foreshore follows the same coastline as the terrain cut.
+	const HALF_WIDTH := 540.0
+	const X_STEPS := 270
+	var beach_surface := SurfaceTool.new()
+	beach_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for x_index in range(X_STEPS):
+		var x0 := -HALF_WIDTH + float(x_index) * (HALF_WIDTH * 2.0 / float(X_STEPS))
+		var x1 := -HALF_WIDTH + float(x_index + 1) * (HALF_WIDTH * 2.0 / float(X_STEPS))
+		var z00 := _coastline_z(x0) - 18.0
+		var z01 := _coastline_z(x0) + 2.0
+		var z10 := _coastline_z(x1) - 18.0
+		var z11 := _coastline_z(x1) + 2.0
+		var p00 := Vector3(x0, -0.115, z00)
+		var p01 := Vector3(x0, -0.125, z01)
+		var p10 := Vector3(x1, -0.115, z10)
+		var p11 := Vector3(x1, -0.125, z11)
+		for point in [p00, p01, p10, p10, p01, p11]:
+			beach_surface.set_uv(Vector2(point.x / 18.0, point.z / 8.0))
+			beach_surface.add_vertex(point)
+	beach_surface.generate_normals()
 	var beach := MeshInstance3D.new()
-	beach.name = "CoastalBeach"
-	var beach_mesh := PlaneMesh.new()
-	beach_mesh.size = Vector2(1080.0, 8.0)
-	beach.mesh = beach_mesh
-	beach.position = Vector3(0.0, -0.125, 216.0)
-	beach.material_override = _material(Color(0.72, 0.62, 0.43), 0.0, 0.94)
+	beach.name = "NaturalSandyBeach"
+	beach.mesh = beach_surface.commit()
+	beach.material_override = _material(Color(0.78, 0.68, 0.49), 0.0, 0.96)
 	add_child(beach)
+
+	var sea_surface := SurfaceTool.new()
+	sea_surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	const SEA_ROWS := 36
+	for x_index in range(X_STEPS):
+		var x0 := -HALF_WIDTH + float(x_index) * (HALF_WIDTH * 2.0 / float(X_STEPS))
+		var x1 := -HALF_WIDTH + float(x_index + 1) * (HALF_WIDTH * 2.0 / float(X_STEPS))
+		var shore0 := _coastline_z(x0) + 2.0
+		var shore1 := _coastline_z(x1) + 2.0
+		for row in range(SEA_ROWS):
+			var t0 := float(row) / float(SEA_ROWS)
+			var t1 := float(row + 1) / float(SEA_ROWS)
+			var z00 := shore0 + (520.0 - shore0) * t0
+			var z01 := shore0 + (520.0 - shore0) * t1
+			var z10 := shore1 + (520.0 - shore1) * t0
+			var z11 := shore1 + (520.0 - shore1) * t1
+			var p00 := Vector3(x0, -0.105, z00)
+			var p01 := Vector3(x0, -0.105, z01)
+			var p10 := Vector3(x1, -0.105, z10)
+			var p11 := Vector3(x1, -0.105, z11)
+			for point in [p00, p01, p10, p10, p01, p11]:
+				sea_surface.set_uv(Vector2(point.x / 24.0, point.z / 24.0))
+				sea_surface.add_vertex(point)
+	sea_surface.generate_normals()
 	var sea := MeshInstance3D.new()
-	sea.name = "OpenOcean"
-	var sea_mesh := PlaneMesh.new()
-	sea_mesh.size = Vector2(1080.0, 300.0)
-	sea.mesh = sea_mesh
-	sea.position = Vector3(0.0, -0.105, 370.0)
+	sea.name = "CurvedOpenOcean"
+	sea.mesh = sea_surface.commit()
 	var sea_material := ShaderMaterial.new()
 	sea_material.shader = preload("res://shaders/canal_water.gdshader")
 	sea_material.set_shader_parameter("deep_water", Color(0.008, 0.075, 0.19, 1.0))
 	sea_material.set_shader_parameter("shallow_water", Color(0.025, 0.28, 0.48, 1.0))
 	sea.material_override = sea_material
 	add_child(sea)
-
 
 func _create_ocean_ships() -> void:
 	# Showcase the imported cargo vessel and the CC0 Dutch Ship Medium sailing model.
@@ -364,6 +410,10 @@ func _create_terrain_mesh() -> void:
 			var x1 := -TERRAIN_HALF_SIZE + float(x + 1) * (TERRAIN_HALF_SIZE * 2.0 / float(TERRAIN_STEPS))
 			var z0 := -TERRAIN_HALF_SIZE + float(z) * (TERRAIN_HALF_SIZE * 2.0 / float(TERRAIN_STEPS))
 			var z1 := -TERRAIN_HALF_SIZE + float(z + 1) * (TERRAIN_HALF_SIZE * 2.0 / float(TERRAIN_STEPS))
+			# Do not generate land triangles seaward of the curved southern coast.
+			# A conservative edge test avoids terrain poking through the sandy foreshore.
+			if z1 > minf(_coastline_z(x0), _coastline_z(x1)):
+				continue
 			var p00 := Vector3(x0, _terrain_height(x0, z0), z0)
 			var p10 := Vector3(x1, _terrain_height(x1, z0), z0)
 			var p01 := Vector3(x0, _terrain_height(x0, z1), z1)
@@ -603,7 +653,7 @@ func _create_neighboring_cities() -> void:
 	var towns := [
 		{"name": "NORTHFIELD", "center": Vector3(0.0, 0.0, -340.0), "seed": 11},
 		{"name": "EASTPORT", "center": Vector3(340.0, 0.0, 0.0), "seed": 23},
-		{"name": "SOUTHGATE", "center": Vector3(0.0, 0.0, 340.0), "seed": 37},
+		{"name": "SOUTHGATE", "center": Vector3(0.0, 0.0, 150.0), "seed": 37},
 		{"name": "WESTHAVEN", "center": Vector3(-340.0, 0.0, 0.0), "seed": 49}
 	]
 	var arterial_material := _material(Color(0.20, 0.21, 0.20), 0.02, 0.88)
