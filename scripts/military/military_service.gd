@@ -161,7 +161,12 @@ func get_defense_coverage() -> float:
 	return clampf(total/250.0,0.0,1.0)
 
 func serialize_state() -> Dictionary:
-	return {"city_level":city_level,"installations":installations.duplicate(true),"vehicles":vehicles.duplicate(true),"trained_personnel":trained_personnel,"assigned_personnel":assigned_personnel,"last_upkeep":last_upkeep}
+	var saved_installations := installations.duplicate(true)
+	for index in saved_installations.size():
+		var position: Variant = saved_installations[index].get("grid_position", Vector2i.ZERO)
+		if position is Vector2i:
+			saved_installations[index]["grid_position"] = [position.x, position.y]
+	return {"city_level":city_level,"installations":saved_installations,"vehicles":vehicles.duplicate(true),"trained_personnel":trained_personnel,"assigned_personnel":assigned_personnel,"last_upkeep":last_upkeep}
 
 func restore_state(data: Dictionary) -> void:
 	city_level = maxi(1,int(data.get("city_level",1)))
@@ -170,6 +175,13 @@ func restore_state(data: Dictionary) -> void:
 	for entry in data.get("installations",[]):
 		if entry is Dictionary and not MilitaryCatalog.get_item(str(entry.get("id",""))).is_empty():
 			var copy: Dictionary = entry.duplicate(true)
+			var raw_position: Variant = copy.get("grid_position", Vector2i.ZERO)
+			if raw_position is Array and raw_position.size() >= 2:
+				copy["grid_position"] = Vector2i(int(raw_position[0]), int(raw_position[1]))
+			elif raw_position is Dictionary:
+				copy["grid_position"] = Vector2i(int(raw_position.get("x",0)), int(raw_position.get("y",0)))
+			elif not raw_position is Vector2i:
+				copy["grid_position"] = Vector2i.ZERO
 			copy["upgrade_level"] = clampi(int(copy.get("upgrade_level",1)),1,3)
 			installations.append(copy)
 	for entry in data.get("vehicles",[]):
