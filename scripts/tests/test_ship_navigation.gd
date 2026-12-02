@@ -49,12 +49,16 @@ func _test_cargo_and_return_trip() -> void:
 		service.advance_vessel("cargo_01", 1.0, 8.0)
 	assert(int(service.vessels.cargo_01.state) == ShipNavigationService.VesselState.IDLE)
 	assert(int(service.vessels.cargo_01.collected) == 60)
+	assert(int(service.vessels.cargo_01.delivered) == 60)
+	assert(int(service.vessels.cargo_01.cargo) == 0)
 
 func _test_save_load_round_trip() -> void:
 	var original := _make_connected_service()
 	assert(original.register_vessel("save_ship", 40))
 	assert(original.dispatch_to_berth("save_ship", "main_port"))
-	original.advance_vessel("save_ship", 0.5, 1.0)
+	var movement := original.advance_vessel("save_ship", 0.5, 1.0)
+	assert(movement.position.z > 8.0 and movement.position.z < 12.0, "ship position must interpolate between water cells")
+	assert(movement.direction.length() > 0.9, "moving ship must expose a forward direction")
 	var restored := ShipNavigationService.new()
 	assert(restored.load_state(original.save_state()))
 	assert(restored.vessels.has("save_ship"))
