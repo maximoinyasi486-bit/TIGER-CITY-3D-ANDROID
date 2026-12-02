@@ -68,6 +68,9 @@ jobs:
             rm -f "$decoded"
           done
 
+      - name: Validate GLB binary integrity and PBR asset inventory
+        run: python scripts/validate_pbr_assets.py
+
       - name: Validate literal Godot resource paths
         run: python scripts/validate_resource_paths.py
 
