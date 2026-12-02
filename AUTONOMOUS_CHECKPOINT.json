@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "branch": "autonomous/production-roadmap",
-  "status": "verification_blocked",
+  "status": "verification_pending",
   "last_verified_sha": "b7a903aa4909ace7c5384c4b170a2ed9c1021a06",
   "last_verification_run_id": 46809482412,
   "last_verification_conclusion": "cancelled",
@@ -12,7 +12,8 @@
     46808225115,
     46808259504,
     46808373910,
-    46808725936
+    46808725936,
+    46809495564
   ],
   "retry_policy": {
     "max_attempts": 2,
@@ -44,9 +45,10 @@
     "Rail operations implementation is in progress on autonomous/production-roadmap at 665e0be5a7196039f70917f144d5d7c79fbcf9c4; CI verification pending. Switch route selection exists as an integration API but buildable player-operated switch controls are not yet implemented.",
     "2026-12-02: Added a shared PBR material library, integrated it into the procedural material factory, added deterministic Godot tests and wired them into game-validation.yml. CI verification pending; this does not complete the full PBR roadmap.",
     "2026-12-02: GLB audit found 102/102 structurally valid GLB 2.0 files. Licence manifest now explicitly maps GoWay vehicle_real files; remaining review_required files are intentionally not certified. Run 46808373910 passed the GLB audit and was progressing through PBR tests at last observation. Run 46808444405 is the full current-head validation after port state/test fixes.",
-    "2026-12-02: Imported seven pinned Kenney Watercraft Kit GLBs from GoWay commit 4092a33b9ee3275d0e4823a4530152dc74310bbc; workflow 46808909719 passed checksum validation and committed assets plus CC0 provenance. Current Godot CI is pending."
+    "2026-12-02: Imported seven pinned Kenney Watercraft Kit GLBs from GoWay commit 4092a33b9ee3275d0e4823a4530152dc74310bbc; workflow 46808909719 passed checksum validation and committed assets plus CC0 provenance. Current Godot CI is pending.",
+    "Godot CI exposed a missing PBR apply_texture_maps helper and three incorrect _box material arguments in port boat geometry. Both were corrected in commits cfe15be, 002cd4b, 48b1ea8 and 9223887; full revalidation is pending in run 46809495564."
   ],
-  "pending_verification_sha": "2c9083f090136f6e4ae99bc339f6e44aeb1ceddd",
+  "pending_verification_sha": "9223887c1ac90923f50ce64ac492ad68011f2976",
   "last_verification_sha": "48b1ea86216dc1a31ef17441aa273fc57f15a82d",
   "last_run_attempt": 1,
   "last_successful_verification": "2026-12-02T04:06:55.012Z",
@@ -63,7 +65,7 @@
   },
   "last_observed_at": "2026-11-29T07:30:08Z",
   "failed_jobs": [],
-  "last_implementation_sha": "416eb4092fa1860142d8ca9ffbaefa233ed822af",
+  "last_implementation_sha": "9223887c1ac90923f50ce64ac492ad68011f2976",
   "blocking_failure": {
     "run_id": 46809482412,
     "sha": "48b1ea86216dc1a31ef17441aa273fc57f15a82d",
