@@ -879,6 +879,11 @@ func _asset_scene_path(kind: String) -> String:
 		"train_passenger": return "res://assets/models/transit_real/train.commuter.glb"
 		"train_freight": return "res://assets/models/transit_real/train.double.glb"
 		"train_metro": return "res://assets/models/transit_real/metro.car.glb"
+		"vessel_cargo": return "res://assets/models/maritime/vessel.cargo.glb"
+		"vessel_ferry": return "res://assets/models/maritime/vessel.liner.glb"
+		"vessel_tug": return "res://assets/models/maritime/vessel.tug.glb"
+		"vessel_yacht": return "res://assets/models/maritime/vessel.sailboat.glb"
+		"vessel_patrol", "vessel_water_taxi": return "res://assets/models/maritime/vessel.motorboat.glb"
 		_:
 			if CITY_ASSET_SCENES.has(kind):
 				return ""
@@ -1714,11 +1719,13 @@ func _build_harbor(root: Node3D) -> void:
 	var ship := Node3D.new()
 	ship.name = "HarborShip"
 	ship.position = Vector3(0, 0.22, -1.15)
-	var ship_path := "res://assets/models/maritime/cargo_ship.glb"
+	var ship_path := "res://assets/models/maritime/vessel.cargo.glb"
 	if ResourceLoader.exists(ship_path):
 		var ship_scene := load(ship_path) as PackedScene
 		if ship_scene:
 			ship.add_child(ship_scene.instantiate())
+			ship.scale = Vector3.ONE * 0.025
+			_enhance_model_materials(ship)
 	if ship.get_child_count() == 0:
 		_box(ship, Vector3(1.65, 0.28, 0.58), Vector3.ZERO, Color(0.12, 0.18, 0.23), 0.25, 0.3)
 		_box(ship, Vector3(0.62, 0.48, 0.48), Vector3(-0.22, 0.34, 0), Color(0.86, 0.86, 0.80))
@@ -1729,14 +1736,14 @@ func _build_harbor(root: Node3D) -> void:
 	ferry.name = "ModernPassengerFerry"
 	ferry.position = Vector3(-1.0, 0.25, 0.28)
 	ferry.scale = Vector3(0.48, 0.48, 0.48)
-	_build_port_vessel(ferry, "ferry")
+	_load_port_vessel(ferry, "res://assets/models/maritime/vessel.liner.glb", 0.02, "ferry")
 	root.add_child(ferry)
 	ships.append(ferry)
 	var tug := Node3D.new()
 	tug.name = "HarborTugboat"
 	tug.position = Vector3(1.1, 0.20, 0.48)
 	tug.scale = Vector3(0.32, 0.32, 0.32)
-	_build_port_vessel(tug, "tug")
+	_load_port_vessel(tug, "res://assets/models/maritime/vessel.tug.glb", 0.05, "tug")
 	root.add_child(tug)
 	ships.append(tug)
 	_refresh_port_water_routes()
@@ -1861,6 +1868,16 @@ func _build_port_facility(root: Node3D, kind: String) -> void:
 				_box_material(root, Vector3(0.72, 0.18, 1.0), Vector3(0, 0.35, z), _material(Color(0.43, 0.35, 0.24), 0.0, 0.84))
 				for x in [-0.38, 0.38]:
 					_box_material(root, Vector3(0.08, 0.5, 0.08), Vector3(x, 0.60, z), steel)
+
+func _load_port_vessel(root: Node3D, asset_path: String, model_scale: float, fallback_type: String) -> void:
+	if ResourceLoader.exists(asset_path):
+		var packed := load(asset_path) as PackedScene
+		if packed:
+			root.add_child(packed.instantiate())
+			root.scale = Vector3.ONE * model_scale
+			_enhance_model_materials(root)
+			return
+	_build_port_vessel(root, fallback_type)
 
 func _build_port_vessel(root: Node3D, vessel_type: String) -> void:
 	var hull_color := Color(0.035, 0.16, 0.22)
