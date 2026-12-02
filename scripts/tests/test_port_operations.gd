@@ -16,6 +16,8 @@ func _run() -> void:
 	state = Port.add_facility(state, "warehouse-01", "port_warehouse")
 	state = Port.add_facility(state, "cold-01", "port_cold_storage")
 	_expect(int(state.cargo_capacity) == 420, "container terminal, warehouse and cold storage must add finite cargo capacity")
+	state = Port.add_facility(state, "warehouse-01", "port_warehouse")
+	_expect(int(state.cargo_capacity) == 420 and state.facilities.size() == 3, "re-registering a facility must not duplicate storage capacity")
 	state = Port.add_berth(state, "cargo-01", "cargo")
 	state = Port.add_berth(state, "ferry-01", "passenger")
 	state = Port.dock_vessel(state, "ship-01", "cargo", "cargo-01", 60)
