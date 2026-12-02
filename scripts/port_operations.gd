@@ -3,9 +3,12 @@ extends RefCounted
 
 static func create_state() -> Dictionary:
 	return {
+		"facilities": [],
 		"berths": [],
 		"vessels": [],
 		"cargo_stock": 0,
+		"cargo_capacity": 0,
+		"cargo_overflow": 0,
 		"passengers_waiting": 0,
 		"cargo_revenue": 0,
 		"passenger_revenue": 0,
@@ -17,11 +20,29 @@ static func sanitize_state(source: Variant) -> Dictionary:
 	var state := create_state()
 	if typeof(source) != TYPE_DICTIONARY:
 		return state
-	for key in ["berths", "vessels"]:
+	for key in ["facilities", "berths", "vessels"]:
 		if typeof(source.get(key, [])) == TYPE_ARRAY:
 			state[key] = source[key].duplicate(true)
-	for key in ["cargo_stock", "passengers_waiting", "cargo_revenue", "passenger_revenue", "cargo_deliveries", "passenger_trips"]:
+	for key in ["cargo_stock", "cargo_capacity", "cargo_overflow", "passengers_waiting", "cargo_revenue", "passenger_revenue", "cargo_deliveries", "passenger_trips"]:
 		state[key] = maxi(0, int(source.get(key, 0)))
+	if state.cargo_capacity > 0:
+		state.cargo_stock = mini(state.cargo_stock, state.cargo_capacity)
+	return state
+
+static func add_facility(source: Dictionary, facility_id: String, facility_type: String) -> Dictionary:
+	var state := sanitize_state(source)
+	if facility_id.strip_edges().is_empty() or facility_type not in ["port_authority", "container_terminal", "port_warehouse", "port_cold_storage", "ferry_terminal", "shipyard", "coast_guard", "tugboat_depot", "marina"]:
+		return state
+	for facility in state.facilities:
+		if str(facility.get("id", "")) == facility_id:
+			return state
+	var storage_capacity := 0
+	match facility_type:
+		"container_terminal": storage_capacity = 100
+		"port_warehouse": storage_capacity = 200
+		"port_cold_storage": storage_capacity = 120
+	state.facilities.append({"id": facility_id, "type": facility_type})
+	state.cargo_capacity += storage_capacity
 	return state
 
 static func add_berth(source: Dictionary, berth_id: String, berth_type: String) -> Dictionary:
@@ -90,11 +111,15 @@ static func advance(source: Dictionary, delta: float) -> Dictionary:
 			vessel["service_remaining"] = remaining
 			if remaining <= 0.0:
 				if str(vessel.get("type", "")) == "cargo":
-					var delivered := int(vessel.get("capacity", 0))
-					state.cargo_stock += delivered
-					state.cargo_revenue += delivered * 5
-					state.cargo_deliveries += 1
-					vessel["last_service_count"] = delivered
+					var requested := int(vessel.get("capacity", 0))
+					var storage_capacity := int(state.get("cargo_capacity", 0))
+					var available := requested if storage_capacity <= 0 else mini(requested, maxi(0, storage_capacity - int(state.cargo_stock)))
+					state.cargo_stock += available
+					state.cargo_overflow += requested - available
+					state.cargo_revenue += available * 5
+					if available > 0:
+						state.cargo_deliveries += 1
+					vessel["last_service_count"] = available
 				elif str(vessel.get("type", "")) == "ferry":
 					var boarded := mini(state.passengers_waiting, int(vessel.get("capacity", 0)))
 					state.passengers_waiting -= boarded
