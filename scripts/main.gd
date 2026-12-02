@@ -2061,6 +2061,9 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 				root.set_meta("ocean_ship", true)
 				root.set_meta("ship_kind", kind)
 				root.set_meta("ocean_lane_z", point.z)
+				root.set_meta("water_base_y", root.position.y)
+				root.set_meta("water_hull_length", 16.0)
+				root.set_meta("water_hull_beam", 4.2)
 				ships.append(root)
 			elif BuildingCatalog.is_building(kind):
 				_build_progression_building(root, kind)
