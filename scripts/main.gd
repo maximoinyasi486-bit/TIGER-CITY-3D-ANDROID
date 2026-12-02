@@ -204,6 +204,7 @@ func _setup_world() -> void:
 	city_items.name = "CityItems"
 	add_child(city_items)
 	_create_terrain_mesh()
+	_create_ocean_water()
 	_create_terrain_rock_assets()
 	_create_terrain_vegetation()
 	# Do not place a fixed-height curb along the city perimeter: the terrain
@@ -214,6 +215,54 @@ func _setup_world() -> void:
 	_create_starting_roads()
 	_create_starting_district()
 	_create_neighboring_cities()
+
+func _create_ocean_water() -> void:
+	# A continuous open sea occupies the southern edge of the regional map.
+	# The shoreline overlaps the terrain edge slightly to avoid a visible water gap.
+	var beach := MeshInstance3D.new()
+	beach.name = "CoastalBeach"
+	var beach_mesh := PlaneMesh.new()
+	beach_mesh.size = Vector2(1080.0, 8.0)
+	beach.mesh = beach_mesh
+	beach.position = Vector3(0.0, -0.125, 240.0)
+	beach.material_override = _material(Color(0.72, 0.62, 0.43), 0.0, 0.94)
+	add_child(beach)
+	var sea := MeshInstance3D.new()
+	sea.name = "OpenOcean"
+	var sea_mesh := PlaneMesh.new()
+	sea_mesh.size = Vector2(1080.0, 300.0)
+	sea.mesh = sea_mesh
+	sea.position = Vector3(0.0, -0.115, 394.0)
+	var sea_material := ShaderMaterial.new()
+	sea_material.shader = preload("res://shaders/canal_water.gdshader")
+	sea_material.set_shader_parameter("deep_water", Color(0.008, 0.075, 0.19, 1.0))
+	sea_material.set_shader_parameter("shallow_water", Color(0.025, 0.28, 0.48, 1.0))
+	sea.material_override = sea_material
+	add_child(sea)
+
+
+func _create_ocean_ships() -> void:
+	# Two cargo vessels travel along the coastal shipping lane beyond the harbor.
+	for index in range(2):
+		var ship := Node3D.new()
+		ship.name = "OceanCargoShip_%02d" % index
+		ship.position = Vector3(-210.0 + float(index) * 220.0, 0.16, 330.0 + float(index) * 46.0)
+		ship.set_meta("ocean_ship", true)
+		ship.set_meta("ocean_lane_z", ship.position.z)
+		var ship_path := "res://assets/models/maritime/cargo_ship.glb"
+		if ResourceLoader.exists(ship_path):
+			var ship_scene := load(ship_path) as PackedScene
+			if ship_scene:
+				var model := ship_scene.instantiate() as Node3D
+				if model:
+					_orient_asset_forward_x(model)
+					ship.add_child(model)
+		if ship.get_child_count() == 0:
+				_box(ship, Vector3(12.0, 1.2, 3.0), Vector3.ZERO, Color(0.10, 0.17, 0.23), 0.2, 0.32)
+				_box(ship, Vector3(3.2, 2.4, 2.6), Vector3(-2.5, 1.5, 0), Color(0.88, 0.88, 0.82), 0.1, 0.35)
+		city_items.add_child(ship)
+		ships.append(ship)
+
 
 func _make_terrain_texture() -> Texture2D:
 	var image := Image.create(256, 256, false, Image.FORMAT_RGBA8)
@@ -626,6 +675,16 @@ func _create_starting_roads() -> void:
 			canal_node.rotation.y = PI * 0.5
 	for z in range(6, 11, 1):
 		_add_city_item("canal", Vector3(12.0 * GRID, 0, float(z) * GRID), false)
+	# Extend the canal south from the starter district to the coastal port.
+	# Every tile shares the same recessed water surface so the channel is continuous.
+	for z in range(11, 61):
+		_add_city_item("canal", Vector3(-12.0 * GRID, 0, float(z) * GRID), false)
+	# A working cargo quay sits at the canal mouth beside the open sea.
+	_add_city_item("harbor", Vector3(-11.0 * GRID, 0, 60.0 * GRID), false)
+	var starter_harbor := city_items.get_child(city_items.get_child_count() - 1) as Node3D
+	if is_instance_valid(starter_harbor):
+		starter_harbor.rotation.y = -PI * 0.5
+	_create_ocean_ships()
 	# Permanent starter rail corridor continues across the flat northern district.
 	for z in range(-40, 46, 1):
 		_add_city_item("rail", Vector3(3.0 * GRID, 0, float(z) * GRID), false)
@@ -3564,6 +3623,10 @@ func _process(delta: float) -> void:
 				ship.position.x = -43.0 + fposmod(float(ship.get_meta("canal_distance", 0.0)) + delta * 3.2, 86.0)
 				ship.set_meta("canal_distance", float(ship.get_meta("canal_distance", 0.0)) + delta * 3.2)
 				ship.position.y = 0.18 + sin(Time.get_ticks_msec() * 0.0018) * 0.035
+			elif ship.has_meta("ocean_ship") and bool(ship.get_meta("ocean_ship")):
+				ship.position.x = -270.0 + fposmod(float(ship.position.x) + 270.0 + delta * (4.5 + float(index)), 540.0)
+				ship.position.y = 0.16 + sin(Time.get_ticks_msec() * 0.0015 + float(index)) * 0.055
+				ship.rotation.y = 0.0
 			else:
 				ship.position.y = 0.22 + sin(Time.get_ticks_msec() * 0.0018 + float(index)) * 0.045
 				ship.rotation.y = sin(Time.get_ticks_msec() * 0.0007 + float(index)) * 0.035
