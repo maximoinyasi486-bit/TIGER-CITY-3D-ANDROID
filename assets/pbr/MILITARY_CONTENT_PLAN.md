@@ -1,39 +1,37 @@
 # TIGER CITY 3D — Military System (PR #25)
 
-## Scope boundary
-This PR owns the land-based city military simulation and its cinematic GLB/PBR asset pipeline. It deliberately excludes ports, naval bases, ships, boats, docks, maritime logistics and coastal operations; those belong to the separate port PR.
+## Scope
+This PR covers the city military simulation across **land, sea and air**. Naval assets are included because the project owner expanded the requested scope to all three domains.
 
-## Gameplay systems
-- Level-gated Military category in the city build catalog; locked items remain visible but disabled with their required city level.
-- Command: Army Headquarters and Military Base.
-- Personnel: Barracks and Military Training Academy; recruit/train personnel and assign staff.
-- Logistics/support: Armory & Logistics Depot, Armoured Vehicle Motor Pool and Military Medical Centre.
-- City security: Security Watchtowers, Military Checkpoints and Air Defence Station.
-- Vehicles: Military Patrol Vehicle, Armoured Transport Truck, Armoured Personnel Carrier and Military Rescue Helicopter.
-- Three upgrade levels for buildings; upgrades scale staff capacity, training and defence contribution.
-- Monthly upkeep, budget deficit alerts, staff capacity, training, readiness and city defence coverage.
-- Placement must use the game's shared placement/occupancy validation and road-access rules; this module must not bypass them.
-- Ground vehicles must use the shared traffic and collision-avoidance systems. Aircraft must use the shared aircraft movement layer if present.
+## Domains
+- Land: Army HQ, bases, barracks, academy, armory, medical centre, watchtowers, checkpoints, motor pool, air defence, patrol jeep, armoured truck and APC.
+- Air: Air Force Command, military airfield, hangars, radar, fighter aircraft, transport helicopter and rescue helicopter.
+- Sea: Naval HQ, naval base, dockyard, coastal radar, patrol boat, corvette, submarine and support ship.
+- Locked entries remain visible and disabled with their unlock level; buildings have three upgrade levels.
+- Monthly upkeep, staffing, training, readiness and defence coverage are simulated.
 
 ## Integration contract
-MilitaryCatalog is the data source for catalog entries. MilitaryService exposes catalog, build, vehicle purchase, upgrade, personnel assignment, monthly simulation and state signals. The game integration layer must:
-1. Register Military as a catalog category and display locked entries in a disabled/grey state with required city level.
-2. Route building placement through the existing placement validator, save/load military state with the city, and restore it on load.
-3. Debit the shared city treasury rather than maintaining a second independent wallet. The budget property here is a standalone adapter until connected to the game's economy API.
-4. Tick simulate_month() from the existing city economy clock, not every frame.
-5. Connect vehicle records to existing traffic/vehicle spawning and pathfinding.
-6. Display readiness, defence coverage, trained/assigned personnel and monthly upkeep in the city management UI.
+MilitaryService now exposes explicit adapters and fails closed until the game root binds:
+1. Shared city treasury getter/setter (no independent military wallet).
+2. Shared placement/occupancy validator for installations.
+3. Ground-unit registration with road traffic/pathfinding/collision avoidance.
+4. Aircraft registration with the aircraft movement layer.
+5. Naval-vessel registration with the ship/water movement layer.
+6. State serialization/restoration for city save/load.
+7. Monthly upkeep from the existing economy clock, not per frame.
+8. UI reporting for readiness, coverage, personnel and upkeep.
 
-## Cinematic asset requirements
-Use licensed GLB 2.0 assets only. Store models under res://assets/models/military/ using paths declared in military_catalog.gd. Each asset needs source URL, creator, license and attribution in assets/model_licenses/. Required PBR maps: albedo, normal, roughness, metallic and AO where appropriate. Supply .2k and .4k variants; Android AUTO selects 2K, desktop AUTO selects 4K. Do not substitute primitive placeholders or claim an asset is present until its GLB exists and passes import and visual review.
+**Important:** the adapter API has been added, but scripts/main.gd has not yet been wired to it. The city already owns money, placed_items, occupied, traffic and ships; actual integration and in-game validation remain acceptance gates.
 
-## Acceptance / verification
-- GDScript parser and headless Godot import pass.
-- Unit tests cover locked/unlocked catalog state, insufficient funds, valid/invalid placement, vehicle purchase, upgrade cap, training cap, monthly upkeep, deficit alert, save/load and defence coverage clamping.
-- Integration tests prove shared treasury, placement validator, save/load and existing traffic system are used.
-- In-game screenshot review shows military catalog, locked states, at least one placed base and land vehicle at cinematic quality.
-- Android smoke test checks memory, frame time and 2K texture selection.
-- Keep PR unmerged until checks and visual review pass.
+## GLB/PBR asset requirements
+Every catalog model path is a required delivery path, not evidence that a file exists. Each delivered asset must be a valid GLB 2.0 binary with source URL, creator, license and attribution under assets/model_licenses/. Supply albedo, normal, roughness, metallic and AO maps where appropriate, with Android 2K and desktop 4K variants. Do not substitute primitives or describe an asset as licensed until provenance and import are verified.
 
-## Asset status
-Catalog model paths are target paths, not evidence that production GLB assets have been imported. Actual licensed models and PBR maps remain an explicit content-delivery requirement.
+**Current asset status:** no military GLB files have been confirmed present. The missing model paths must remain visible to CI until genuine licensed assets are added. The PR is not production-complete.
+
+## Acceptance gates
+- All military GLBs and PBR maps exist, import in Godot 4.4.1 and pass visual review.
+- Tests cover all domains, unlocks, shared treasury debit, placement rejection, unit registration, upgrades, training, upkeep, serialization and restore.
+- Integration tests prove actual city treasury, placement, save/load, road traffic, aircraft and ship systems are used.
+- Screenshots show the military catalog, locked entries, land base/unit, aircraft/airfield and naval base/vessel.
+- Android smoke test checks 2K selection, memory and frame time.
+- Keep PR #25 open and unmerged until all gates pass.
