@@ -16,6 +16,7 @@ const BusTransit = preload("res://scripts/bus_transit.gd")
 const RailOperations = preload("res://scripts/rail_operations.gd")
 const PBRMaterialLibrary = preload("res://scripts/pbr_material_library.gd")
 const PortOperations = preload("res://scripts/port_operations.gd")
+const WaterwayRouter = preload("res://scripts/waterway_router.gd")
 const PLOT_SIZE := 8.0
 const PLOT_PRICE := 3500
 
@@ -67,6 +68,7 @@ var rail_switch_routes: Dictionary = {}
 var trains: Array[Node3D] = []
 var ships: Array[Node3D] = []
 var port_state: Dictionary = PortOperations.create_state()
+var waterway_network: Dictionary = {}
 var port_simulation_elapsed := 0.0
 var street_lights: Array[SpotLight3D] = []
 var surface_texture_cache: Dictionary = {}
@@ -1245,6 +1247,10 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 			root.queue_free()
 			return
 	occupied[_cell_key(point)] = true
+	if kind == "canal":
+		var water_key := _cell_key(point)
+		waterway_network[water_key] = Vector3(point.x, _terrain_height(point.x, point.z) + 0.16, point.z)
+		_refresh_port_water_routes()
 	if kind in ["road", "road_2lane", "road_4lane", "dirt_road", "bridge", "roundabout"]:
 		var road_key := _cell_key(point)
 		var road_height := _terrain_height(point.x, point.z) + (0.83 if kind == "bridge" else 0.18)
@@ -1733,6 +1739,7 @@ func _build_harbor(root: Node3D) -> void:
 	_build_port_vessel(tug, "tug")
 	root.add_child(tug)
 	ships.append(tug)
+	_refresh_port_water_routes()
 	var berth_suffix := str(roundi(root.position.x)) + "_" + str(roundi(root.position.z))
 	port_state = PortOperations.add_berth(port_state, "cargo_" + berth_suffix, "cargo")
 	port_state = PortOperations.add_berth(port_state, "ferry_" + berth_suffix, "passenger")
@@ -1762,6 +1769,36 @@ func _queue_port_passengers() -> void:
 	port_state = PortOperations.queue_passengers(port_state, 24)
 	_save_city(false)
 	_set_status("PORT OPERATIONS: 24 passengers added to the ferry queue.")
+
+
+func _refresh_port_water_routes() -> void:
+	if waterway_network.size() < 2:
+		return
+	for ship in ships:
+		if not is_instance_valid(ship) or bool(ship.get_meta("canal_boat", false)):
+			continue
+		var start_key := WaterwayRouter.nearest_key(waterway_network, ship.global_position)
+		var end_key := WaterwayRouter.farthest_reachable_key(waterway_network, start_key)
+		var route_keys := WaterwayRouter.find_path(waterway_network, start_key, end_key)
+		if route_keys.size() < 2:
+			ship.remove_meta("water_route")
+			continue
+		var route: Array[Vector3] = []
+		for route_key in route_keys:
+			route.append(waterway_network[route_key])
+		ship.set_meta("water_route", route)
+		ship.set_meta("water_route_index", 0)
+		ship.set_meta("water_route_direction", 1)
+
+func _plan_waterway_route(start: Vector3, destination: Vector3) -> Array[Vector3]:
+	var route: Array[Vector3] = []
+	if waterway_network.size() < 2:
+		return route
+	var start_key := WaterwayRouter.nearest_key(waterway_network, start)
+	var destination_key := WaterwayRouter.nearest_key(waterway_network, destination)
+	for key in WaterwayRouter.find_path(waterway_network, start_key, destination_key):
+		route.append(waterway_network[key])
+	return route
 
 func _build_port_facility(root: Node3D, kind: String) -> void:
 	var concrete := _material(Color(0.48, 0.51, 0.52), 0.05, 0.88)
@@ -2265,6 +2302,7 @@ func _rebuild_city() -> void:
 	road_network.clear()
 	road_nodes.clear()
 	rail_network.clear()
+	waterway_network.clear()
 	ships.clear()
 	_create_starting_roads()
 	for entry in placed_items:
@@ -2874,6 +2912,26 @@ func _process(delta: float) -> void:
 				ship.position.x = -43.0 + fposmod(float(ship.get_meta("canal_distance", 0.0)) + delta * 3.2, 86.0)
 				ship.set_meta("canal_distance", float(ship.get_meta("canal_distance", 0.0)) + delta * 3.2)
 				ship.position.y = 0.18 + sin(Time.get_ticks_msec() * 0.0018) * 0.035
+			elif ship.has_meta("water_route"):
+				var route: Array = ship.get_meta("water_route", [])
+				if route.size() >= 2:
+					var route_index := clampi(int(ship.get_meta("water_route_index", 0)), 0, route.size() - 1)
+					var target: Vector3 = route[route_index]
+					var current := ship.global_position
+					var flat_target := Vector3(target.x, current.y, target.z)
+					var movement := flat_target - current
+					if movement.length_squared() > 0.0001:
+						ship.global_position = current.move_toward(flat_target, delta * 2.8)
+						ship.rotation.y = atan2(-movement.z, movement.x)
+					if ship.global_position.distance_to(flat_target) < 0.55:
+						var direction := int(ship.get_meta("water_route_direction", 1))
+						route_index += direction
+						if route_index < 0 or route_index >= route.size():
+							direction *= -1
+							route_index = clampi(route_index, 0, route.size() - 1)
+						ship.set_meta("water_route_direction", direction)
+						ship.set_meta("water_route_index", route_index)
+					ship.global_position.y = target.y + sin(Time.get_ticks_msec() * 0.0018 + float(index)) * 0.035
 			else:
 				ship.position.y = 0.22 + sin(Time.get_ticks_msec() * 0.0018 + float(index)) * 0.045
 				ship.rotation.y = sin(Time.get_ticks_msec() * 0.0007 + float(index)) * 0.035
