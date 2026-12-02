@@ -177,5 +177,5 @@ Deliver a stable, polished Android-first 3D city builder with deep construction,
 - [x] Add four L-corner catalogue pieces and a T-junction with continuous central water/bed geometry.
 - [x] Persist all free canal, horizontal wide/narrow, corner and junction pieces through save/load.
 - [x] Route the canal motorboat over the live waterway network instead of a hard-coded straight line.
-- [ ] Pass current-head Godot CI, including the visual audit that asserts a boat traverses and moves along a player-built canal extension.
+- [ ] Pass current-head Godot CI [46813633424](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/46813633424), including the visual audit that asserts a boat traverses a player-built straight, L-corner and east-west channel.
 - [ ] Inspect the uploaded screenshot artifact and confirm the canal boat, water surface and connector joins are visually sound.
