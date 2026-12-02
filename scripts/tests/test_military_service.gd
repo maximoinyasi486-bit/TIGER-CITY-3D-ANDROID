@@ -39,7 +39,7 @@ func _register_unit(_item: Dictionary, _record: Dictionary) -> void:
 	registration_calls += 1
 
 func _test_catalog(service: Node) -> void:
-	var catalog := service.get_catalog()
+	var catalog: Array = service.get_catalog()
 	assert(catalog.size() == 28, "Expected 28 land, sea and air military entries")
 	var domains := {}
 	for entry in catalog:
