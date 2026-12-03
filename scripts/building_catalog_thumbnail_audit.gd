@@ -42,6 +42,7 @@ func _capture_catalogue_thumbnails() -> void:
 	var montage := Image.create(COLUMNS * THUMBNAIL_SIZE.x, rows * THUMBNAIL_SIZE.y, false, Image.FORMAT_RGBA8)
 	var rendered := 0
 	var signatures := {}
+	var duplicate_pairs: Array[String] = []
 	for card in cards:
 		var frame := card.get_node_or_null("BuildingThumbnail") as SubViewportContainer
 		var viewport := frame.get_node_or_null("BuildingThumbnailViewport") as SubViewport if is_instance_valid(frame) else null
@@ -52,11 +53,11 @@ func _capture_catalogue_thumbnails() -> void:
 		rendered += 1
 		if rendered % BATCH_SIZE == 0:
 			await process_frame
-			if not _capture_batch(cards, rendered - BATCH_SIZE, rendered, montage, signatures):
+			if not _capture_batch(cards, rendered - BATCH_SIZE, rendered, montage, signatures, duplicate_pairs):
 				return
 	if rendered % BATCH_SIZE != 0:
 		await process_frame
-		if not _capture_batch(cards, rendered - (rendered % BATCH_SIZE), rendered, montage, signatures):
+		if not _capture_batch(cards, rendered - (rendered % BATCH_SIZE), rendered, montage, signatures, duplicate_pairs):
 			return
 
 	if rendered != 76:
@@ -66,13 +67,16 @@ func _capture_catalogue_thumbnails() -> void:
 	if save_result != OK:
 		_fail("Could not save thumbnail montage, error=%d" % save_result)
 		return
+	if not duplicate_pairs.is_empty():
+		_fail("Pixel-identical rendered thumbnails: " + "; ".join(duplicate_pairs))
+		return
 	print("BUILDING_CATALOGUE_THUMBNAIL_AUDIT=PASS")
 	print("BUILDING_CATALOGUE_THUMBNAILS_RENDERED=76")
 	print("BUILDING_CATALOGUE_THUMBNAIL_MONTAGE=" + OUTPUT_PATH)
 	quit(0)
 
 
-func _capture_batch(cards: Array[Control], start: int, finish: int, montage: Image, signatures: Dictionary) -> bool:
+func _capture_batch(cards: Array[Control], start: int, finish: int, montage: Image, signatures: Dictionary, duplicate_pairs: Array[String]) -> bool:
 	for index in range(start, finish):
 		var card := cards[index]
 		var frame := card.get_node("BuildingThumbnail") as SubViewportContainer
@@ -83,10 +87,8 @@ func _capture_batch(cards: Array[Control], start: int, finish: int, montage: Ima
 		var actual_size := thumbnail.get_size()
 		if actual_size.x < 16 or actual_size.y < 16:
 			return _fail("Invalid thumbnail dimensions %s for %s" % [actual_size, card.name])
-		# The SubViewport texture may be constrained by its container on some
-		# render backends. Normalize only after reading the real dimensions.
 		if actual_size != THUMBNAIL_SIZE:
-			thumbnail.resize(THUMBNAIL_SIZE.x, THUMBNAIL_SIZE.y, Image.INTERPOLATE_LANCZOS)
+			return _fail("Thumbnail dimensions %s do not match required %s for %s" % [actual_size, THUMBNAIL_SIZE, card.name])
 		var background := (thumbnail.get_pixel(0, 0) + thumbnail.get_pixel(THUMBNAIL_SIZE.x - 1, 0) + thumbnail.get_pixel(0, THUMBNAIL_SIZE.y - 1) + thumbnail.get_pixel(THUMBNAIL_SIZE.x - 1, THUMBNAIL_SIZE.y - 1)) * 0.25
 		var foreground_pixels := 0
 		var signature := ""
@@ -103,8 +105,9 @@ func _capture_batch(cards: Array[Control], start: int, finish: int, montage: Ima
 			return _fail("No visible building silhouette in " + str(card.name))
 		signature = thumbnail.get_data().hex_encode()
 		if signatures.has(signature):
-			return _fail("Pixel-identical rendered thumbnail: %s and %s" % [signatures[signature], card.name])
-		signatures[signature] = card.name
+			duplicate_pairs.append("%s = %s" % [signatures[signature], card.name])
+		else:
+			signatures[signature] = card.name
 		var row := int(index / COLUMNS)
 		var column := index % COLUMNS
 		montage.blit_rect(thumbnail, Rect2i(Vector2i.ZERO, THUMBNAIL_SIZE), Vector2i(column * THUMBNAIL_SIZE.x, row * THUMBNAIL_SIZE.y))
