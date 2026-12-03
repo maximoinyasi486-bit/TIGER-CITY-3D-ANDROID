@@ -51,8 +51,14 @@ func _test_all_catalogue_thumbnail_models() -> void:
 		seen[kind] = true
 		var preview := Node3D.new()
 		world._build_progression_building(preview, kind)
-		assert(preview.get_meta("building_kind", "") == kind,
-			"Catalogue preview lost building identity: " + kind)
+		if str(entry.get("category", "")) == "Maritime":
+			assert(preview.get_meta("port_facility", false),
+				"Maritime catalogue preview did not use its dedicated facility geometry: " + kind)
+			assert(preview.get_meta("port_kind", "") == kind,
+				"Maritime catalogue preview lost facility identity: " + kind)
+		else:
+			assert(preview.get_meta("building_kind", "") == kind,
+				"Catalogue preview lost building identity: " + kind)
 		assert(_count_mesh_instances(preview) > 0,
 			"Catalogue entry has no renderable 3D preview: " + kind)
 		preview.free()
