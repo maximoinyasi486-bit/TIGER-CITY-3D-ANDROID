@@ -1088,7 +1088,7 @@ func _setup_ui() -> void:
 	preview_subviewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	preview_frame.add_child(preview_subviewport)
 	var build_title := Label.new()
-	build_title.text = "BUILD CATALOGUE • 40+ ITEMS"
+	build_title.text = "BUILD CATALOGUE • 76 BUILDINGS"
 	build_title.add_theme_color_override("font_color", Color(1.0, 0.82, 0.25))
 	side_col.add_child(build_title)
 	var catalogue_tabs := HBoxContainer.new()
@@ -1264,22 +1264,76 @@ func _add_catalog_tool(parent: Control, entry: Dictionary) -> void:
 	var kind := str(entry.get("kind", ""))
 	var level := int(entry.get("level", 1))
 	var category := str(entry.get("category", "BUILD"))
-	var category_icon := "🏠" if category == "Residential" else "🏬" if category == "Commercial" else "🏭" if category == "Industrial" else "🌳" if category == "Leisure" else "🎓" if category == "Education" else "🚉" if category == "Transport" else "🚑" if category == "Public Services" else "🚢" if category == "Maritime" else "⚡"
+	var display_name := str(entry.get("name", kind))
+	# Every catalogue item receives its own rendered 3D thumbnail generated
+	# from its own building profile, rather than a shared icon or text-only tile.
+	var card := VBoxContainer.new()
+	card.name = "BuildingCard_" + kind
+	card.custom_minimum_size = Vector2(82, 126)
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.add_theme_constant_override("separation", 3)
+	parent.add_child(card)
+
+	var thumb_frame := SubViewportContainer.new()
+	thumb_frame.name = "BuildingThumbnail"
+	thumb_frame.custom_minimum_size = Vector2(112, 96)
+	# Keep the viewport at its authored 112x96 render size instead of stretching
+	# to the wider grid cell (which produced 147x96 textures in CI).
+	thumb_frame.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	thumb_frame.stretch = true
+	card.add_child(thumb_frame)
+	var thumb_view := SubViewport.new()
+	thumb_view.name = "BuildingThumbnailViewport"
+	thumb_view.size = Vector2i(112, 96)
+	thumb_view.transparent_bg = false
+	# Defer rendering until visible; avoid a 76-viewport startup spike.
+	thumb_view.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
+	thumb_frame.add_child(thumb_view)
+
+	var preview_root := Node3D.new()
+	preview_root.name = "BuildingThumbnailRoot"
+	thumb_view.add_child(preview_root)
+	var preview_model := Node3D.new()
+	preview_model.name = "Preview_" + kind
+	_build_progression_building(preview_model, kind)
+	preview_root.add_child(preview_model)
+
+	var bounds := _collect_preview_bounds(preview_model)
+	if bounds.size.length() < 0.01:
+		bounds = AABB(Vector3(-3.0, 0.0, -3.0), Vector3(6.0, 6.0, 6.0))
+	var center := bounds.get_center()
+	var radius := maxf(bounds.size.length() * 0.5, 1.0)
+	var camera := Camera3D.new()
+	camera.position = center + Vector3(radius * 1.55, radius * 1.05, radius * 1.75)
+	camera.near = 0.01
+	camera.far = maxf(300.0, radius * 12.0)
+	camera.fov = 42.0
+	preview_root.add_child(camera)
+	camera.look_at(center, Vector3.UP)
+	camera.current = true
+	var light := DirectionalLight3D.new()
+	light.rotation_degrees = Vector3(-42.0, -28.0, 0.0)
+	light.light_energy = 1.35
+	preview_root.add_child(light)
+
 	var button := Button.new()
-	button.text = category_icon + "\n" + str(entry.get("name", kind)) + "\nLV " + str(level)
-	button.custom_minimum_size = Vector2(78, 62)
+	button.name = "Build_" + kind
+	button.text = display_name + "\nLV " + str(level) + " • " + str(entry.get("cost", 0)) + " coins"
+	button.custom_minimum_size = Vector2(78, 48)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	button.add_theme_font_size_override("font_size", 10)
+	button.add_theme_font_size_override("font_size", 9)
 	var locked := not creative_mode and player_level < level
 	button.disabled = locked
 	if locked:
-		button.modulate = Color(0.48, 0.48, 0.48, 0.72)
-	button.tooltip_text = str(entry.get("name", kind)) + " • " + category + " • Unlock level " + str(level) + " • " + str(entry.get("cost", 0)) + " coins"
+		button.modulate = Color(0.58, 0.58, 0.58, 0.9)
+	button.tooltip_text = display_name + " • " + category + " • Unlock level " + str(level) + " • " + str(entry.get("cost", 0)) + " coins"
 	button.add_to_group("catalog_build_button")
 	button.set_meta("catalog_level", level)
+	button.set_meta("catalog_kind", kind)
+	button.set_meta("catalog_thumbnail", true)
 	button.pressed.connect(_play_ui_sound)
 	button.pressed.connect(_on_build_tool_selected.bind(kind))
-	parent.add_child(button)
+	card.add_child(button)
 
 func _add_tool(parent: Control, caption: String, mode: String) -> void:
 	# Shared SimCity-inspired card language for every build category, not only
@@ -1650,6 +1704,9 @@ func _show_asset_preview(kind: String) -> void:
 		var vehicle_kind := kind.replace("vehicle_", "")
 		var vehicle_paint := Color(0.12, 0.34, 0.62) if vehicle_kind == "bus" else (Color(0.12, 0.34, 0.52) if vehicle_kind == "truck" else Color(0.72, 0.08, 0.045))
 		_build_modern_vehicle(asset, vehicle_kind, vehicle_paint)
+	elif BuildingCatalog.is_building(kind):
+		asset = Node3D.new()
+		_build_progression_building(asset, kind)
 	elif CITY_ASSET_SCENES.has(kind):
 		asset = (CITY_ASSET_SCENES[kind] as PackedScene).instantiate() as Node3D
 	if asset == null:
@@ -1677,13 +1734,18 @@ func _show_asset_preview(kind: String) -> void:
 	asset_preview_title.text = kind.replace("_", " ").to_upper() + " • 3D MODEL PREVIEW"
 
 func _collect_preview_bounds(node: Node3D) -> AABB:
+	# Local transforms are valid before a preview model enters the SceneTree.
+	return _collect_preview_bounds_recursive(node, Transform3D.IDENTITY)
+
+
+func _collect_preview_bounds_recursive(node: Node3D, parent_transform: Transform3D) -> AABB:
+	var node_transform := parent_transform * node.transform
 	var combined := AABB()
+	if node is MeshInstance3D and node.mesh != null:
+		combined = node_transform * node.get_aabb()
 	for child in node.get_children():
-		if child is MeshInstance3D and child.mesh != null:
-			var child_bounds: AABB = child.global_transform * child.get_aabb()
-			combined = child_bounds if combined.size == Vector3.ZERO else combined.merge(child_bounds)
 		if child is Node3D:
-			var nested := _collect_preview_bounds(child)
+			var nested := _collect_preview_bounds_recursive(child, node_transform)
 			if nested.size != Vector3.ZERO:
 				combined = nested if combined.size == Vector3.ZERO else combined.merge(nested)
 	return combined
@@ -2034,11 +2096,11 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 			_build_city_asset(root, kind)
 		"residential":
 			# Each upgrade is a visibly taller apartment tower, not a single-storey house.
-			_build_building(root, [4, 8, 12][item_level - 1], Color(0.77, 0.67, 0.48), "home")
+			_build_building(root, [4, 8, 12][item_level - 1], Color(0.77, 0.67, 0.48), "home", kind)
 			root.scale = Vector3(1.0 + 0.06 * float(item_level - 1), 1.0, 1.0 + 0.06 * float(item_level - 1))
 		"commercial":
 			# Retail blocks grow into mid-rise offices and high-rise commercial towers.
-			_build_building(root, [4, 8, 12][item_level - 1], Color(0.36, 0.61, 0.76), "shop")
+			_build_building(root, [4, 8, 12][item_level - 1], Color(0.36, 0.61, 0.76), "shop", kind)
 			root.scale = Vector3(1.0 + 0.06 * float(item_level - 1), 1.0, 1.0 + 0.06 * float(item_level - 1))
 		"industrial":
 			_build_building(root, [3, 4, 5][item_level - 1], Color(0.59, 0.61, 0.62), "factory")
@@ -2780,13 +2842,208 @@ func _build_progression_building(root: Node3D, kind: String) -> void:
 	var style := str(profile.get("style", "civic"))
 	if str(profile.get("category", "")) == "Maritime":
 		_build_maritime_building(root, kind, floors, paint)
-	elif style == "civic":
-		_build_civic_landmark(root, kind, floors, paint)
 	else:
-		_build_building(root, floors, paint, style)
+		_build_catalogue_building(root, kind, floors, paint, style)
 	root.set_meta("building_kind", kind)
 	root.set_meta("building_level", int(profile.get("level", 1)))
 	root.set_meta("building_capacity", int(profile.get("capacity", 0)))
+
+
+func _build_catalogue_building(root: Node3D, kind: String, floors: int, paint: Color, style: String) -> void:
+	# The placed building, card thumbnail and selected 3D preview all call this
+	# same builder. Resolve distinct authored architecture by catalogue identity.
+	var assets := {
+		"residential":"houses/house_bungalow", "residential_bungalow":"houses/house_modern",
+		"residential_cottage":"houses/house_cottage", "residential_villa":"houses/house_hip_brick",
+		"residential_townhouse":"apartments/townhouse_row", "residential_midrise":"apartments/modern_midrise",
+		"residential_walkup":"apartments/walkup_brick", "residential_highrise":"towers/tower_slab",
+		"residential_luxury_tower":"towers/tower_glass_balcony", "residential_sky_garden":"towers/tower_twin",
+		"commercial":"commercial/corner_store", "commercial_market":"commercial/shop_row",
+		"commercial_retail":"commercial/mini_mart", "commercial_office":"commercial/office_loft",
+		"mall":"commercial/office_ribbon", "commercial_finance":"commercial/bank",
+		"hotel":"commercial/office_stone", "skyscraper":"skyscrapers/sky_deco",
+		"commercial_convention":"skyscrapers/sky_grid", "commercial_tech":"skyscrapers/sky_octagon",
+		"industrial":"industrial/factory_brick", "industrial_warehouse":"industrial/warehouse_steel",
+		"industrial_food":"industrial/plant_food", "industrial_textile":"industrial/workshop_sawtooth",
+		"industrial_advanced":"industrial/factory_modern", "industrial_auto":"industrial/factory_steel",
+		"industrial_refinery":"industrial/depot_cladded", "industrial_research":"industrial/storage_yard",
+		"school":"civic/school", "education_secondary":"civic/university",
+		"education_college":"civic/university", "university":"civic/university",
+		"hospital":"civic/hospital", "clinic":"civic/hospital", "police":"civic/police_station",
+		"fire_station":"civic/fire_station", "water":"civic/water_pump", "sewage_plant":"civic/sewage_plant"
+	}
+	var relative := str(assets.get(kind, ""))
+	if relative.is_empty():
+		_build_building(root, floors, paint, style, kind)
+		_add_catalogue_identity_geometry(root, kind, floors, paint)
+		return
+	var asset_path := "res://assets/models/real_city/" + relative + ".glb"
+	if not ResourceLoader.exists(asset_path):
+		push_warning("Missing catalogue GLB for %s: %s" % [kind, asset_path])
+		_build_building(root, floors, paint, style, kind)
+		_add_catalogue_identity_geometry(root, kind, floors, paint)
+		return
+	var packed := load(asset_path) as PackedScene
+	if packed == null:
+		_build_building(root, floors, paint, style, kind)
+		_add_catalogue_identity_geometry(root, kind, floors, paint)
+		return
+	var model := packed.instantiate() as Node3D
+	if model == null:
+		_build_building(root, floors, paint, style, kind)
+		_add_catalogue_identity_geometry(root, kind, floors, paint)
+		return
+	_enhance_model_materials(model)
+	_enhance_building_materials(model, paint)
+	_box(root, Vector3(5.35, 0.22, 5.35), Vector3(0, 0.11, 0), Color(0.38, 0.39, 0.37), 0.0, 0.9)
+	root.add_child(model)
+	_normalize_building_model(model, float(floors) * 2.35)
+	_ground_model_on_foundation(root, model)
+	_add_modern_building_finish(root, style, paint, _building_model_top_height(root, model))
+	_add_catalogue_identity_geometry(root, kind, floors, paint)
+
+
+func _add_catalogue_identity_geometry(root: Node3D, kind: String, floors: int, paint: Color) -> void:
+	# Distinct functional additions prevent entries sharing a family model from
+	# rendering as pixel-identical cards: loading gantries, rooftop plant,
+	# service tanks, station canopies, civic entrances and leisure structures.
+	var metal := _material(Color(0.19, 0.25, 0.29), 0.72, 0.34)
+	var glass := _material(Color(0.045, 0.22, 0.30), 0.42, 0.18)
+	var accent := _material(paint.lightened(0.2), 0.22, 0.48)
+	var top := maxf(2.8, float(floors) * 2.35)
+	# Distinct silhouettes for catalogue entries that intentionally share a
+	# broad architectural family. These are functional architectural features,
+	# not arbitrary colour-only markers.
+	match kind:
+		"residential":
+			_box_material(root, Vector3(5.9, 0.24, 1.15), Vector3(0, 2.25, 0), accent)
+			_box_material(root, Vector3(1.05, 1.0, 0.16), Vector3(-1.65, 1.05, -2.72), glass)
+			_box_material(root, Vector3(1.05, 1.0, 0.16), Vector3(1.65, 1.05, -2.72), glass)
+		"residential_bungalow":
+			_box_material(root, Vector3(6.1, 0.18, 5.8), Vector3(0, 2.5, 0), accent)
+			_box_material(root, Vector3(0.18, 1.15, 0.18), Vector3(2.35, 1.0, 2.1), metal)
+		"residential_cottage":
+			var cottage_roof := PrismMesh.new()
+			cottage_roof.size = Vector3(6.2, 1.65, 5.8)
+			var cottage_roof_node := MeshInstance3D.new()
+			cottage_roof_node.mesh = cottage_roof
+			cottage_roof_node.position = Vector3(0, 2.85, 0)
+			cottage_roof_node.material_override = accent
+			root.add_child(cottage_roof_node)
+			_box_material(root, Vector3(0.7, 1.0, 0.16), Vector3(0, 1.0, -2.75), glass)
+		"residential_villa":
+			_box_material(root, Vector3(6.5, 0.22, 6.5), Vector3(0, 2.6, 0), accent)
+			_box_material(root, Vector3(1.4, 1.3, 1.4), Vector3(1.8, 1.0, 1.8), glass)
+		"residential_townhouse":
+			for bay in range(3):
+				_box_material(root, Vector3(1.45, 0.2, 5.5), Vector3(-1.8 + float(bay) * 1.8, 3.4, 0), accent)
+		"residential_midrise":
+			_box_material(root, Vector3(6.3, 0.3, 1.0), Vector3(0, top + 0.2, 0), accent)
+		"residential_walkup":
+			for balcony in range(4):
+				_box_material(root, Vector3(1.0, 0.16, 0.7), Vector3(2.85, 0.9 + float(balcony) * 1.15, 0), accent)
+		"residential_highrise":
+			_box_material(root, Vector3(1.0, 2.2, 1.0), Vector3(0, top + 1.1, 0), metal)
+		"residential_luxury_tower":
+			_box_material(root, Vector3(2.1, 0.3, 2.1), Vector3(0, top + 0.35, 0), accent)
+			_box_material(root, Vector3(0.22, 2.8, 0.22), Vector3(0, top + 1.7, 0), glass)
+		"residential_sky_garden":
+			_box_material(root, Vector3(6.2, 0.24, 2.2), Vector3(0, top * 0.58, 0), accent)
+			_box_material(root, Vector3(0.28, 2.0, 0.28), Vector3(-2.2, top + 1.0, 0), metal)
+		"education_secondary":
+			_box_material(root, Vector3(5.9, 0.22, 1.4), Vector3(0, 3.5, 0), accent)
+		"education_college":
+			for wing in [-1, 1]:
+				_box_material(root, Vector3(1.0, 3.2, 1.0), Vector3(float(wing) * 2.5, 1.8, 0), accent)
+		"university":
+			_box_material(root, Vector3(2.1, 2.4, 0.5), Vector3(0, 1.5, -2.7), accent)
+			_box_material(root, Vector3(0.22, 3.4, 0.22), Vector3(0, 3.4, 0), metal)
+		"hospital":
+			_box_material(root, Vector3(1.4, 0.5, 0.18), Vector3(0, 3.0, -2.9), accent)
+		"clinic":
+			_box_material(root, Vector3(0.65, 1.7, 0.18), Vector3(0, 1.6, -2.9), accent)
+			_box_material(root, Vector3(1.7, 0.55, 0.18), Vector3(0, 1.6, -2.9), accent)
+	match kind:
+		"industrial", "industrial_warehouse", "industrial_food", "industrial_textile", "industrial_advanced", "industrial_auto", "industrial_refinery", "industrial_research":
+			var count := 2 if kind in ["industrial_food", "industrial_refinery"] else 1
+			for i in range(count):
+				var tank := CylinderMesh.new()
+				tank.top_radius = 0.55 if kind == "industrial_refinery" else 0.38
+				tank.bottom_radius = tank.top_radius
+				tank.height = 2.0 if kind == "industrial_refinery" else 1.25
+				var node := MeshInstance3D.new()
+				node.mesh = tank
+				node.position = Vector3(-1.4 + float(i) * 2.4, top + tank.height * 0.5, 0.7)
+				node.material_override = metal
+				root.add_child(node)
+			if kind == "industrial_auto":
+				_box_material(root, Vector3(3.2, 1.1, 1.0), Vector3(0, top + 0.55, 0), accent)
+		"commercial_market", "commercial_retail", "mall", "commercial_convention":
+			_box_material(root, Vector3(6.0, 0.22, 1.3), Vector3(0, 2.0, -2.8), accent)
+			for i in range(4):
+				_box_material(root, Vector3(0.10, 1.4, 0.12), Vector3(-2.25 + float(i) * 1.5, 1.0, -2.65), metal)
+		"commercial_finance", "commercial_tech", "skyscraper", "residential_luxury_tower", "residential_sky_garden":
+			_box_material(root, Vector3(0.22, 1.7, 0.22), Vector3(0, top + 0.8, 0), metal)
+			_box_material(root, Vector3(2.0, 0.16, 2.0), Vector3(0, top + 0.25, 0), accent)
+		"school", "education_secondary", "education_college", "university", "education_library", "education_research":
+			_box_material(root, Vector3(5.7, 0.18, 1.0), Vector3(0, 1.3, -2.8), accent)
+			_box_material(root, Vector3(1.8, 1.4, 0.12), Vector3(0, 1.0, -2.7), glass)
+		"hospital", "clinic", "police", "fire_station", "public_ambulance", "public_disaster", "public_courthouse", "public_cityhall":
+			_box_material(root, Vector3(5.8, 0.18, 1.0), Vector3(0, 1.15, -2.8), accent)
+			_box_material(root, Vector3(1.4, 0.9, 0.12), Vector3(0, 0.8, -2.7), glass)
+			if kind == "fire_station":
+				_box_material(root, Vector3(1.0, 1.2, 1.0), Vector3(1.9, 0.9, -2.3), accent)
+			elif kind == "police":
+				_box_material(root, Vector3(0.6, 1.5, 0.6), Vector3(2.2, 1.1, 2.0), metal)
+		"water", "water_tower", "sewage_plant", "waste", "utilities_recycling", "utilities_landfill", "utilities_incinerator", "power", "solar_plant", "wind_turbine":
+			var tank := CylinderMesh.new()
+			tank.top_radius = 0.9 if kind == "water_tower" else 0.55
+			tank.bottom_radius = tank.top_radius
+			tank.height = 2.4 if kind == "water_tower" else 1.35
+			var node := MeshInstance3D.new()
+			node.mesh = tank
+			node.position = Vector3(1.5, top + tank.height * 0.5, 0.7)
+			node.material_override = accent
+			root.add_child(node)
+			if kind == "solar_plant":
+				for i in range(4):
+					_box_material(root, Vector3(1.0, 0.08, 1.8), Vector3(-2.0 + float(i) * 1.3, 0.55, 2.0), glass)
+			elif kind == "wind_turbine":
+				_box_material(root, Vector3(0.16, 3.0, 0.16), Vector3(0, 2.0, 0), metal)
+				_box_material(root, Vector3(0.12, 2.2, 0.12), Vector3(0, 3.5, 0), accent)
+		"station", "transport_bus_depot", "transport_metro", "transport_airport", "airport", "harbor", "transport_tram_depot", "transport_logistics":
+			_box_material(root, Vector3(6.2, 0.18, 1.5), Vector3(0, 0.8, -2.8), accent)
+			for x in [-2.4, 2.4]:
+				_box_material(root, Vector3(0.16, 2.0, 0.16), Vector3(x, 1.8, -2.8), metal)
+			if kind in ["airport", "transport_airport"]:
+				_box_material(root, Vector3(8.0, 0.08, 1.2), Vector3(0, 0.28, 4.0), metal)
+			elif kind == "harbor":
+				_box_material(root, Vector3(1.5, 1.8, 1.5), Vector3(0, 1.2, 1.8), accent)
+		"park", "park_playground", "park_botanical", "park_fountain", "stadium", "museum", "leisure_cinema", "leisure_aquarium", "leisure_mountain_resort":
+			if kind == "stadium":
+				var ring := TorusMesh.new()
+				ring.inner_radius = 1.8
+				ring.outer_radius = 2.7
+				var ring_node := MeshInstance3D.new()
+				ring_node.mesh = ring
+				ring_node.position.y = 1.0
+				ring_node.material_override = accent
+				root.add_child(ring_node)
+			elif kind == "park_fountain":
+				var basin := CylinderMesh.new()
+				basin.top_radius = 1.1
+				basin.bottom_radius = 1.1
+				basin.height = 0.24
+				var basin_node := MeshInstance3D.new()
+				basin_node.mesh = basin
+				basin_node.position.y = 0.35
+				basin_node.material_override = glass
+				root.add_child(basin_node)
+			else:
+				for i in range(3 if kind == "park_botanical" else 1):
+					_box(root, Vector3(0.22, 1.1, 0.22), Vector3(-1.3 + float(i) * 1.3, 0.75, 0), Color(0.28, 0.19, 0.12))
+					_box(root, Vector3(1.1, 1.2, 1.1), Vector3(-1.3 + float(i) * 1.3, 1.85, 0), Color(0.16, 0.42, 0.22))
+	root.set_meta("catalogue_visual_identity", kind)
 
 
 func _build_maritime_building(root: Node3D, kind: String, floors: int, paint: Color) -> void:
@@ -2915,7 +3172,7 @@ func _build_civic_landmark(root: Node3D, kind: String, floors: int, paint: Color
 		for panel_index in range(5):
 			_box(root, Vector3(1.0, 0.08, 2.2), Vector3(-2.2 + float(panel_index) * 1.1, 0.65, -3.0), Color(0.08, 0.22, 0.38), 0.55, 0.2)
 
-func _build_building(root: Node3D, floors: int, paint: Color, style: String) -> void:
+func _build_building(root: Node3D, floors: int, paint: Color, style: String, kind: String = "") -> void:
 	var asset_path := "res://assets/models/buildings/residential.glb"
 	if style == "home":
 		var residential_variants: Array[String] = []
@@ -2942,7 +3199,7 @@ func _build_building(root: Node3D, floors: int, paint: Color, style: String) -> 
 				"res://assets/models/real_city/towers/tower_slab.glb",
 				"res://assets/models/real_city/towers/tower_twin.glb"
 			]
-		asset_path = residential_variants[randi_range(0, residential_variants.size() - 1)]
+		asset_path = residential_variants[absi(kind.hash()) % residential_variants.size()]
 	elif style == "shop":
 		# Use distinct authored GLB architecture at each upgrade tier.
 		if floors <= 4:
@@ -2952,7 +3209,7 @@ func _build_building(root: Node3D, floors: int, paint: Color, style: String) -> 
 				"res://assets/models/real_city/commercial/shop_row.glb",
 				"res://assets/models/real_city/commercial/cafe.glb"
 			]
-			asset_path = retail_variants[randi_range(0, retail_variants.size() - 1)]
+			asset_path = retail_variants[absi(kind.hash()) % retail_variants.size()]
 		elif floors <= 8:
 			var office_variants: Array[String] = [
 				"res://assets/models/real_city/commercial/office_loft.glb",
@@ -2960,7 +3217,7 @@ func _build_building(root: Node3D, floors: int, paint: Color, style: String) -> 
 				"res://assets/models/real_city/commercial/office_ribbon.glb",
 				"res://assets/models/real_city/commercial/bank.glb"
 			]
-			asset_path = office_variants[randi_range(0, office_variants.size() - 1)]
+			asset_path = office_variants[absi(kind.hash()) % office_variants.size()]
 		else:
 			var tower_variants: Array[String] = [
 				"res://assets/models/real_city/commercial/office_glass.glb",
@@ -2968,7 +3225,7 @@ func _build_building(root: Node3D, floors: int, paint: Color, style: String) -> 
 				"res://assets/models/real_city/skyscrapers/sky_grid.glb",
 				"res://assets/models/real_city/skyscrapers/sky_deco.glb"
 			]
-			asset_path = tower_variants[randi_range(0, tower_variants.size() - 1)]
+			asset_path = tower_variants[absi(kind.hash()) % tower_variants.size()]
 	elif style == "factory":
 		asset_path = "res://assets/models/buildings/factory.glb"
 	elif style == "tower":
@@ -3066,6 +3323,17 @@ func _enhance_building_materials(node: Node, paint: Color) -> void:
 	for child in node.get_children():
 		_enhance_building_materials(child, paint)
 
+func _transform_to_ancestor(ancestor: Node3D, node: Node3D) -> Transform3D:
+	# Compose local transforms; safe for detached preview models.
+	var result := Transform3D.IDENTITY
+	var current: Node = node
+	while current != null and current != ancestor:
+		if current is Node3D:
+			result = (current as Node3D).transform * result
+		current = current.get_parent()
+	return result
+
+
 func _normalize_building_model(model: Node3D, desired_height: float) -> void:
 	# Imported architecture varies widely in scale; fit each house/apartment
 	# inside its plot while preserving its original proportions and textures.
@@ -3077,7 +3345,7 @@ func _normalize_building_model(model: Node3D, desired_height: float) -> void:
 		if current is MeshInstance3D:
 			var mesh_node := current as MeshInstance3D
 			if mesh_node.mesh != null:
-				var relative_transform := model.global_transform.affine_inverse() * mesh_node.global_transform
+				var relative_transform := _transform_to_ancestor(model, mesh_node)
 				var local_bounds: AABB = relative_transform * mesh_node.get_aabb()
 				bounds = local_bounds if not has_bounds else bounds.merge(local_bounds)
 				has_bounds = true
@@ -3099,7 +3367,7 @@ func _ground_model_on_foundation(root: Node3D, model: Node3D) -> void:
 		if current is MeshInstance3D:
 			var mesh_node := current as MeshInstance3D
 			if mesh_node.mesh != null:
-				var local_transform := root.global_transform.affine_inverse() * mesh_node.global_transform
+				var local_transform := _transform_to_ancestor(root, mesh_node)
 				var bounds := local_transform * mesh_node.get_aabb()
 				lowest_y = minf(lowest_y, bounds.position.y)
 		for child in current.get_children():
@@ -3119,7 +3387,7 @@ func _building_model_top_height(root: Node3D, model: Node3D) -> float:
 		if current is MeshInstance3D:
 			var mesh_node := current as MeshInstance3D
 			if mesh_node.mesh != null:
-				var local_transform := root.global_transform.affine_inverse() * mesh_node.global_transform
+				var local_transform := _transform_to_ancestor(root, mesh_node)
 				var bounds: AABB = local_transform * mesh_node.get_aabb()
 				highest_y = maxf(highest_y, bounds.position.y + bounds.size.y)
 		for child in current.get_children():
@@ -3612,7 +3880,7 @@ func _normalize_vehicle_model(model: Node3D, heavy_vehicle: bool) -> void:
 		if current is MeshInstance3D:
 			var mesh_node := current as MeshInstance3D
 			if mesh_node.mesh != null:
-				var relative_transform := model.global_transform.affine_inverse() * mesh_node.global_transform
+				var relative_transform := _transform_to_ancestor(model, mesh_node)
 				var local_bounds: AABB = relative_transform * mesh_node.get_aabb()
 				bounds = local_bounds if not has_bounds else bounds.merge(local_bounds)
 				has_bounds = true
