@@ -1276,7 +1276,7 @@ func _add_catalog_tool(parent: Control, entry: Dictionary) -> void:
 
 	var thumb_frame := SubViewportContainer.new()
 	thumb_frame.name = "BuildingThumbnail"
-	thumb_frame.custom_minimum_size = Vector2(78, 76)
+	thumb_frame.custom_minimum_size = Vector2(112, 96)
 	thumb_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	thumb_frame.stretch = true
 	card.add_child(thumb_frame)
@@ -2843,7 +2843,7 @@ func _build_progression_building(root: Node3D, kind: String) -> void:
 	elif style == "civic":
 		_build_civic_landmark(root, kind, floors, paint)
 	else:
-		_build_building(root, floors, paint, style)
+		_build_building(root, floors, paint, style, kind)
 	root.set_meta("building_kind", kind)
 	root.set_meta("building_level", int(profile.get("level", 1)))
 	root.set_meta("building_capacity", int(profile.get("capacity", 0)))
