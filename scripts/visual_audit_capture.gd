@@ -152,8 +152,10 @@ func _capture_city() -> void:
 		quit(1)
 		return
 
-	# Canal mesh creation is deferred and coalesced; wait for the shared surface
-	# to be rebuilt and rendered before inspecting the crossing fixture.
+	# Force one final rebuild after the complete crossing fixture exists. This
+	# makes the audit independent of whether deferred calls were coalesced while
+	# the fixture tiles were being added.
+	game.call("_schedule_canal_water_rebuild")
 	await process_frame
 	await RenderingServer.frame_post_draw
 	var canal_water_surfaces := 0
