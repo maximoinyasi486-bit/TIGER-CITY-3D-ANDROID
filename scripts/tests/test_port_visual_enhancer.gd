@@ -51,6 +51,21 @@ func _run_tests() -> void:
 	if not _require(_count_meshes(live_harbor) >= 80, "Live harbor did not receive detailed meshes through node_added"):
 		quit(1)
 		return
+
+	# Match _add_city_item(): the root enters the tree before building_kind is
+	# assigned. String.capitalize() turns underscores into spaces in its name.
+	var live_terminal := Node3D.new()
+	live_terminal.name = "Port Container Terminal"
+	root.add_child(live_terminal)
+	live_terminal.set_meta("building_kind", "port_container_terminal")
+	await process_frame
+	if not _require(live_terminal.get_meta("port_visual_upgrade", "") == "waterfront_detail_v2", "Deferred maritime building metadata was not detected after node_added"):
+		quit(1)
+		return
+	if not _require(_count_meshes(live_terminal) >= 100, "Live container terminal did not receive its crane and container meshes"):
+		quit(1)
+		return
+	live_terminal.free()
 	live_harbor.free()
 	live_enhancer.free()
 	print("PORT VISUAL ENHANCER TESTS PASSED")
