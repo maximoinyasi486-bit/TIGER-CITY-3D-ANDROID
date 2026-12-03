@@ -85,6 +85,9 @@ var canal_drag_last_cell := Vector2i(2147483647, 2147483647)
 var port_simulation_elapsed := 0.0
 var military_state: Dictionary = MilitaryForce.create_state()
 var military_catalog_panel: VBoxContainer
+var military_roster_container: VBoxContainer
+var military_selected_instance_id := ""
+var military_pending_instance_id := ""
 var military_thumbnails_ready := false
 var military_thumbnail_building := false
 var street_lights: Array[SpotLight3D] = []
@@ -731,8 +734,14 @@ func _setup_ui() -> void:
 	military_catalog_panel = VBoxContainer.new()
 	military_catalog_panel.name = "MilitaryCataloguePanel"
 	military_catalog_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	military_catalog_panel.visible = false
-	side_col.add_child(military_catalog_panel)
+	military_catalog_panel.visible = true
+	var military_catalog_scroll := ScrollContainer.new()
+	military_catalog_scroll.name = "MilitaryCatalogueScroll"
+	military_catalog_scroll.custom_minimum_size = Vector2(0, 320)
+	military_catalog_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	military_catalog_scroll.visible = false
+	side_col.add_child(military_catalog_scroll)
+	military_catalog_scroll.add_child(military_catalog_panel)
 	var military_heading := Label.new()
 	military_heading.text = "MILITARY FORCE CATALOGUE"
 	military_heading.add_theme_color_override("font_color", Color(0.95, 0.72, 0.24))
@@ -773,11 +782,39 @@ func _setup_ui() -> void:
 		military_meta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		military_info.add_child(military_meta)
 		var deploy_button := Button.new()
-		deploy_button.text = "DEPLOY"
+		deploy_button.text = "RECRUIT"
 		deploy_button.custom_minimum_size = Vector2(72, 44)
-		deploy_button.pressed.connect(_select_military_unit.bind(str(military_entry.id)))
+		deploy_button.pressed.connect(_recruit_military_unit.bind(str(military_entry.id)))
 		military_row.add_child(deploy_button)
 		military_catalog_panel.add_child(military_card)
+	var roster_title := Label.new()
+	roster_title.text = "FORCE ROSTER"
+	military_catalog_panel.add_child(roster_title)
+	military_roster_container = VBoxContainer.new()
+	military_roster_container.name = "MilitaryRoster"
+	military_catalog_panel.add_child(military_roster_container)
+	var deploy_reserve_button := Button.new()
+	deploy_reserve_button.text = "DEPLOY SELECTED RESERVE"
+	deploy_reserve_button.pressed.connect(_deploy_selected_military_reserve)
+	military_catalog_panel.add_child(deploy_reserve_button)
+	var order_row := HBoxContainer.new()
+	var hold_button := Button.new()
+	hold_button.text = "HOLD"
+	hold_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hold_button.pressed.connect(_issue_military_order.bind("hold"))
+	order_row.add_child(hold_button)
+	var move_button := Button.new()
+	move_button.text = "MOVE TO CENTRE"
+	move_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	move_button.pressed.connect(_issue_military_order.bind("move"))
+	order_row.add_child(move_button)
+	var return_button := Button.new()
+	return_button.text = "RETURN TO BASE"
+	return_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return_button.pressed.connect(_issue_military_order.bind("return_to_base"))
+	order_row.add_child(return_button)
+	military_catalog_panel.add_child(order_row)
+	_refresh_military_roster()
 	_add_tool(build_grid, "⌂\nHome", "residential")
 	_add_tool(build_grid, "🏙\nTower", "skyscraper")
 	_add_tool(build_grid, "▣\nShop", "commercial")
@@ -930,12 +967,13 @@ func _add_tool(parent: Control, caption: String, mode: String) -> void:
 
 func _toggle_military_catalogue() -> void:
 	var build_catalogue := find_child("BuildCatalogueScroll", true, false) as ScrollContainer
-	if not is_instance_valid(military_catalog_panel):
+	var military_scroll := find_child("MilitaryCatalogueScroll", true, false) as ScrollContainer
+	if not is_instance_valid(military_catalog_panel) or not is_instance_valid(military_scroll):
 		return
-	military_catalog_panel.visible = not military_catalog_panel.visible
+	military_scroll.visible = not military_scroll.visible
 	if is_instance_valid(build_catalogue):
-		build_catalogue.visible = not military_catalog_panel.visible
-	if military_catalog_panel.visible and not military_thumbnails_ready and not military_thumbnail_building:
+		build_catalogue.visible = not military_scroll.visible
+	if military_scroll.visible and not military_thumbnails_ready and not military_thumbnail_building:
 		call_deferred("_populate_military_catalogue_thumbnails")
 	_play_ui_sound()
 
@@ -989,18 +1027,77 @@ func _populate_military_catalogue_thumbnails() -> void:
 	military_thumbnails_ready = true
 	military_thumbnail_building = false
 
-func _select_military_unit(unit_id: String) -> void:
-	var entry := MilitaryCatalog.get_unit(unit_id)
-	if entry.is_empty():
-		_set_status("Military unit not found.")
+func _recruit_military_unit(unit_id: String) -> void:
+	var result := MilitaryForce.recruit(military_state, unit_id, player_level, money)
+	if not bool(result.get("ok", false)):
+		var reason := str(result.get("reason", "unknown"))
+		_set_status("Recruitment blocked: " + reason.replace("_", " "))
 		return
-	if not MilitaryCatalog.is_unlocked(unit_id, player_level):
-		_set_status("TIGRESS: %s unlocks at level %d." % [str(entry.name), int(entry.unlock_level)])
+	money = int(result.get("treasury_after", money))
+	military_selected_instance_id = str(result.get("instance_id", ""))
+	_refresh_military_roster()
+	_refresh_stats()
+	_save_city(false)
+	_set_status("Unit recruited into reserve. Select it in FORCE ROSTER, then deploy it on owned clear land.")
+
+func _refresh_military_roster() -> void:
+	if not is_instance_valid(military_roster_container):
 		return
-	var mode := "military_" + unit_id
-	_set_mode(mode)
-	_show_asset_preview(mode)
-	_set_status("%s selected • cost %d coins • tap owned clear land to deploy." % [str(entry.name), int(entry.cost)])
+	for child in military_roster_container.get_children():
+		child.queue_free()
+	for raw_unit in military_state.get("roster", []):
+		var unit: Dictionary = raw_unit
+		var entry := MilitaryCatalog.get_unit(str(unit.get("unit_id", "")))
+		var unit_button := Button.new()
+		unit_button.text = "%s • %s • %s" % [str(entry.get("name", unit.get("unit_id", "Unit"))), str(unit.get("status", "reserve")).to_upper(), str(unit.get("order", "hold")).to_upper()]
+		unit_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		unit_button.pressed.connect(_select_military_roster_unit.bind(str(unit.get("instance_id", ""))))
+		military_roster_container.add_child(unit_button)
+	if military_roster_container.get_child_count() == 0:
+		var empty_label := Label.new()
+		empty_label.text = "No units recruited yet."
+		military_roster_container.add_child(empty_label)
+
+func _select_military_roster_unit(instance_id: String) -> void:
+	military_selected_instance_id = instance_id
+	for raw_unit in military_state.get("roster", []):
+		var unit: Dictionary = raw_unit
+		if str(unit.get("instance_id", "")) == instance_id:
+			var entry := MilitaryCatalog.get_unit(str(unit.get("unit_id", "")))
+			_set_status("Selected %s • status %s • order %s." % [str(entry.get("name", "Unit")), str(unit.get("status", "reserve")), str(unit.get("order", "hold"))])
+			return
+
+func _deploy_selected_military_reserve() -> void:
+	if military_selected_instance_id.is_empty():
+		_set_status("Select a reserve unit first.")
+		return
+	for raw_unit in military_state.get("roster", []):
+		var unit: Dictionary = raw_unit
+		if str(unit.get("instance_id", "")) != military_selected_instance_id:
+			continue
+		if str(unit.get("status", "")) != "reserve":
+			_set_status("Only reserve units can be deployed.")
+			return
+		military_pending_instance_id = military_selected_instance_id
+		var mode := "military_" + str(unit.get("unit_id", ""))
+		_set_mode(mode)
+		_show_asset_preview(mode)
+		_set_status("Deployment selected. Tap an owned, clear land tile; roads and occupied plots are rejected.")
+		return
+	_set_status("Selected unit was not found in the roster.")
+
+func _issue_military_order(order: String) -> void:
+	if military_selected_instance_id.is_empty():
+		_set_status("Select a deployed unit in FORCE ROSTER first.")
+		return
+	var bounds := AABB(Vector3(-CITY_LIMIT, -10.0, -CITY_LIMIT), Vector3(CITY_LIMIT * 2.0, 30.0, CITY_LIMIT * 2.0))
+	var result := MilitaryForce.issue_order(military_state, military_selected_instance_id, order, Vector3.ZERO, bounds)
+	if not bool(result.get("ok", false)):
+		_set_status("Order rejected: " + str(result.get("reason", "unknown")).replace("_", " "))
+		return
+	_refresh_military_roster()
+	_save_city(false)
+	_set_status("Military order issued: " + order.replace("_", " ").to_upper())
 
 func _toggle_city_control_center() -> void:
 	if is_instance_valid(city_control_panel):
@@ -1403,13 +1500,35 @@ func _place_item(kind: String, point: Vector3) -> void:
 		_play_sound("error")
 		_set_status("Cannot build on or directly beside a road. Leave a clear building setback.")
 		return
-	var cost: int = 0 if creative_mode or free_infrastructure else int(BUILD_COSTS.get(kind, 0))
+	var military_deployment := kind.begins_with("military_")
+	if military_deployment and not _is_plot_owned(point):
+		_set_status("Military units may deploy only on owned land.")
+		return
+	if military_deployment and military_pending_instance_id.is_empty():
+		_set_status("Recruit a unit and select it from FORCE ROSTER before deployment.")
+		return
+	var military_deploy_result: Dictionary = {}
+	if military_deployment:
+		var base_bounds := AABB(Vector3(-CITY_LIMIT, -10.0, -CITY_LIMIT), Vector3(CITY_LIMIT * 2.0, 30.0, CITY_LIMIT * 2.0))
+		military_deploy_result = MilitaryForce.deploy(military_state, military_pending_instance_id, point, base_bounds, occupied, GRID)
+		if not bool(military_deploy_result.get("ok", false)):
+			_set_status("Deployment rejected: " + str(military_deploy_result.get("reason", "unknown")).replace("_", " "))
+			return
+	var cost: int = 0 if creative_mode or free_infrastructure or military_deployment else int(BUILD_COSTS.get(kind, 0))
 	if money < cost:
 		_play_sound("error")
 		_set_status("Not enough coins")
 		return
 	money -= cost
 	_add_city_item(kind, point, true)
+	if military_deployment and not placed_items.is_empty():
+		placed_items[placed_items.size() - 1]["military_instance_id"] = military_pending_instance_id
+		var deployed_root := city_items.get_child(city_items.get_child_count() - 1) as Node3D
+		if is_instance_valid(deployed_root):
+			deployed_root.set_meta("military_instance_id", military_pending_instance_id)
+		military_pending_instance_id = ""
+		_refresh_military_roster()
+		_save_city(false)
 	_play_sound("build")
 	_refresh_stats()
 	_set_status(kind.capitalize() + " built • -" + str(cost) + " coins")
@@ -1548,6 +1667,7 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 		_check_tigress_mission()
 
 func _build_military_asset(root: Node3D, unit_id: String) -> void:
+	root.add_to_group("military_units")
 	var entry := MilitaryCatalog.get_unit(unit_id)
 	var model_path := str(entry.get("model_path", ""))
 	if model_path.is_empty() or not ResourceLoader.exists(model_path):
@@ -2730,6 +2850,10 @@ func _rebuild_city() -> void:
 	_create_starting_roads()
 	for entry in placed_items:
 		_add_city_item(str(entry.kind), Vector3(float(entry.x), 0, float(entry.z)), false)
+		if entry.has("military_instance_id") and city_items.get_child_count() > 0:
+			var restored_unit_node := city_items.get_child(city_items.get_child_count() - 1) as Node3D
+			if is_instance_valid(restored_unit_node):
+				restored_unit_node.set_meta("military_instance_id", str(entry.military_instance_id))
 	road_network_revision += 1
 
 func _vehicle_wheel(root: Node3D, at: Vector3, radius: float = 0.34) -> void:
@@ -3324,7 +3448,44 @@ func _update_traffic(delta: float) -> void:
 			var vehicle_pitch := atan2(front_ground - rear_ground, axle_half_span * 2.0)
 			vehicle.basis = Basis(Vector3.UP, vehicle_yaw) * Basis(Vector3(0, 0, 1), vehicle_pitch)
 
+func _update_military_units(delta: float) -> void:
+	var roster: Array = military_state.get("roster", [])
+	var changed := false
+	for index in range(roster.size()):
+		var unit: Dictionary = roster[index]
+		if str(unit.get("status", "")) != "deployed":
+			continue
+		var order := str(unit.get("order", "hold"))
+		if order not in ["move", "return_to_base"]:
+			continue
+		var instance_id := str(unit.get("instance_id", ""))
+		var unit_node: Node3D
+		for candidate in get_tree().get_nodes_in_group("military_units"):
+			if candidate is Node3D and str(candidate.get_meta("military_instance_id", "")) == instance_id:
+				unit_node = candidate as Node3D
+				break
+		if not is_instance_valid(unit_node):
+			continue
+		var target_x := 0.0 if order == "return_to_base" else float(unit.get("target_x", 0.0))
+		var target_z := 0.0 if order == "return_to_base" else float(unit.get("target_z", 0.0))
+		var target := Vector3(target_x, _terrain_height(target_x, target_z), target_z)
+		unit_node.position = unit_node.position.move_toward(target, delta * 4.0)
+		unit["x"] = unit_node.position.x
+		unit["z"] = unit_node.position.z
+		if Vector2(unit_node.position.x, unit_node.position.z).distance_to(Vector2(target_x, target_z)) < 0.45:
+			unit["order"] = "hold"
+		roster[index] = unit
+		changed = true
+		for placed_index in range(placed_items.size()):
+			if str(placed_items[placed_index].get("military_instance_id", "")) == instance_id:
+				placed_items[placed_index]["x"] = unit_node.position.x
+				placed_items[placed_index]["z"] = unit_node.position.z
+	military_state["roster"] = roster
+	if changed:
+		_refresh_military_roster()
+
 func _process(delta: float) -> void:
+	_update_military_units(delta)
 	_update_traffic(delta)
 	_update_trains(delta)
 	_animate_city(delta)
@@ -3666,6 +3827,7 @@ func _refresh_stats() -> void:
 func _save_city(show_message := true) -> void:
 	var payload := {
 		"version": SAVE_VERSION,
+		"military_force": MilitaryForce.save_payload(military_state),
 		"money": money,
 		"population": population,
 		"player_level": player_level,
@@ -3701,6 +3863,9 @@ func _load_city() -> void:
 			_set_status("Save data and recovery backup are invalid")
 		return
 	var parsed: Dictionary = result.get("data", {})
+	military_state = MilitaryForce.restore(parsed.get("military_force", {}))
+	military_pending_instance_id = ""
+	military_selected_instance_id = ""
 	port_state = PortOperations.sanitize_state(parsed.get("port_state", {}))
 	var recovered_backup := str(result.get("source", "")) == SAVE_BACKUP_PATH
 	placed_items.clear()
@@ -3736,10 +3901,14 @@ func _load_city() -> void:
 		if typeof(entry) == TYPE_DICTIONARY and entry.has("kind") and entry.has("x") and entry.has("z"):
 			var kind := str(entry.kind)
 			if BUILD_COSTS.has(kind):
-				placed_items.append({"kind": kind, "x": float(entry.x), "z": float(entry.z)})
+				var restored_item := {"kind": kind, "x": float(entry.x), "z": float(entry.z)}
+				if entry.has("military_instance_id"):
+					restored_item["military_instance_id"] = str(entry.military_instance_id)
+				placed_items.append(restored_item)
 			else:
 				skipped_items += 1
 	_rebuild_city()
+	_refresh_military_roster()
 	population = clampi(int(parsed.get("population", _count_kind("residential") * 8)), 0, _count_kind("residential") * 12)
 	_refresh_stats()
 	if skipped_items > 0:
