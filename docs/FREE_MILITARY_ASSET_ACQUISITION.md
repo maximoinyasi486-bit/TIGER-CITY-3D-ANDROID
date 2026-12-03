@@ -90,3 +90,51 @@ Initial status for all 34: **NOT ACQUIRED — NOT LICENSE APPROVED — NOT VISUA
 - The current manifest reports no production military assets acquired or approved; prototype GLBs remain in use pending replacements.
 - The source leads above have not yet yielded any individually verified downloadable file/license pair in this task.
 - No model downloads, Blender conversions, Godot imports, or production approvals are claimed by this document.
+
+
+## Research shortlist — candidates, not game approvals (2026-12-03)
+
+A separate public asset inventory reports that its author re-checked Sketchfab licence labels and provenance through the public API on 2026-10-10/11. Its legend says unmarked rows are CC BY 4.0; `✓` means the uploader's own work (or a traceable retexture chain) and the licence label was API-verified at that time. This is stronger evidence than a search result, but it is still secondary research: re-open each model page and re-check the current downloadable flag, exact author, licence and attribution immediately before acquisition. Do not treat the table below as our own Blender/Godot approval.
+
+Research source: https://github.com/barafael/bavovniatko/blob/bf1b5e1b3b8944a4d347009be4137172e36d3adb/db/research/assets/README.md
+
+| Candidate role | Candidate model | Reported faces | Research status | Decision |
+|---|---|---:|---|---|
+| Main battle tank | T-90M Proryv — https://sketchfab.com/3d-models/2e31a3cf16b04f0180b9387df5198c9a | 206k | CC BY 4.0, provenance ✓ | Download candidate; inspect/decimate |
+| Main battle tank | T-72B3 — https://sketchfab.com/3d-models/dfe130dfce724c30958cec51f2bd86b7 | 83k | CC BY 4.0, provenance ✓; AI tag noted | Candidate; inspect texture authenticity |
+| Main battle tank | Leopard 2A6 — https://sketchfab.com/3d-models/3440ba1ba8ce48469ae489a99eaca45c | 65k | CC BY 4.0, provenance ✓ | Download candidate |
+| Main battle tank | M1A1 Abrams — https://sketchfab.com/3d-models/1529f5d842cb4f578aa8cb672524f044 | 70k | CC BY 4.0, provenance ✓ | Download candidate |
+| IFV | BMP-2 — https://sketchfab.com/3d-models/6ffd38bd956241ab9524d9d9da573c1f | 47k | CC BY 4.0, provenance ✓ | Download candidate |
+| APC | BTR-80 RKHM — https://sketchfab.com/3d-models/dfd734a9ae4343fc8f572b11fe09ead3 | 51k | CC BY 4.0, provenance ✓ | Candidate; verify recon equipment fits role |
+| APC | BTR-4 vehicle — https://sketchfab.com/3d-models/0653ced66d2f49cebdc4edfd0f0db04a | 102k | CC BY 4.0, provenance ✓ | Download candidate; inspect/decimate |
+| Artillery | 2S19 Msta-S — https://sketchfab.com/3d-models/c12432ada9a84859bc74c3d5ef7046f8 | 47k | CC BY 4.0, provenance ✓ | Download candidate |
+| Artillery | M109 Paladin — https://sketchfab.com/3d-models/3de0572475d54f7b9da18d6ed26b4a10 | 47k | CC BY 4.0, provenance ✓ | Download candidate |
+| Artillery | M777 howitzer — https://sketchfab.com/3d-models/2a2c381888ef4e4790ed883cddda0aca | 183k | CC BY 4.0, provenance ✓ | Candidate; decimate and rig traverse/elevation if needed |
+| Air defence | Pantsir-S1 — https://sketchfab.com/3d-models/3cb67b0bae10418190e7ce32142231e4 | 88k | CC BY 4.0, provenance ✓ | Download candidate |
+| Air defence | MIM-104 Patriot — https://sketchfab.com/3d-models/95e1e402426f4ddcb543af7a0455cf05 | 12k | CC BY 4.0, provenance ✓ | Candidate; confirm full launcher assembly |
+| Fighter | Su-25 — https://sketchfab.com/3d-models/956d0cb0bbe54fa8ad72e8c3e224fd2d | 16k | CC BY 4.0, provenance ✓ | Download candidate |
+| Fighter | Su-27 — https://sketchfab.com/3d-models/2541c1dbc6c1499cb7b38b5bf1314750 | 29k | CC BY 4.0, provenance ✓ | Download candidate |
+| Fighter | F-16C — https://sketchfab.com/3d-models/1d74c97a06384d318b1d09e0e3811055 | 115k | CC BY 4.0, provenance ✓ | Candidate; inspect/decimate |
+| Fighter | MiG-29 — https://sketchfab.com/3d-models/34afffebbf494ff281b5c2b00d03ad65 | 179k | CC BY 4.0, provenance ✓ | Candidate; inspect/decimate |
+| Transport aircraft | Il-76 — https://sketchfab.com/3d-models/ab71a5f790f940798cc755246a7a8a7f | 56k | CC BY 4.0, provenance ✓ | Candidate; aircraft role |
+| Helicopter | Mi-8/Mi-24 | See source inventory aircraft/rotorcraft sections | Not yet individually recorded here | Need exact source rows before selection |
+| Drone | Bayraktar TB2 — https://sketchfab.com/3d-models/8e5b6972f7d049f19688096e03949487 | 9k | CC BY 4.0, provenance ✓ | Candidate; check silhouette/detail before accepting |
+| Naval vessel | Project 1164 cruiser — https://sketchfab.com/3d-models/b13773d65e7440bca803ec6485e5f1b6 | 151k | CC BY 4.0, provenance ✓ | Candidate; inspect PBR and deck detail |
+| Patrol craft | Fast Assault Boat — https://sketchfab.com/3d-models/02235e2c848e43b788d175be435232cf | 8k | CC BY 4.0, provenance ✓ | Low-detail proxy risk; do not approve without visual audit |
+| Naval drone | Magura V5 — https://sketchfab.com/3d-models/b6da005a8d1e45e0872615f49110e08b | 38k | CC BY 4.0, provenance ✓ | Candidate; reported 3×4K textures |
+| Naval drone | Sea Baby — https://sketchfab.com/3d-models/45596e0d0226454ab3c8df670fb8156e | 38k | CC BY 4.0, provenance ✓ | Candidate; reported Starlink dome |
+
+### Gaps against our 34 catalogue entries
+
+- No acceptable, provenance-verified set of the 17 required base/facility buildings was identified in this research pass. The "Military FREE pack" mention remains an unverified lead; do not download it until its original publisher and licence are located.
+- No suitable rigged infantry squad or special-forces character has been approved.
+- The inventory does not yet provide a verified submarine or naval support ship for our exact roles.
+- Several candidate equipment types are duplicates/alternatives for one catalogue slot; 23 rows above do not equal 23 completed catalogue slots.
+- Do not fill these gaps with the existing low-poly/prototype meshes or by reusing one model under multiple names. Search additional permissive libraries or create original Blender assets with a documented provenance.
+
+## Acquisition and runtime blockers
+
+- The research inventory's downloader explicitly requires a free Sketchfab account API token for Sketchfab downloads. No token is present in this task, and it must never be committed to the repository. If acquisition is to run in CI, the repository owner must add it as an Actions secret named `SKETCHFAB_TOKEN`; otherwise download manually from the model pages using a free account.
+- The available GitHub repository connector supports UTF-8 text and explicitly does not support binary downloads. It cannot retrieve GLB/ZIP model payloads.
+- Blender and Godot 4.4.1 execution are not exposed by the connected GitHub tools in this session. Therefore no honest Blender inspection, GLB conversion, Godot import, thumbnail screenshot, or Android budget result can be reported yet.
+- Current status remains: **0/34 acquired and approved by this project**. The candidates above are research leads only; PR #34 and main are not changed by this document.
