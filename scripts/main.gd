@@ -3126,6 +3126,17 @@ func _enhance_building_materials(node: Node, paint: Color) -> void:
 	for child in node.get_children():
 		_enhance_building_materials(child, paint)
 
+func _transform_to_ancestor(ancestor: Node3D, node: Node3D) -> Transform3D:
+	# Compose local transforms; safe for detached preview models.
+	var result := Transform3D.IDENTITY
+	var current: Node = node
+	while current != null and current != ancestor:
+		if current is Node3D:
+			result = (current as Node3D).transform * result
+		current = current.get_parent()
+	return result
+
+
 func _normalize_building_model(model: Node3D, desired_height: float) -> void:
 	# Imported architecture varies widely in scale; fit each house/apartment
 	# inside its plot while preserving its original proportions and textures.
@@ -3137,7 +3148,7 @@ func _normalize_building_model(model: Node3D, desired_height: float) -> void:
 		if current is MeshInstance3D:
 			var mesh_node := current as MeshInstance3D
 			if mesh_node.mesh != null:
-				var relative_transform := model.global_transform.affine_inverse() * mesh_node.global_transform
+				var relative_transform := _transform_to_ancestor(model, mesh_node)
 				var local_bounds: AABB = relative_transform * mesh_node.get_aabb()
 				bounds = local_bounds if not has_bounds else bounds.merge(local_bounds)
 				has_bounds = true
@@ -3159,7 +3170,7 @@ func _ground_model_on_foundation(root: Node3D, model: Node3D) -> void:
 		if current is MeshInstance3D:
 			var mesh_node := current as MeshInstance3D
 			if mesh_node.mesh != null:
-				var local_transform := root.global_transform.affine_inverse() * mesh_node.global_transform
+				var local_transform := _transform_to_ancestor(root, mesh_node)
 				var bounds := local_transform * mesh_node.get_aabb()
 				lowest_y = minf(lowest_y, bounds.position.y)
 		for child in current.get_children():
@@ -3179,7 +3190,7 @@ func _building_model_top_height(root: Node3D, model: Node3D) -> float:
 		if current is MeshInstance3D:
 			var mesh_node := current as MeshInstance3D
 			if mesh_node.mesh != null:
-				var local_transform := root.global_transform.affine_inverse() * mesh_node.global_transform
+				var local_transform := _transform_to_ancestor(root, mesh_node)
 				var bounds: AABB = local_transform * mesh_node.get_aabb()
 				highest_y = maxf(highest_y, bounds.position.y + bounds.size.y)
 		for child in current.get_children():
@@ -3672,7 +3683,7 @@ func _normalize_vehicle_model(model: Node3D, heavy_vehicle: bool) -> void:
 		if current is MeshInstance3D:
 			var mesh_node := current as MeshInstance3D
 			if mesh_node.mesh != null:
-				var relative_transform := model.global_transform.affine_inverse() * mesh_node.global_transform
+				var relative_transform := _transform_to_ancestor(model, mesh_node)
 				var local_bounds: AABB = relative_transform * mesh_node.get_aabb()
 				bounds = local_bounds if not has_bounds else bounds.merge(local_bounds)
 				has_bounds = true
