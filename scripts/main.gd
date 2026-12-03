@@ -1028,9 +1028,16 @@ func _setup_ui() -> void:
 	side.visible = false
 	layer.add_child(side)
 	center_button.pressed.connect(_toggle_city_control_center)
+	var side_scroll := ScrollContainer.new()
+	side_scroll.name = "CityControlContentScroll"
+	side_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	side_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	side_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	side.add_child(side_scroll)
 	var side_col := VBoxContainer.new()
+	side_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	side_col.add_theme_constant_override("separation", 7)
-	side.add_child(side_col)
+	side_scroll.add_child(side_col)
 	var control_title := Label.new()
 	control_title.text = "CITY CONTROL CENTER"
 	control_title.add_theme_font_size_override("font_size", 17)
