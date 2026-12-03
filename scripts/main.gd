@@ -5165,6 +5165,7 @@ func _arm_military_move_order() -> void:
 
 
 func _update_military_units(delta: float) -> void:
+	var roster_changed := false
 	for unit in military_state.get("roster", []):
 		if str(unit.get("status", "")) != "deployed":
 			continue
@@ -5192,12 +5193,17 @@ func _update_military_units(delta: float) -> void:
 			unit["z"] = model.position.z
 			if offset.length() <= step + 0.01 and order == "return_to_base":
 				unit["status"] = "reserve"
+				roster_changed = true
 				unit["order"] = "hold"
 				model.queue_free()
 				military_units.erase(instance_id)
 			elif offset.length() <= step + 0.01 and order == "move":
 				unit["order"] = "hold"
+				roster_changed = true
 		military_state["roster"] = military_state.get("roster", [])
+	if roster_changed:
+		_refresh_military_ui()
+		_save_city(false)
 
 
 func _select_military_roster_unit(instance_id: String) -> void:
