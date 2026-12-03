@@ -24,7 +24,7 @@ func _capture_military_catalogue() -> void:
 	for frame in range(8):
 		await process_frame
 	var viewport := root.get_viewport()
-	viewport.size = Vector2i(1440, 1900)
+	viewport.size = Vector2i(1440, 2200)
 	game.set("creative_mode", true)
 	game.set("player_level", 50)
 	var control_panel := game.get("city_control_panel") as Control
@@ -33,9 +33,9 @@ func _capture_military_catalogue() -> void:
 		quit(1)
 		return
 	control_panel.visible = true
-	control_panel.offset_left = -660.0
+	control_panel.offset_left = -920.0
 	control_panel.offset_right = -12.0
-	control_panel.offset_top = 92.0
+	control_panel.offset_top = 48.0
 	control_panel.offset_bottom = -24.0
 	game.call("_show_military_catalogue")
 	for frame in range(12):
@@ -46,8 +46,8 @@ func _capture_military_catalogue() -> void:
 		push_error("MILITARY_AUDIT_FAIL: catalogue scroll missing")
 		quit(1)
 		return
-	scroll.custom_minimum_size = Vector2(620.0, 1120.0)
-	scroll.size = Vector2(620.0, 1120.0)
+	scroll.custom_minimum_size = Vector2(860.0, 1940.0)
+	scroll.size = Vector2(860.0, 1940.0)
 	scroll.scroll_vertical = 0
 	var catalogue := scroll.get_node_or_null("MilitaryCatalogue") as VBoxContainer
 	if catalogue == null:
@@ -56,18 +56,29 @@ func _capture_military_catalogue() -> void:
 		return
 	var found: Array[String] = []
 	for card in catalogue.get_children():
+		if card is PanelContainer:
+			card.custom_minimum_size = Vector2(0, 108)
+			var row := card.get_child(0) as HBoxContainer
+			if row != null and row.get_child_count() >= 2:
+				var thumb := row.get_child(0) as SubViewportContainer
+				if thumb != null:
+					thumb.custom_minimum_size = Vector2(84, 92)
+					var preview := thumb.get_child(0) as SubViewport
+					if preview != null:
+						preview.size = Vector2i(168, 184)
+		await process_frame
 		if not card is PanelContainer:
 			continue
-		var row := card.get_child(0) as HBoxContainer
-		if row == null or row.get_child_count() < 2:
+		var card_row := card.get_child(0) as HBoxContainer
+		if card_row == null or card_row.get_child_count() < 2:
 			continue
-		var preview_container := row.get_child(0) as SubViewportContainer
+		var preview_container := card_row.get_child(0) as SubViewportContainer
 		if preview_container == null or preview_container.get_child_count() == 0:
 			continue
-		var preview := preview_container.get_child(0) as SubViewport
-		if preview == null or preview.get_child_count() == 0:
+		var preview_view := preview_container.get_child(0) as SubViewport
+		if preview_view == null or preview_view.get_child_count() == 0:
 			continue
-		var preview_root := preview.get_child(0)
+		var preview_root := preview_view.get_child(0)
 		var model_node: Node = null
 		for child in preview_root.get_children():
 			if child is Node3D and not child is Camera3D and not child is DirectionalLight3D and not child is OmniLight3D:
@@ -76,7 +87,8 @@ func _capture_military_catalogue() -> void:
 		if model_node == null:
 			continue
 		var mesh_count := _count_mesh_instances(model_node)
-		var model_name := str((row.get_child(1) as VBoxContainer).get_child(0).text)
+		var details := card_row.get_child(1) as VBoxContainer
+		var model_name := str(details.get_child(0).text) if details != null and details.get_child_count() > 0 else ""
 		if mesh_count < 1:
 			push_error("MILITARY_AUDIT_FAIL: preview has no mesh for " + model_name)
 			quit(1)
@@ -84,19 +96,19 @@ func _capture_military_catalogue() -> void:
 		found.append(model_name)
 		print("MILITARY_AUDIT_MODEL name=", model_name, " mesh_count=", mesh_count)
 	if found.size() != EXPECTED.size():
-		push_error("MILITARY_AUDIT_FAIL: expected 7 visible model previews, found " + str(found.size()) + " names=" + str(found))
+		push_error("MILITARY_AUDIT_FAIL: expected 7 model previews, found " + str(found.size()) + " names=" + str(found))
 		quit(1)
 		return
 	for expected_name in EXPECTED:
 		if not found.has(expected_name):
-			push_error("MILITARY_AUDIT_FAIL: missing catalogue model " + expected_name + " found=" + str(found))
+			push_error("MILITARY_AUDIT_FAIL: missing catalogue model " + expected_name)
 			quit(1)
 			return
-	for frame in range(8):
+	for frame in range(16):
 		await process_frame
 		await RenderingServer.frame_post_draw
 	var screenshot := viewport.get_texture().get_image()
-	if screenshot.is_empty() or screenshot.get_width() < 1000 or screenshot.get_height() < 1200:
+	if screenshot.is_empty() or screenshot.get_width() < 1000 or screenshot.get_height() < 1800:
 		push_error("MILITARY_AUDIT_FAIL: screenshot dimensions invalid " + str(screenshot.get_size()))
 		quit(1)
 		return
