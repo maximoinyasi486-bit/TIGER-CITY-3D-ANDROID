@@ -1765,6 +1765,8 @@ func _show_asset_preview(kind: String) -> void:
 		return
 	asset.name = "PreviewModel"
 	preview_root.add_child(asset)
+	if kind.begins_with("military_"):
+		_fit_military_model(asset, 8.0)
 	var bounds := _collect_preview_bounds(asset)
 	if bounds.size.length() < 0.01:
 		bounds = AABB(Vector3(-1, 0, -1), Vector3(2, 2, 2))
@@ -1783,6 +1785,20 @@ func _show_asset_preview(kind: String) -> void:
 	light.light_energy = 1.4
 	preview_root.add_child(light)
 	asset_preview_title.text = kind.replace("_", " ").to_upper() + " • 3D MODEL PREVIEW"
+
+func _fit_military_model(model: Node3D, target_dimension: float) -> void:
+	# Normalize every Ural instance from its imported mesh bounds so the card,
+	# large preview and deployed vehicle retain the same recognizable proportions.
+	var initial_bounds := _collect_preview_bounds(model)
+	var largest_dimension := maxf(initial_bounds.size.x, maxf(initial_bounds.size.y, initial_bounds.size.z))
+	if largest_dimension <= 0.001:
+		push_warning("Military model has empty bounds: " + model.name)
+		return
+	model.scale *= target_dimension / largest_dimension
+	var fitted_bounds := _collect_preview_bounds(model)
+	model.position -= fitted_bounds.get_center()
+	model.position.y += fitted_bounds.size.y * 0.5
+
 
 func _collect_preview_bounds(node: Node3D) -> AABB:
 	var combined := AABB()
@@ -5054,9 +5070,7 @@ func _create_military_catalog_thumbnail(unit_entry: Dictionary, card: VBoxContai
 	var bounds := _collect_preview_bounds(model)
 	if bounds.size.length() < 0.01:
 		bounds = AABB(Vector3(-1, 0, -1), Vector3(2, 2, 2))
-	var max_dimension := maxf(bounds.size.x, maxf(bounds.size.y, bounds.size.z))
-	if max_dimension > 0.01:
-		model.scale *= 4.8 / max_dimension
+	_fit_military_model(model, 5.2)
 	bounds = _collect_preview_bounds(model)
 	var center := bounds.get_center()
 	var radius := maxf(bounds.size.length() * 0.5, 1.0)
@@ -5195,11 +5209,7 @@ func _spawn_military_model(instance_id: String) -> void:
 	model.name = "MilitaryUnit_" + instance_id
 	model.set_meta("military_instance_id", instance_id)
 	city_items.add_child(model)
-	var bounds := _collect_preview_bounds(model)
-	if bounds.size.length() > 0.01:
-		var max_dimension := maxf(bounds.size.x, maxf(bounds.size.y, bounds.size.z))
-		if max_dimension > 0.01:
-			model.scale *= 5.5 / max_dimension
+	_fit_military_model(model, 8.5)
 	model.global_position = Vector3(float(unit_data.get("x", 0.0)), _terrain_height(float(unit_data.get("x", 0.0)), float(unit_data.get("z", 0.0))), float(unit_data.get("z", 0.0)))
 	military_units[instance_id] = model
 
