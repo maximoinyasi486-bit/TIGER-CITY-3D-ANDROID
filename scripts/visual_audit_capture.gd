@@ -181,6 +181,24 @@ func _capture_city() -> void:
 
 	# Four targeted views replace the old single distant overview so road seams,
 	# bridge banks, building facades and rail/station alignment can be inspected.
+	# Stage a real imported military vehicle so the visual audit proves the base, catalogue preview and deployed unit exist.
+	game.set("player_level", 7)
+	game.call("_select_military_catalog_unit", "m777_howitzer")
+	game.call("_recruit_selected_military_unit")
+	game.call("_deploy_selected_military_unit")
+	var military_base := game.find_child("MilitaryBase", true, false) as Node3D
+	var military_units: Dictionary = game.get("military_units")
+	if military_base == null or military_units.is_empty():
+		push_error("Military visual audit failed: base or deployed real unit model is missing")
+		quit(1)
+		return
+	var military_model: Node3D = military_units.values()[0]
+	if _count_mesh_instances(military_model) < 1:
+		push_error("Military visual audit failed: deployed military model has no mesh instances")
+		quit(1)
+		return
+	print("MILITARY_VISUAL_AUDIT base=", military_base.global_position, " unit=", military_model.name, " meshes=", _count_mesh_instances(military_model))
+
 	var audit_views := [
 		{"name": "regional-world", "target": Vector3(0.0, 0.0, 0.0), "offset": Vector3(0.0, 480.0, 520.0), "size": 600.0},
 		{"name": "natural-coastline-closeup", "target": Vector3(0.0, -0.05, 224.0), "offset": Vector3(0.0, 92.0, 62.0), "size": 118.0},
@@ -188,7 +206,8 @@ func _capture_city() -> void:
 		{"name": "junction", "target": Vector3(-4.0, 0.0, 0.0), "offset": Vector3(8.0, 10.0, 10.0), "size": 13.0},
 		{"name": "canal-bridge", "target": Vector3(0.0, -0.08, 40.0), "offset": Vector3(16.0, 10.0, 12.0), "size": 17.0},
 		{"name": "building-facades", "target": Vector3(-4.0, 1.0, -8.0), "offset": Vector3(9.0, 9.0, 12.0), "size": 17.0},
-		{"name": "rail-station", "target": Vector3(12.0, 1.0, -32.0), "offset": Vector3(11.0, 10.0, 13.0), "size": 20.0}
+		{"name": "rail-station", "target": Vector3(12.0, 1.0, -32.0), "offset": Vector3(11.0, 10.0, 13.0), "size": 20.0},
+		{"name": "military-base", "target": military_base.global_position, "offset": Vector3(42.0, 30.0, 42.0), "size": 72.0}
 	]
 	for view in audit_views:
 		camera.position = view.target + view.offset
@@ -265,6 +284,23 @@ func _capture_city() -> void:
 				quit(1)
 				return
 			print("WATER_MOTION_FRAMES_PASS heave_range=", maximum_height - minimum_height, " tilt_change_rad=", maximum_tilt_change)
+	# Dedicated control-centre capture: show the real unit GLB preview and roster controls.
+	game.call("_toggle_city_control_center")
+	camera.position = military_base.global_position + Vector3(38.0, 26.0, 38.0)
+	camera.look_at(military_base.global_position, Vector3.UP)
+	camera.size = 72.0
+	camera.make_current()
+	camera.force_update_transform()
+	for frame_index in range(5):
+		await process_frame
+		await RenderingServer.frame_post_draw
+	var military_ui_image := root.get_viewport().get_texture().get_image()
+	var military_ui_path := "/tmp/tiger-city-visual-audit-military-command-center.png"
+	if military_ui_image.is_empty() or military_ui_image.save_png(military_ui_path) != OK:
+		push_error("Military visual audit failed to save the command-centre screenshot")
+		quit(1)
+		return
+	print("MILITARY_VISUAL_AUDIT_IMAGE=", military_ui_path, " SIZE=", military_ui_image.get_size())
 	quit(0)
 
 
