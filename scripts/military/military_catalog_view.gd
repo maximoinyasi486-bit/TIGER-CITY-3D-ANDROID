@@ -132,10 +132,11 @@ func _add_model_preview(viewport: SubViewport, model_path: String) -> void:
 	camera.position = Vector3(distance * 0.9, distance * 0.65, distance * 1.15)
 	camera.fov = 38
 	world.add_child(camera)
-	# look_at() must run after the camera enters the active SubViewport tree.
-	# Calling it before add_child leaves the camera facing its default direction,
-	# which is why the catalogue showed labels with blank model previews.
-	camera.look_at(Vector3.ZERO, Vector3.UP)
+	# Catalogue cards are assembled before their parent Control enters the tree,
+	# so the SubViewport camera is not inside the SceneTree at this point.
+	# look_at() reads get_global_transform() and emits Node-not-in-tree errors.
+	# Set its orientation directly from the known local/world position instead.
+	camera.look_at_from_position(camera.position, Vector3.ZERO, Vector3.UP)
 	camera.current = true
 
 func _collect_bounds(node: Node) -> AABB:
