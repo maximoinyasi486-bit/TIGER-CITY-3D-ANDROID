@@ -1547,36 +1547,61 @@ func _show_military_catalogue() -> void:
 func _mount_military_preview(view: SubViewport, model_path: String) -> void:
 	for child in view.get_children():
 		child.queue_free()
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	view.msaa_3d = Viewport.MSAA_2X
 	var root := Node3D.new()
 	root.name = "MilitaryPreviewRoot"
 	view.add_child(root)
 	var packed := load(model_path) as PackedScene
 	if packed == null:
+		push_warning("Military preview could not load: " + model_path)
 		return
 	var model := packed.instantiate() as Node3D
 	if model == null:
+		push_warning("Military preview root is not Node3D: " + model_path)
 		return
 	root.add_child(model)
 	var bounds := _collect_preview_bounds(model)
 	if bounds.size.length() < 0.01:
 		bounds = AABB(Vector3(-1, 0, -1), Vector3(2, 2, 2))
 	var center := bounds.get_center()
-	var radius := maxf(bounds.size.length() * 0.5, 0.8)
+	var extent := bounds.size
+	var radius := maxf(extent.length() * 0.5, 1.0)
+	# Center each imported asset and use a distinct three-quarter view so
+	# tanks, artillery, launchers and support vehicles are easy to tell apart.
+	var pivot := Node3D.new()
+	pivot.name = "MilitaryPreviewModelPivot"
+	root.remove_child(model)
+	root.add_child(pivot)
+	pivot.add_child(model)
+	model.position -= center
+	var preview_yaw := {
+		"type_m1a2": -24.0,
+		"type_m109a6": 18.0,
+		"type_m777": -42.0,
+		"type_pac3": 32.0,
+		"type_hq9": 8.0,
+		"type_phl03": -12.0,
+		"type_plz05": 42.0
+	}
+	var model_key := model_path.get_file().get_basename()
+	pivot.rotation_degrees.y = float(preview_yaw.get(model_key, 22.0))
 	var cam := Camera3D.new()
-	cam.position = center + Vector3(radius * 1.6, radius * 1.05, radius * 1.8)
-	cam.look_at_from_position(cam.position, center, Vector3.UP)
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.size = maxf(maxf(extent.x, extent.y), extent.z) * 1.9
+	cam.position = Vector3(radius * 1.7, radius * 1.15, radius * 2.0)
+	cam.look_at(Vector3.ZERO, Vector3.UP)
 	cam.near = 0.01
 	cam.far = maxf(300.0, radius * 12.0)
-	cam.fov = 38.0
 	root.add_child(cam)
 	cam.current = true
 	var light := DirectionalLight3D.new()
-	light.rotation_degrees = Vector3(-42, -28, 0)
-	light.light_energy = 1.35
+	light.rotation_degrees = Vector3(-48, -32, 0)
+	light.light_energy = 1.6
 	root.add_child(light)
 	var fill := OmniLight3D.new()
-	fill.position = center + Vector3(-radius, radius, radius)
-	fill.light_energy = 0.65
+	fill.position = Vector3(-radius, radius * 1.4, radius)
+	fill.light_energy = 0.8
 	fill.omni_range = radius * 5.0
 	root.add_child(fill)
 
