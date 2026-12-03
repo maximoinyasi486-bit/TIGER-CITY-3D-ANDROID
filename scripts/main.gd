@@ -4986,12 +4986,64 @@ func _populate_military_catalog(branch_name: String) -> void:
 		child.queue_free()
 	var entries := MilitaryCatalog.entries() if branch_name.is_empty() else MilitaryCatalog.entries_for_branch(branch_name)
 	for unit_entry in entries:
+		var card := VBoxContainer.new()
+		card.custom_minimum_size = Vector2(116, 112)
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		military_catalog_grid.add_child(card)
+		_create_military_catalog_thumbnail(unit_entry, card)
 		var unit_button := Button.new()
 		unit_button.text = str(unit_entry.name) + "\\nLV " + str(unit_entry.unlock_level) + " • " + str(unit_entry.cost)
-		unit_button.custom_minimum_size = Vector2(116, 52)
+		unit_button.custom_minimum_size = Vector2(116, 48)
 		unit_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		unit_button.pressed.connect(_select_military_catalog_unit.bind(str(unit_entry.id)))
-		military_catalog_grid.add_child(unit_button)
+		card.add_child(unit_button)
+
+
+func _create_military_catalog_thumbnail(unit_entry: Dictionary, card: VBoxContainer) -> void:
+	var frame := SubViewportContainer.new()
+	frame.custom_minimum_size = Vector2(116, 64)
+	frame.stretch = true
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_child(frame)
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(232, 128)
+	viewport.transparent_bg = false
+	viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	frame.add_child(viewport)
+	var preview_root := Node3D.new()
+	preview_root.name = "MilitaryThumbnailRoot"
+	viewport.add_child(preview_root)
+	var model_path := str(unit_entry.get("model_path", ""))
+	if model_path.is_empty() or not ResourceLoader.exists(model_path):
+		return
+	var packed := load(model_path) as PackedScene
+	if packed == null:
+		return
+	var model := packed.instantiate() as Node3D
+	if model == null:
+		return
+	preview_root.add_child(model)
+	var bounds := _collect_preview_bounds(model)
+	if bounds.size.length() < 0.01:
+		bounds = AABB(Vector3(-1, 0, -1), Vector3(2, 2, 2))
+	var max_dimension := maxf(bounds.size.x, maxf(bounds.size.y, bounds.size.z))
+	if max_dimension > 0.01:
+		model.scale *= 4.8 / max_dimension
+	bounds = _collect_preview_bounds(model)
+	var center := bounds.get_center()
+	var radius := maxf(bounds.size.length() * 0.5, 1.0)
+	var preview_camera := Camera3D.new()
+	preview_camera.position = center + Vector3(radius * 1.55, radius * 0.92, radius * 1.55)
+	preview_camera.look_at(center, Vector3.UP)
+	preview_camera.near = 0.01
+	preview_camera.far = maxf(100.0, radius * 8.0)
+	preview_camera.fov = 42.0
+	preview_root.add_child(preview_camera)
+	preview_camera.current = true
+	var preview_light := DirectionalLight3D.new()
+	preview_light.rotation_degrees = Vector3(-42.0, -28.0, 0.0)
+	preview_light.light_energy = 1.35
+	preview_root.add_child(preview_light)
 
 
 func _create_military_base() -> void:
