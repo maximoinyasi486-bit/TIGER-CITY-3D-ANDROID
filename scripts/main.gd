@@ -2842,13 +2842,156 @@ func _build_progression_building(root: Node3D, kind: String) -> void:
 	var style := str(profile.get("style", "civic"))
 	if str(profile.get("category", "")) == "Maritime":
 		_build_maritime_building(root, kind, floors, paint)
-	elif style == "civic":
-		_build_civic_landmark(root, kind, floors, paint)
 	else:
-		_build_building(root, floors, paint, style, kind)
+		_build_catalogue_building(root, kind, floors, paint, style)
 	root.set_meta("building_kind", kind)
 	root.set_meta("building_level", int(profile.get("level", 1)))
 	root.set_meta("building_capacity", int(profile.get("capacity", 0)))
+
+
+func _build_catalogue_building(root: Node3D, kind: String, floors: int, paint: Color, style: String) -> void:
+	# The placed building, card thumbnail and selected 3D preview all call this
+	# same builder. Resolve distinct authored architecture by catalogue identity.
+	var assets := {
+		"residential":"houses/house_bungalow", "residential_bungalow":"houses/house_modern",
+		"residential_cottage":"houses/house_cottage", "residential_villa":"houses/house_hip_brick",
+		"residential_townhouse":"apartments/townhouse_row", "residential_midrise":"apartments/modern_midrise",
+		"residential_walkup":"apartments/walkup_brick", "residential_highrise":"towers/tower_slab",
+		"residential_luxury_tower":"towers/tower_glass_balcony", "residential_sky_garden":"towers/tower_twin",
+		"commercial":"commercial/corner_store", "commercial_market":"commercial/shop_row",
+		"commercial_retail":"commercial/mini_mart", "commercial_office":"commercial/office_loft",
+		"mall":"commercial/office_ribbon", "commercial_finance":"commercial/bank",
+		"hotel":"commercial/office_stone", "skyscraper":"skyscrapers/sky_deco",
+		"commercial_convention":"skyscrapers/sky_grid", "commercial_tech":"skyscrapers/sky_octagon",
+		"industrial":"industrial/factory_brick", "industrial_warehouse":"industrial/warehouse_steel",
+		"industrial_food":"industrial/plant_food", "industrial_textile":"industrial/workshop_sawtooth",
+		"industrial_advanced":"industrial/factory_modern", "industrial_auto":"industrial/factory_steel",
+		"industrial_refinery":"industrial/depot_cladded", "industrial_research":"industrial/storage_yard",
+		"school":"civic/school", "education_secondary":"civic/university",
+		"education_college":"civic/university", "university":"civic/university",
+		"hospital":"civic/hospital", "clinic":"civic/hospital", "police":"civic/police_station",
+		"fire_station":"civic/fire_station", "water":"civic/water_pump", "sewage_plant":"civic/sewage_plant"
+	}
+	var relative := str(assets.get(kind, ""))
+	if relative.is_empty():
+		_build_building(root, floors, paint, style, kind)
+		_add_catalogue_identity_geometry(root, kind, floors, paint)
+		return
+	var asset_path := "res://assets/models/real_city/" + relative + ".glb"
+	if not ResourceLoader.exists(asset_path):
+		push_warning("Missing catalogue GLB for %s: %s" % [kind, asset_path])
+		_build_building(root, floors, paint, style, kind)
+		_add_catalogue_identity_geometry(root, kind, floors, paint)
+		return
+	var packed := load(asset_path) as PackedScene
+	if packed == null:
+		_build_building(root, floors, paint, style, kind)
+		_add_catalogue_identity_geometry(root, kind, floors, paint)
+		return
+	var model := packed.instantiate() as Node3D
+	if model == null:
+		_build_building(root, floors, paint, style, kind)
+		_add_catalogue_identity_geometry(root, kind, floors, paint)
+		return
+	_enhance_model_materials(model)
+	_enhance_building_materials(model, paint)
+	_box(root, Vector3(5.35, 0.22, 5.35), Vector3(0, 0.11, 0), Color(0.38, 0.39, 0.37), 0.0, 0.9)
+	root.add_child(model)
+	_normalize_building_model(model, float(floors) * 2.35)
+	_ground_model_on_foundation(root, model)
+	_add_modern_building_finish(root, style, paint, _building_model_top_height(root, model))
+	_add_catalogue_identity_geometry(root, kind, floors, paint)
+
+
+func _add_catalogue_identity_geometry(root: Node3D, kind: String, floors: int, paint: Color) -> void:
+	# Distinct functional additions prevent entries sharing a family model from
+	# rendering as pixel-identical cards: loading gantries, rooftop plant,
+	# service tanks, station canopies, civic entrances and leisure structures.
+	var metal := _material(Color(0.19, 0.25, 0.29), 0.72, 0.34)
+	var glass := _material(Color(0.045, 0.22, 0.30), 0.42, 0.18)
+	var accent := _material(paint.lightened(0.2), 0.22, 0.48)
+	var top := maxf(2.8, float(floors) * 2.35)
+	match kind:
+		"industrial", "industrial_warehouse", "industrial_food", "industrial_textile", "industrial_advanced", "industrial_auto", "industrial_refinery", "industrial_research":
+			var count := 2 if kind in ["industrial_food", "industrial_refinery"] else 1
+			for i in range(count):
+				var tank := CylinderMesh.new()
+				tank.top_radius = 0.55 if kind == "industrial_refinery" else 0.38
+				tank.bottom_radius = tank.top_radius
+				tank.height = 2.0 if kind == "industrial_refinery" else 1.25
+				var node := MeshInstance3D.new()
+				node.mesh = tank
+				node.position = Vector3(-1.4 + float(i) * 2.4, top + tank.height * 0.5, 0.7)
+				node.material_override = metal
+				root.add_child(node)
+			if kind == "industrial_auto":
+				_box_material(root, Vector3(3.2, 1.1, 1.0), Vector3(0, top + 0.55, 0), accent)
+		"commercial_market", "commercial_retail", "mall", "commercial_convention":
+			_box_material(root, Vector3(6.0, 0.22, 1.3), Vector3(0, 2.0, -2.8), accent)
+			for i in range(4):
+				_box_material(root, Vector3(0.10, 1.4, 0.12), Vector3(-2.25 + float(i) * 1.5, 1.0, -2.65), metal)
+		"commercial_finance", "commercial_tech", "skyscraper", "residential_luxury_tower", "residential_sky_garden":
+			_box_material(root, Vector3(0.22, 1.7, 0.22), Vector3(0, top + 0.8, 0), metal)
+			_box_material(root, Vector3(2.0, 0.16, 2.0), Vector3(0, top + 0.25, 0), accent)
+		"school", "education_secondary", "education_college", "university", "education_library", "education_research":
+			_box_material(root, Vector3(5.7, 0.18, 1.0), Vector3(0, 1.3, -2.8), accent)
+			_box_material(root, Vector3(1.8, 1.4, 0.12), Vector3(0, 1.0, -2.7), glass)
+		"hospital", "clinic", "police", "fire_station", "public_ambulance", "public_disaster", "public_courthouse", "public_cityhall":
+			_box_material(root, Vector3(5.8, 0.18, 1.0), Vector3(0, 1.15, -2.8), accent)
+			_box_material(root, Vector3(1.4, 0.9, 0.12), Vector3(0, 0.8, -2.7), glass)
+			if kind == "fire_station":
+				_box_material(root, Vector3(1.0, 1.2, 1.0), Vector3(1.9, 0.9, -2.3), accent)
+			elif kind == "police":
+				_box_material(root, Vector3(0.6, 1.5, 0.6), Vector3(2.2, 1.1, 2.0), metal)
+		"water", "water_tower", "sewage_plant", "waste", "utilities_recycling", "utilities_landfill", "utilities_incinerator", "power", "solar_plant", "wind_turbine":
+			var tank := CylinderMesh.new()
+			tank.top_radius = 0.9 if kind == "water_tower" else 0.55
+			tank.bottom_radius = tank.top_radius
+			tank.height = 2.4 if kind == "water_tower" else 1.35
+			var node := MeshInstance3D.new()
+			node.mesh = tank
+			node.position = Vector3(1.5, top + tank.height * 0.5, 0.7)
+			node.material_override = accent
+			root.add_child(node)
+			if kind == "solar_plant":
+				for i in range(4):
+					_box_material(root, Vector3(1.0, 0.08, 1.8), Vector3(-2.0 + float(i) * 1.3, 0.55, 2.0), glass)
+			elif kind == "wind_turbine":
+				_box_material(root, Vector3(0.16, 3.0, 0.16), Vector3(0, 2.0, 0), metal)
+				_box_material(root, Vector3(0.12, 2.2, 0.12), Vector3(0, 3.5, 0), accent)
+		"station", "transport_bus_depot", "transport_metro", "transport_airport", "airport", "harbor", "transport_tram_depot", "transport_logistics":
+			_box_material(root, Vector3(6.2, 0.18, 1.5), Vector3(0, 0.8, -2.8), accent)
+			for x in [-2.4, 2.4]:
+				_box_material(root, Vector3(0.16, 2.0, 0.16), Vector3(x, 1.8, -2.8), metal)
+			if kind in ["airport", "transport_airport"]:
+				_box_material(root, Vector3(8.0, 0.08, 1.2), Vector3(0, 0.28, 4.0), metal)
+			elif kind == "harbor":
+				_box_material(root, Vector3(1.5, 1.8, 1.5), Vector3(0, 1.2, 1.8), accent)
+		"park", "park_playground", "park_botanical", "park_fountain", "stadium", "museum", "leisure_cinema", "leisure_aquarium", "leisure_mountain_resort":
+			if kind == "stadium":
+				var ring := TorusMesh.new()
+				ring.inner_radius = 1.8
+				ring.outer_radius = 2.7
+				var ring_node := MeshInstance3D.new()
+				ring_node.mesh = ring
+				ring_node.position.y = 1.0
+				ring_node.material_override = accent
+				root.add_child(ring_node)
+			elif kind == "park_fountain":
+				var basin := CylinderMesh.new()
+				basin.top_radius = 1.1
+				basin.bottom_radius = 1.1
+				basin.height = 0.24
+				var basin_node := MeshInstance3D.new()
+				basin_node.mesh = basin
+				basin_node.position.y = 0.35
+				basin_node.material_override = glass
+				root.add_child(basin_node)
+			else:
+				for i in range(3 if kind == "park_botanical" else 1):
+					_box(root, Vector3(0.22, 1.1, 0.22), Vector3(-1.3 + float(i) * 1.3, 0.75, 0), Color(0.28, 0.19, 0.12))
+					_box(root, Vector3(1.1, 1.2, 1.1), Vector3(-1.3 + float(i) * 1.3, 1.85, 0), Color(0.16, 0.42, 0.22))
+	root.set_meta("catalogue_visual_identity", kind)
 
 
 func _build_maritime_building(root: Node3D, kind: String, floors: int, paint: Color) -> void:
