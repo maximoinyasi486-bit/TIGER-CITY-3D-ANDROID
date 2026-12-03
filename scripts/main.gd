@@ -3675,6 +3675,13 @@ func _create_traffic() -> void:
 	print("TRAFFIC_FLEET trucks=8 total=", traffic.size())
 	_update_traffic(0.0)
 
+func _count_mesh_instances(node: Node) -> int:
+	var total := 1 if node is MeshInstance3D else 0
+	for child in node.get_children():
+		total += _count_mesh_instances(child)
+	return total
+
+
 func _orient_asset_forward_x(model: Node3D) -> void:
 	# GLB assets in this project use local -Z as their nose; the road/rail spline
 	# simulation defines forward as +X. Rotate the imported child, not its mover.
