@@ -1,8 +1,5 @@
 name: Godot gameplay validation
 
-permissions:
-  contents: write
-
 on:
   push:
     branches:
@@ -34,7 +31,7 @@ on:
       - '.github/workflows/autonomous-*.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: tiger-city-validation-${{ github.ref }}-${{ github.sha }}
