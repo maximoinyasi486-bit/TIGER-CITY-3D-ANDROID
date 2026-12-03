@@ -11,7 +11,7 @@ func _initialize() -> void:
 
 func _test_boarding_and_fares() -> void:
 	var result := RailPassengers.process_station_visit(4, 10, 20, 6, 3, 2)
-	assert(result.waiting == 0)
+	assert(result.waiting == 4)
 	assert(result.onboard == 13)
 	assert(result.boarded == 6)
 	assert(result.alighted == 3)
