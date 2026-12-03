@@ -68,7 +68,7 @@ func _capture_catalogue_thumbnails() -> void:
 		_fail("Could not save thumbnail montage, error=%d" % save_result)
 		return
 	if not duplicate_pairs.is_empty():
-		_fail("Pixel-identical rendered thumbnails: " + PackedStringArray(duplicate_pairs).join("; "))
+		_fail("Pixel-identical rendered thumbnails: " + "; ".join(PackedStringArray(duplicate_pairs)))
 		return
 	print("BUILDING_CATALOGUE_THUMBNAIL_AUDIT=PASS")
 	print("BUILDING_CATALOGUE_THUMBNAILS_RENDERED=76")
