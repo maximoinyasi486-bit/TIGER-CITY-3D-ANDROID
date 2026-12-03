@@ -1,6 +1,7 @@
 extends SceneTree
 const BuildingCatalog = preload("res://scripts/building_catalog.gd")
 const MountainBuildingPlots = preload("res://scripts/mountain_building_plots.gd")
+const MainScene = preload("res://scripts/main.gd")
 
 func _initialize() -> void:
 	_test_catalog_integrity()
@@ -69,7 +70,8 @@ func _test_category_coverage() -> void:
 		"Education": 6,
 		"Transport": 8,
 		"Public Services": 8,
-		"Utilities": 10
+		"Utilities": 10,
+		"Maritime": 7
 	}
 	for category in minimums:
 		assert(BuildingCatalog.entries_for_category(category).size() >= int(minimums[category]), "Not enough entries in " + category)
@@ -93,3 +95,10 @@ func _test_mountain_buildings() -> void:
 	assert(BuildingCatalog.is_mountain_building("hotel"))
 	assert(BuildingCatalog.is_mountain_building("leisure_mountain_resort"))
 	assert(not BuildingCatalog.is_mountain_building("residential_highrise"))
+
+
+func _count_mesh_instances(node: Node) -> int:
+	var total := 1 if node is MeshInstance3D else 0
+	for child in node.get_children():
+		total += _count_mesh_instances(child)
+	return total
