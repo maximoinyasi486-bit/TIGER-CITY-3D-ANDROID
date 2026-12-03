@@ -97,6 +97,9 @@ jobs:
       - name: Run SimCity building catalogue and progression tests
         run: godot --headless --path . --script res://scripts/tests/test_building_catalog.gd
 
+      - name: Render and verify all city building catalogue thumbnails
+        run: timeout --signal=TERM --kill-after=10s 180s env LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/building_catalog_thumbnail_audit.gd
+
       - name: Run ship navigation, berth cargo and voyage persistence tests
         run: |
           set -euo pipefail
@@ -176,6 +179,10 @@ jobs:
         run: |
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/visual_audit_capture.gd
 
+      - name: Capture all 76 individual building catalogue thumbnails
+        run: |
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/building_catalog_thumbnail_audit.gd
+
       - name: Capture focused seaport facilities screenshot
         run: |
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/port_visual_audit_capture.gd
@@ -203,6 +210,7 @@ jobs:
           path: |
             /tmp/tiger-city-visual-audit-*.png
             /tmp/tiger-city-visual-audit-*-report.json
+            /tmp/tiger-city-building-catalogue-thumbnails.png
           if-no-files-found: warn
           retention-days: 14
 
