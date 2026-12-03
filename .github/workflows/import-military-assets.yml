@@ -1,5 +1,6 @@
 name: Import licensed military GLB assets
 
+# Re-trigger import after the workflow was enabled on the default branch.
 on:
   push:
     branches:
