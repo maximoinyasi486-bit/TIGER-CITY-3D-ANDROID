@@ -177,7 +177,12 @@ jobs:
             assets/textures/terrain/dirt_normal.jpg \
             assets/textures/terrain/asphalt_normal.jpg \
             assets/models/transit_real/train_coach.glb \
-            assets/models/transit_real/train_locomotive.glb; do
+            assets/models/transit_real/train_locomotive.glb \
+            assets/models/military/vehicles/type_plz05.glb \
+            assets/models/military/vehicles/type_phl03.glb \
+            assets/models/military/vehicles/type_pac3.glb \
+            assets/models/military/vehicles/type_m777.glb \
+            assets/models/military/vehicles/type_m109a6.glb; do
             test -s "$file.import" || { echo "Missing Godot import metadata: $file.import"; exit 1; }
           done
 
