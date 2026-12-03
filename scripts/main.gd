@@ -743,7 +743,7 @@ func _setup_ui() -> void:
 	preview_subviewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	preview_frame.add_child(preview_subviewport)
 	var build_title := Label.new()
-	build_title.text = "BUILD CATALOGUE • 40+ ITEMS"
+	build_title.text = "BUILD CATALOGUE • 76 BUILDINGS"
 	build_title.add_theme_color_override("font_color", Color(1.0, 0.82, 0.25))
 	side_col.add_child(build_title)
 	var catalogue_tabs := HBoxContainer.new()
