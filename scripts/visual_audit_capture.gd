@@ -204,6 +204,10 @@ func _capture_city() -> void:
 		quit(1)
 		return
 	var military_model: Node3D = military_units.values()[0]
+	if str(military_model.get_meta("military_catalog_unit_id", "")) != "ural_4320_support" or str(military_model.get_meta("military_model_path", "")) != "res://assets/models/military/vehicles/ural_4320.glb":
+		push_error("Military visual audit failed: deployed model identity does not match the selected catalog asset")
+		quit(1)
+		return
 	if _count_mesh_instances(military_model) < 1:
 		push_error("Military visual audit failed: deployed military model has no mesh instances")
 		quit(1)
@@ -302,9 +306,20 @@ func _capture_city() -> void:
 			print("WATER_MOTION_FRAMES_PASS heave_range=", maximum_height - minimum_height, " tilt_change_rad=", maximum_tilt_change)
 	# Dedicated control-centre capture: show the real unit GLB preview and roster controls.
 	game.call("_toggle_city_control_center")
-	camera.position = military_base.global_position + Vector3(38.0, 26.0, 38.0)
-	camera.look_at(military_base.global_position, Vector3.UP)
-	camera.size = 72.0
+	# The large preview and deployed instance must carry the same catalog identity.
+	var preview_viewport := game.get("preview_subviewport") as SubViewport
+	if preview_viewport == null:
+		push_error("Military visual audit failed: large catalog preview viewport is missing")
+		quit(1)
+		return
+	var preview_model := preview_viewport.get_node_or_null("AssetPreviewRoot/PreviewModel") as Node3D
+	if preview_model == null or str(preview_model.get_meta("military_catalog_unit_id", "")) != "ural_4320_support" or str(preview_model.get_meta("military_model_path", "")) != "res://assets/models/military/vehicles/ural_4320.glb":
+		push_error("Military visual audit failed: large preview does not use the Ural catalog model")
+		quit(1)
+		return
+	camera.position = military_base.global_position + Vector3(24.0, 18.0, 25.0)
+	camera.look_at(military_model.global_position + Vector3(0.0, 1.0, 0.0), Vector3.UP)
+	camera.size = 38.0
 	camera.make_current()
 	camera.force_update_transform()
 	for frame_index in range(5):
@@ -317,6 +332,22 @@ func _capture_city() -> void:
 		quit(1)
 		return
 	print("MILITARY_VISUAL_AUDIT_IMAGE=", military_ui_path, " SIZE=", military_ui_image.get_size())
+	# Separate close-up proves the same selected Ural model is visibly deployed at base scale.
+	camera.position = military_model.global_position + Vector3(15.0, 11.0, 16.0)
+	camera.look_at(military_model.global_position + Vector3(0.0, 1.0, 0.0), Vector3.UP)
+	camera.size = 22.0
+	camera.make_current()
+	camera.force_update_transform()
+	for frame_index in range(5):
+		await process_frame
+		await RenderingServer.frame_post_draw
+	var deployed_closeup := root.get_viewport().get_texture().get_image()
+	var deployed_path := "/tmp/tiger-city-visual-audit-ural-deployed-closeup.png"
+	if deployed_closeup.is_empty() or deployed_closeup.save_png(deployed_path) != OK:
+		push_error("Military visual audit failed to save the deployed Ural close-up")
+		quit(1)
+		return
+	print("MILITARY_URAL_DEPLOYED_CLOSEUP=", deployed_path, " model_path=", military_model.get_meta("military_model_path"), " bounds=", _measure_node_bounds(military_model))
 	quit(0)
 
 
