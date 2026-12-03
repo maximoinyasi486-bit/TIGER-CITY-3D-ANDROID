@@ -1,92 +1,109 @@
 extends SceneTree
 
 const BuildingCatalog = preload("res://scripts/building_catalog.gd")
-const EXPECTED_THUMBNAIL_SIZE := Vector2i(112, 96)
+const MainScene = preload("res://scripts/main.gd")
+const THUMBNAIL_SIZE := Vector2i(112, 96)
 const COLUMNS := 8
+const BATCH_SIZE := 8
+const OUTPUT_PATH := "/tmp/tiger-city-building-catalogue-thumbnails.png"
 
 func _initialize() -> void:
 	call_deferred("_capture_catalogue_thumbnails")
 
 
 func _capture_catalogue_thumbnails() -> void:
-	var packed := load("res://scenes/main.tscn") as PackedScene
-	if packed == null:
-		push_error("Building catalogue audit failed: main scene could not be loaded")
-		quit(1)
-		return
-	var game := packed.instantiate()
-	root.add_child(game)
-	# One frame is enough for layout; render thumbnails serially below.
-	await process_frame
-	await process_frame
+	# Build only the catalogue controls and thumbnail viewports. The full
+	# main.tscn is intentionally not instantiated, so traffic, terrain,
+	# simulation and city services cannot slow down this visual regression.
+	var preview_builder := MainScene.new()
+	var ui_root := Control.new()
+	ui_root.name = "CatalogueThumbnailAuditRoot"
+	ui_root.size = Vector2(1200, 900)
+	root.add_child(ui_root)
+	var grid := GridContainer.new()
+	grid.name = "BuildCatalogueGrid"
+	grid.columns = COLUMNS
+	grid.size = Vector2(1200, 900)
+	ui_root.add_child(grid)
 
-	var grid := game.get("build_grid") as GridContainer
-	if grid == null:
-		push_error("Building catalogue audit failed: BuildCatalogueGrid is missing")
-		quit(1)
-		return
-	var catalogue := game.get("city_control_panel") as Control
-	if is_instance_valid(catalogue):
-		catalogue.visible = true
-	grid.visible = true
+	for entry in BuildingCatalog.CATALOG:
+		preview_builder._add_catalog_tool(grid, entry)
+	await process_frame
 
 	var cards: Array[Control] = []
 	for child in grid.get_children():
 		if child is Control and str(child.name).begins_with("BuildingCard_"):
 			cards.append(child as Control)
-	if cards.size() != _building_catalog_count():
-		push_error("Building catalogue audit failed: expected %d cards, found %d" % [_building_catalog_count(), cards.size()])
-		quit(1)
+	if cards.size() != 76 or cards.size() != BuildingCatalog.CATALOG.size():
+		_fail("Expected exactly 76 catalogue cards, found %d" % cards.size())
 		return
 
 	var rows := int(ceil(float(cards.size()) / float(COLUMNS)))
-	var montage := Image.create(COLUMNS * EXPECTED_THUMBNAIL_SIZE.x, rows * EXPECTED_THUMBNAIL_SIZE.y, false, Image.FORMAT_RGBA8)
+	var montage := Image.create(COLUMNS * THUMBNAIL_SIZE.x, rows * THUMBNAIL_SIZE.y, false, Image.FORMAT_RGBA8)
 	var rendered := 0
+	var signatures := {}
 	for card in cards:
 		var frame := card.get_node_or_null("BuildingThumbnail") as SubViewportContainer
-		var preview := frame.get_node_or_null("BuildingThumbnailViewport") as SubViewport if is_instance_valid(frame) else null
-		if preview == null:
-			push_error("Building catalogue audit failed: missing thumbnail viewport for " + str(card.name))
-			quit(1)
+		var viewport := frame.get_node_or_null("BuildingThumbnailViewport") as SubViewport if is_instance_valid(frame) else null
+		if viewport == null:
+			_fail("Missing thumbnail viewport for " + str(card.name))
 			return
-		# Bound renderer load by updating only the current thumbnail.
-		preview.render_target_update_mode = SubViewport.UPDATE_ONCE
-		await process_frame
-		await process_frame
-		var thumbnail := preview.get_texture().get_image()
-		if thumbnail == null or thumbnail.is_empty():
-			push_error("Building catalogue audit failed: empty thumbnail for " + str(card.name))
-			quit(1)
-			return
-		var reference := thumbnail.get_pixel(0, 0)
-		var varied := 0
-		for y in range(0, thumbnail.get_height(), 6):
-			for x in range(0, thumbnail.get_width(), 6):
-				var pixel := thumbnail.get_pixel(x, y)
-				var difference := absf(pixel.r - reference.r) + absf(pixel.g - reference.g) + absf(pixel.b - reference.b)
-				if difference > 0.08:
-					varied += 1
-		if varied < 8:
-			push_error("Building catalogue audit failed: thumbnail appears blank or unrendered for " + str(card.name))
-			quit(1)
-			return
-		var row := int(rendered / COLUMNS)
-		var column := rendered % COLUMNS
-		montage.blit_rect(thumbnail, Rect2i(Vector2i.ZERO, EXPECTED_THUMBNAIL_SIZE), Vector2i(column * EXPECTED_THUMBNAIL_SIZE.x, row * EXPECTED_THUMBNAIL_SIZE.y))
-		preview.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 		rendered += 1
+		if rendered % BATCH_SIZE == 0:
+			await process_frame
+			if not _capture_batch(cards, rendered - BATCH_SIZE, rendered, montage, signatures):
+				return
+	if rendered % BATCH_SIZE != 0:
+		await process_frame
+		if not _capture_batch(cards, rendered - (rendered % BATCH_SIZE), rendered, montage, signatures):
+			return
 
-	var output_path := "/tmp/tiger-city-building-catalogue-thumbnails.png"
-	var save_result := montage.save_png(output_path)
+	if rendered != 76:
+		_fail("Expected 76 rendered thumbnails, got %d" % rendered)
+		return
+	var save_result := montage.save_png(OUTPUT_PATH)
 	if save_result != OK:
-		push_error("Building catalogue audit failed to save montage: " + str(save_result))
-		quit(1)
+		_fail("Could not save thumbnail montage, error=%d" % save_result)
 		return
 	print("BUILDING_CATALOGUE_THUMBNAIL_AUDIT=PASS")
-	print("BUILDING_CATALOGUE_THUMBNAILS_RENDERED=", rendered)
-	print("BUILDING_CATALOGUE_THUMBNAIL_MONTAGE=", output_path)
+	print("BUILDING_CATALOGUE_THUMBNAILS_RENDERED=76")
+	print("BUILDING_CATALOGUE_THUMBNAIL_MONTAGE=" + OUTPUT_PATH)
 	quit(0)
 
 
-func _building_catalog_count() -> int:
-	return BuildingCatalog.CATALOG.size()
+func _capture_batch(cards: Array[Control], start: int, finish: int, montage: Image, signatures: Dictionary) -> bool:
+	for index in range(start, finish):
+		var card := cards[index]
+		var frame := card.get_node("BuildingThumbnail") as SubViewportContainer
+		var viewport := frame.get_node("BuildingThumbnailViewport") as SubViewport
+		var thumbnail := viewport.get_texture().get_image()
+		if thumbnail == null or thumbnail.is_empty():
+			return _fail("Empty rendered image for " + str(card.name))
+		var background := (thumbnail.get_pixel(0, 0) + thumbnail.get_pixel(THUMBNAIL_SIZE.x - 1, 0) + thumbnail.get_pixel(0, THUMBNAIL_SIZE.y - 1) + thumbnail.get_pixel(THUMBNAIL_SIZE.x - 1, THUMBNAIL_SIZE.y - 1)) * 0.25
+		var foreground_pixels := 0
+		var signature := ""
+		for y in range(4, THUMBNAIL_SIZE.y - 4, 4):
+			for x in range(4, THUMBNAIL_SIZE.x - 4, 4):
+				var pixel := thumbnail.get_pixel(x, y)
+				var delta := absf(pixel.r - background.r) + absf(pixel.g - background.g) + absf(pixel.b - background.b)
+				if delta > 0.12:
+					foreground_pixels += 1
+				if x % 8 == 4 and y % 8 == 4:
+					signature += str(int(pixel.r * 15.0)) + ":" + str(int(pixel.g * 15.0)) + ":" + str(int(pixel.b * 15.0)) + ","
+		if foreground_pixels < 12:
+			return _fail("No visible building silhouette in " + str(card.name))
+		if signatures.has(signature):
+			return _fail("Duplicate rendered thumbnail: %s and %s" % [signatures[signature], card.name])
+		signatures[signature] = card.name
+		var row := int(index / COLUMNS)
+		var column := index % COLUMNS
+		montage.blit_rect(thumbnail, Rect2i(Vector2i.ZERO, THUMBNAIL_SIZE), Vector2i(column * THUMBNAIL_SIZE.x, row * THUMBNAIL_SIZE.y))
+		viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	return true
+
+
+func _fail(message: String) -> bool:
+	push_error("BUILDING_CATALOGUE_THUMBNAIL_AUDIT_FAILED: " + message)
+	quit(1)
+	return false
