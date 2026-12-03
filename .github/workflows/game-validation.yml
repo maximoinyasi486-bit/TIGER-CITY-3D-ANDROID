@@ -1,5 +1,8 @@
 name: Godot gameplay validation
 
+permissions:
+  contents: write
+
 on:
   push:
     branches:
@@ -57,7 +60,7 @@ jobs:
         run: |
           npm install --global @gltf-transform/cli
           set -e
-          for file in assets/models/transit_real/*.glb assets/models/vehicles_real/*.glb; do
+          for file in assets/models/transit_real/*.glb assets/models/vehicles_real/*.glb assets/models/military/vehicles/*.glb; do
             [ -f "$file" ] || continue
             decoded="${file%.glb}.decoded.glb"
             temp="${file%.glb}.godot-ready.glb"
@@ -67,6 +70,15 @@ jobs:
             mv "$temp" "$file"
             rm -f "$decoded"
           done
+          # Persist Godot 4.4-compatible military models so the game imports them
+          # on developer machines and Android exports, not only inside this CI run.
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/models/military/vehicles/*.glb
+          if ! git diff --cached --quiet; then
+            git commit -m "Normalize military GLB assets for Godot 4.4"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
 
       - name: Validate literal Godot resource paths
         run: python scripts/validate_resource_paths.py
