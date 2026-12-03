@@ -351,17 +351,27 @@ func _create_ocean_ships() -> void:
 		if index == 0:
 			ship.set_meta("navigation_vessel_id", "cargo_ship_01")
 		var ship_path := str(vessel_models[index].path)
-		if ResourceLoader.exists(ship_path):
-			var ship_scene := load(ship_path) as PackedScene
-			if ship_scene:
-				var model := ship_scene.instantiate() as Node3D
-				if model:
-					_orient_asset_forward_x(model)
-					if index == 1:
-						model.scale = Vector3.ONE * 1.25
-					ship.add_child(model)
+		var ship_resource: Resource = ResourceLoader.load(ship_path, "PackedScene", ResourceLoader.CACHE_MODE_REUSE)
+		if ship_resource is PackedScene:
+			var ship_scene := ship_resource as PackedScene
+			var model_instance := ship_scene.instantiate()
+			if model_instance is Node3D:
+				var model := model_instance as Node3D
+				_orient_asset_forward_x(model)
+				if index == 1:
+					model.scale = Vector3.ONE * 1.25
+				ship.add_child(model)
+				var imported_mesh_count := _count_mesh_instances(model)
+				ship.set_meta("imported_model_mesh_count", imported_mesh_count)
+				ship.set_meta("imported_model_path", ship_path)
+				if imported_mesh_count < 1:
+					push_error("Imported ocean vessel scene contains no MeshInstance3D nodes: " + ship_path)
+			else:
+				push_error("Ocean vessel scene root is not Node3D: " + ship_path)
+		else:
+			push_error("Ocean vessel could not be loaded as an imported PackedScene: " + ship_path)
 		if ship.get_child_count() == 0:
-			push_error("Required ocean vessel model failed to load: " + ship_path)
+			push_error("Required ocean vessel model failed to instantiate: " + ship_path)
 		city_items.add_child(ship)
 		ships.append(ship)
 
