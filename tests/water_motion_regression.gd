@@ -39,6 +39,16 @@ func _run_water_motion_audit() -> void:
 		if not shader_text.contains(phase_name):
 			_fail("Ocean shader is missing shared swell component " + phase_name)
 			return
+	var main_text := FileAccess.get_file_as_string("res://scripts/main.gd")
+	if not main_text.contains("CanalWaterNetworkSurface") or not main_text.contains("_rebuild_canal_water_surface"):
+		_fail("Canal water is not built as a shared continuous surface")
+		return
+	if main_text.contains('water.name = "CanalWaterSurface"'):
+		_fail("Per-tile canal water meshes can reintroduce visible blue seams")
+		return
+	if not main_text.contains('set_shader_parameter("wave_height", 0.035)'):
+		_fail("Canal wave amplitude is not constrained for a stable recessed channel")
+		return
 	print("WATER_MOTION_AUDIT PASS heave_range=%.4f pitch_range=%.4f roll_range=%.4f frames=5" % [heave_range, pitch_range, roll_range])
 	controller.free()
 	quit(0)
