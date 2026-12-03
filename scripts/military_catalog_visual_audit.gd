@@ -1,0 +1,101 @@
+extends SceneTree
+
+const EXPECTED := [
+	"military_m1a2",
+	"military_m109a6",
+	"military_m777",
+	"military_pac3",
+	"military_hq9",
+	"military_phl03",
+	"military_plz05"
+]
+
+func _initialize() -> void:
+	call_deferred("_capture_military_catalogue")
+
+func _capture_military_catalogue() -> void:
+	var packed := load("res://scenes/main.tscn") as PackedScene
+	if packed == null:
+		push_error("MILITARY_AUDIT_FAIL: main scene missing")
+		quit(1)
+		return
+	var game := packed.instantiate()
+	root.add_child(game)
+	for frame in range(8):
+		await process_frame
+	var viewport := root.get_viewport()
+	viewport.size = Vector2i(1440, 1900)
+	game.set("creative_mode", true)
+	game.set("player_level", 50)
+	game.call("_show_military_catalogue")
+	for frame in range(12):
+		await process_frame
+		await RenderingServer.frame_post_draw
+	var scroll := game.get("build_scroll") as ScrollContainer
+	if scroll == null:
+		push_error("MILITARY_AUDIT_FAIL: catalogue scroll missing")
+		quit(1)
+		return
+	scroll.custom_minimum_size.y = 1500.0
+	scroll.size = Vector2(440.0, 1500.0)
+	scroll.scroll_vertical = 0
+	var catalogue := scroll.get_node_or_null("MilitaryCatalogue") as VBoxContainer
+	if catalogue == null:
+		push_error("MILITARY_AUDIT_FAIL: MilitaryCatalogue UI missing")
+		quit(1)
+		return
+	var found: Array[String] = []
+	for card in catalogue.get_children():
+		if not card is PanelContainer:
+			continue
+		var row := card.get_child(0) as HBoxContainer
+		if row == null or row.get_child_count() < 2:
+			continue
+		var preview_container := row.get_child(0) as SubViewportContainer
+		if preview_container == null or preview_container.get_child_count() == 0:
+			continue
+		var preview := preview_container.get_child(0) as SubViewport
+		if preview == null or preview.get_child_count() == 0:
+			continue
+		var preview_root := preview.get_child(0)
+		var model_node: Node = null
+		for child in preview_root.get_children():
+			if child is Node3D and not child is Camera3D and not child is DirectionalLight3D and not child is OmniLight3D:
+				model_node = child
+				break
+		if model_node == null:
+			continue
+		var mesh_count := _count_mesh_instances(model_node)
+		var model_name := str((row.get_child(1) as VBoxContainer).get_child(0).text)
+		if mesh_count < 1:
+			push_error("MILITARY_AUDIT_FAIL: preview has no mesh for " + model_name)
+			quit(1)
+			return
+		found.append(model_name)
+		print("MILITARY_AUDIT_MODEL name=", model_name, " mesh_count=", mesh_count)
+	if found.size() != EXPECTED.size():
+		push_error("MILITARY_AUDIT_FAIL: expected 7 visible model previews, found " + str(found.size()) + " names=" + str(found))
+		quit(1)
+		return
+	for frame in range(8):
+		await process_frame
+		await RenderingServer.frame_post_draw
+	var screenshot := viewport.get_texture().get_image()
+	if screenshot.is_empty() or screenshot.get_width() < 1000 or screenshot.get_height() < 1200:
+		push_error("MILITARY_AUDIT_FAIL: screenshot dimensions invalid " + str(screenshot.get_size()))
+		quit(1)
+		return
+	var output := "/tmp/tiger-city-visual-audit-military-catalogue.png"
+	var result := screenshot.save_png(output)
+	if result != OK:
+		push_error("MILITARY_AUDIT_FAIL: could not save screenshot " + str(result))
+		quit(1)
+		return
+	print("MILITARY_AUDIT_PASS models=", found.size(), " screenshot=", output, " size=", screenshot.get_size())
+	quit(0)
+
+func _count_mesh_instances(node: Node) -> int:
+	var total := 1 if node is MeshInstance3D and (node as MeshInstance3D).mesh != null else 0
+	for child in node.get_children():
+		total += _count_mesh_instances(child)
+	return total
