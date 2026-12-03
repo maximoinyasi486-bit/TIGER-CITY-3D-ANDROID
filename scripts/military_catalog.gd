@@ -9,7 +9,7 @@ const CATALOG := [
 	{"id":"patriot_pac3","name":"MIM-104 Patriot PAC-3","branch":"Air Defence","role":"Long-range air defence launcher","model_path":"res://assets/models/military/vehicles/type_pac3.glb","cost":22500,"unlock_level":18,"available":true},
 	{"id":"hq9_air_defence","name":"HQ-9","branch":"Air Defence","role":"Long-range air defence system","model_path":"res://assets/models/military/vehicles/type_hq9.glb","cost":21800,"unlock_level":20,"available":true},
 	{"id":"phl03_rocket_artillery","name":"PHL-03","branch":"Artillery","role":"Multiple rocket launcher","model_path":"res://assets/models/military/vehicles/type_phl03.glb","cost":19800,"unlock_level":16,"available":true},
-	{"id":"plz05_howitzer","name":"PLZ-05","branch":"Artillery","role":"Tracked self-propelled howitzer","model_path":"res://assets/models/military/vehicles/type_plz05.glb","cost":17600,"unlock_level":14,"available":true}
+	{"id":"plz05_howitzer","name":"PLZ-05","branch":"Artillery","role":"Tracked self-propelled howitzer","model_path":"res://assets/models/military/vehicles/type_plz05.glb","cost":17600,"unlock_level":14,"available":true},
 	{"id":"ural_4320_support","name":"Ural 4320","branch":"Support","role":"Military logistics truck","model_path":"res://assets/models/military/vehicles/ural_4320.glb","cost":7600,"unlock_level":5,"available":true}
 ]
 

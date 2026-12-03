@@ -1,6 +1,7 @@
 extends SceneTree
 
 const MilitaryForce = preload("res://scripts/military_force.gd")
+const MilitaryCatalog = preload("res://scripts/military_catalog.gd")
 
 func _initialize() -> void:
 	call_deferred("_run_scene_test")
