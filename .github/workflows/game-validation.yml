@@ -89,13 +89,37 @@ jobs:
         run: godot --headless --path . --script res://scripts/tests/test_rail_geometry.gd
 
       - name: Run rail passenger boarding and alighting regression tests
-        run: godot --headless --path . --script res://scripts/tests/test_rail_passengers.gd
+        run: |
+          set -euo pipefail
+          log_file="$(mktemp)"
+          timeout --signal=TERM --kill-after=10s 120s godot --headless --path . --script res://scripts/tests/test_rail_passengers.gd 2>&1 | tee "$log_file"
+          if grep -E 'SCRIPT ERROR:|Assertion failed|ASSERTION FAILED|Parse Error:|Compile Error:|Failed to load script' "$log_file"; then
+            echo "Rail passenger regression reported a test or script failure."
+            exit 1
+          fi
+          grep -q 'RAIL_PASSENGER_TESTS_PASSED' "$log_file" || { echo "Rail passenger regression did not report success."; exit 1; }
 
       - name: Run rail timetable and safe dispatch regression tests
-        run: godot --headless --path . --script res://scripts/tests/test_rail_timetable.gd
+        run: |
+          set -euo pipefail
+          log_file="$(mktemp)"
+          timeout --signal=TERM --kill-after=10s 120s godot --headless --path . --script res://scripts/tests/test_rail_timetable.gd 2>&1 | tee "$log_file"
+          if grep -E 'SCRIPT ERROR:|Assertion failed|ASSERTION FAILED|Parse Error:|Compile Error:|Failed to load script' "$log_file"; then
+            echo "Rail timetable regression reported a test or script failure."
+            exit 1
+          fi
+          grep -q 'RAIL_TIMETABLE_TESTS_PASSED' "$log_file" || { echo "Rail timetable regression did not report success."; exit 1; }
 
       - name: Run SimCity building catalogue and progression tests
-        run: godot --headless --path . --script res://scripts/tests/test_building_catalog.gd
+        run: |
+          set -euo pipefail
+          log_file="$(mktemp)"
+          timeout --signal=TERM --kill-after=10s 180s godot --headless --path . --script res://scripts/tests/test_building_catalog.gd 2>&1 | tee "$log_file"
+          if grep -E 'SCRIPT ERROR:|Assertion failed|ASSERTION FAILED|Parse Error:|Compile Error:|Failed to load script' "$log_file"; then
+            echo "Building catalogue regression reported a test or script failure."
+            exit 1
+          fi
+          grep -q 'BUILDING CATALOG AND FLAT TERRAIN TESTS PASSED' "$log_file" || { echo "Building catalogue regression did not report success."; exit 1; }
 
       - name: Run ship navigation, berth cargo and voyage persistence tests
         run: |
