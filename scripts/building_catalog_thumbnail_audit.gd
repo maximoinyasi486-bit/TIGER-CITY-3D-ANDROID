@@ -1,5 +1,6 @@
 extends SceneTree
 
+const BuildingCatalog = preload("res://scripts/building_catalog.gd")
 const EXPECTED_THUMBNAIL_SIZE := Vector2i(176, 152)
 const COLUMNS := 8
 
@@ -86,5 +87,4 @@ func _capture_catalogue_thumbnails() -> void:
 
 
 func BuildingCatalogCount() -> int:
-	var catalog_script = load("res://scripts/building_catalog.gd")
-	return catalog_script.CATALOG.size()
+	return BuildingCatalog.CATALOG.size()
