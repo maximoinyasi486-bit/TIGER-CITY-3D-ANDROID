@@ -67,6 +67,14 @@
       "notes": "Legacy building GLBs need file-level source and licence provenance."
     },
     {
+      "pattern": "assets/models/military/vehicles/**",
+      "status": "review_required",
+      "spdx": "UNKNOWN",
+      "source": "https://github.com/lizilong1993/shenji_agent/tree/main/situation3d/web/assets/models",
+      "record": "assets/models/military/vehicles/ATTRIBUTION.md",
+      "notes": "Seven imported military GLBs have upstream credits, but the source labels several licences only as generic 'CC Attribution' without a version or complete individual model-page terms. PHL-03 is labelled 'Free Standard'. Do not treat these as verified for commercial redistribution until each original model page and licence is confirmed."
+    },
+    {
       "pattern": "assets/models/vehicles/**",
       "status": "review_required",
       "spdx": "UNKNOWN",
