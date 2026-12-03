@@ -27,6 +27,16 @@ func _capture_military_catalogue() -> void:
 	viewport.size = Vector2i(1440, 1900)
 	game.set("creative_mode", true)
 	game.set("player_level", 50)
+	var control_panel := game.get("city_control_panel") as Control
+	if control_panel == null:
+		push_error("MILITARY_AUDIT_FAIL: city control panel missing")
+		quit(1)
+		return
+	control_panel.visible = true
+	control_panel.offset_left = -660.0
+	control_panel.offset_right = -12.0
+	control_panel.offset_top = 92.0
+	control_panel.offset_bottom = -24.0
 	game.call("_show_military_catalogue")
 	for frame in range(12):
 		await process_frame
@@ -36,8 +46,8 @@ func _capture_military_catalogue() -> void:
 		push_error("MILITARY_AUDIT_FAIL: catalogue scroll missing")
 		quit(1)
 		return
-	scroll.custom_minimum_size.y = 1500.0
-	scroll.size = Vector2(440.0, 1500.0)
+	scroll.custom_minimum_size = Vector2(620.0, 1120.0)
+	scroll.size = Vector2(620.0, 1120.0)
 	scroll.scroll_vertical = 0
 	var catalogue := scroll.get_node_or_null("MilitaryCatalogue") as VBoxContainer
 	if catalogue == null:
@@ -75,6 +85,11 @@ func _capture_military_catalogue() -> void:
 		print("MILITARY_AUDIT_MODEL name=", model_name, " mesh_count=", mesh_count)
 	if found.size() != EXPECTED.size():
 		push_error("MILITARY_AUDIT_FAIL: expected 7 visible model previews, found " + str(found.size()) + " names=" + str(found))
+		quit(1)
+		return
+	for expected_name in EXPECTED:
+		if not found.has(expected_name):
+			push_error("MILITARY_AUDIT_FAIL: missing catalogue model " + expected_name + " found=" + str(found))
 		quit(1)
 		return
 	for frame in range(8):
