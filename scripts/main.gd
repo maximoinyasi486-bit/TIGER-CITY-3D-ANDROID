@@ -17,6 +17,8 @@ const RailOperations = preload("res://scripts/rail_operations.gd")
 const PBRMaterialLibrary = preload("res://scripts/pbr_material_library.gd")
 const PortOperations = preload("res://scripts/port_operations.gd")
 const WaterwayRouter = preload("res://scripts/waterway_router.gd")
+const MilitaryCatalog = preload("res://scripts/military_catalog.gd")
+const MilitaryForce = preload("res://scripts/military_force.gd")
 const PLOT_SIZE := 8.0
 const PLOT_PRICE := 3500
 
@@ -39,7 +41,10 @@ const BUILD_COSTS := {
 	"port_authority": 6200, "container_terminal": 9800, "port_warehouse": 5200,
 	"port_cold_storage": 7600, "ferry_terminal": 8400, "shipyard": 11500,
 	"coast_guard": 6800, "tugboat_depot": 5400, "marina": 4600,
-	"excavator": 2800, "bus_stop": 900, "park_fountain": 1800, "power_transformer": 2400
+	"excavator": 2800, "bus_stop": 900, "park_fountain": 1800, "power_transformer": 2400,
+	"military_m1a2_abrams": 18500, "military_m109a6_paladin": 14200, "military_m777_howitzer": 9800,
+	"military_patriot_pac3": 22500, "military_hq9_air_defence": 21800, "military_phl03_rocket_artillery": 19800,
+	"military_plz05_howitzer": 17600
 }
 
 var money := 25000
@@ -78,6 +83,10 @@ var waterway_widths: Dictionary = {}
 var canal_drag_active := false
 var canal_drag_last_cell := Vector2i(2147483647, 2147483647)
 var port_simulation_elapsed := 0.0
+var military_state: Dictionary = MilitaryForce.create_state()
+var military_catalog_panel: VBoxContainer
+var military_thumbnails_ready := false
+var military_thumbnail_building := false
 var street_lights: Array[SpotLight3D] = []
 var surface_texture_cache: Dictionary = {}
 var terrain_broad_noise: FastNoiseLite
@@ -685,6 +694,12 @@ func _setup_ui() -> void:
 	creative_button.custom_minimum_size = Vector2(0, 42)
 	creative_button.pressed.connect(_toggle_creative_mode)
 	side_col.add_child(creative_button)
+	var military_catalogue_button := Button.new()
+	military_catalogue_button.name = "MilitaryCatalogueToggle"
+	military_catalogue_button.text = "🛡 MILITARY COMMAND / CATALOGUE"
+	military_catalogue_button.custom_minimum_size = Vector2(0, 42)
+	military_catalogue_button.pressed.connect(_toggle_military_catalogue)
+	side_col.add_child(military_catalogue_button)
 	asset_preview_title = Label.new()
 	asset_preview_title.text = "CHAGUA JENGO / MIUNDOMBINU KUONA MFANO WAKE"
 	asset_preview_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -703,6 +718,7 @@ func _setup_ui() -> void:
 	build_title.add_theme_color_override("font_color", Color(1.0, 0.82, 0.25))
 	side_col.add_child(build_title)
 	var build_scroll := ScrollContainer.new()
+	build_scroll.name = "BuildCatalogueScroll"
 	build_scroll.custom_minimum_size = Vector2(0, 320)
 	build_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	side_col.add_child(build_scroll)
@@ -712,6 +728,56 @@ func _setup_ui() -> void:
 	build_grid.add_theme_constant_override("h_separation", 5)
 	build_grid.add_theme_constant_override("v_separation", 5)
 	build_scroll.add_child(build_grid)
+	military_catalog_panel = VBoxContainer.new()
+	military_catalog_panel.name = "MilitaryCataloguePanel"
+	military_catalog_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	military_catalog_panel.visible = false
+	side_col.add_child(military_catalog_panel)
+	var military_heading := Label.new()
+	military_heading.text = "MILITARY FORCE CATALOGUE"
+	military_heading.add_theme_color_override("font_color", Color(0.95, 0.72, 0.24))
+	military_catalog_panel.add_child(military_heading)
+	var military_note := Label.new()
+	military_note.text = "Select a verified vehicle model, preview it, then deploy on owned clear land. Infantry models are not yet available."
+	military_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	military_catalog_panel.add_child(military_note)
+	var military_back := Button.new()
+	military_back.text = "BACK TO CITY BUILD CATALOGUE"
+	military_back.pressed.connect(_toggle_military_catalogue)
+	military_catalog_panel.add_child(military_back)
+	for military_entry in MilitaryCatalog.entries():
+		var military_card := PanelContainer.new()
+		military_card.name = "MilitaryCard_" + str(military_entry.id)
+		var military_row := HBoxContainer.new()
+		military_card.add_child(military_row)
+		var thumb_container := SubViewportContainer.new()
+		thumb_container.name = "ThumbContainer_" + str(military_entry.id)
+		thumb_container.custom_minimum_size = Vector2(94, 66)
+		thumb_container.stretch = true
+		var thumb_viewport := SubViewport.new()
+		thumb_viewport.name = "ThumbViewport"
+		thumb_viewport.size = Vector2i(188, 132)
+		thumb_viewport.transparent_bg = false
+		thumb_viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		thumb_container.add_child(thumb_viewport)
+		military_row.add_child(thumb_container)
+		var military_info := VBoxContainer.new()
+		military_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		military_row.add_child(military_info)
+		var military_name := Label.new()
+		military_name.text = str(military_entry.name)
+		military_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		military_info.add_child(military_name)
+		var military_meta := Label.new()
+		military_meta.text = "%s • %s • %d coins • Lv %d" % [str(military_entry.branch), str(military_entry.role), int(military_entry.cost), int(military_entry.unlock_level)]
+		military_meta.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		military_info.add_child(military_meta)
+		var deploy_button := Button.new()
+		deploy_button.text = "DEPLOY"
+		deploy_button.custom_minimum_size = Vector2(72, 44)
+		deploy_button.pressed.connect(_select_military_unit.bind(str(military_entry.id)))
+		military_row.add_child(deploy_button)
+		military_catalog_panel.add_child(military_card)
 	_add_tool(build_grid, "⌂\nHome", "residential")
 	_add_tool(build_grid, "🏙\nTower", "skyscraper")
 	_add_tool(build_grid, "▣\nShop", "commercial")
@@ -862,6 +928,80 @@ func _add_tool(parent: Control, caption: String, mode: String) -> void:
 	button.pressed.connect(_on_build_tool_selected.bind(mode))
 	parent.add_child(button)
 
+func _toggle_military_catalogue() -> void:
+	var build_catalogue := find_child("BuildCatalogueScroll", true, false) as ScrollContainer
+	if not is_instance_valid(military_catalog_panel):
+		return
+	military_catalog_panel.visible = not military_catalog_panel.visible
+	if is_instance_valid(build_catalogue):
+		build_catalogue.visible = not military_catalog_panel.visible
+	if military_catalog_panel.visible and not military_thumbnails_ready and not military_thumbnail_building:
+		call_deferred("_populate_military_catalogue_thumbnails")
+	_play_ui_sound()
+
+func _populate_military_catalogue_thumbnails() -> void:
+	if military_thumbnail_building or military_thumbnails_ready:
+		return
+	military_thumbnail_building = true
+	await get_tree().process_frame
+	for entry in MilitaryCatalog.entries():
+		var unit_id := str(entry.id)
+		var card := find_child("MilitaryCard_" + unit_id, true, false) as PanelContainer
+		if not is_instance_valid(card):
+			continue
+		var container := card.find_child("ThumbContainer_" + unit_id, true, false) as SubViewportContainer
+		if not is_instance_valid(container) or container.get_child_count() == 0:
+			continue
+		var viewport := container.get_child(0) as SubViewport
+		if not is_instance_valid(viewport):
+			continue
+		var preview_root := Node3D.new()
+		preview_root.name = "MilitaryThumbnailRoot"
+		viewport.add_child(preview_root)
+		var packed := load(str(entry.model_path)) as PackedScene
+		if packed == null:
+			continue
+		var model := packed.instantiate() as Node3D
+		if model == null:
+			continue
+		preview_root.add_child(model)
+		# Wait until the model is inside SceneTree before reading global transforms/AABBs.
+		await get_tree().process_frame
+		var bounds := _collect_preview_bounds(model)
+		if bounds.size.length() < 0.01:
+			bounds = AABB(Vector3(-1, 0, -1), Vector3(2, 2, 2))
+		var center := bounds.get_center()
+		var radius := maxf(bounds.size.length() * 0.5, 1.0)
+		var thumbnail_camera := Camera3D.new()
+		thumbnail_camera.position = center + Vector3(radius * 1.55, radius * 0.95, radius * 1.75)
+		thumbnail_camera.look_at(center, Vector3.UP)
+		thumbnail_camera.near = 0.01
+		thumbnail_camera.far = maxf(300.0, radius * 10.0)
+		thumbnail_camera.fov = 42.0
+		preview_root.add_child(thumbnail_camera)
+		thumbnail_camera.current = true
+		var thumbnail_light := DirectionalLight3D.new()
+		thumbnail_light.rotation_degrees = Vector3(-42, -28, 0)
+		thumbnail_light.light_energy = 1.35
+		preview_root.add_child(thumbnail_light)
+		viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+		await get_tree().process_frame
+	military_thumbnails_ready = true
+	military_thumbnail_building = false
+
+func _select_military_unit(unit_id: String) -> void:
+	var entry := MilitaryCatalog.get_unit(unit_id)
+	if entry.is_empty():
+		_set_status("Military unit not found.")
+		return
+	if not MilitaryCatalog.is_unlocked(unit_id, player_level):
+		_set_status("TIGRESS: %s unlocks at level %d." % [str(entry.name), int(entry.unlock_level)])
+		return
+	var mode := "military_" + unit_id
+	_set_mode(mode)
+	_show_asset_preview(mode)
+	_set_status("%s selected • cost %d coins • tap owned clear land to deploy." % [str(entry.name), int(entry.cost)])
+
 func _toggle_city_control_center() -> void:
 	if is_instance_valid(city_control_panel):
 		city_control_panel.visible = not city_control_panel.visible
@@ -887,6 +1027,9 @@ func _on_build_tool_selected(mode: String) -> void:
 		asset_preview_title.text = "WATERWAY SEGMENT • " + mode.replace("_", " ").to_upper() + " • FREE PLACEMENT"
 
 func _asset_scene_path(kind: String) -> String:
+	if kind.begins_with("military_"):
+		var military_entry := MilitaryCatalog.get_unit(kind.trim_prefix("military_"))
+		return str(military_entry.get("model_path", ""))
 	match kind:
 		"residential": return "res://assets/models/real_city/houses/house_modern.glb"
 		"rail": return "res://assets/models/transit_real/train.commuter.glb"
@@ -1252,6 +1395,10 @@ func _place_item(kind: String, point: Vector3) -> void:
 		_play_sound("error")
 		_set_status("Plot already occupied")
 		return
+	if kind.begins_with("military_") and road_network.has(key):
+		_play_sound("error")
+		_set_status("Military vehicles must deploy on clear land, not on a road.")
+		return
 	if _is_building_kind(kind) and _has_road_clearance(point):
 		_play_sound("error")
 		_set_status("Cannot build on or directly beside a road. Leave a clear building setback.")
@@ -1284,6 +1431,9 @@ func _has_road_clearance(point: Vector3) -> bool:
 
 
 func _required_level(kind: String) -> int:
+	if kind.begins_with("military_"):
+		var military_entry := MilitaryCatalog.get_unit(kind.trim_prefix("military_"))
+		return int(military_entry.get("unlock_level", 9999))
 	match kind:
 		"rail", "station", "bus_stop":
 			return 4
@@ -1309,6 +1459,8 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 	root.position = Vector3(point.x, _terrain_height(point.x, point.z), point.z)
 	city_items.add_child(root)
 	match kind:
+		"military_m1a2_abrams", "military_m109a6_paladin", "military_m777_howitzer", "military_patriot_pac3", "military_hq9_air_defence", "military_phl03_rocket_artillery", "military_plz05_howitzer":
+			_build_military_asset(root, kind.trim_prefix("military_"))
 		"road":
 			_build_road(root)
 		"road_2lane", "road_4lane", "dirt_road":
@@ -1394,6 +1546,23 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 	if record:
 		placed_items.append({"kind": kind, "x": point.x, "z": point.z})
 		_check_tigress_mission()
+
+func _build_military_asset(root: Node3D, unit_id: String) -> void:
+	var entry := MilitaryCatalog.get_unit(unit_id)
+	var model_path := str(entry.get("model_path", ""))
+	if model_path.is_empty() or not ResourceLoader.exists(model_path):
+		root.queue_free()
+		return
+	var packed := load(model_path) as PackedScene
+	if packed == null:
+		root.queue_free()
+		return
+	var model := packed.instantiate() as Node3D
+	if model == null:
+		root.queue_free()
+		return
+	model.name = str(entry.get("name", unit_id)).replace(" ", "")
+	root.add_child(model)
 
 func _build_city_asset(root: Node3D, kind: String) -> void:
 	if not CITY_ASSET_SCENES.has(kind):
