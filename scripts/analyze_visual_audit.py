@@ -34,16 +34,24 @@ def analyze_image(image_path):
 
 def main(argv=None):
     args = sys.argv[1:] if argv is None else argv
-    if len(args) != 2:
-        print("Usage: analyze_visual_audit.py INPUT_IMAGE OUTPUT_JSON", file=sys.stderr)
+    if len(args) < 2:
+        print("Usage: analyze_visual_audit.py INPUT_IMAGE [MORE_IMAGES...] OUTPUT_JSON", file=sys.stderr)
         return 2
+    image_paths, output_path = args[:-1], args[-1]
     try:
-        report = analyze_image(args[0])
-        Path(args[1]).write_text(json.dumps(report, indent=2) + "\\n", encoding="utf-8")
+        images = [analyze_image(image_path) for image_path in image_paths]
+        report = {"status": "passed", "image_count": len(images), "images": images}
+        Path(output_path).write_text(json.dumps(report, indent=2) + "\\n", encoding="utf-8")
     except Exception as exc:
         print(f"Visual audit failed: {exc}", file=sys.stderr)
         return 1
-    print(f"VISUAL_AUDIT_ANALYSIS status=passed size={report['width']}x{report['height']} varied_samples={report['varied_samples']}")
+    for image_report in images:
+        print(
+            "VISUAL_AUDIT_ANALYSIS status=passed "
+            f"image={image_report['image']} "
+            f"size={image_report['width']}x{image_report['height']} "
+            f"varied_samples={image_report['varied_samples']}"
+        )
     return 0
 
 
