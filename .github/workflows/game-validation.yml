@@ -176,6 +176,13 @@ jobs:
         run: |
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/visual_audit_capture.gd
 
+      - name: Capture all seven real military catalogue previews
+        run: |
+          set -euo pipefail
+          log_file="$(mktemp)"
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/military_catalog_visual_audit.gd 2>&1 | tee "$log_file"
+          grep -q 'MILITARY_AUDIT_PASS models=7' "$log_file" || { echo "Military catalogue did not prove all seven imported model previews."; exit 1; }
+
       - name: Capture focused seaport facilities screenshot
         run: |
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/port_visual_audit_capture.gd
