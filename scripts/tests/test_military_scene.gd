@@ -15,6 +15,8 @@ func _run_scene_test() -> void:
 	await process_frame
 	assert(game.find_child("MilitaryBase", true, false) != null, "Military base must be created in the live world")
 	assert(game.find_child("MilitaryCatalogue", true, false) != null, "Military catalogue must be connected to City Control Center")
+	var infantry_branch := game.find_child("MilitaryBranch_infantry", true, false) as Button
+	assert(infantry_branch != null and infantry_branch.disabled, "Infantry must stay visibly locked until real models are imported")
 	assert(game.find_child("MilitaryRosterSelection", true, false) != null, "Military roster selection must be visible")
 	assert(game.find_child("MilitaryRecruit", true, false) != null, "Recruit action must be present")
 	assert(game.find_child("MilitaryDeploy", true, false) != null, "Deploy action must be present")
