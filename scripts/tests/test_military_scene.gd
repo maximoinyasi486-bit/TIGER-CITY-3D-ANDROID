@@ -7,55 +7,82 @@ func _initialize() -> void:
 
 func _run_scene_test() -> void:
 	var packed := load("res://scenes/main.tscn") as PackedScene
-	assert(packed != null, "Main scene must load")
+	if not _check(packed != null, "Main scene must load"):
+		return
 	var game := packed.instantiate()
-	assert(game != null, "Main scene must instantiate")
+	if not _check(game != null, "Main scene must instantiate"):
+		return
 	root.add_child(game)
 	await process_frame
 	await process_frame
-	assert(game.find_child("MilitaryBase", true, false) != null, "Military base must be created in the live world")
-	assert(game.find_child("MilitaryCatalogue", true, false) != null, "Military catalogue must be connected to City Control Center")
+	if not _check(game.find_child("MilitaryBase", true, false) != null, "Military base must be created in the live world"):
+		return
+	if not _check(game.find_child("MilitaryCatalogue", true, false) != null, "Military catalogue must be connected to City Control Center"):
+		return
 	var infantry_branch := game.find_child("MilitaryBranch_infantry", true, false) as Button
-	assert(infantry_branch != null and infantry_branch.disabled, "Infantry must stay visibly locked until real models are imported")
-	assert(game.find_child("MilitaryRosterSelection", true, false) != null, "Military roster selection must be visible")
-	assert(game.find_child("MilitaryRecruit", true, false) != null, "Recruit action must be present")
-	assert(game.find_child("MilitaryDeploy", true, false) != null, "Deploy action must be present")
+	if not _check(infantry_branch != null and infantry_branch.disabled, "Infantry must stay visibly locked until real models are imported"):
+		return
+	if not _check(game.find_child("MilitaryRosterSelection", true, false) != null, "Military roster selection must be visible"):
+		return
+	if not _check(game.find_child("MilitaryRecruit", true, false) != null, "Recruit action must be present"):
+		return
+	if not _check(game.find_child("MilitaryDeploy", true, false) != null, "Deploy action must be present"):
+		return
 	var military_grid := game.find_child("MilitaryCatalogue", true, false) as GridContainer
-	assert(military_grid != null and military_grid.get_child_count() == 7, "Every available military model must have a catalogue card")
+	if not _check(military_grid != null and military_grid.get_child_count() == 7, "All seven available military models must have catalogue cards"):
+		return
 	for card in military_grid.get_children():
 		var thumbnail_root := card.find_child("MilitaryThumbnailRoot", true, false)
-		assert(thumbnail_root != null and _count_meshes(thumbnail_root) > 0, "Each catalogue card must render its own imported GLB thumbnail")
+		if not _check(thumbnail_root != null and _count_meshes(thumbnail_root) > 0, "Every catalogue card must render its own imported GLB thumbnail: " + card.name):
+			return
 	var catalog_script := load("res://scripts/military_catalog.gd")
-	assert(catalog_script.validate_catalog().is_empty(), "All available units must have real model assets")
+	if not _check(catalog_script.validate_catalog().is_empty(), "Every available military entry must have a real source model"):
+		return
 
-	# Exercise the live UI callbacks and imported GLB instance, not only the data service.
+	# Exercise live recruitment, deployment, physical movement, return and persistence.
 	game.set("player_level", 7)
 	game.call("_select_military_catalog_unit", "m777_howitzer")
 	game.call("_recruit_selected_military_unit")
 	var state: Dictionary = game.get("military_state")
 	var roster: Array = state.get("roster", [])
-	assert(roster.size() == 1, "Recruit button callback must add a roster unit")
+	if not _check(roster.size() == 1, "Recruit action must add a roster unit"):
+		return
 	var instance_id := str(roster[0].get("instance_id", ""))
 	game.call("_deploy_selected_military_unit")
 	var models: Dictionary = game.get("military_units")
-	assert(models.has(instance_id), "Deploy callback must instantiate the real 3D model")
+	if not _check(models.has(instance_id), "Deploy action must instantiate the real 3D GLB model"):
+		return
 	var model: Node3D = models[instance_id]
 	var start_position := model.position
 	var target := start_position + Vector3(12.0, 0.0, 0.0)
 	var world_bounds := AABB(Vector3(-200.0, -2.0, -200.0), Vector3(400.0, 8.0, 400.0))
-	assert(MilitaryForce.issue_order(state, instance_id, "move", target, world_bounds).ok, "Move order must be accepted")
+	if not _check(MilitaryForce.issue_order(state, instance_id, "move", target, world_bounds).ok, "Move order must be accepted"):
+		return
 	await create_timer(1.5).timeout
-	assert(model.position.distance_to(start_position) > 1.0, "Deployed GLB model must physically move on the map")
-	assert(MilitaryForce.issue_order(state, instance_id, "return_to_base").ok, "Return-to-base order must be accepted")
+	if not _check(model.position.distance_to(start_position) > 1.0, "Deployed GLB model must physically move on the map"):
+		return
+	if not _check(MilitaryForce.issue_order(state, instance_id, "return_to_base").ok, "Return-to-base order must be accepted"):
+		return
 	await create_timer(3.0).timeout
-	assert(str(roster[0].get("status", "")) == "reserve", "Returning unit must be recovered into reserve")
+	if not _check(str(roster[0].get("status", "")) == "reserve", "Returning unit must be recovered into reserve"):
+		return
 	var restored := MilitaryForce.restore(MilitaryForce.save_payload(state))
-	assert((restored.roster as Array).size() == 1, "Military roster must survive save/restore")
+	if not _check((restored.roster as Array).size() == 1, "Military roster must survive save/restore"):
+		return
 
 	print("MILITARY_SCENE_INTEGRATION_TESTS_PASSED")
 	game.queue_free()
 	await process_frame
-	quit()
+	quit(0)
+
+
+func _check(condition: bool, message: String) -> bool:
+	if condition:
+		return true
+	push_error("MILITARY_SCENE_TEST_FAILED: " + message)
+	quit(1)
+	return false
+
 
 func _count_meshes(node: Node) -> int:
 	var total := 1 if node is MeshInstance3D else 0
