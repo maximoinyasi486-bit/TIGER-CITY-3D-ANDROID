@@ -21,6 +21,8 @@ const RailTimetable = preload("res://scripts/rail_timetable.gd")
 const BuildingCatalog = preload("res://scripts/building_catalog.gd")
 const ShipCatalog = preload("res://scripts/ship_catalog.gd")
 const ShipNavigation = preload("res://scripts/ship_navigation_service.gd")
+const MilitaryCatalog = preload("res://scripts/military_catalog.gd")
+const MilitaryForce = preload("res://scripts/military_force.gd")
 const PLOT_SIZE := 8.0
 const PLOT_PRICE := 3500
 
@@ -133,6 +135,15 @@ var freight_deliveries := 0
 var mission_label: Label
 var level_label: Label
 var mission_claim_button: Button
+var military_state: Dictionary = {}
+var military_base: Node3D
+var military_units: Dictionary = {}
+var military_selected_id := ""
+var military_selected_unit_id := ""
+var military_order_move := false
+var military_roster_label: Label
+var military_catalog_grid: GridContainer
+var military_action_status: Label
 const MAX_LEVEL := 50
 const MISSION_KINDS := ["residential", "road", "rail", "station", "commercial", "industrial", "park", "hospital", "freight_delivery", "road_4lane", "water_pipe", "sewer", "harbor", "bridge", "school", "fire_station", "skyscraper"]
 
@@ -161,6 +172,7 @@ func _ready() -> void:
 	audio_manager.name = "AudioManager"
 	add_child(audio_manager)
 	_setup_environment()
+	military_state = MilitaryForce.create_state()
 	_setup_world()
 	_setup_camera()
 	_setup_ui()
@@ -219,6 +231,7 @@ func _setup_world() -> void:
 	_setup_ship_navigation()
 	_create_starting_district()
 	_create_neighboring_cities()
+	_create_military_base()
 
 
 func _ensure_terrain_noise() -> void:
@@ -1087,6 +1100,62 @@ func _setup_ui() -> void:
 	preview_subviewport.transparent_bg = false
 	preview_subviewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	preview_frame.add_child(preview_subviewport)
+	var military_title := Label.new()
+	military_title.text = "MILITARY COMMAND • DEFENCE FORCES"
+	military_title.add_theme_color_override("font_color", Color(0.95, 0.62, 0.24))
+	side_col.add_child(military_title)
+	var military_hint := Label.new()
+	military_hint.text = "Chagua kifaa chenye modeli halisi. Matawi yasiyo na modeli yamefungwa."
+	military_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	side_col.add_child(military_hint)
+	military_catalog_grid = GridContainer.new()
+	military_catalog_grid.name = "MilitaryCatalogue"
+	military_catalog_grid.columns = 2
+	military_catalog_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	side_col.add_child(military_catalog_grid)
+	for unit_entry in MilitaryCatalog.entries():
+		var unit_button := Button.new()
+		unit_button.text = str(unit_entry.name) + "\nLV " + str(unit_entry.unlock_level) + " • " + str(unit_entry.cost)
+		unit_button.custom_minimum_size = Vector2(116, 52)
+		unit_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		unit_button.pressed.connect(_select_military_catalog_unit.bind(str(unit_entry.id)))
+		military_catalog_grid.add_child(unit_button)
+	var infantry_locked := Label.new()
+	infantry_locked.text = "INFANTRY / MECH INFANTRY / RECON / ENGINEERS / MEDICAL: LOCKED — REAL MODELS NOT IMPORTED"
+	infantry_locked.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	infantry_locked.add_theme_color_override("font_color", Color(0.72, 0.72, 0.72))
+	side_col.add_child(infantry_locked)
+	var recruit_button := Button.new()
+	recruit_button.name = "MilitaryRecruit"
+	recruit_button.text = "RECRUIT SELECTED UNIT"
+	recruit_button.pressed.connect(_recruit_selected_military_unit)
+	side_col.add_child(recruit_button)
+	var deploy_button := Button.new()
+	deploy_button.name = "MilitaryDeploy"
+	deploy_button.text = "DEPLOY SELECTED FROM BASE"
+	deploy_button.pressed.connect(_deploy_selected_military_unit)
+	side_col.add_child(deploy_button)
+	var military_move_button := Button.new()
+	military_move_button.text = "MOVE: TAP MAP TARGET"
+	military_move_button.pressed.connect(_arm_military_move_order)
+	side_col.add_child(military_move_button)
+	var military_hold_button := Button.new()
+	military_hold_button.text = "HOLD POSITION"
+	military_hold_button.pressed.connect(_issue_military_order.bind("hold"))
+	side_col.add_child(military_hold_button)
+	var military_return_button := Button.new()
+	military_return_button.text = "RETURN TO BASE"
+	military_return_button.pressed.connect(_issue_military_order.bind("return_to_base"))
+	side_col.add_child(military_return_button)
+	military_roster_label = Label.new()
+	military_roster_label.name = "MilitaryRosterStatus"
+	military_roster_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	military_roster_label.custom_minimum_size = Vector2(0, 66)
+	side_col.add_child(military_roster_label)
+	military_action_status = Label.new()
+	military_action_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	side_col.add_child(military_action_status)
+	_refresh_military_ui()
 	var build_title := Label.new()
 	build_title.text = "BUILD CATALOGUE • 40+ ITEMS"
 	build_title.add_theme_color_override("font_color", Color(1.0, 0.82, 0.25))
@@ -1645,6 +1714,13 @@ func _show_asset_preview(kind: String) -> void:
 		var packed := load(asset_path) as PackedScene
 		if packed:
 			asset = packed.instantiate() as Node3D
+	elif kind.begins_with("military_"):
+		var unit_data := MilitaryCatalog.get_unit(kind.trim_prefix("military_"))
+		var model_path := str(unit_data.get("model_path", ""))
+		if not model_path.is_empty() and ResourceLoader.exists(model_path):
+			var military_scene := load(model_path) as PackedScene
+			if military_scene:
+				asset = military_scene.instantiate() as Node3D
 	elif kind.begins_with("vehicle_"):
 		asset = Node3D.new()
 		var vehicle_kind := kind.replace("vehicle_", "")
@@ -1805,6 +1881,23 @@ func _zoom_camera(amount: float) -> void:
 	camera.position = camera.position.normalized() * clampf(distance + amount, 22.0, 150.0)
 
 func _place_at_screen_position(screen_position: Vector2) -> void:
+	if military_order_move:
+		var military_point: Variant = _intersect_terrain_ray(screen_position)
+		if military_point == null:
+			_set_status("Chagua sehemu ya ardhi kwa amri ya kusogea.")
+			return
+		var military_target: Vector3 = military_point
+		military_target.x = snappedf(military_target.x, GRID)
+		military_target.z = snappedf(military_target.z, GRID)
+		military_target.y = _terrain_height(military_target.x, military_target.z)
+		var move_result := MilitaryForce.issue_order(military_state, military_selected_id, "move", military_target, AABB(Vector3(-LAND_LIMIT, -2, -LAND_LIMIT), Vector3(LAND_LIMIT * 2.0, 8, LAND_LIMIT * 2.0)))
+		military_order_move = false
+		if bool(move_result.get("ok", false)):
+			_sync_military_unit(military_selected_id)
+			_set_status("Amri ya kusogea imetumwa kwa kikosi.")
+		else:
+			_set_status("Amri haikufaulu: " + str(move_result.get("reason", "unknown")))
+		return
 	if rail_switch_mode:
 		var switch_point: Variant = _intersect_terrain_ray(screen_position)
 		if switch_point == null:
@@ -3379,6 +3472,8 @@ func _rebuild_city() -> void:
 		_add_city_item(str(entry.kind), Vector3(float(entry.x), 0, float(entry.z)), false)
 	_rebuild_road_surface_network()
 	_setup_ship_navigation()
+	_create_military_base()
+	_rebuild_military_units()
 	road_network_revision += 1
 
 func _vehicle_wheel(root: Node3D, at: Vector3, radius: float = 0.34) -> void:
@@ -4061,6 +4156,7 @@ func _process(delta: float) -> void:
 	_update_traffic(delta)
 	_update_trains(delta)
 	_animate_city(delta)
+	_update_military_units(delta)
 	for index in ships.size():
 		var ship := ships[index]
 		if is_instance_valid(ship):
@@ -4668,6 +4764,7 @@ func _save_city(show_message := true) -> void:
 		"rail_switch_routes": rail_switch_routes,
 		"rail_fare_revenue": rail_fare_revenue,
 		"ship_navigation": ship_navigation.save_state() if ship_navigation != null else {},
+		"military": MilitaryForce.save_payload(military_state),
 		"owned_plots": owned_plots.keys(),
 		"saved_at": Time.get_datetime_string_from_system()
 	}
@@ -4690,6 +4787,7 @@ func _load_city() -> void:
 			_set_status("Save data and recovery backup are invalid")
 		return
 	var parsed: Dictionary = result.get("data", {})
+	military_state = MilitaryForce.restore(parsed.get("military", {}) if parsed.get("military", {}) is Dictionary else {})
 	var recovered_backup := str(result.get("source", "")) == SAVE_BACKUP_PATH
 	placed_items.clear()
 	bus_routes.clear()
@@ -4860,3 +4958,227 @@ func _set_status(message: String) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
 		_save_city(false)
+func _create_military_base() -> void:
+	if is_instance_valid(military_base):
+		military_base.queue_free()
+	military_base = Node3D.new()
+	military_base.name = "MilitaryBase"
+	military_base.position = Vector3(-148.0, -0.12, 52.0)
+	city_items.add_child(military_base)
+	var pad := MeshInstance3D.new()
+	var pad_mesh := BoxMesh.new()
+	pad_mesh.size = Vector3(42.0, 0.28, 34.0)
+	pad.mesh = pad_mesh
+	pad.position = Vector3(0, 0.0, 0)
+	pad.material_override = _material(Color(0.29, 0.32, 0.31), 0.05, 0.86)
+	military_base.add_child(pad)
+	var hangar := MeshInstance3D.new()
+	var hangar_mesh := BoxMesh.new()
+	hangar_mesh.size = Vector3(14.0, 5.0, 9.0)
+	hangar.mesh = hangar_mesh
+	hangar.position = Vector3(-11.0, 2.65, -8.0)
+	hangar.material_override = _material(Color(0.34, 0.38, 0.40), 0.45, 0.38)
+	military_base.add_child(hangar)
+	var roof := MeshInstance3D.new()
+	var roof_mesh := BoxMesh.new()
+	roof_mesh.size = Vector3(14.8, 0.35, 9.8)
+	roof.mesh = roof_mesh
+	roof.position = Vector3(-11.0, 5.3, -8.0)
+	roof.material_override = _material(Color(0.16, 0.20, 0.22), 0.55, 0.3)
+	military_base.add_child(roof)
+	for x in [-18.0, 18.0]:
+		for z in [-13.0, 13.0]:
+			var tower := MeshInstance3D.new()
+			var tower_mesh := BoxMesh.new()
+			tower_mesh.size = Vector3(1.8, 4.8, 1.8)
+			tower.mesh = tower_mesh
+			tower.position = Vector3(x, 2.5, z)
+			tower.material_override = _material(Color(0.38, 0.41, 0.40), 0.25, 0.55)
+			military_base.add_child(tower)
+	military_base.set_meta("military_base_bounds", AABB(Vector3(-20.0, -1.0, -16.0), Vector3(40.0, 4.0, 32.0)))
+
+
+func _select_military_catalog_unit(unit_id: String) -> void:
+	var entry := MilitaryCatalog.get_unit(unit_id)
+	if entry.is_empty():
+		return
+	military_selected_unit_id = unit_id
+	_show_asset_preview("military_" + unit_id)
+	if is_instance_valid(military_action_status):
+		military_action_status.text = "%s • %s • %d coins • Unlock level %d" % [entry.name, entry.branch, int(entry.cost), int(entry.unlock_level)]
+	_refresh_military_ui()
+
+
+func _recruit_selected_military_unit() -> void:
+	if military_selected_unit_id.is_empty():
+		_set_status("Chagua kifaa cha kijeshi kwanza.")
+		return
+	var result := MilitaryForce.recruit(military_state, military_selected_unit_id, player_level, money)
+	if not bool(result.get("ok", false)):
+		_set_status("Kuajiri kumekataliwa: " + str(result.get("reason", "unknown")))
+		return
+	money = int(result.get("treasury_after", money))
+	military_selected_id = str(result.get("instance_id", ""))
+	_refresh_military_ui()
+	_refresh_stats()
+	_save_city(false)
+	_set_status("Kifaa kimeajiriwa na kuwekwa kwenye reserve ya base.")
+
+
+func _deploy_selected_military_unit() -> void:
+	if military_selected_id.is_empty():
+		_set_status("Chagua kikosi kutoka kwenye orodha ya vikosi.")
+		return
+	var base_bounds: AABB = military_base.get_meta("military_base_bounds")
+	var roster: Array = military_state.get("roster", [])
+	var reserve_count := 0
+	for unit in roster:
+		if str(unit.get("status", "")) == "deployed":
+			continue
+		reserve_count += 1
+	var spawn := military_base.global_position + Vector3(-12.0 + float(reserve_count % 5) * 5.5, 0.0, 7.0 + float(int(reserve_count / 5)) * 5.5)
+	var world_bounds := AABB(military_base.global_position + base_bounds.position, base_bounds.size)
+	var result := MilitaryForce.deploy(military_state, military_selected_id, spawn, world_bounds, _military_occupied_cells())
+	if not bool(result.get("ok", false)):
+		_set_status("Deployment imekataliwa: " + str(result.get("reason", "unknown")))
+		return
+	_spawn_military_model(military_selected_id)
+	_refresh_military_ui()
+	_save_city(false)
+	_set_status("Kikosi kimepelekwa kwenye military base.")
+
+
+func _military_occupied_cells() -> Dictionary:
+	var cells: Dictionary = {}
+	for unit in military_state.get("roster", []):
+		if str(unit.get("status", "")) == "deployed":
+			var p := Vector3(float(unit.get("x", 0.0)), 0, float(unit.get("z", 0.0)))
+			cells["%d:%d" % [roundi(p.x / GRID), roundi(p.z / GRID)]] = true
+	return cells
+
+
+func _spawn_military_model(instance_id: String) -> void:
+	if military_units.has(instance_id) and is_instance_valid(military_units[instance_id]):
+		return
+	var unit_data := _military_unit_data(instance_id)
+	if unit_data.is_empty():
+		return
+	var entry := MilitaryCatalog.get_unit(str(unit_data.get("unit_id", "")))
+	var model_path := str(entry.get("model_path", ""))
+	if model_path.is_empty() or not ResourceLoader.exists(model_path):
+		push_error("Military model asset missing: " + model_path)
+		return
+	var packed := load(model_path) as PackedScene
+	if packed == null:
+		push_error("Military model could not be loaded: " + model_path)
+		return
+	var model := packed.instantiate() as Node3D
+	if model == null:
+		push_error("Military model root is not Node3D: " + model_path)
+		return
+	model.name = "MilitaryUnit_" + instance_id
+	model.set_meta("military_instance_id", instance_id)
+	city_items.add_child(model)
+	var bounds := _collect_preview_bounds(model)
+	if bounds.size.length() > 0.01:
+		var max_dimension := maxf(bounds.size.x, maxf(bounds.size.y, bounds.size.z))
+		if max_dimension > 0.01:
+			model.scale *= 5.5 / max_dimension
+	model.position = Vector3(float(unit_data.get("x", 0.0)), _terrain_height(float(unit_data.get("x", 0.0)), float(unit_data.get("z", 0.0))), float(unit_data.get("z", 0.0)))
+	military_units[instance_id] = model
+
+
+func _military_unit_data(instance_id: String) -> Dictionary:
+	for unit in military_state.get("roster", []):
+		if str(unit.get("instance_id", "")) == instance_id:
+			return unit
+	return {}
+
+
+func _rebuild_military_units() -> void:
+	military_units.clear()
+	for unit in military_state.get("roster", []):
+		if str(unit.get("status", "")) == "deployed":
+			_spawn_military_model(str(unit.get("instance_id", "")))
+	_refresh_military_ui()
+
+
+func _sync_military_unit(instance_id: String) -> void:
+	var data := _military_unit_data(instance_id)
+	if data.is_empty():
+		return
+	if str(data.get("status", "")) == "deployed":
+		if not military_units.has(instance_id) or not is_instance_valid(military_units[instance_id]):
+			_spawn_military_model(instance_id)
+
+
+func _issue_military_order(order: String) -> void:
+	if military_selected_id.is_empty():
+		_set_status("Chagua kikosi kilichoajiriwa kwanza.")
+		return
+	var target := military_base.global_position
+	var result := MilitaryForce.issue_order(military_state, military_selected_id, order, target, AABB(Vector3(-LAND_LIMIT, -2, -LAND_LIMIT), Vector3(LAND_LIMIT * 2.0, 8, LAND_LIMIT * 2.0)))
+	if not bool(result.get("ok", false)):
+		_set_status("Amri haikufaulu: " + str(result.get("reason", "unknown")))
+		return
+	_sync_military_unit(military_selected_id)
+	_refresh_military_ui()
+	_save_city(false)
+	_set_status("Amri imetumwa: " + order)
+
+
+func _arm_military_move_order() -> void:
+	if military_selected_id.is_empty() or not military_units.has(military_selected_id):
+		_set_status("Deploy kikosi kwanza, kisha chagua MOVE.")
+		return
+	military_order_move = true
+	_set_status("MOVE ORDER: gusa eneo la ramani unalotaka kikosi kifike.")
+
+
+func _update_military_units(delta: float) -> void:
+	for unit in military_state.get("roster", []):
+		if str(unit.get("status", "")) != "deployed":
+			continue
+		var instance_id := str(unit.get("instance_id", ""))
+		if not military_units.has(instance_id):
+			_spawn_military_model(instance_id)
+		if not military_units.has(instance_id):
+			continue
+		var model: Node3D = military_units[instance_id]
+		if not is_instance_valid(model):
+			continue
+		var order := str(unit.get("order", "hold"))
+		var destination := Vector3(float(unit.get("x", 0.0)), model.position.y, float(unit.get("z", 0.0)))
+		if order == "move":
+			destination = Vector3(float(unit.get("target_x", unit.get("x", 0.0))), model.position.y, float(unit.get("target_z", unit.get("z", 0.0))))
+		elif order == "return_to_base":
+			destination = military_base.global_position + Vector3(0.0, 0.0, 7.0)
+		var offset := destination - model.position
+		offset.y = 0.0
+		if offset.length() > 0.25 and order != "hold":
+			var step := minf(offset.length(), delta * 5.0)
+			model.position += offset.normalized() * step
+			model.rotation.y = atan2(-offset.normalized().z, offset.normalized().x)
+			unit["x"] = model.position.x
+			unit["z"] = model.position.z
+			if offset.length() <= step + 0.01 and order == "return_to_base":
+				unit["status"] = "reserve"
+				unit["order"] = "hold"
+				model.queue_free()
+				military_units.erase(instance_id)
+			elif offset.length() <= step + 0.01 and order == "move":
+				unit["order"] = "hold"
+		military_state["roster"] = military_state.get("roster", [])
+	_refresh_military_ui()
+
+
+func _refresh_military_ui() -> void:
+	if not is_instance_valid(military_roster_label):
+		return
+	var rows: Array[String] = []
+	for unit in military_state.get("roster", []):
+		var entry := MilitaryCatalog.get_unit(str(unit.get("unit_id", "")))
+		rows.append("%s • %s • %s • %s" % [str(unit.get("instance_id", "")), str(entry.get("name", "Unknown")), str(unit.get("status", "reserve")).to_upper(), str(unit.get("order", "hold")).to_upper()])
+	if rows.is_empty():
+		rows.append("No recruited units. Select a real model above to recruit.")
+	military_roster_label.text = "ROSTER (%d)\n%s" % [rows.size() if rows[0] != "No recruited units. Select a real model above to recruit." else 0, "\n".join(rows)]
