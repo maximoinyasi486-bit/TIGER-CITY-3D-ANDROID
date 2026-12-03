@@ -1277,7 +1277,9 @@ func _add_catalog_tool(parent: Control, entry: Dictionary) -> void:
 	var thumb_frame := SubViewportContainer.new()
 	thumb_frame.name = "BuildingThumbnail"
 	thumb_frame.custom_minimum_size = Vector2(112, 96)
-	thumb_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	# Keep the viewport at its authored 112x96 render size instead of stretching
+	# to the wider grid cell (which produced 147x96 textures in CI).
+	thumb_frame.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	thumb_frame.stretch = true
 	card.add_child(thumb_frame)
 	var thumb_view := SubViewport.new()
