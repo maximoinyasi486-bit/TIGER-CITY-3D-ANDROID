@@ -108,6 +108,17 @@ jobs:
           fi
           grep -q 'MILITARY_FORCE_TESTS_PASSED' "$log_file" || { echo "Military regression tests did not report success."; exit 1; }
 
+      - name: Run live military base and City Control Center integration test
+        run: |
+          set -euo pipefail
+          log_file="$(mktemp)"
+          timeout --signal=TERM --kill-after=10s 120s godot --headless --path . --script res://scripts/tests/test_military_scene.gd 2>&1 | tee "$log_file"
+          if grep -E 'SCRIPT ERROR:|Parse Error:|Compile Error:|Failed to load script|ERROR:' "$log_file"; then
+            echo "Godot reported a scene integration error during military validation."
+            exit 1
+          fi
+          grep -q 'MILITARY_SCENE_INTEGRATION_TESTS_PASSED' "$log_file" || { echo "Military scene integration tests did not report success."; exit 1; }
+
       - name: Run ship navigation, berth cargo and voyage persistence tests
         run: |
           set -euo pipefail
