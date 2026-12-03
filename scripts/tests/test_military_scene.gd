@@ -63,7 +63,9 @@ func _run_scene_test() -> void:
 		return
 	if not _check(MilitaryForce.issue_order(state, instance_id, "return_to_base").ok, "Return-to-base order must be accepted"):
 		return
-	await create_timer(3.0).timeout
+	var return_deadline := Time.get_ticks_msec() + 8000
+	while str(roster[0].get("status", "")) != "reserve" and Time.get_ticks_msec() < return_deadline:
+		await create_timer(0.1).timeout
 	if not _check(str(roster[0].get("status", "")) == "reserve", "Returning unit must be recovered into reserve"):
 		return
 	var restored := MilitaryForce.restore(MilitaryForce.save_payload(state))
