@@ -5242,7 +5242,8 @@ func _update_military_units(delta: float) -> void:
 		if order == "move":
 			destination = Vector3(float(unit.get("target_x", unit.get("x", 0.0))), model.position.y, float(unit.get("target_z", unit.get("z", 0.0))))
 		elif order == "return_to_base":
-			destination = military_base.global_position + Vector3(0.0, 0.0, 7.0)
+			var return_target_world := military_base.global_position + Vector3(0.0, 0.0, 7.0)
+			destination = model.get_parent().to_local(return_target_world) if model.get_parent() is Node3D else return_target_world
 		var offset := destination - model.position
 		offset.y = 0.0
 		if offset.length() > 0.25 and order != "hold":
