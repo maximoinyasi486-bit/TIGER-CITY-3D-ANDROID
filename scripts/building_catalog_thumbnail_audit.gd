@@ -68,7 +68,7 @@ func _capture_catalogue_thumbnails() -> void:
 		_fail("Could not save thumbnail montage, error=%d" % save_result)
 		return
 	if not duplicate_pairs.is_empty():
-		_fail("Pixel-identical rendered thumbnails: " + "; ".join(duplicate_pairs))
+		_fail("Pixel-identical rendered thumbnails: " + PackedStringArray(duplicate_pairs).join("; "))
 		return
 	print("BUILDING_CATALOGUE_THUMBNAIL_AUDIT=PASS")
 	print("BUILDING_CATALOGUE_THUMBNAILS_RENDERED=76")
@@ -98,8 +98,7 @@ func _capture_batch(cards: Array[Control], start: int, finish: int, montage: Ima
 				var delta := absf(pixel.r - background.r) + absf(pixel.g - background.g) + absf(pixel.b - background.b)
 				if delta > 0.12:
 					foreground_pixels += 1
-				# Exact normalized pixel bytes avoid false duplicate reports caused by
-				# coarse colour quantization of otherwise different buildings.
+				# Exact rendered pixel bytes detect genuinely identical viewport output.
 				
 		if foreground_pixels < 12:
 			return _fail("No visible building silhouette in " + str(card.name))
