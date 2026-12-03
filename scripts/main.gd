@@ -1725,24 +1725,25 @@ func _show_asset_preview(kind: String) -> void:
 	preview_root.name = "AssetPreviewRoot"
 	preview_subviewport.add_child(preview_root)
 	var asset: Node3D
-	var asset_path := _asset_scene_path(kind)
-	if asset_path != "" and ResourceLoader.exists(asset_path):
-		var packed := load(asset_path) as PackedScene
-		if packed:
-			asset = packed.instantiate() as Node3D
-	elif kind.begins_with("military_"):
+	if kind.begins_with("military_"):
 		var unit_data := MilitaryCatalog.get_unit(kind.trim_prefix("military_"))
 		var model_path := str(unit_data.get("model_path", ""))
 		if not model_path.is_empty() and ResourceLoader.exists(model_path):
-			var military_scene := load(model_path) as PackedScene
+			var military_scene := ResourceLoader.load(model_path) as PackedScene
 			if military_scene:
 				asset = military_scene.instantiate() as Node3D
-	elif kind.begins_with("vehicle_"):
+	else:
+		var asset_path := _asset_scene_path(kind)
+		if asset_path != "" and ResourceLoader.exists(asset_path):
+			var packed := load(asset_path) as PackedScene
+			if packed:
+				asset = packed.instantiate() as Node3D
+	if asset == null and kind.begins_with("vehicle_"):
 		asset = Node3D.new()
 		var vehicle_kind := kind.replace("vehicle_", "")
 		var vehicle_paint := Color(0.12, 0.34, 0.62) if vehicle_kind == "bus" else (Color(0.12, 0.34, 0.52) if vehicle_kind == "truck" else Color(0.72, 0.08, 0.045))
 		_build_modern_vehicle(asset, vehicle_kind, vehicle_paint)
-	elif CITY_ASSET_SCENES.has(kind):
+	elif asset == null and CITY_ASSET_SCENES.has(kind):
 		asset = (CITY_ASSET_SCENES[kind] as PackedScene).instantiate() as Node3D
 	if asset == null:
 		asset_preview_title.text = kind.replace("_", " ").to_upper() + " • NO MODEL PREVIEW"
@@ -1756,11 +1757,11 @@ func _show_asset_preview(kind: String) -> void:
 	var radius := maxf(bounds.size.length() * 0.5, 1.0)
 	var camera_preview := Camera3D.new()
 	camera_preview.position = center + Vector3(radius * 1.45, radius * 0.9, radius * 1.65)
-	camera_preview.look_at(center, Vector3.UP)
 	camera_preview.near = 0.01
 	camera_preview.far = maxf(500.0, radius * 10.0)
 	camera_preview.fov = 42.0
 	preview_root.add_child(camera_preview)
+	camera_preview.look_at(center, Vector3.UP)
 	camera_preview.current = true
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-42, -28, 0)
@@ -5034,11 +5035,11 @@ func _create_military_catalog_thumbnail(unit_entry: Dictionary, card: VBoxContai
 	var radius := maxf(bounds.size.length() * 0.5, 1.0)
 	var preview_camera := Camera3D.new()
 	preview_camera.position = center + Vector3(radius * 1.55, radius * 0.92, radius * 1.55)
-	preview_camera.look_at(center, Vector3.UP)
 	preview_camera.near = 0.01
 	preview_camera.far = maxf(100.0, radius * 8.0)
 	preview_camera.fov = 42.0
 	preview_root.add_child(preview_camera)
+	preview_camera.look_at(center, Vector3.UP)
 	preview_camera.current = true
 	var preview_light := DirectionalLight3D.new()
 	preview_light.rotation_degrees = Vector3(-42.0, -28.0, 0.0)
