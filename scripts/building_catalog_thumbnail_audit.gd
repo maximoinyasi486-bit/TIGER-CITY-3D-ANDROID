@@ -1,7 +1,7 @@
 extends SceneTree
 
 const BuildingCatalog = preload("res://scripts/building_catalog.gd")
-const EXPECTED_THUMBNAIL_SIZE := Vector2i(176, 152)
+const EXPECTED_THUMBNAIL_SIZE := Vector2i(112, 96)
 const COLUMNS := 8
 
 func _initialize() -> void:
@@ -16,8 +16,9 @@ func _capture_catalogue_thumbnails() -> void:
 		return
 	var game := packed.instantiate()
 	root.add_child(game)
-	for frame_index in range(5):
-		await process_frame
+	# One frame is enough for layout; render thumbnails serially below.
+	await process_frame
+	await process_frame
 
 	var grid := game.get("build_grid") as GridContainer
 	if grid == null:
@@ -48,9 +49,10 @@ func _capture_catalogue_thumbnails() -> void:
 			push_error("Building catalogue audit failed: missing thumbnail viewport for " + str(card.name))
 			quit(1)
 			return
-		preview.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-		for frame_index in range(2):
-			await process_frame
+		# Bound renderer load by updating only the current thumbnail.
+		preview.render_target_update_mode = SubViewport.UPDATE_ONCE
+		await process_frame
+		await process_frame
 		var thumbnail := preview.get_texture().get_image()
 		if thumbnail == null or thumbnail.is_empty():
 			push_error("Building catalogue audit failed: empty thumbnail for " + str(card.name))
@@ -71,7 +73,7 @@ func _capture_catalogue_thumbnails() -> void:
 		var row := int(rendered / COLUMNS)
 		var column := rendered % COLUMNS
 		montage.blit_rect(thumbnail, Rect2i(Vector2i.ZERO, EXPECTED_THUMBNAIL_SIZE), Vector2i(column * EXPECTED_THUMBNAIL_SIZE.x, row * EXPECTED_THUMBNAIL_SIZE.y))
-		preview.render_target_update_mode = SubViewport.UPDATE_ONCE
+		preview.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		rendered += 1
 
 	var output_path := "/tmp/tiger-city-building-catalogue-thumbnails.png"
