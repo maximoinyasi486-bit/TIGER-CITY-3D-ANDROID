@@ -5173,7 +5173,7 @@ func _spawn_military_model(instance_id: String) -> void:
 		var max_dimension := maxf(bounds.size.x, maxf(bounds.size.y, bounds.size.z))
 		if max_dimension > 0.01:
 			model.scale *= 5.5 / max_dimension
-	model.position = Vector3(float(unit_data.get("x", 0.0)), _terrain_height(float(unit_data.get("x", 0.0)), float(unit_data.get("z", 0.0))), float(unit_data.get("z", 0.0)))
+	model.global_position = Vector3(float(unit_data.get("x", 0.0)), _terrain_height(float(unit_data.get("x", 0.0)), float(unit_data.get("z", 0.0))), float(unit_data.get("z", 0.0)))
 	military_units[instance_id] = model
 
 
