@@ -53,13 +53,13 @@ func _run_scene_test() -> void:
 	if not _check(models.has(instance_id), "Deploy action must instantiate the real 3D GLB model"):
 		return
 	var model: Node3D = models[instance_id]
-	var start_position := model.position
+	var start_position := model.global_position
 	var target := start_position + Vector3(12.0, 0.0, 0.0)
 	var world_bounds := AABB(Vector3(-200.0, -2.0, -200.0), Vector3(400.0, 8.0, 400.0))
 	if not _check(MilitaryForce.issue_order(state, instance_id, "move", target, world_bounds).ok, "Move order must be accepted"):
 		return
 	await create_timer(1.5).timeout
-	if not _check(model.position.distance_to(start_position) > 1.0, "Deployed GLB model must physically move on the map"):
+	if not _check(model.global_position.distance_to(start_position) > 1.0, "Deployed GLB model must physically move on the map"):
 		return
 	if not _check(MilitaryForce.issue_order(state, instance_id, "return_to_base").ok, "Return-to-base order must be accepted"):
 		return
