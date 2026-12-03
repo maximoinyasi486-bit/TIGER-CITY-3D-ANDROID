@@ -173,6 +173,11 @@ func _ready() -> void:
 	audio_manager = preload("res://scripts/audio_manager.gd").new()
 	audio_manager.name = "AudioManager"
 	add_child(audio_manager)
+	# Attach the waterfront enhancer before world generation so every harbor and
+	# maritime facility is upgraded as it enters CityItems.
+	var port_visual_enhancer := preload("res://scripts/port_visual_enhancer.gd").new()
+	port_visual_enhancer.name = "PortVisualEnhancer"
+	add_child(port_visual_enhancer)
 	_setup_environment()
 	military_state = MilitaryForce.create_state()
 	_setup_world()

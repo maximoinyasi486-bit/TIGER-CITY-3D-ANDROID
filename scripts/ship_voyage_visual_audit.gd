@@ -22,6 +22,18 @@ func _run_ship_voyage_audit() -> void:
 		push_error("SHIP_VOYAGE_AUDIT_FAIL: navigation service or visible cargo ship missing")
 		quit(1)
 		return
+	var cargo_meshes := _count_mesh_instances(ship)
+	if cargo_meshes < 1 or int(ship.get_meta("imported_model_mesh_count", 0)) < 1:
+		push_error("SHIP_VOYAGE_AUDIT_FAIL: cargo ship root exists but its imported GLB contains no visible MeshInstance3D geometry")
+		quit(1)
+		return
+	var city_items := game.get_node_or_null("CityItems") as Node3D
+	var sailing_ship := city_items.get_node_or_null("OceanSailingShip_01") as Node3D if city_items != null else null
+	if sailing_ship == null or _count_mesh_instances(sailing_ship) < 1 or int(sailing_ship.get_meta("imported_model_mesh_count", 0)) < 1:
+		push_error("SHIP_VOYAGE_AUDIT_FAIL: Dutch sailing vessel failed to load visible imported geometry")
+		quit(1)
+		return
+	print("SHIP_MODEL_GEOMETRY cargo_meshes=", cargo_meshes, " sailing_meshes=", _count_mesh_instances(sailing_ship))
 	var route: Array = navigation.find_ocean_route_to_berth("main_port_berth")
 	if route.size() < 7:
 		push_error("SHIP_VOYAGE_AUDIT_FAIL: actual canal-to-ocean route is incomplete: " + str(route.size()))
@@ -115,6 +127,12 @@ func _find_navigation_ship(game: Node) -> Node3D:
 		if child is Node3D and str(child.get_meta("navigation_vessel_id", "")) == "cargo_ship_01":
 			return child as Node3D
 	return null
+
+func _count_mesh_instances(node: Node) -> int:
+	var count := 1 if node is MeshInstance3D else 0
+	for child in node.get_children():
+		count += _count_mesh_instances(child)
+	return count
 
 func _advance(game: Node, ship: Node3D, seconds: float) -> Dictionary:
 	var navigation = game.get("ship_navigation")

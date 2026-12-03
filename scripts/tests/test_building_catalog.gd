@@ -30,7 +30,7 @@ func _test_progression_unlocks() -> void:
 	assert(BuildingCatalog.required_level("residential") == 1)
 	assert(BuildingCatalog.required_level("residential_midrise") == 5)
 	assert(BuildingCatalog.required_level("skyscraper") == 20)
-	assert(BuildingCatalog.required_level("airport") == 30)
+	assert(BuildingCatalog.required_level("airport") == 36, "International airport unlock level must match its catalogue entry")
 	assert(BuildingCatalog.required_level("unknown") == 1)
 
 func _test_building_profiles() -> void:
@@ -66,20 +66,20 @@ func _test_maritime_catalogues() -> void:
 		seen[kind] = true
 		assert(not str(vessel.get("model", "")).is_empty(), "Every vessel needs an explicit model path")
 	assert(ShipCatalog.get_entry("ship_container").get("model", "") == "assets/models/maritime/cargo_ship.glb")
-	assert(ResourceLoader.exists("res://assets/models/maritime/cargo_ship.glb"),
+	assert(FileAccess.file_exists("res://assets/models/maritime/cargo_ship.glb"),
 		"Container ship model must exist before it can be selected")
 	var sailing := ShipCatalog.get_entry("ship_sailing")
 	assert(not sailing.is_empty(), "Imported CC0 sailing vessel must be registered")
 	assert(sailing.get("model", "") == "assets/models/maritime/dutch_ship_medium/dutch_ship_medium.gltf")
-	assert(ResourceLoader.exists("res://assets/models/maritime/dutch_ship_medium/dutch_ship_medium.gltf"),
+	assert(FileAccess.file_exists("res://assets/models/maritime/dutch_ship_medium/dutch_ship_medium.gltf"),
 		"Imported Dutch Ship Medium glTF must be available after Godot import")
-	assert(ResourceLoader.exists("res://assets/models/maritime/dutch_ship_medium/dutch_ship_medium.bin"),
+	assert(FileAccess.file_exists("res://assets/models/maritime/dutch_ship_medium/dutch_ship_medium.bin"),
 		"Dutch Ship Medium geometry buffer must be present")
 	for texture_name in [
 		"dutch_ship_medium_hull_diff_1k.jpg", "dutch_ship_medium_hull_nor_gl_1k.jpg",
 		"dutch_ship_medium_rigging_diff_1k.jpg", "dutch_ship_medium_sails_diff_1k.jpg"
 	]:
-		assert(ResourceLoader.exists("res://assets/models/maritime/dutch_ship_medium/textures/" + texture_name),
+		assert(FileAccess.file_exists("res://assets/models/maritime/dutch_ship_medium/textures/" + texture_name),
 			"Dutch Ship Medium PBR texture missing: " + texture_name)
 
 

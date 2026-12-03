@@ -95,7 +95,15 @@ jobs:
         run: godot --headless --path . --script res://scripts/tests/test_rail_timetable.gd
 
       - name: Run SimCity building catalogue and progression tests
-        run: godot --headless --path . --script res://scripts/tests/test_building_catalog.gd
+        run: |
+          set -euo pipefail
+          log_file="$(mktemp)"
+          timeout --signal=TERM --kill-after=10s 120s godot --headless --path . --script res://scripts/tests/test_building_catalog.gd 2>&1 | tee "$log_file"
+          if grep -E 'SCRIPT ERROR:|Parse Error:|Compile Error:|Failed to load script|ERROR:' "$log_file"; then
+            echo "Godot reported an error during building and maritime catalogue validation."
+            exit 1
+          fi
+          grep -q 'BUILDING CATALOG AND FLAT TERRAIN TESTS PASSED' "$log_file" || { echo "Building catalogue regression tests did not report success."; exit 1; }
 
       - name: Run military catalogue, recruitment, deployment and command regression tests
         run: |

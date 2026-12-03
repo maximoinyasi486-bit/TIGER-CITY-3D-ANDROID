@@ -3,8 +3,12 @@ extends Node
 
 var _enhanced_nodes: Dictionary = {}
 
-func _ready() -> void:
-	get_tree().node_added.connect(_on_node_added)
+func _enter_tree() -> void:
+	# Connect before _ready(): nodes can be added during the same tree-entry
+	# pass that creates this enhancer (notably in SceneTree/headless startup).
+	var scene_tree := get_tree()
+	if scene_tree != null and not scene_tree.node_added.is_connected(_on_node_added):
+		scene_tree.node_added.connect(_on_node_added)
 
 func _on_node_added(node: Node) -> void:
 	if node is Node3D:
