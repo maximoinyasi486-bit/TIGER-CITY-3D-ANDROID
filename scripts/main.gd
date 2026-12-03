@@ -1269,14 +1269,14 @@ func _add_catalog_tool(parent: Control, entry: Dictionary) -> void:
 	# from its own building profile, rather than a shared icon or text-only tile.
 	var card := VBoxContainer.new()
 	card.name = "BuildingCard_" + kind
-	card.custom_minimum_size = Vector2(92, 126)
+	card.custom_minimum_size = Vector2(82, 126)
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	card.add_theme_constant_override("separation", 3)
 	parent.add_child(card)
 
 	var thumb_frame := SubViewportContainer.new()
 	thumb_frame.name = "BuildingThumbnail"
-	thumb_frame.custom_minimum_size = Vector2(88, 76)
+	thumb_frame.custom_minimum_size = Vector2(78, 76)
 	thumb_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	thumb_frame.stretch = true
 	card.add_child(thumb_frame)
@@ -1316,7 +1316,7 @@ func _add_catalog_tool(parent: Control, entry: Dictionary) -> void:
 	var button := Button.new()
 	button.name = "Build_" + kind
 	button.text = display_name + "\\nLV " + str(level) + " • " + str(entry.get("cost", 0)) + " coins"
-	button.custom_minimum_size = Vector2(88, 48)
+	button.custom_minimum_size = Vector2(78, 48)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.add_theme_font_size_override("font_size", 9)
 	var locked := not creative_mode and player_level < level
