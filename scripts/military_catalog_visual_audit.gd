@@ -1,13 +1,13 @@
 extends SceneTree
 
 const EXPECTED := [
-	"military_m1a2",
-	"military_m109a6",
-	"military_m777",
-	"military_pac3",
-	"military_hq9",
-	"military_phl03",
-	"military_plz05"
+	"M1A2 Abrams",
+	"M109A6 Paladin",
+	"M777",
+	"Patriot PAC-3",
+	"HQ-9",
+	"PHL-03",
+	"PLZ-05"
 ]
 
 func _initialize() -> void:
