@@ -31,7 +31,7 @@ func _test_progression_unlocks() -> void:
 	assert(BuildingCatalog.required_level("residential") == 1)
 	assert(BuildingCatalog.required_level("residential_midrise") == 5)
 	assert(BuildingCatalog.required_level("skyscraper") == 20)
-	assert(BuildingCatalog.required_level("airport") == 30)
+	assert(BuildingCatalog.required_level("airport") == 36)
 	assert(BuildingCatalog.required_level("unknown") == 1)
 
 func _test_building_profiles() -> void:
