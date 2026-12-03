@@ -142,6 +142,7 @@ var military_selected_id := ""
 var military_selected_unit_id := ""
 var military_order_move := false
 var military_roster_label: Label
+var military_roster_list: VBoxContainer
 var military_catalog_grid: GridContainer
 var military_action_status: Label
 const MAX_LEVEL := 50
@@ -1150,8 +1151,11 @@ func _setup_ui() -> void:
 	military_roster_label = Label.new()
 	military_roster_label.name = "MilitaryRosterStatus"
 	military_roster_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	military_roster_label.custom_minimum_size = Vector2(0, 66)
+	military_roster_label.custom_minimum_size = Vector2(0, 54)
 	side_col.add_child(military_roster_label)
+	military_roster_list = VBoxContainer.new()
+	military_roster_list.name = "MilitaryRosterSelection"
+	side_col.add_child(military_roster_list)
 	military_action_status = Label.new()
 	military_action_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	side_col.add_child(military_action_status)
@@ -5169,6 +5173,14 @@ func _update_military_units(delta: float) -> void:
 			elif offset.length() <= step + 0.01 and order == "move":
 				unit["order"] = "hold"
 		military_state["roster"] = military_state.get("roster", [])
+
+
+func _select_military_roster_unit(instance_id: String) -> void:
+	military_selected_id = instance_id
+	var data := _military_unit_data(instance_id)
+	if not data.is_empty():
+		military_selected_unit_id = str(data.get("unit_id", ""))
+		_show_asset_preview("military_" + military_selected_unit_id)
 	_refresh_military_ui()
 
 
