@@ -1282,9 +1282,10 @@ func _add_catalog_tool(parent: Control, entry: Dictionary) -> void:
 	card.add_child(thumb_frame)
 	var thumb_view := SubViewport.new()
 	thumb_view.name = "BuildingThumbnailViewport"
-	thumb_view.size = Vector2i(176, 152)
+	thumb_view.size = Vector2i(112, 96)
 	thumb_view.transparent_bg = false
-	thumb_view.render_target_update_mode = SubViewport.UPDATE_ONCE
+	# Defer rendering until visible; avoid a 76-viewport startup spike.
+	thumb_view.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	thumb_frame.add_child(thumb_view)
 
 	var preview_root := Node3D.new()
@@ -1731,13 +1732,18 @@ func _show_asset_preview(kind: String) -> void:
 	asset_preview_title.text = kind.replace("_", " ").to_upper() + " • 3D MODEL PREVIEW"
 
 func _collect_preview_bounds(node: Node3D) -> AABB:
+	# Local transforms are valid before a preview model enters the SceneTree.
+	return _collect_preview_bounds_recursive(node, Transform3D.IDENTITY)
+
+
+func _collect_preview_bounds_recursive(node: Node3D, parent_transform: Transform3D) -> AABB:
+	var node_transform := parent_transform * node.transform
 	var combined := AABB()
+	if node is MeshInstance3D and node.mesh != null:
+		combined = node_transform * node.get_aabb()
 	for child in node.get_children():
-		if child is MeshInstance3D and child.mesh != null:
-			var child_bounds: AABB = child.global_transform * child.get_aabb()
-			combined = child_bounds if combined.size == Vector3.ZERO else combined.merge(child_bounds)
 		if child is Node3D:
-			var nested := _collect_preview_bounds(child)
+			var nested := _collect_preview_bounds_recursive(child, node_transform)
 			if nested.size != Vector3.ZERO:
 				combined = nested if combined.size == Vector3.ZERO else combined.merge(nested)
 	return combined
