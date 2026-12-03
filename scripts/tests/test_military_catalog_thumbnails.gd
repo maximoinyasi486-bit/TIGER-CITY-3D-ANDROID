@@ -47,7 +47,8 @@ func _run() -> void:
 	if rendered != null and not rendered.is_empty():
 		for y in range(rendered.get_height()):
 			for x in range(rendered.get_width()):
-				if rendered.get_pixel(x, y).distance_to(BACKGROUND) > 0.08:
+				var pixel := rendered.get_pixel(x, y)
+				if absf(pixel.r - BACKGROUND.r) + absf(pixel.g - BACKGROUND.g) + absf(pixel.b - BACKGROUND.b) > 0.24:
 					changed_pixels += 1
 	assert(changed_pixels > 20, "Rendered thumbnail must contain model/lighting pixels, not only the blank background")
 	if changed_pixels > 20:
