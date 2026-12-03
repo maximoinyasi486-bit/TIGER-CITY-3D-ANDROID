@@ -5193,4 +5193,14 @@ func _refresh_military_ui() -> void:
 		rows.append("%s • %s • %s • %s" % [str(unit.get("instance_id", "")), str(entry.get("name", "Unknown")), str(unit.get("status", "reserve")).to_upper(), str(unit.get("order", "hold")).to_upper()])
 	if rows.is_empty():
 		rows.append("No recruited units. Select a real model above to recruit.")
-	military_roster_label.text = "ROSTER (%d)\n%s" % [rows.size() if rows[0] != "No recruited units. Select a real model above to recruit." else 0, "\n".join(rows)]
+	military_roster_label.text = "ROSTER (%d)" % [rows.size() if rows[0] != "No recruited units. Select a real model above to recruit." else 0]
+	for child in military_roster_list.get_children():
+		child.queue_free()
+	for unit in military_state.get("roster", []):
+		var unit_instance_id := str(unit.get("instance_id", ""))
+		var entry := MilitaryCatalog.get_unit(str(unit.get("unit_id", "")))
+		var select_button := Button.new()
+		select_button.text = "%s • %s • %s" % [unit_instance_id, str(entry.get("name", "Unknown")), str(unit.get("status", "reserve")).to_upper()]
+		select_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		select_button.pressed.connect(_select_military_roster_unit.bind(unit_instance_id))
+		military_roster_list.add_child(select_button)
