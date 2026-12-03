@@ -3002,7 +3002,7 @@ func _build_building(root: Node3D, floors: int, paint: Color, style: String) -> 
 				"res://assets/models/real_city/towers/tower_slab.glb",
 				"res://assets/models/real_city/towers/tower_twin.glb"
 			]
-		asset_path = residential_variants[randi_range(0, residential_variants.size() - 1)]
+		asset_path = residential_variants[absi(kind.hash()) % residential_variants.size()]
 	elif style == "shop":
 		# Use distinct authored GLB architecture at each upgrade tier.
 		if floors <= 4:
@@ -3012,7 +3012,7 @@ func _build_building(root: Node3D, floors: int, paint: Color, style: String) -> 
 				"res://assets/models/real_city/commercial/shop_row.glb",
 				"res://assets/models/real_city/commercial/cafe.glb"
 			]
-			asset_path = retail_variants[randi_range(0, retail_variants.size() - 1)]
+			asset_path = retail_variants[absi(kind.hash()) % retail_variants.size()]
 		elif floors <= 8:
 			var office_variants: Array[String] = [
 				"res://assets/models/real_city/commercial/office_loft.glb",
@@ -3020,7 +3020,7 @@ func _build_building(root: Node3D, floors: int, paint: Color, style: String) -> 
 				"res://assets/models/real_city/commercial/office_ribbon.glb",
 				"res://assets/models/real_city/commercial/bank.glb"
 			]
-			asset_path = office_variants[randi_range(0, office_variants.size() - 1)]
+			asset_path = office_variants[absi(kind.hash()) % office_variants.size()]
 		else:
 			var tower_variants: Array[String] = [
 				"res://assets/models/real_city/commercial/office_glass.glb",
@@ -3028,7 +3028,7 @@ func _build_building(root: Node3D, floors: int, paint: Color, style: String) -> 
 				"res://assets/models/real_city/skyscrapers/sky_grid.glb",
 				"res://assets/models/real_city/skyscrapers/sky_deco.glb"
 			]
-			asset_path = tower_variants[randi_range(0, tower_variants.size() - 1)]
+			asset_path = tower_variants[absi(kind.hash()) % tower_variants.size()]
 	elif style == "factory":
 		asset_path = "res://assets/models/buildings/factory.glb"
 	elif style == "tower":
