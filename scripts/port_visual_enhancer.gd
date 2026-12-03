@@ -11,10 +11,17 @@ func _enter_tree() -> void:
 		scene_tree.node_added.connect(_on_node_added)
 
 func _on_node_added(node: Node) -> void:
-	if node is Node3D:
-		# Pass a stable ID through deferred dispatch; Godot 4.4 can fail to marshal
-		# a typed Node3D signal argument back through Variant as an Object.
-		call_deferred("_try_enhance_port", node.get_instance_id())
+	if not node is Node3D:
+		return
+	# Most nodes are not port roots. Filter synchronously to avoid queuing a
+	# deferred lookup for every terrain, road, vehicle and imported mesh node.
+	var candidate_name := str(node.name).to_lower()
+	var may_be_port := candidate_name == "harbor" or candidate_name.begins_with("port_") or node.has_meta("port_kind") or node.has_meta("building_kind")
+	if not may_be_port:
+		return
+	# Pass a stable ID through deferred dispatch; Godot 4.4 can fail to marshal
+	# a typed Node3D signal argument back through Variant as an Object.
+	call_deferred("_try_enhance_port", node.get_instance_id())
 
 func _try_enhance_port(instance_id: int) -> void:
 	var candidate: Object = instance_from_id(instance_id)

@@ -3491,7 +3491,12 @@ func _erase_at(point: Vector3) -> void:
 	_set_status("Removed • 50% refund credited")
 
 func _rebuild_city() -> void:
+	# Detach old roots before queuing deletion. Rebuilding immediately with
+	# queue_free() alone leaves the old names reserved until the frame ends,
+	# so replacement vessels become OceanCargoShip_00@2 and audits/gameplay
+	# lookups cannot find the canonical vessel node after loading a save.
 	for child in city_items.get_children():
+		city_items.remove_child(child)
 		child.queue_free()
 	occupied.clear()
 	road_network.clear()

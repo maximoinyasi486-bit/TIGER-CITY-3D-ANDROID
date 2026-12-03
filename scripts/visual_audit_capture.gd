@@ -32,8 +32,17 @@ func _capture_city() -> void:
 	# Verify that the two real maritime models are instantiated in the live ocean scene.
 	for vessel_name in ["OceanCargoShip_00", "OceanSailingShip_01"]:
 		var vessel := city_items.get_node_or_null(vessel_name) as Node3D
-		if vessel == null or _count_mesh_instances(vessel) < 1:
-			push_error("Visual audit failed: imported maritime vessel is missing or has no meshes: " + vessel_name)
+		if vessel == null:
+			var similar_names: Array[String] = []
+			for child in city_items.get_children():
+				if str(child.name).to_lower().contains(vessel_name.to_lower().replace("_00", "").replace("_01", "")):
+					similar_names.append(str(child.name))
+			push_error("Visual audit failed: canonical vessel node is missing: " + vessel_name + " candidates=" + str(similar_names))
+			quit(1)
+			return
+		var vessel_mesh_count := _count_mesh_instances(vessel)
+		if vessel_mesh_count < 1:
+			push_error("Visual audit failed: imported maritime vessel has no MeshInstance3D geometry: " + vessel_name + " children=" + str(vessel.get_child_count()) + " model_path=" + str(vessel.get_meta("imported_model_path", "missing")))
 			quit(1)
 			return
 		print("VISUAL_AUDIT_VESSEL name=", vessel_name, " mesh_count=", _count_mesh_instances(vessel), " bounds=", _measure_node_bounds(vessel))
