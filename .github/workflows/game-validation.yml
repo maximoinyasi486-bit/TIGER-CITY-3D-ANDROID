@@ -191,6 +191,7 @@ jobs:
             assets/models/military/vehicles/type_hq9.glb \
             assets/models/military/vehicles/type_phl03.glb \
             assets/models/military/vehicles/type_plz05.glb \
+            assets/models/military/vehicles/ural_4320.glb \
             assets/models/maritime/cargo_ship.glb \
             assets/models/maritime/dutch_ship_medium/dutch_ship_medium.gltf; do
             test -s "$file.import" || { echo "Missing Godot import metadata: $file.import"; exit 1; }
