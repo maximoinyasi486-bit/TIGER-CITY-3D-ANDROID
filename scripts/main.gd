@@ -2094,11 +2094,11 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 			_build_city_asset(root, kind)
 		"residential":
 			# Each upgrade is a visibly taller apartment tower, not a single-storey house.
-			_build_building(root, [4, 8, 12][item_level - 1], Color(0.77, 0.67, 0.48), "home")
+			_build_building(root, [4, 8, 12][item_level - 1], Color(0.77, 0.67, 0.48), "home", kind)
 			root.scale = Vector3(1.0 + 0.06 * float(item_level - 1), 1.0, 1.0 + 0.06 * float(item_level - 1))
 		"commercial":
 			# Retail blocks grow into mid-rise offices and high-rise commercial towers.
-			_build_building(root, [4, 8, 12][item_level - 1], Color(0.36, 0.61, 0.76), "shop")
+			_build_building(root, [4, 8, 12][item_level - 1], Color(0.36, 0.61, 0.76), "shop", kind)
 			root.scale = Vector3(1.0 + 0.06 * float(item_level - 1), 1.0, 1.0 + 0.06 * float(item_level - 1))
 		"industrial":
 			_build_building(root, [3, 4, 5][item_level - 1], Color(0.59, 0.61, 0.62), "factory")
@@ -2975,7 +2975,7 @@ func _build_civic_landmark(root: Node3D, kind: String, floors: int, paint: Color
 		for panel_index in range(5):
 			_box(root, Vector3(1.0, 0.08, 2.2), Vector3(-2.2 + float(panel_index) * 1.1, 0.65, -3.0), Color(0.08, 0.22, 0.38), 0.55, 0.2)
 
-func _build_building(root: Node3D, floors: int, paint: Color, style: String) -> void:
+func _build_building(root: Node3D, floors: int, paint: Color, style: String, kind: String = "") -> void:
 	var asset_path := "res://assets/models/buildings/residential.glb"
 	if style == "home":
 		var residential_variants: Array[String] = []
