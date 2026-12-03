@@ -2760,6 +2760,7 @@ func _rebuild_canal_water_surface() -> void:
 	water.material_override = water_material
 	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	city_items.add_child(water)
+	print("CANAL_WATER_MESH_BUILT segments=", segment_count, " vertices=", vertices.size(), " indices=", indices.size(), " surfaces=", canal_mesh.get_surface_count())
 
 func _build_bridge(root: Node3D) -> void:
 	# Asphalt is supplied by the shared road mesh. A structural concrete deck
