@@ -144,6 +144,7 @@ var military_order_move := false
 var military_roster_label: Label
 var military_roster_list: VBoxContainer
 var military_catalog_grid: GridContainer
+var military_branch_grid: GridContainer
 var military_action_status: Label
 const MAX_LEVEL := 50
 const MISSION_KINDS := ["residential", "road", "rail", "station", "commercial", "industrial", "park", "hospital", "freight_delivery", "road_4lane", "water_pipe", "sewer", "harbor", "bridge", "school", "fire_station", "skyscraper"]
@@ -1109,23 +1110,27 @@ func _setup_ui() -> void:
 	military_hint.text = "Chagua kifaa chenye modeli halisi. Matawi yasiyo na modeli yamefungwa."
 	military_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	side_col.add_child(military_hint)
+	military_branch_grid = GridContainer.new()
+	military_branch_grid.name = "MilitaryBranchCatalogue"
+	military_branch_grid.columns = 3
+	military_branch_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	side_col.add_child(military_branch_grid)
+	for branch in MilitaryCatalog.branches():
+		var branch_name := str(branch.get("name", ""))
+		var branch_entries := MilitaryCatalog.entries_for_branch(branch_name)
+		var branch_button := Button.new()
+		branch_button.name = "MilitaryBranch_" + str(branch.get("id", "unknown"))
+		branch_button.text = branch_name if not branch_entries.is_empty() else "🔒 " + branch_name
+		branch_button.disabled = branch_entries.is_empty()
+		branch_button.custom_minimum_size = Vector2(76, 38)
+		branch_button.pressed.connect(_filter_military_catalog.bind(branch_name))
+		military_branch_grid.add_child(branch_button)
 	military_catalog_grid = GridContainer.new()
 	military_catalog_grid.name = "MilitaryCatalogue"
 	military_catalog_grid.columns = 2
 	military_catalog_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	side_col.add_child(military_catalog_grid)
-	for unit_entry in MilitaryCatalog.entries():
-		var unit_button := Button.new()
-		unit_button.text = str(unit_entry.name) + "\nLV " + str(unit_entry.unlock_level) + " • " + str(unit_entry.cost)
-		unit_button.custom_minimum_size = Vector2(116, 52)
-		unit_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		unit_button.pressed.connect(_select_military_catalog_unit.bind(str(unit_entry.id)))
-		military_catalog_grid.add_child(unit_button)
-	var infantry_locked := Label.new()
-	infantry_locked.text = "INFANTRY / MECH INFANTRY / RECON / ENGINEERS / MEDICAL: LOCKED — REAL MODELS NOT IMPORTED"
-	infantry_locked.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	infantry_locked.add_theme_color_override("font_color", Color(0.72, 0.72, 0.72))
-	side_col.add_child(infantry_locked)
+	_populate_military_catalog("")
 	var recruit_button := Button.new()
 	recruit_button.name = "MilitaryRecruit"
 	recruit_button.text = "RECRUIT SELECTED UNIT"
@@ -4962,6 +4967,26 @@ func _set_status(message: String) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_APPLICATION_PAUSED:
 		_save_city(false)
+
+func _filter_military_catalog(branch_name: String) -> void:
+	_populate_military_catalog(branch_name)
+
+
+func _populate_military_catalog(branch_name: String) -> void:
+	if not is_instance_valid(military_catalog_grid):
+		return
+	for child in military_catalog_grid.get_children():
+		child.queue_free()
+	var entries := MilitaryCatalog.entries() if branch_name.is_empty() else MilitaryCatalog.entries_for_branch(branch_name)
+	for unit_entry in entries:
+		var unit_button := Button.new()
+		unit_button.text = str(unit_entry.name) + "\\nLV " + str(unit_entry.unlock_level) + " • " + str(unit_entry.cost)
+		unit_button.custom_minimum_size = Vector2(116, 52)
+		unit_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		unit_button.pressed.connect(_select_military_catalog_unit.bind(str(unit_entry.id)))
+		military_catalog_grid.add_child(unit_button)
+
+
 func _create_military_base() -> void:
 	if is_instance_valid(military_base):
 		military_base.queue_free()
