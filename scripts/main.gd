@@ -1764,6 +1764,9 @@ func _show_asset_preview(kind: String) -> void:
 		asset_preview_title.text = kind.replace("_", " ").to_upper() + " • NO MODEL PREVIEW"
 		return
 	asset.name = "PreviewModel"
+	if kind.begins_with("military_"):
+		asset.set_meta("military_catalog_unit_id", kind.trim_prefix("military_"))
+		asset.set_meta("military_model_path", str(MilitaryCatalog.get_unit(kind.trim_prefix("military_")).get("model_path", "")))
 	preview_root.add_child(asset)
 	if kind.begins_with("military_"):
 		_fit_military_model(asset, 8.0)
@@ -5066,6 +5069,8 @@ func _create_military_catalog_thumbnail(unit_entry: Dictionary, card: VBoxContai
 	var model := packed.instantiate() as Node3D
 	if model == null:
 		return
+	model.set_meta("military_catalog_unit_id", str(unit_entry.get("id", "")))
+	model.set_meta("military_model_path", model_path)
 	preview_root.add_child(model)
 	var bounds := _collect_preview_bounds(model)
 	if bounds.size.length() < 0.01:
@@ -5208,6 +5213,8 @@ func _spawn_military_model(instance_id: String) -> void:
 		return
 	model.name = "MilitaryUnit_" + instance_id
 	model.set_meta("military_instance_id", instance_id)
+	model.set_meta("military_catalog_unit_id", str(entry.get("id", "")))
+	model.set_meta("military_model_path", model_path)
 	city_items.add_child(model)
 	_fit_military_model(model, 8.5)
 	model.global_position = Vector3(float(unit_data.get("x", 0.0)), _terrain_height(float(unit_data.get("x", 0.0)), float(unit_data.get("z", 0.0))), float(unit_data.get("z", 0.0)))
