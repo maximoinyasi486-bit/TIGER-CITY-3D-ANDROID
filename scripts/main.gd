@@ -5238,27 +5238,44 @@ func _update_military_units(delta: float) -> void:
 		if not is_instance_valid(model):
 			continue
 		var order := str(unit.get("order", "hold"))
-		var destination := Vector3(float(unit.get("x", 0.0)), model.position.y, float(unit.get("z", 0.0)))
+		# Unit coordinates and move targets are stored in world space. Keep all
+		# movement calculations in world space so transformed parents cannot skew orders.
+		var current_world := model.global_position
+		var destination_world := Vector3(float(unit.get("x", current_world.x)), current_world.y, float(unit.get("z", current_world.z)))
 		if order == "move":
-			destination = Vector3(float(unit.get("target_x", unit.get("x", 0.0))), model.position.y, float(unit.get("target_z", unit.get("z", 0.0))))
+			destination_world = Vector3(float(unit.get("target_x", unit.get("x", current_world.x))), current_world.y, float(unit.get("target_z", unit.get("z", current_world.z))))
 		elif order == "return_to_base":
-			var return_target_world := military_base.global_position + Vector3(0.0, 0.0, 7.0)
-			destination = model.get_parent().to_local(return_target_world) if model.get_parent() is Node3D else return_target_world
-		var offset := destination - model.position
+			destination_world = military_base.global_position + Vector3(0.0, 0.0, 7.0)
+		var offset := destination_world - current_world
 		offset.y = 0.0
-		if offset.length() > 0.25 and order != "hold":
-			var step := minf(offset.length(), delta * 5.0)
-			model.position += offset.normalized() * step
-			model.rotation.y = atan2(-offset.normalized().z, offset.normalized().x)
-			unit["x"] = model.position.x
-			unit["z"] = model.position.z
-			if offset.length() <= step + 0.01 and order == "return_to_base":
+		var distance_to_destination := offset.length()
+		if order == "return_to_base" and distance_to_destination <= 0.35:
+			# Complete arrival even when the unit was already inside the arrival radius.
+			model.global_position = destination_world
+			unit["x"] = destination_world.x
+			unit["z"] = destination_world.z
+			unit["status"] = "reserve"
+			unit["order"] = "hold"
+			roster_changed = true
+			model.queue_free()
+			military_units.erase(instance_id)
+		elif distance_to_destination > 0.25 and order != "hold":
+			var step := minf(distance_to_destination, maxf(delta, 0.0) * 5.0)
+			var direction := offset / distance_to_destination
+			model.global_position = current_world + direction * step
+			model.rotation.y = atan2(-direction.z, direction.x)
+			unit["x"] = model.global_position.x
+			unit["z"] = model.global_position.z
+			if distance_to_destination <= step + 0.01 and order == "return_to_base":
+				model.global_position = destination_world
+				unit["x"] = destination_world.x
+				unit["z"] = destination_world.z
 				unit["status"] = "reserve"
-				roster_changed = true
 				unit["order"] = "hold"
+				roster_changed = true
 				model.queue_free()
 				military_units.erase(instance_id)
-			elif offset.length() <= step + 0.01 and order == "move":
+			elif distance_to_destination <= step + 0.01 and order == "move":
 				unit["order"] = "hold"
 				roster_changed = true
 		military_state["roster"] = military_state.get("roster", [])
