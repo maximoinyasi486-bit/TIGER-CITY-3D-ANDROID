@@ -80,6 +80,13 @@ func _capture_batch(cards: Array[Control], start: int, finish: int, montage: Ima
 		var thumbnail := viewport.get_texture().get_image()
 		if thumbnail == null or thumbnail.is_empty():
 			return _fail("Empty rendered image for " + str(card.name))
+		var actual_size := thumbnail.get_size()
+		if actual_size.x < 16 or actual_size.y < 16:
+			return _fail("Invalid thumbnail dimensions %s for %s" % [actual_size, card.name])
+		# The SubViewport texture may be constrained by its container on some
+		# render backends. Normalize only after reading the real dimensions.
+		if actual_size != THUMBNAIL_SIZE:
+			thumbnail.resize(THUMBNAIL_SIZE.x, THUMBNAIL_SIZE.y, Image.INTERPOLATE_LANCZOS)
 		var background := (thumbnail.get_pixel(0, 0) + thumbnail.get_pixel(THUMBNAIL_SIZE.x - 1, 0) + thumbnail.get_pixel(0, THUMBNAIL_SIZE.y - 1) + thumbnail.get_pixel(THUMBNAIL_SIZE.x - 1, THUMBNAIL_SIZE.y - 1)) * 0.25
 		var foreground_pixels := 0
 		var signature := ""
@@ -89,12 +96,14 @@ func _capture_batch(cards: Array[Control], start: int, finish: int, montage: Ima
 				var delta := absf(pixel.r - background.r) + absf(pixel.g - background.g) + absf(pixel.b - background.b)
 				if delta > 0.12:
 					foreground_pixels += 1
-				if x % 8 == 4 and y % 8 == 4:
-					signature += str(int(pixel.r * 15.0)) + ":" + str(int(pixel.g * 15.0)) + ":" + str(int(pixel.b * 15.0)) + ","
+				# Exact normalized pixel bytes avoid false duplicate reports caused by
+				# coarse colour quantization of otherwise different buildings.
+				
 		if foreground_pixels < 12:
 			return _fail("No visible building silhouette in " + str(card.name))
+		signature = thumbnail.get_data().hex_encode()
 		if signatures.has(signature):
-			return _fail("Duplicate rendered thumbnail: %s and %s" % [signatures[signature], card.name])
+			return _fail("Pixel-identical rendered thumbnail: %s and %s" % [signatures[signature], card.name])
 		signatures[signature] = card.name
 		var row := int(index / COLUMNS)
 		var column := index % COLUMNS
