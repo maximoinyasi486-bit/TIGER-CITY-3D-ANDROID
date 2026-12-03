@@ -110,17 +110,6 @@ jobs:
           fi
           grep -q 'RAIL_TIMETABLE_TESTS_PASSED' "$log_file" || { echo "Rail timetable regression did not report success."; exit 1; }
 
-      - name: Run SimCity building catalogue and progression tests
-        run: |
-          set -euo pipefail
-          log_file="$(mktemp)"
-          timeout --signal=TERM --kill-after=10s 180s godot --headless --path . --script res://scripts/tests/test_building_catalog.gd 2>&1 | tee "$log_file"
-          if grep -E 'SCRIPT ERROR:|Assertion failed|ASSERTION FAILED|Parse Error:|Compile Error:|Failed to load script' "$log_file"; then
-            echo "Building catalogue regression reported a test or script failure."
-            exit 1
-          fi
-          grep -q 'BUILDING CATALOG AND FLAT TERRAIN TESTS PASSED' "$log_file" || { echo "Building catalogue regression did not report success."; exit 1; }
-
       - name: Run ship navigation, berth cargo and voyage persistence tests
         run: |
           set -euo pipefail
@@ -191,6 +180,17 @@ jobs:
             assets/models/transit_real/train_locomotive.glb; do
             test -s "$file.import" || { echo "Missing Godot import metadata: $file.import"; exit 1; }
           done
+
+      - name: Run SimCity building catalogue and progression tests
+        run: |
+          set -euo pipefail
+          log_file="$(mktemp)"
+          timeout --signal=TERM --kill-after=10s 180s godot --headless --path . --script res://scripts/tests/test_building_catalog.gd 2>&1 | tee "$log_file"
+          if grep -E 'SCRIPT ERROR:|Assertion failed|ASSERTION FAILED|Parse Error:|Compile Error:|Failed to load script' "$log_file"; then
+            echo "Building catalogue regression reported a test or script failure."
+            exit 1
+          fi
+          grep -q 'BUILDING CATALOG AND FLAT TERRAIN TESTS PASSED' "$log_file" || { echo "Building catalogue regression did not report success."; exit 1; }
 
       - name: Render and verify all city building catalogue thumbnails
         timeout-minutes: 15
