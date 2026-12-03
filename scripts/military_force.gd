@@ -80,8 +80,9 @@ static func issue_order(state: Dictionary, instance_id: String, order: String, t
 	return {"ok": false, "reason": "unit_not_found"}
 
 static func save_payload(state: Dictionary) -> Dictionary:
+	var roster: Array = state.get("roster", [])
 	return {
-		"military_roster": (state.get("roster", []) as Array).duplicate(true),
+		"military_roster": roster.duplicate(true),
 		"military_next_id": int(state.get("next_id", 1))
 	}
 
