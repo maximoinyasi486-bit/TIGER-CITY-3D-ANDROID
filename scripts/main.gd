@@ -1564,7 +1564,7 @@ func _mount_military_preview(view: SubViewport, model_path: String) -> void:
 	var radius := maxf(bounds.size.length() * 0.5, 0.8)
 	var cam := Camera3D.new()
 	cam.position = center + Vector3(radius * 1.6, radius * 1.05, radius * 1.8)
-	cam.look_at(center, Vector3.UP)
+	cam.look_at_from_position(cam.position, center, Vector3.UP)
 	cam.near = 0.01
 	cam.far = maxf(300.0, radius * 12.0)
 	cam.fov = 38.0
