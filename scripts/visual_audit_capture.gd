@@ -1,5 +1,7 @@
 extends SceneTree
 
+const MilitaryCatalog = preload("res://scripts/military_catalog.gd")
+
 func _initialize() -> void:
 	call_deferred("_capture_city")
 
@@ -192,7 +194,7 @@ func _capture_city() -> void:
 	# bridge banks, building facades and rail/station alignment can be inspected.
 	# Stage a real imported military vehicle so the visual audit proves the base, catalogue preview and deployed unit exist.
 	game.set("player_level", 7)
-	game.call("_select_military_catalog_unit", "m777_howitzer")
+	game.call("_select_military_catalog_unit", "ural_4320_support")
 	game.call("_recruit_selected_military_unit")
 	game.call("_deploy_selected_military_unit")
 	var military_base := game.find_child("MilitaryBase", true, false) as Node3D
@@ -206,7 +208,12 @@ func _capture_city() -> void:
 		push_error("Military visual audit failed: deployed military model has no mesh instances")
 		quit(1)
 		return
-	print("MILITARY_VISUAL_AUDIT base=", military_base.global_position, " unit=", military_model.name, " meshes=", _count_mesh_instances(military_model))
+	var ural_entry: Dictionary = MilitaryCatalog.get_unit("ural_4320_support")
+	if str(ural_entry.get("model_path", "")) != "res://assets/models/military/vehicles/ural_4320.glb":
+		push_error("Military visual audit failed: Ural catalog resource path mismatch")
+		quit(1)
+		return
+	print("MILITARY_VISUAL_AUDIT asset=Ural 4320 path=", ural_entry.model_path, " base=", military_base.global_position, " unit=", military_model.name, " meshes=", _count_mesh_instances(military_model))
 
 	var audit_views := [
 		{"name": "regional-world", "target": Vector3(0.0, 0.0, 0.0), "offset": Vector3(0.0, 480.0, 520.0), "size": 600.0},
