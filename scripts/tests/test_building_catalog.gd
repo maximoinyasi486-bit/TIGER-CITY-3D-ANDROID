@@ -6,6 +6,7 @@ func _initialize() -> void:
 	_test_catalog_integrity()
 	_test_progression_unlocks()
 	_test_building_profiles()
+	_test_all_catalogue_thumbnail_models()
 	_test_category_coverage()
 	_test_mountain_buildings()
 	_test_mountain_plot_layout()
@@ -36,6 +37,28 @@ func _test_building_profiles() -> void:
 	assert(BuildingCatalog.is_building("university"))
 	assert(not BuildingCatalog.is_building("road"))
 	assert(BuildingCatalog.profile("hotel").get("floors", 0) == 12)
+
+
+func _test_all_catalogue_thumbnail_models() -> void:
+	# Every entry must be able to render a distinct catalogue preview model.
+	# This catches entries that silently fall back to text-only catalogue cards.
+	var world := MainScene.new()
+	var seen := {}
+	for entry in BuildingCatalog.CATALOG:
+		var kind := str(entry.get("kind", ""))
+		assert(not seen.has(kind), "Duplicate catalogue preview key: " + kind)
+		seen[kind] = true
+		var preview := Node3D.new()
+		world._build_progression_building(preview, kind)
+		assert(preview.get_meta("building_kind", "") == kind,
+			"Catalogue preview did not preserve building identity: " + kind)
+		assert(_count_mesh_instances(preview) > 0,
+			"Catalogue entry has no renderable 3D thumbnail model: " + kind)
+		preview.free()
+	assert(seen.size() == BuildingCatalog.CATALOG.size(),
+		"Every catalogue entry must have a unique thumbnail key")
+	world.free()
+
 
 func _test_category_coverage() -> void:
 	var minimums := {
