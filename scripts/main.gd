@@ -86,6 +86,7 @@ var ships: Array[Node3D] = []
 var ship_navigation: ShipNavigation
 var street_lights: Array[SpotLight3D] = []
 var surface_texture_cache: Dictionary = {}
+var canal_water_rebuild_pending := false
 var terrain_broad_noise: FastNoiseLite
 var terrain_ridge_noise: FastNoiseLite
 var terrain_biome_noise: FastNoiseLite
@@ -2101,6 +2102,8 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 		rail_network[rail_key] = Vector3(point.x, rail_height, point.z)
 		if kind == "rail":
 			_create_rail_signal(root, rail_key)
+	if kind == "canal":
+		_schedule_canal_water_rebuild()
 	if record:
 		placed_items.append({"kind": kind, "x": point.x, "z": point.z})
 		_check_tigress_mission()
@@ -2673,27 +2676,76 @@ func _build_drainage(root: Node3D) -> void:
 		_box(root, Vector3(0.86, 0.035, 0.07), Vector3(0, 0.50, z), Color(0.24, 0.26, 0.26), 0.5, 0.45)
 
 func _build_canal(root: Node3D) -> void:
-	# Deep concrete-lined canal with a visibly continuous animated water plane.
-	# Water stays recessed below the bridge deck and spans the full tile length.
+	# The canal bed and banks remain per tile, but the water itself is rebuilt
+	# as one shared world-space mesh so adjacent segments have no blue tile seams.
 	_box(root, Vector3(4.0, 0.28, GRID), Vector3(0, -0.34, 0), Color(0.38, 0.32, 0.23), 0.0, 0.98)
-	var water := MeshInstance3D.new()
-	water.name = "CanalWaterSurface"
-	var water_mesh := PlaneMesh.new()
-	water_mesh.size = Vector2(2.85, GRID + 0.08)
-	water.mesh = water_mesh
-	# _add_city_item places the tile origin at terrain height (-0.16 m).
-	# Raise the water above the flat ground while keeping it below the canal coping;
-	# the former -0.055 local offset buried the entire surface under the terrain.
-	water.position = Vector3(0, 0.13, 0)
-	var water_material := ShaderMaterial.new()
-	water_material.shader = preload("res://shaders/canal_water.gdshader")
-	water_material.set_shader_parameter("deep_water", Color(0.006, 0.105, 0.19, 1.0))
-	water_material.set_shader_parameter("shallow_water", Color(0.025, 0.39, 0.49, 1.0))
-	water.material_override = water_material
-	root.add_child(water)
 	for side in [-1.0, 1.0]:
 		_box(root, Vector3(0.58, 0.42, GRID), Vector3(side * 1.68, 0.02, 0), Color(0.48, 0.40, 0.28), 0.0, 0.96)
 		_box(root, Vector3(0.10, 0.32, GRID), Vector3(side * 1.37, 0.10, 0), Color(0.42, 0.43, 0.40), 0.0, 0.9)
+
+
+func _schedule_canal_water_rebuild() -> void:
+	if canal_water_rebuild_pending:
+		return
+	canal_water_rebuild_pending = true
+	call_deferred("_rebuild_canal_water_surface")
+
+
+func _rebuild_canal_water_surface() -> void:
+	canal_water_rebuild_pending = false
+	if not is_instance_valid(city_items):
+		return
+	var previous := city_items.get_node_or_null("CanalWaterNetworkSurface")
+	if is_instance_valid(previous):
+		previous.queue_free()
+
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var segment_count := 0
+	const HALF_WIDTH := 1.425
+	const HALF_LENGTH := GRID * 0.5
+	for child in city_items.get_children():
+		if not child is Node3D or not str(child.name).begins_with("Canal_"):
+			continue
+		var canal := child as Node3D
+		var corners := [
+			Vector3(-HALF_WIDTH, 0.0, -HALF_LENGTH),
+			Vector3(-HALF_WIDTH, 0.0, HALF_LENGTH),
+			Vector3(HALF_WIDTH, 0.0, -HALF_LENGTH),
+			Vector3(HALF_WIDTH, 0.0, HALF_LENGTH)
+		]
+		var world_points: Array[Vector3] = []
+		for corner in corners:
+			var point: Vector3 = canal.global_transform * corner
+			point.y = canal.global_position.y + 0.13
+			world_points.append(city_items.to_local(point))
+		var uv_scale := 0.25
+		# Identical world-space UVs and shared vertices keep the traveling wave
+		# phase continuous across straight runs, bends and T-junctions.
+		for index in [0, 1, 2, 2, 1, 3]:
+			var point: Vector3 = world_points[index]
+			surface.set_normal(Vector3.UP)
+			surface.set_uv(Vector2(point.x, point.z) * uv_scale)
+			surface.add_vertex(point)
+		segment_count += 1
+	if segment_count == 0:
+		return
+	surface.index()
+	surface.generate_normals()
+	var water := MeshInstance3D.new()
+	water.name = "CanalWaterNetworkSurface"
+	water.mesh = surface.commit()
+	var water_material := ShaderMaterial.new()
+	water_material.shader = preload("res://shaders/canal_water.gdshader")
+	water_material.set_shader_parameter("deep_water", Color(0.012, 0.075, 0.105, 1.0))
+	water_material.set_shader_parameter("mid_water", Color(0.025, 0.16, 0.19, 1.0))
+	water_material.set_shader_parameter("shallow_water", Color(0.055, 0.25, 0.27, 1.0))
+	water_material.set_shader_parameter("wave_height", 0.035)
+	water_material.set_shader_parameter("wave_strength", 0.35)
+	water_material.set_shader_parameter("wave_speed", 0.28)
+	water.material_override = water_material
+	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	city_items.add_child(water)
 
 func _build_bridge(root: Node3D) -> void:
 	# Asphalt is supplied by the shared road mesh. A structural concrete deck
