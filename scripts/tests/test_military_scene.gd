@@ -20,6 +20,11 @@ func _run_scene_test() -> void:
 	assert(game.find_child("MilitaryRosterSelection", true, false) != null, "Military roster selection must be visible")
 	assert(game.find_child("MilitaryRecruit", true, false) != null, "Recruit action must be present")
 	assert(game.find_child("MilitaryDeploy", true, false) != null, "Deploy action must be present")
+	var military_grid := game.find_child("MilitaryCatalogue", true, false) as GridContainer
+	assert(military_grid != null and military_grid.get_child_count() == 7, "Every available military model must have a catalogue card")
+	for card in military_grid.get_children():
+		var thumbnail_root := card.find_child("MilitaryThumbnailRoot", true, false)
+		assert(thumbnail_root != null and _count_meshes(thumbnail_root) > 0, "Each catalogue card must render its own imported GLB thumbnail")
 	var catalog_script := load("res://scripts/military_catalog.gd")
 	assert(catalog_script.validate_catalog().is_empty(), "All available units must have real model assets")
 
@@ -51,3 +56,9 @@ func _run_scene_test() -> void:
 	game.queue_free()
 	await process_frame
 	quit()
+
+func _count_meshes(node: Node) -> int:
+	var total := 1 if node is MeshInstance3D else 0
+	for child in node.get_children():
+		total += _count_meshes(child)
+	return total
