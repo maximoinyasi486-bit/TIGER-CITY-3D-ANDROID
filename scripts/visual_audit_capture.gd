@@ -152,6 +152,10 @@ func _capture_city() -> void:
 		quit(1)
 		return
 
+	# Canal mesh creation is deferred and coalesced; wait for the shared surface
+	# to be rebuilt and rendered before inspecting the crossing fixture.
+	await process_frame
+	await RenderingServer.frame_post_draw
 	var canal_water_surfaces := 0
 	var closeup_canal_found := false
 	for child in city_items.get_children():
@@ -161,21 +165,18 @@ func _capture_city() -> void:
 			var canal_local_position := canal_node.position
 			print("VISUAL_AUDIT_CANAL_POSITION local=", canal_local_position, " world=", canal_world_position)
 			# The crossing uses a three-tile bridge and adjacent exposed canal tiles.
-			# Accept any canal tile in that deliberately framed crossing corridor.
 			if absf(canal_world_position.x) <= 4.1 and canal_world_position.z >= 28.0 and canal_world_position.z <= 52.0:
 				closeup_canal_found = true
 			if absf(canal_local_position.x) <= 4.1 and canal_local_position.z >= 28.0 and canal_local_position.z <= 52.0:
 				closeup_canal_found = true
-			var pending_canal: Array[Node] = [child]
-			while not pending_canal.is_empty():
-				var canal_part: Node = pending_canal.pop_back()
-				if canal_part is MeshInstance3D and canal_part.name == "CanalWaterSurface" and (canal_part as MeshInstance3D).visible:
-					canal_water_surfaces += 1
-				for canal_child in canal_part.get_children():
-					pending_canal.append(canal_child)
+	# The water is now one sibling mesh under CityItems, not a child of every tile.
+	var shared_canal_water := city_items.get_node_or_null("CanalWaterNetworkSurface") as MeshInstance3D
+	if is_instance_valid(shared_canal_water) and shared_canal_water.visible and shared_canal_water.mesh != null:
+		canal_water_surfaces = shared_canal_water.mesh.get_surface_count()
+		print("VISUAL_AUDIT_SHARED_CANAL_WATER name=", shared_canal_water.name, " surfaces=", canal_water_surfaces, " vertices=", shared_canal_water.mesh.get_faces().size())
 	print("VISUAL_AUDIT_CANAL_WATER_SURFACES=", canal_water_surfaces, " CLOSEUP_CANAL=", closeup_canal_found)
 	if canal_water_surfaces < 1 or not closeup_canal_found:
-		push_error("Visual audit failed: close-up crossing fixture has no visible canal water surface")
+		push_error("Visual audit failed: close-up crossing fixture has no visible shared canal water mesh")
 		quit(1)
 		return
 
