@@ -1232,6 +1232,11 @@ func _show_asset_preview(kind: String) -> void:
 		var vehicle_kind := kind.replace("vehicle_", "")
 		var vehicle_paint := Color(0.12, 0.34, 0.62) if vehicle_kind == "bus" else (Color(0.12, 0.34, 0.52) if vehicle_kind == "truck" else Color(0.72, 0.08, 0.045))
 		_build_modern_vehicle(asset, vehicle_kind, vehicle_paint)
+	elif BuildingCatalog.is_building(kind):
+		# Every data-driven catalogue building also has a full-size selection
+		# preview, even when no separately imported GLB exists for that entry.
+		asset = Node3D.new()
+		_build_progression_building(asset, kind)
 	elif CITY_ASSET_SCENES.has(kind):
 		asset = (CITY_ASSET_SCENES[kind] as PackedScene).instantiate() as Node3D
 	if asset == null:
