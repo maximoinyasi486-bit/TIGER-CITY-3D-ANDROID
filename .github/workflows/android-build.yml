@@ -2,6 +2,12 @@ name: Godot 4.4 Android build
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/complete-military-rts-mode
+  pull_request:
+    branches:
+      - main
 
 permissions:
   contents: read
