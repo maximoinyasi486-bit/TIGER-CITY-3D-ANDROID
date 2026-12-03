@@ -207,6 +207,7 @@ jobs:
             /tmp/tiger-city-visual-audit-*.png
             /tmp/tiger-city-visual-audit-*-report.json
             /tmp/tiger-city-building-catalogue-thumbnails.png
+            /tmp/tiger-city-building-catalogue-thumbnails.png
           if-no-files-found: warn
           retention-days: 14
 
