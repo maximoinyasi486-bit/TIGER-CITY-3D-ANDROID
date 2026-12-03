@@ -913,22 +913,75 @@ func _add_catalog_tool(parent: Control, entry: Dictionary) -> void:
 	var kind := str(entry.get("kind", ""))
 	var level := int(entry.get("level", 1))
 	var category := str(entry.get("category", "BUILD"))
-	var category_icon := "🏠" if category == "Residential" else "🏬" if category == "Commercial" else "🏭" if category == "Industrial" else "🌳" if category == "Leisure" else "🎓" if category == "Education" else "🚉" if category == "Transport" else "🚑" if category == "Public Services" else "⚡"
+	var display_name := str(entry.get("name", kind))
+	# Each catalogue entry gets its own rendered 3D thumbnail. The preview is
+	# built from that entry's real building profile (kind, floors, style and
+	# material colour), rather than showing a generic emoji or a shared image.
+	var card := VBoxContainer.new()
+	card.name = "BuildingCard_" + kind
+	card.custom_minimum_size = Vector2(92, 126)
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.add_theme_constant_override("separation", 3)
+	parent.add_child(card)
+
+	var thumb_frame := SubViewportContainer.new()
+	thumb_frame.name = "BuildingThumbnail"
+	thumb_frame.custom_minimum_size = Vector2(88, 76)
+	thumb_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	thumb_frame.stretch = true
+	card.add_child(thumb_frame)
+
+	var thumb_view := SubViewport.new()
+	thumb_view.name = "BuildingThumbnailViewport"
+	thumb_view.size = Vector2i(176, 152)
+	thumb_view.transparent_bg = false
+	thumb_view.render_target_update_mode = SubViewport.UPDATE_ONCE
+	thumb_frame.add_child(thumb_view)
+
+	var preview_root := Node3D.new()
+	preview_root.name = "BuildingThumbnailRoot"
+	thumb_view.add_child(preview_root)
+	var preview_model := Node3D.new()
+	preview_model.name = "Preview_" + kind
+	_build_progression_building(preview_model, kind)
+	preview_root.add_child(preview_model)
+
+	var bounds := _collect_preview_bounds(preview_model)
+	if bounds.size.length() < 0.01:
+		bounds = AABB(Vector3(-3.0, 0.0, -3.0), Vector3(6.0, 6.0, 6.0))
+	var center := bounds.get_center()
+	var radius := maxf(bounds.size.length() * 0.5, 1.0)
+	var camera := Camera3D.new()
+	camera.position = center + Vector3(radius * 1.55, radius * 1.05, radius * 1.75)
+	camera.near = 0.01
+	camera.far = maxf(300.0, radius * 12.0)
+	camera.fov = 42.0
+	preview_root.add_child(camera)
+	camera.look_at(center, Vector3.UP)
+	camera.current = true
+	var light := DirectionalLight3D.new()
+	light.rotation_degrees = Vector3(-42.0, -28.0, 0.0)
+	light.light_energy = 1.35
+	preview_root.add_child(light)
+
 	var button := Button.new()
-	button.text = category_icon + "\n" + str(entry.get("name", kind)) + "\nLV " + str(level)
-	button.custom_minimum_size = Vector2(78, 62)
+	button.name = "Build_" + kind
+	button.text = display_name + "\\nLV " + str(level) + " • " + str(entry.get("cost", 0)) + " coins"
+	button.custom_minimum_size = Vector2(88, 48)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	button.add_theme_font_size_override("font_size", 10)
+	button.add_theme_font_size_override("font_size", 9)
 	var locked := not creative_mode and player_level < level
 	button.disabled = locked
 	if locked:
-		button.modulate = Color(0.48, 0.48, 0.48, 0.72)
-	button.tooltip_text = str(entry.get("name", kind)) + " • " + category + " • Unlock level " + str(level) + " • " + str(entry.get("cost", 0)) + " coins"
+		button.modulate = Color(0.58, 0.58, 0.58, 0.9)
+	button.tooltip_text = display_name + " • " + category + " • Unlock level " + str(level) + " • " + str(entry.get("cost", 0)) + " coins"
 	button.add_to_group("catalog_build_button")
 	button.set_meta("catalog_level", level)
+	button.set_meta("catalog_kind", kind)
+	button.set_meta("catalog_thumbnail", true)
 	button.pressed.connect(_play_ui_sound)
 	button.pressed.connect(_on_build_tool_selected.bind(kind))
-	parent.add_child(button)
+	card.add_child(button)
 
 func _add_tool(parent: Control, caption: String, mode: String) -> void:
 	# Shared SimCity-inspired card language for every build category, not only
