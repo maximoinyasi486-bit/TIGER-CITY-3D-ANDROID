@@ -81,10 +81,13 @@ jobs:
           export/android/debug_keystore_pass = "android"
           EOF
 
+      - name: Install X virtual framebuffer for real renderer imports
+        run: sudo apt-get update && sudo apt-get install -y xvfb
+
       - name: Import project and validate GDScript
         run: |
           godot --version
-          godot --headless --editor --path . --quit
+          timeout 180s env LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --editor --path . --quit
 
       - name: Export Android debug APK
         run: |
