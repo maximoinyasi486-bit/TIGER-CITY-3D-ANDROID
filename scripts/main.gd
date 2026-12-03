@@ -1316,7 +1316,7 @@ func _add_catalog_tool(parent: Control, entry: Dictionary) -> void:
 
 	var button := Button.new()
 	button.name = "Build_" + kind
-	button.text = display_name + "\\nLV " + str(level) + " • " + str(entry.get("cost", 0)) + " coins"
+	button.text = display_name + "\nLV " + str(level) + " • " + str(entry.get("cost", 0)) + " coins"
 	button.custom_minimum_size = Vector2(78, 48)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.add_theme_font_size_override("font_size", 9)
