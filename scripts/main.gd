@@ -1795,12 +1795,12 @@ func _asset_scene_path(kind: String) -> String:
 	return ""
 
 func _show_asset_preview(kind: String) -> void:
+	if not is_instance_valid(preview_subviewport):
+		return
 	if kind.begins_with("military_"):
 		var military_entry := MilitaryCatalog.get_entry(kind)
 		asset_preview_title.text = str(military_entry.get("name", kind)).to_upper() + " • MILITARY 3D PREVIEW"
 		_mount_military_preview(preview_subviewport, "res://" + str(military_entry.get("model", "")))
-		return
-	if not is_instance_valid(preview_subviewport):
 		return
 	for child in preview_subviewport.get_children():
 		child.queue_free()
@@ -2087,7 +2087,8 @@ func _place_item(kind: String, point: Vector3) -> void:
 		_set_status("Cannot build on or directly beside a road. Leave a clear building setback.")
 		return
 	var catalog_entry := BuildingCatalog.get_entry(kind)
-	var catalog_cost := int(catalog_entry.get("cost", BUILD_COSTS.get(kind, 0)))
+	var military_entry := MilitaryCatalog.get_entry(kind)
+	var catalog_cost := int(catalog_entry.get("cost", military_entry.get("cost", BUILD_COSTS.get(kind, 0))))
 	var cost: int = 0 if creative_mode or free_infrastructure else catalog_cost
 	if money < cost:
 		_play_sound("error")
