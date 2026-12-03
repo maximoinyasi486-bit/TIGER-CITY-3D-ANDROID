@@ -3850,7 +3850,7 @@ func _military_validate_placement(item: Dictionary, grid_position: Vector2i) -> 
 		if existing_item.is_empty():
 			continue
 		var raw_position: Variant = installation.get("grid_position", Vector2i.ZERO)
-		var existing_position := raw_position if raw_position is Vector2i else Vector2i.ZERO
+		var existing_position: Vector2i = raw_position if raw_position is Vector2i else Vector2i.ZERO
 		var existing_cells := MilitaryBaseLayout.footprint_cells(existing_position, existing_item.get("footprint", Vector2i.ONE))
 		if MilitaryBaseLayout.footprints_overlap(candidate_cells, existing_cells):
 			return {"ok": false, "reason": "military_footprint_overlap"}
