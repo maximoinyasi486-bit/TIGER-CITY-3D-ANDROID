@@ -33,8 +33,8 @@ func _capture_catalogue_thumbnails() -> void:
 	for child in grid.get_children():
 		if child is Control and str(child.name).begins_with("BuildingCard_"):
 			cards.append(child as Control)
-	if cards.size() != BuildingCatalogCount():
-		push_error("Building catalogue audit failed: expected %d cards, found %d" % [BuildingCatalogCount(), cards.size()])
+	if cards.size() != _building_catalog_count():
+		push_error("Building catalogue audit failed: expected %d cards, found %d" % [_building_catalog_count(), cards.size()])
 		quit(1)
 		return
 
@@ -86,5 +86,5 @@ func _capture_catalogue_thumbnails() -> void:
 	quit(0)
 
 
-func BuildingCatalogCount() -> int:
+func _building_catalog_count() -> int:
 	return BuildingCatalog.CATALOG.size()
