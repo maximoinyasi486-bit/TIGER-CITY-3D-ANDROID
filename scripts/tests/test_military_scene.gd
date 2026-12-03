@@ -29,12 +29,15 @@ func _run_scene_test() -> void:
 	if not _check(game.find_child("MilitaryDeploy", true, false) != null, "Deploy action must be present"):
 		return
 	var military_grid := game.find_child("MilitaryCatalogue", true, false) as GridContainer
-	if not _check(military_grid != null and military_grid.get_child_count() == 7, "All seven available military models must have catalogue cards"):
+	if not _check(military_grid != null and military_grid.get_child_count() == 8, "All seven available military models must have catalogue cards"):
 		return
 	for card in military_grid.get_children():
 		var thumbnail_root := card.find_child("MilitaryThumbnailRoot", true, false)
 		if not _check(thumbnail_root != null and _count_meshes(thumbnail_root) > 0, "Every catalogue card must render its own imported GLB thumbnail: " + card.name):
 			return
+	var ural_entry: Dictionary = MilitaryCatalog.get_unit("ural_4320_support")
+	if not _check(ural_entry.get("model_path", "") == "res://assets/models/military/vehicles/ural_4320.glb", "Ural catalog preview and deployed model must resolve the same GLB path"):
+		return
 	var catalog_script := load("res://scripts/military_catalog.gd")
 	if not _check(catalog_script.validate_catalog().is_empty(), "Every available military entry must have a real source model"):
 		return

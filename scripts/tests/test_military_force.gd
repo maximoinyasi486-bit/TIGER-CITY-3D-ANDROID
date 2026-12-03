@@ -13,10 +13,12 @@ func _initialize() -> void:
 
 func _test_catalog_integrity_and_unlocks() -> void:
 	assert(MilitaryCatalog.validate_catalog().is_empty(), str(MilitaryCatalog.validate_catalog()))
-	assert(MilitaryCatalog.entries().size() == 7)
+	assert(MilitaryCatalog.entries().size() == 8)
 	assert(MilitaryCatalog.entries_for_branch("Artillery").size() == 4)
 	assert(MilitaryCatalog.is_unlocked("m777_howitzer", 7))
 	assert(not MilitaryCatalog.is_unlocked("m1a2_abrams", 7))
+	assert(MilitaryCatalog.is_unlocked("ural_4320_support", 5))
+	assert(MilitaryCatalog.get_unit("ural_4320_support").model_path == "res://assets/models/military/vehicles/ural_4320.glb")
 	assert(not MilitaryCatalog.is_unlocked("unknown_unit", 50))
 
 func _test_recruitment_costs_and_locks() -> void:
