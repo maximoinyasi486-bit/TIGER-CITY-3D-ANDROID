@@ -2697,6 +2697,11 @@ func _rebuild_canal_water_surface() -> void:
 		return
 	var previous := city_items.get_node_or_null("CanalWaterNetworkSurface")
 	if is_instance_valid(previous):
+		# Detach immediately before queue_free(). A queued node remains in the
+		# SceneTree until the frame ends; adding a replacement with the same name
+		# during that window can cause Godot to rename the new node and make the
+		# visual audit's exact-path lookup miss the live mesh.
+		city_items.remove_child(previous)
 		previous.queue_free()
 
 	# Build a deterministic indexed ArrayMesh directly. SurfaceTool's
