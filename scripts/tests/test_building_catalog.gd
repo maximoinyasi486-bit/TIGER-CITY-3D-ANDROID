@@ -101,7 +101,7 @@ func _test_maritime_catalogues() -> void:
 	assert(sailing.get("model", "") == "assets/models/maritime/dutch_ship_medium/dutch_ship_medium.gltf")
 	assert(ResourceLoader.exists("res://assets/models/maritime/dutch_ship_medium/dutch_ship_medium.gltf"),
 		"Imported Dutch Ship Medium glTF must be available after Godot import")
-	assert(ResourceLoader.exists("res://assets/models/maritime/dutch_ship_medium/dutch_ship_medium.bin"),
+	assert(FileAccess.file_exists("res://assets/models/maritime/dutch_ship_medium/dutch_ship_medium.bin"),
 		"Dutch Ship Medium geometry buffer must be present")
 	for texture_name in [
 		"dutch_ship_medium_hull_diff_1k.jpg", "dutch_ship_medium_hull_nor_gl_1k.jpg",
