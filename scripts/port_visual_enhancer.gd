@@ -8,10 +8,16 @@ func _ready() -> void:
 
 func _on_node_added(node: Node) -> void:
 	if node is Node3D:
-		call_deferred("_try_enhance_port", node)
+		# Pass a stable ID through deferred dispatch; Godot 4.4 can fail to marshal
+		# a typed Node3D signal argument back through Variant as an Object.
+		call_deferred("_try_enhance_port", node.get_instance_id())
 
-func _try_enhance_port(node: Node3D) -> void:
-	if not is_instance_valid(node) or _enhanced_nodes.has(node.get_instance_id()):
+func _try_enhance_port(instance_id: int) -> void:
+	var candidate: Object = instance_from_id(instance_id)
+	if not is_instance_valid(candidate) or not candidate is Node3D:
+		return
+	var node := candidate as Node3D
+	if _enhanced_nodes.has(instance_id):
 		return
 	var kind := str(node.get_meta("port_kind", ""))
 	if kind.is_empty() and node.name == "Harbor":
