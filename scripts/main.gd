@@ -2911,6 +2911,58 @@ func _add_catalogue_identity_geometry(root: Node3D, kind: String, floors: int, p
 	var glass := _material(Color(0.045, 0.22, 0.30), 0.42, 0.18)
 	var accent := _material(paint.lightened(0.2), 0.22, 0.48)
 	var top := maxf(2.8, float(floors) * 2.35)
+	# Distinct silhouettes for catalogue entries that intentionally share a
+	# broad architectural family. These are functional architectural features,
+	# not arbitrary colour-only markers.
+	match kind:
+		"residential":
+			_box_material(root, Vector3(5.9, 0.24, 1.15), Vector3(0, 2.25, 0), accent)
+			_box_material(root, Vector3(1.05, 1.0, 0.16), Vector3(-1.65, 1.05, -2.72), glass)
+			_box_material(root, Vector3(1.05, 1.0, 0.16), Vector3(1.65, 1.05, -2.72), glass)
+		"residential_bungalow":
+			_box_material(root, Vector3(6.1, 0.18, 5.8), Vector3(0, 2.5, 0), accent)
+			_box_material(root, Vector3(0.18, 1.15, 0.18), Vector3(2.35, 1.0, 2.1), metal)
+		"residential_cottage":
+			var cottage_roof := PrismMesh.new()
+			cottage_roof.size = Vector3(6.2, 1.65, 5.8)
+			var cottage_roof_node := MeshInstance3D.new()
+			cottage_roof_node.mesh = cottage_roof
+			cottage_roof_node.position = Vector3(0, 2.85, 0)
+			cottage_roof_node.material_override = accent
+			root.add_child(cottage_roof_node)
+			_box_material(root, Vector3(0.7, 1.0, 0.16), Vector3(0, 1.0, -2.75), glass)
+		"residential_villa":
+			_box_material(root, Vector3(6.5, 0.22, 6.5), Vector3(0, 2.6, 0), accent)
+			_box_material(root, Vector3(1.4, 1.3, 1.4), Vector3(1.8, 1.0, 1.8), glass)
+		"residential_townhouse":
+			for bay in range(3):
+				_box_material(root, Vector3(1.45, 0.2, 5.5), Vector3(-1.8 + float(bay) * 1.8, 3.4, 0), accent)
+		"residential_midrise":
+			_box_material(root, Vector3(6.3, 0.3, 1.0), Vector3(0, top + 0.2, 0), accent)
+		"residential_walkup":
+			for balcony in range(4):
+				_box_material(root, Vector3(1.0, 0.16, 0.7), Vector3(2.85, 0.9 + float(balcony) * 1.15, 0), accent)
+		"residential_highrise":
+			_box_material(root, Vector3(1.0, 2.2, 1.0), Vector3(0, top + 1.1, 0), metal)
+		"residential_luxury_tower":
+			_box_material(root, Vector3(2.1, 0.3, 2.1), Vector3(0, top + 0.35, 0), accent)
+			_box_material(root, Vector3(0.22, 2.8, 0.22), Vector3(0, top + 1.7, 0), glass)
+		"residential_sky_garden":
+			_box_material(root, Vector3(6.2, 0.24, 2.2), Vector3(0, top * 0.58, 0), accent)
+			_box_material(root, Vector3(0.28, 2.0, 0.28), Vector3(-2.2, top + 1.0, 0), metal)
+		"education_secondary":
+			_box_material(root, Vector3(5.9, 0.22, 1.4), Vector3(0, 3.5, 0), accent)
+		"education_college":
+			for wing in [-1, 1]:
+				_box_material(root, Vector3(1.0, 3.2, 1.0), Vector3(float(wing) * 2.5, 1.8, 0), accent)
+		"university":
+			_box_material(root, Vector3(2.1, 2.4, 0.5), Vector3(0, 1.5, -2.7), accent)
+			_box_material(root, Vector3(0.22, 3.4, 0.22), Vector3(0, 3.4, 0), metal)
+		"hospital":
+			_box_material(root, Vector3(1.4, 0.5, 0.18), Vector3(0, 3.0, -2.9), accent)
+		"clinic":
+			_box_material(root, Vector3(0.65, 1.7, 0.18), Vector3(0, 1.6, -2.9), accent)
+			_box_material(root, Vector3(1.7, 0.55, 0.18), Vector3(0, 1.6, -2.9), accent)
 	match kind:
 		"industrial", "industrial_warehouse", "industrial_food", "industrial_textile", "industrial_advanced", "industrial_auto", "industrial_refinery", "industrial_research":
 			var count := 2 if kind in ["industrial_food", "industrial_refinery"] else 1
