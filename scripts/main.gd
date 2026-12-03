@@ -2699,8 +2699,13 @@ func _rebuild_canal_water_surface() -> void:
 	if is_instance_valid(previous):
 		previous.queue_free()
 
-	var surface := SurfaceTool.new()
-	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# Build a deterministic indexed ArrayMesh directly. SurfaceTool's
+	# index/generate_normals sequence can commit an empty surface in headless
+	# imports when all canal quads are submitted as duplicated triangle vertices.
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var indices := PackedInt32Array()
 	var segment_count := 0
 	const HALF_WIDTH := 1.425
 	const HALF_LENGTH := GRID * 0.5
@@ -2714,27 +2719,36 @@ func _rebuild_canal_water_surface() -> void:
 			Vector3(HALF_WIDTH, 0.0, -HALF_LENGTH),
 			Vector3(HALF_WIDTH, 0.0, HALF_LENGTH)
 		]
-		var world_points: Array[Vector3] = []
+		var base_index := vertices.size()
 		for corner in corners:
-			var point: Vector3 = canal.global_transform * corner
-			point.y = canal.global_position.y + 0.13
-			world_points.append(city_items.to_local(point))
-		var uv_scale := 0.25
-		# Identical world-space UVs and shared vertices keep the traveling wave
-		# phase continuous across straight runs, bends and T-junctions.
-		for index in [0, 1, 2, 2, 1, 3]:
-			var point: Vector3 = world_points[index]
-			surface.set_normal(Vector3.UP)
-			surface.set_uv(Vector2(point.x, point.z) * uv_scale)
-			surface.add_vertex(point)
+			var world_point: Vector3 = canal.global_transform * corner
+			world_point.y = canal.global_position.y + 0.13
+			var local_point := city_items.to_local(world_point)
+			vertices.append(local_point)
+			normals.append(Vector3.UP)
+			# World-aligned UVs preserve wave phase across adjacent canal tiles.
+			uvs.append(Vector2(world_point.x, world_point.z) * 0.25)
+		indices.append_array(PackedInt32Array([
+			base_index, base_index + 1, base_index + 2,
+			base_index + 2, base_index + 1, base_index + 3
+		]))
 		segment_count += 1
 	if segment_count == 0:
 		return
-	surface.index()
-	surface.generate_normals()
+	var mesh_arrays: Array = []
+	mesh_arrays.resize(Mesh.ARRAY_MAX)
+	mesh_arrays[Mesh.ARRAY_VERTEX] = vertices
+	mesh_arrays[Mesh.ARRAY_NORMAL] = normals
+	mesh_arrays[Mesh.ARRAY_TEX_UV] = uvs
+	mesh_arrays[Mesh.ARRAY_INDEX] = indices
+	var canal_mesh := ArrayMesh.new()
+	canal_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, mesh_arrays)
+	if canal_mesh.get_surface_count() < 1:
+		push_error("Canal water mesh build failed: segments=%d vertices=%d indices=%d" % [segment_count, vertices.size(), indices.size()])
+		return
 	var water := MeshInstance3D.new()
 	water.name = "CanalWaterNetworkSurface"
-	water.mesh = surface.commit()
+	water.mesh = canal_mesh
 	var water_material := ShaderMaterial.new()
 	water_material.shader = preload("res://shaders/canal_water.gdshader")
 	water_material.set_shader_parameter("deep_water", Color(0.012, 0.075, 0.105, 1.0))
@@ -3997,8 +4011,7 @@ func _update_traffic(delta: float) -> void:
 				var other_from: Vector3 = road_network[other_current]
 				var other_to: Vector3 = road_network[other_next]
 				other_direction = (other_to - other_from).normalized()
-			var same_flow := direction.dot(other_direction) > 0.72
-			# Opposing lanes must not brake one another: only apply headway to
+			var same_flow := direction.dot(other_direction) > 0.72			# Opposing lanes must not brake one another: only apply headway to
 			# vehicles travelling in the same direction and occupying the same lane.
 			if same_flow and forward_gap > 0.0 and forward_gap < safe_gap and lateral_gap < 1.45:
 				speed = 0.0
