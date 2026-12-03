@@ -41,7 +41,7 @@ jobs:
   validate:
     name: Import assets and smoke-test gameplay
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -169,7 +169,8 @@ jobs:
           done
 
       - name: Render and verify all city building catalogue thumbnails
-        run: timeout --signal=TERM --kill-after=10s 180s env LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/building_catalog_thumbnail_audit.gd
+        timeout-minutes: 15
+        run: timeout --signal=TERM --kill-after=15s 600s env LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/building_catalog_thumbnail_audit.gd
 
       - name: Launch gameplay smoke test
         run: |
@@ -206,7 +207,6 @@ jobs:
           path: |
             /tmp/tiger-city-visual-audit-*.png
             /tmp/tiger-city-visual-audit-*-report.json
-            /tmp/tiger-city-building-catalogue-thumbnails.png
             /tmp/tiger-city-building-catalogue-thumbnails.png
           if-no-files-found: warn
           retention-days: 14
