@@ -90,8 +90,8 @@ func _capture_military_catalogue() -> void:
 	for expected_name in EXPECTED:
 		if not found.has(expected_name):
 			push_error("MILITARY_AUDIT_FAIL: missing catalogue model " + expected_name + " found=" + str(found))
-		quit(1)
-		return
+			quit(1)
+			return
 	for frame in range(8):
 		await process_frame
 		await RenderingServer.frame_post_draw
