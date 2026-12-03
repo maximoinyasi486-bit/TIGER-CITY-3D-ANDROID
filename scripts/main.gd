@@ -3450,7 +3450,7 @@ func _update_traffic(delta: float) -> void:
 
 func _update_military_units(delta: float) -> void:
 	var roster: Array = military_state.get("roster", [])
-	var changed := false
+	var order_completed := false
 	for index in range(roster.size()):
 		var unit: Dictionary = roster[index]
 		if str(unit.get("status", "")) != "deployed":
@@ -3474,15 +3474,16 @@ func _update_military_units(delta: float) -> void:
 		unit["z"] = unit_node.position.z
 		if Vector2(unit_node.position.x, unit_node.position.z).distance_to(Vector2(target_x, target_z)) < 0.45:
 			unit["order"] = "hold"
+			order_completed = true
 		roster[index] = unit
-		changed = true
 		for placed_index in range(placed_items.size()):
 			if str(placed_items[placed_index].get("military_instance_id", "")) == instance_id:
 				placed_items[placed_index]["x"] = unit_node.position.x
 				placed_items[placed_index]["z"] = unit_node.position.z
 	military_state["roster"] = roster
-	if changed:
+	if order_completed:
 		_refresh_military_roster()
+		_save_city(false)
 
 func _process(delta: float) -> void:
 	_update_military_units(delta)
