@@ -32,6 +32,7 @@ func _run_deployment_audit() -> void:
 		push_error("MILITARY_DEPLOY_AUDIT_FAIL: city_items missing")
 		quit(1)
 		return
+	var deployed_points: Array[Vector3] = []
 	for index in range(VEHICLES.size()):
 		var entry: Dictionary = VEHICLES[index]
 		var kind := str(entry.kind)
@@ -40,7 +41,11 @@ func _run_deployment_audit() -> void:
 			push_error("MILITARY_DEPLOY_AUDIT_FAIL: selection did not arm placement for " + kind)
 			quit(1)
 			return
-		var point := Vector3(float(index * 12), 0.0, 0.0)
+		var point := _find_valid_deployment_point(game, deployed_points)
+		if point == Vector3.INF:
+			push_error("MILITARY_DEPLOY_AUDIT_FAIL: no valid empty flat plot for " + kind)
+			quit(1)
+			return
 		game.call("_place_item", kind, point)
 		var deployed: Node3D = null
 		for child in city_items.get_children():
@@ -48,7 +53,7 @@ func _run_deployment_audit() -> void:
 				deployed = child
 				break
 		if deployed == null:
-			push_error("MILITARY_DEPLOY_AUDIT_FAIL: placement flow did not create " + kind)
+			push_error("MILITARY_DEPLOY_AUDIT_FAIL: placement flow did not create " + kind + " at " + str(point))
 			quit(1)
 			return
 		var model_meshes := _count_mesh_instances(deployed)
@@ -56,6 +61,7 @@ func _run_deployment_audit() -> void:
 			push_error("MILITARY_DEPLOY_AUDIT_FAIL: deployed model has no meshes for " + kind)
 			quit(1)
 			return
+		deployed_points.append(point)
 		print("MILITARY_DEPLOY_MODEL name=", entry.name, " kind=", kind, " mesh_count=", model_meshes, " position=", deployed.position)
 		for frame in range(6):
 			await process_frame
@@ -69,6 +75,31 @@ func _run_deployment_audit() -> void:
 		print("MILITARY_DEPLOY_SCREENSHOT ", output)
 	print("MILITARY_DEPLOY_AUDIT_PASS deployed=7")
 	quit(0)
+
+func _find_valid_deployment_point(game: Node, previous: Array[Vector3]) -> Vector3:
+	# Search the live map rather than assuming (0, 0) is free: the starting
+	# district and its road network already occupy several central grid cells.
+	for ring in range(0, 24):
+		for x_cell in range(-24, 25):
+			for z_cell in range(-24, 25):
+				if maxi(absi(x_cell), absi(z_cell)) != ring:
+					continue
+				var point := Vector3(float(x_cell * 4), 0.0, float(z_cell * 4))
+				var key := str(game.call("_cell_key", point))
+				if (game.get("occupied") as Dictionary).has(key):
+					continue
+				if bool(game.call("_has_road_clearance", point)):
+					continue
+				if float(game.call("_terrain_slope", point)) > 0.02:
+					continue
+				var too_close := false
+				for used in previous:
+					if Vector2(point.x, point.z).distance_to(Vector2(used.x, used.z)) < 12.0:
+						too_close = true
+						break
+				if not too_close:
+					return point
+	return Vector3.INF
 
 func _count_mesh_instances(node: Node) -> int:
 	var total := 1 if node is MeshInstance3D and (node as MeshInstance3D).mesh != null else 0
