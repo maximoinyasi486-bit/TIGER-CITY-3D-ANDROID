@@ -1547,11 +1547,25 @@ func _show_military_catalogue() -> void:
 func _mount_military_preview(view: SubViewport, model_path: String) -> void:
 	for child in view.get_children():
 		child.queue_free()
+	# A SubViewport normally inherits the game's World3D. That exposed the
+	# city buildings behind the catalogue model and made every thumbnail look
+	# like the city. Give each vehicle preview a private, model-only world.
+	view.own_world_3d = true
 	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	view.msaa_3d = Viewport.MSAA_2X
 	var root := Node3D.new()
 	root.name = "MilitaryPreviewRoot"
 	view.add_child(root)
+	var preview_environment := Environment.new()
+	preview_environment.background_mode = Environment.BG_COLOR
+	preview_environment.background_color = Color(0.075, 0.095, 0.125, 1.0)
+	preview_environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	preview_environment.ambient_light_color = Color(0.72, 0.76, 0.82)
+	preview_environment.ambient_light_energy = 0.8
+	preview_environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	var preview_world_environment := WorldEnvironment.new()
+	preview_world_environment.environment = preview_environment
+	root.add_child(preview_world_environment)
 	var packed := load(model_path) as PackedScene
 	if packed == null:
 		push_warning("Military preview could not load: " + model_path)
@@ -1563,7 +1577,8 @@ func _mount_military_preview(view: SubViewport, model_path: String) -> void:
 	root.add_child(model)
 	var bounds := _collect_preview_bounds(model)
 	if bounds.size.length() < 0.01:
-		bounds = AABB(Vector3(-1, 0, -1), Vector3(2, 2, 2))
+		push_warning("Military preview contains no measurable mesh bounds: " + model_path)
+		return
 	var center := bounds.get_center()
 	var extent := bounds.size
 	var radius := maxf(extent.length() * 0.5, 1.0)
