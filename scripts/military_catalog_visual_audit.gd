@@ -55,6 +55,7 @@ func _capture_military_catalogue() -> void:
 		quit(1)
 		return
 	var found: Array[String] = []
+	var preview_signatures: Dictionary = {}
 	for card in catalogue.get_children():
 		if card is PanelContainer:
 			card.custom_minimum_size = Vector2(0, 108)
@@ -87,6 +88,18 @@ func _capture_military_catalogue() -> void:
 		if model_node == null:
 			continue
 		var mesh_count := _count_mesh_instances(model_node)
+		await RenderingServer.frame_post_draw
+		var preview_image := preview_view.get_texture().get_image()
+		if preview_image.is_empty():
+			push_error("MILITARY_AUDIT_FAIL: rendered preview image is empty for " + str(card.name))
+			quit(1)
+			return
+		var preview_signature := str(preview_image.get_data().hash())
+		if preview_signatures.has(preview_signature):
+			push_error("MILITARY_AUDIT_FAIL: visually identical preview for " + str(card.name) + " and " + str(preview_signatures[preview_signature]))
+			quit(1)
+			return
+		preview_signatures[preview_signature] = str(card.name)
 		var details := card_row.get_child(1) as VBoxContainer
 		var model_name := str(details.get_child(0).text) if details != null and details.get_child_count() > 0 else ""
 		if mesh_count < 1:
@@ -94,7 +107,7 @@ func _capture_military_catalogue() -> void:
 			quit(1)
 			return
 		found.append(model_name)
-		print("MILITARY_AUDIT_MODEL name=", model_name, " mesh_count=", mesh_count)
+		print("MILITARY_AUDIT_MODEL name=", model_name, " mesh_count=", mesh_count, " preview_signature=", preview_signature)
 	if found.size() != EXPECTED.size():
 		push_error("MILITARY_AUDIT_FAIL: expected 7 model previews, found " + str(found.size()) + " names=" + str(found))
 		quit(1)
@@ -118,7 +131,7 @@ func _capture_military_catalogue() -> void:
 		push_error("MILITARY_AUDIT_FAIL: could not save screenshot " + str(result))
 		quit(1)
 		return
-	print("MILITARY_AUDIT_PASS models=", found.size(), " screenshot=", output, " size=", screenshot.get_size())
+	print("MILITARY_AUDIT_PASS models=", found.size(), " distinct_previews=", preview_signatures.size(), " screenshot=", output, " size=", screenshot.get_size())
 	quit(0)
 
 func _count_mesh_instances(node: Node) -> int:
