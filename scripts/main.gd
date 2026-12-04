@@ -21,6 +21,7 @@ const RailTimetable = preload("res://scripts/rail_timetable.gd")
 const BuildingCatalog = preload("res://scripts/building_catalog.gd")
 const ShipCatalog = preload("res://scripts/ship_catalog.gd")
 const ShipNavigation = preload("res://scripts/ship_navigation_service.gd")
+const CoastalAssetFactory = preload("res://scripts/coastal_asset_factory.gd")
 const PLOT_SIZE := 8.0
 const PLOT_PRICE := 3500
 
@@ -209,6 +210,8 @@ func _setup_world() -> void:
 	add_child(city_items)
 	_create_terrain_mesh()
 	_create_ocean_water()
+	var coastal_assets := CoastalAssetFactory.create_coastal_set()
+	city_items.add_child(coastal_assets)
 	_create_terrain_rock_assets()
 	_create_terrain_vegetation()
 	# Do not place a fixed-height curb along the city perimeter: the terrain
