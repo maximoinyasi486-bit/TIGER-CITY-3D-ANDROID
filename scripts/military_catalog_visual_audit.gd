@@ -94,7 +94,7 @@ func _capture_military_catalogue() -> void:
 			push_error("MILITARY_AUDIT_FAIL: rendered preview image is empty for " + str(card.name))
 			quit(1)
 			return
-		var preview_signature := str(preview_image.get_data().hash())
+		var preview_signature := str(hash(preview_image.get_data()))
 		if preview_signatures.has(preview_signature):
 			push_error("MILITARY_AUDIT_FAIL: visually identical preview for " + str(card.name) + " and " + str(preview_signatures[preview_signature]))
 			quit(1)
