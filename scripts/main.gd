@@ -20,6 +20,7 @@ const RailPassengers = preload("res://scripts/rail_passengers.gd")
 const RailTimetable = preload("res://scripts/rail_timetable.gd")
 const BuildingCatalog = preload("res://scripts/building_catalog.gd")
 const ShipCatalog = preload("res://scripts/ship_catalog.gd")
+const MilitaryCatalog = preload("res://scripts/military_catalog.gd")
 const ShipNavigation = preload("res://scripts/ship_navigation_service.gd")
 const PLOT_SIZE := 8.0
 const PLOT_PRICE := 3500
@@ -1103,6 +1104,12 @@ func _setup_ui() -> void:
 	industry_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	industry_tab.pressed.connect(_show_industries_catalogue)
 	catalogue_tabs.add_child(industry_tab)
+	var military_tab := Button.new()
+	military_tab.name = "MilitaryCatalogueTab"
+	military_tab.text = "🛡 MILITARY"
+	military_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	military_tab.pressed.connect(_show_military_catalogue)
+	catalogue_tabs.add_child(military_tab)
 	var ships_tab := Button.new()
 	ships_tab.name = "ShipsCatalogueTab"
 	ships_tab.text = "🚢 SHIPS"
@@ -1466,6 +1473,198 @@ func _show_industries_catalogue() -> void:
 	_set_status("Industry catalogue: %d of %d factories unlocked at city level %d." % [mini(8, maxi(0, player_level - 1) / 2 + 1), 8, player_level])
 
 
+func _show_military_catalogue() -> void:
+	industry_catalogue_active = false
+	if not is_instance_valid(build_scroll):
+		return
+	for child in build_scroll.get_children():
+		if child == build_grid:
+			build_grid.visible = false
+		else:
+			child.queue_free()
+	var catalogue := VBoxContainer.new()
+	catalogue.name = "MilitaryCatalogue"
+	catalogue.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	build_scroll.add_child(catalogue)
+	var intro := Label.new()
+	intro.text = "MILITARY VEHICLE DEPOT • 7 IMPORTED 3D MODELS\\nChoose a vehicle to inspect its live 3D preview, then tap an owned plot to deploy it at your base."
+	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	catalogue.add_child(intro)
+	for entry in MilitaryCatalog.entries():
+		var kind := str(entry.kind)
+		var model_path := "res://" + str(entry.model)
+		var model_available := ResourceLoader.exists(model_path)
+		var unlocked := creative_mode or player_level >= int(entry.level)
+		var card := PanelContainer.new()
+		card.custom_minimum_size = Vector2(0, 142)
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_style_catalogue_card(card, model_available and unlocked)
+		catalogue.add_child(card)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		card.add_child(row)
+		var thumb := SubViewportContainer.new()
+		thumb.custom_minimum_size = Vector2(112, 120)
+		thumb.stretch = true
+		row.add_child(thumb)
+		var view := SubViewport.new()
+		view.size = Vector2i(224, 240)
+		view.transparent_bg = false
+		view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		thumb.add_child(view)
+		if model_available:
+			_mount_military_preview(view, model_path)
+		var details := VBoxContainer.new()
+		details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(details)
+		var title := Label.new()
+		title.text = str(entry.name)
+		title.add_theme_font_size_override("font_size", 14)
+		details.add_child(title)
+		var role := Label.new()
+		role.text = str(entry.role)
+		role.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		details.add_child(role)
+		var status := Label.new()
+		if not model_available:
+			status.text = "MODEL FILE MISSING"
+		elif not unlocked:
+			status.text = "LOCKED • CITY LEVEL %d" % int(entry.level)
+		else:
+			status.text = "READY • %d COINS" % int(entry.cost)
+		status.add_theme_color_override("font_color", Color(0.48, 0.92, 0.68) if model_available and unlocked else Color(0.95, 0.65, 0.36))
+		details.add_child(status)
+		var select_button := Button.new()
+		select_button.text = "SELECT & DEPLOY"
+		select_button.disabled = not (model_available and unlocked)
+		select_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		select_button.pressed.connect(_on_build_tool_selected.bind(kind))
+		details.add_child(select_button)
+		if not model_available or not unlocked:
+			card.modulate = Color(0.52, 0.52, 0.52, 0.86)
+	_set_status("Military catalogue: 7 vehicle models listed; select an unlocked model to preview and deploy.")
+
+func _mount_military_preview(view: SubViewport, model_path: String) -> void:
+	for child in view.get_children():
+		child.queue_free()
+	# A SubViewport normally inherits the game's World3D. That exposed the
+	# city buildings behind the catalogue model and made every thumbnail look
+	# like the city. Give each vehicle preview a private, model-only world.
+	view.own_world_3d = true
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	view.msaa_3d = Viewport.MSAA_2X
+	var root := Node3D.new()
+	root.name = "MilitaryPreviewRoot"
+	view.add_child(root)
+	var preview_environment := Environment.new()
+	preview_environment.background_mode = Environment.BG_COLOR
+	preview_environment.background_color = Color(0.075, 0.095, 0.125, 1.0)
+	preview_environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	preview_environment.ambient_light_color = Color(0.72, 0.76, 0.82)
+	preview_environment.ambient_light_energy = 0.8
+	preview_environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	var preview_world_environment := WorldEnvironment.new()
+	preview_world_environment.environment = preview_environment
+	root.add_child(preview_world_environment)
+	var packed := load(model_path) as PackedScene
+	if packed == null:
+		push_warning("Military preview could not load: " + model_path)
+		return
+	var model := packed.instantiate() as Node3D
+	if model == null:
+		push_warning("Military preview root is not Node3D: " + model_path)
+		return
+	root.add_child(model)
+	var bounds := _collect_preview_bounds(model)
+	if bounds.size.length() < 0.01:
+		push_warning("Military preview contains no measurable mesh bounds: " + model_path)
+		return
+	var center := bounds.get_center()
+	var extent := bounds.size
+	var radius := maxf(extent.length() * 0.5, 1.0)
+	# Center each imported asset and use a distinct three-quarter view so
+	# tanks, artillery, launchers and support vehicles are easy to tell apart.
+	var pivot := Node3D.new()
+	pivot.name = "MilitaryPreviewModelPivot"
+	root.remove_child(model)
+	root.add_child(pivot)
+	pivot.add_child(model)
+	model.position -= center
+	var preview_yaw := {
+		"type_m1a2": -24.0,
+		"type_m109a6": 18.0,
+		"type_m777": -42.0,
+		"type_pac3": 32.0,
+		"type_hq9": 8.0,
+		"type_phl03": -12.0,
+		"type_plz05": 42.0
+	}
+	var model_key := model_path.get_file().get_basename()
+	pivot.rotation_degrees.y = float(preview_yaw.get(model_key, 22.0))
+	var cam := Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.size = maxf(maxf(extent.x, extent.y), extent.z) * 1.2
+	cam.position = Vector3(radius * 1.35, radius * 0.9, radius * 1.65)
+	cam.near = 0.01
+	cam.far = maxf(300.0, radius * 12.0)
+	root.add_child(cam)
+	# Node3D.look_at() requires the camera to be inside the active scene tree.
+	# Calling it before add_child leaves the camera at its default orientation,
+	# causing different military assets to render as identical preview images.
+	cam.look_at(Vector3.ZERO, Vector3.UP)
+	cam.current = true
+	var light := DirectionalLight3D.new()
+	light.rotation_degrees = Vector3(-48, -32, 0)
+	light.light_energy = 1.6
+	root.add_child(light)
+	var fill := OmniLight3D.new()
+	fill.position = Vector3(-radius, radius * 1.4, radius)
+	fill.light_energy = 0.8
+	fill.omni_range = radius * 5.0
+	root.add_child(fill)
+
+func _build_military_vehicle(root: Node3D, kind: String) -> void:
+	var entry := MilitaryCatalog.get_entry(kind)
+	var model_path := "res://" + str(entry.get("model", ""))
+	if model_path.is_empty() or not ResourceLoader.exists(model_path):
+		push_error("Military model resource missing: " + model_path)
+		return
+	var packed := load(model_path) as PackedScene
+	if packed == null:
+		push_error("Military model could not be imported as PackedScene: " + model_path)
+		return
+	var model := packed.instantiate() as Node3D
+	if model == null:
+		push_error("Military model root is not Node3D: " + model_path)
+		return
+	root.add_child(model)
+	_fit_military_model(model, 5.2)
+	root.set_meta("military_vehicle", true)
+	root.set_meta("military_kind", kind)
+	root.set_meta("military_name", str(entry.get("name", kind)))
+
+func _fit_military_model(model: Node3D, max_footprint: float) -> void:
+	var bounds := AABB()
+	var has_bounds := false
+	var pending: Array[Node] = [model]
+	while not pending.is_empty():
+		var current: Node = pending.pop_back()
+		if current is MeshInstance3D:
+			var mesh_node := current as MeshInstance3D
+			if mesh_node.mesh != null:
+				var relative := model.global_transform.affine_inverse() * mesh_node.global_transform
+				var local_bounds: AABB = relative * mesh_node.get_aabb()
+				bounds = local_bounds if not has_bounds else bounds.merge(local_bounds)
+				has_bounds = true
+		for child in current.get_children():
+			pending.append(child)
+	if not has_bounds or bounds.size.length() < 0.001:
+		return
+	var footprint := maxf(bounds.size.x, bounds.size.z)
+	var scale_factor := max_footprint / maxf(footprint, 0.001)
+	model.scale = Vector3.ONE * scale_factor
+	model.position = Vector3(-bounds.get_center().x * scale_factor, -bounds.position.y * scale_factor, -bounds.get_center().z * scale_factor)
+
 func _show_ships_catalogue() -> void:
 	industry_catalogue_active = false
 	if not is_instance_valid(build_scroll):
@@ -1626,6 +1825,13 @@ func _asset_scene_path(kind: String) -> String:
 		"train_passenger": return "res://assets/models/transit_real/train.commuter.glb"
 		"train_freight": return "res://assets/models/transit_real/train.double.glb"
 		"train_metro": return "res://assets/models/transit_real/metro.car.glb"
+		"military_m1a2": return "res://assets/models/military/vehicles/type_m1a2.glb"
+		"military_m109a6": return "res://assets/models/military/vehicles/type_m109a6.glb"
+		"military_m777": return "res://assets/models/military/vehicles/type_m777.glb"
+		"military_pac3": return "res://assets/models/military/vehicles/type_pac3.glb"
+		"military_hq9": return "res://assets/models/military/vehicles/type_hq9.glb"
+		"military_phl03": return "res://assets/models/military/vehicles/type_phl03.glb"
+		"military_plz05": return "res://assets/models/military/vehicles/type_plz05.glb"
 		_:
 			if CITY_ASSET_SCENES.has(kind):
 				return ""
@@ -1633,6 +1839,11 @@ func _asset_scene_path(kind: String) -> String:
 
 func _show_asset_preview(kind: String) -> void:
 	if not is_instance_valid(preview_subviewport):
+		return
+	if kind.begins_with("military_"):
+		var military_entry := MilitaryCatalog.get_entry(kind)
+		asset_preview_title.text = str(military_entry.get("name", kind)).to_upper() + " • MILITARY 3D PREVIEW"
+		_mount_military_preview(preview_subviewport, "res://" + str(military_entry.get("model", "")))
 		return
 	for child in preview_subviewport.get_children():
 		child.queue_free()
@@ -1919,7 +2130,8 @@ func _place_item(kind: String, point: Vector3) -> void:
 		_set_status("Cannot build on or directly beside a road. Leave a clear building setback.")
 		return
 	var catalog_entry := BuildingCatalog.get_entry(kind)
-	var catalog_cost := int(catalog_entry.get("cost", BUILD_COSTS.get(kind, 0)))
+	var military_entry := MilitaryCatalog.get_entry(kind)
+	var catalog_cost := int(catalog_entry.get("cost", military_entry.get("cost", BUILD_COSTS.get(kind, 0))))
 	var cost: int = 0 if creative_mode or free_infrastructure else catalog_cost
 	if money < cost:
 		_play_sound("error")
@@ -1978,6 +2190,13 @@ func _required_level(kind: String) -> int:
 			return 18
 		"power_transformer", "park_fountain":
 			return 25
+		"military_m1a2": return 5
+		"military_m777": return 6
+		"military_m109a6": return 7
+		"military_plz05": return 9
+		"military_phl03": return 10
+		"military_pac3": return 12
+		"military_hq9": return 14
 	return 1
 
 
@@ -2030,6 +2249,8 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 			_build_culvert(root)
 		"station":
 			_build_station(root)
+		"military_m1a2", "military_m109a6", "military_m777", "military_pac3", "military_hq9", "military_phl03", "military_plz05":
+			_build_military_vehicle(root, kind)
 		"hospital", "school", "school_campus", "police", "fire_station", "water_tower", "sewage_plant", "wind_turbine", "container_crane", "excavator", "bus_stop", "park_fountain", "power_transformer":
 			_build_city_asset(root, kind)
 		"residential":
