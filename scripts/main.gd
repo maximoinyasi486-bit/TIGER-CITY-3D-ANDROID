@@ -1588,8 +1588,8 @@ func _mount_military_preview(view: SubViewport, model_path: String) -> void:
 	pivot.rotation_degrees.y = float(preview_yaw.get(model_key, 22.0))
 	var cam := Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
-	cam.size = maxf(maxf(extent.x, extent.y), extent.z) * 1.9
-	cam.position = Vector3(radius * 1.7, radius * 1.15, radius * 2.0)
+	cam.size = maxf(maxf(extent.x, extent.y), extent.z) * 1.2
+	cam.position = Vector3(radius * 1.35, radius * 0.9, radius * 1.65)
 	cam.look_at(Vector3.ZERO, Vector3.UP)
 	cam.near = 0.01
 	cam.far = maxf(300.0, radius * 12.0)
