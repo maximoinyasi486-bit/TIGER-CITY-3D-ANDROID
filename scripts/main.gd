@@ -1605,10 +1605,13 @@ func _mount_military_preview(view: SubViewport, model_path: String) -> void:
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	cam.size = maxf(maxf(extent.x, extent.y), extent.z) * 1.2
 	cam.position = Vector3(radius * 1.35, radius * 0.9, radius * 1.65)
-	cam.look_at(Vector3.ZERO, Vector3.UP)
 	cam.near = 0.01
 	cam.far = maxf(300.0, radius * 12.0)
 	root.add_child(cam)
+	# Node3D.look_at() requires the camera to be inside the active scene tree.
+	# Calling it before add_child leaves the camera at its default orientation,
+	# causing different military assets to render as identical preview images.
+	cam.look_at(Vector3.ZERO, Vector3.UP)
 	cam.current = true
 	var light := DirectionalLight3D.new()
 	light.rotation_degrees = Vector3(-48, -32, 0)
