@@ -2459,7 +2459,8 @@ func _refresh_road_tile_asset(road_node: Node3D, point: Vector3) -> void:
 		return
 	var existing := road_node.get_node_or_null("RoadAssetModel")
 	if is_instance_valid(existing):
-		existing.queue_free()
+		road_node.remove_child(existing)
+		existing.free()
 	var neighbor_count := 0
 	for direction in [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK]:
 		if road_network.has(_cell_key(point + direction * GRID)):
