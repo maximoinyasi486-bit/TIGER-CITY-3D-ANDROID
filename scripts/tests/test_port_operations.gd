@@ -6,14 +6,15 @@ const SAVE_ROOT := "user://port_round_trip_regression"
 const SAVE_PRIMARY := SAVE_ROOT + "/city.json"
 const SAVE_TEMP := SAVE_ROOT + "/city.tmp"
 const SAVE_BACKUP := SAVE_ROOT + "/city.bak"
+var _failed := false
 
 func _initialize() -> void:
 	call_deferred("_run")
 
 func _expect(value: bool, message: String) -> void:
 	if not value:
+		_failed = true
 		push_error("PORT OPERATIONS TEST FAILED: " + message)
-		quit(1)
 
 func _run() -> void:
 	var state := Port.create_state()
@@ -81,4 +82,4 @@ func _run() -> void:
 	_expect(int(capped.cargo_stock) == 100 and int(capped.cargo_overflow) == 60, "cargo unloading must respect installed terminal storage capacity")
 	_expect(int(capped.cargo_revenue) == 500, "port must only earn revenue for cargo actually stored")
 	print("PORT OPERATIONS TESTS: PASS (facility registration, finite warehouse capacity, exclusive docking, cargo overflow, passenger capacity, revenue, departure and save/load round-trip, berth return and cargo state)")
-	quit(0)
+	quit(1 if _failed else 0)
