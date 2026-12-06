@@ -9,10 +9,10 @@ const ASSET_PATHS := {
 	"container_gantry_crane": "res://assets/models/coastal_assets/TIGER_CITY_3D_Assets/Sourced_Models/Port/container-gantry-crane.glb",
 	"lighthouse": "res://assets/models/coastal_assets/TIGER_CITY_3D_Assets/Waterfront/Lighthouse/lighthouse.glb",
 	"cargo_ship": "res://assets/models/coastal_assets/TIGER_CITY_3D_Assets/Waterfront/Ships/cargo_ship.glb",
-	"wooden_pier": "res://assets/models/coastal_assets/TIGER_CITY_3D_Assets/Coastal Area/Harbor/modular_wooden_pier/modular_wooden_pier_1k.gltf",
-	"ocean_buoy": "res://assets/models/coastal_assets/TIGER_CITY_3D_Assets/Coastal Area/Harbor/ocean_buoy/ocean_buoy_1k.gltf",
-	"overhead_crane": "res://assets/models/coastal_assets/TIGER_CITY_3D_Assets/Coastal Area/Port/overhead_crane/overhead_crane_1k.gltf",
-	"shoreline_rocks": "res://assets/models/coastal_assets/TIGER_CITY_3D_Assets/Coastal Area/Shoreline/sand_rocks_small_01/sand_rocks_small_01_1k.gltf"
+	"wooden_pier": "res://assets/models/coastal_assets/TIGER_CITY_3D_Assets/Coastal_Area/Harbor/modular_wooden_pier/modular_wooden_pier_1k.gltf",
+	"ocean_buoy": "res://assets/models/coastal_assets/TIGER_CITY_3D_Assets/Coastal_Area/Harbor/ocean_buoy/ocean_buoy_1k.gltf",
+	"overhead_crane": "res://assets/models/coastal_assets/TIGER_CITY_3D_Assets/Coastal_Area/Port/overhead_crane/overhead_crane_1k.gltf",
+	"shoreline_rocks": "res://assets/models/coastal_assets/TIGER_CITY_3D_Assets/Coastal_Area/Shoreline/sand_rocks_small_01/sand_rocks_small_01_1k.gltf"
 }
 
 static func has_asset(kind: String) -> bool:
