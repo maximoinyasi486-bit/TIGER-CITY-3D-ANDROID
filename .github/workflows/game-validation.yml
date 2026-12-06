@@ -43,7 +43,7 @@ jobs:
     name: Import assets and smoke-test gameplay
     runs-on: ubuntu-24.04
     # First-time GLB imports can take longer than the former 15-minute ceiling.
-    timeout-minutes: 90
+    timeout-minutes: 140
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -59,8 +59,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .godot
-          key: godot-import-v1-${{ runner.os }}-${{ hashFiles('project.godot', '**/*.import', 'assets/**/*.glb', 'assets/**/*.gltf', 'assets/**/*.png', 'assets/**/*.jpg', 'assets/**/*.tres') }}
+          key: godot-import-v2-${{ runner.os }}-${{ hashFiles('project.godot', '**/*.import', 'assets/**/*.glb', 'assets/**/*.gltf', 'assets/**/*.png', 'assets/**/*.jpg', 'assets/**/*.tres') }}
           restore-keys: |
+            godot-import-v2-${{ runner.os }}-
             godot-import-v1-${{ runner.os }}-
 
       - name: Normalize compressed glTF assets for Godot
@@ -103,24 +104,44 @@ jobs:
                   item["bytes"] += size
                   item["largest"].append({"path": str(path), "bytes": size})
           for item in groups.values():
-              item["largest"] = sorted(item["largest"], key=lambda x: x["bytes"], reverse=True)[:10]
+              item["largest"] = sorted(item["largest"], key=lambda x: x["bytes"], reverse=True)[:20]
           report = {"groups": groups, "total_files": sum(x["files"] for x in groups.values()), "total_bytes": sum(x["bytes"] for x in groups.values())}
           Path("/tmp/tiger-city-asset-groups.json").write_text(json.dumps(report, indent=2))
           print(json.dumps(report, indent=2))
           PY
 
-      - name: Import project and capture detailed Godot import trace
-        timeout-minutes: 75
+      - name: Import project in resumable 30-minute slices
+        timeout-minutes: 125
         shell: bash
         run: |
           set -o pipefail
           godot --version
-          # Use Godot's dedicated import mode. --editor --quit only starts the editor
-          # and can exit/hang before the asynchronous resource import queue is drained.
-          /usr/bin/time -f 'GODOT_IMPORT_ELAPSED_SECONDS=%e\nGODOT_IMPORT_MAX_RSS_KB=%M' -o /tmp/tiger-city-import-time.txt \
-            godot --headless --editor --import --path . --verbose 2>&1 | tee /tmp/tiger-city-import.log
-          cat /tmp/tiger-city-import-time.txt
-
+          : > /tmp/tiger-city-import.log
+          : > /tmp/tiger-city-import-time.txt
+          for slice in 1 2 3 4; do
+            echo "GODOT_IMPORT_SLICE_START=$slice $(date -u +%FT%TZ)" | tee -a /tmp/tiger-city-import.log
+            start=$(date +%s)
+            set +e
+            timeout --signal=INT --kill-after=60s 30m \
+              godot --headless --editor --import --path . --verbose 2>&1 | tee -a /tmp/tiger-city-import.log
+            status=${PIPESTATUS[0]}
+            set -e
+            elapsed=$(( $(date +%s) - start ))
+            echo "GODOT_IMPORT_SLICE_END=$slice STATUS=$status ELAPSED_SECONDS=$elapsed" | tee -a /tmp/tiger-city-import.log
+            printf 'slice=%s status=%s elapsed_seconds=%s\n' "$slice" "$status" "$elapsed" >> /tmp/tiger-city-import-time.txt
+            if [ "$status" -eq 0 ]; then
+              echo "GODOT_IMPORT_COMPLETED_IN_SLICE=$slice" | tee -a /tmp/tiger-city-import.log
+              exit 0
+            fi
+            if [ "$status" -ne 124 ] && [ "$status" -ne 130 ] && [ "$status" -ne 137 ]; then
+              echo "Godot import exited with non-timeout status $status" >&2
+              exit "$status"
+            fi
+            echo "Import slice timed out/interrupted; preserving .godot import state and resuming." | tee -a /tmp/tiger-city-import.log
+          done
+          echo "Godot import did not finish after four resumable slices." >&2
+          tail -n 100 /tmp/tiger-city-import.log
+          exit 124
       - name: Launch gameplay smoke test
         run: |
           godot --headless --path . --quit-after 5
