@@ -217,6 +217,75 @@ jobs:
       - name: Run deterministic waterway navigation regression tests
         run: godot --headless --path . --script res://scripts/tests/test_waterway_router.gd
 
+  profile-import-groups:
+    name: Profile Godot import group (${{ matrix.group }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        group:
+          - real_city
+          - coastal_assets
+          - transit_real
+          - vehicles_hd
+          - buildings_hd
+          - vehicles_real
+          - maritime
+          - buildings
+          - vehicles
+          - transit
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install Godot 4.4.1
+        uses: chickensoft-games/setup-godot@v1
+        with:
+          version: 4.4.1
+          use-dotnet: false
+          include-templates: false
+      - name: Import only this asset group and record elapsed time
+        shell: bash
+        run: |
+          set -euo pipefail
+          profile="$RUNNER_TEMP/godot-import-profile"
+          mkdir -p "$profile/assets/models"
+          cp -a "assets/models/${{ matrix.group }}" "$profile/assets/models/${{ matrix.group }}"
+          cat > "$profile/project.godot" <<'EOF'
+          config_version=5
+          [application]
+          config/name="TIGER CITY Asset Import Profile"
+          [rendering]
+          renderer/rendering_method="gl_compatibility"
+          EOF
+          start=$(date +%s)
+          set +e
+          timeout --signal=INT --kill-after=30s 30m godot --headless --editor --import --path "$profile" --verbose > "$RUNNER_TEMP/import-${{ matrix.group }}.log" 2>&1
+          status=$?
+          set -e
+          elapsed=$(( $(date +%s) - start ))
+          python - "$RUNNER_TEMP/import-${{ matrix.group }}.json" "${{ matrix.group }}" "$status" "$elapsed" <<'PY'
+          import json, pathlib, sys
+          out, group, status, elapsed = sys.argv[1:]
+          log = pathlib.Path(out).with_suffix('.log')
+          report = {"group": group, "exit_status": int(status), "elapsed_seconds": int(elapsed), "timed_out": int(status) in (124, 130, 137), "log_path": str(log)}
+          pathlib.Path(out).write_text(json.dumps(report, indent=2) + "\n")
+          print(json.dumps(report, indent=2))
+          PY
+          if [ "$status" -ne 0 ]; then
+            echo "::warning::Import profiling for ${{ matrix.group }} did not finish cleanly (status=$status, elapsed=${elapsed}s)."
+            tail -n 40 "$RUNNER_TEMP/import-${{ matrix.group }}.log"
+          fi
+      - name: Upload per-group import profile
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-import-profile-${{ matrix.group }}
+          path: |
+            ${{ runner.temp }}/import-${{ matrix.group }}.json
+            ${{ runner.temp }}/import-${{ matrix.group }}.log
+          if-no-files-found: warn
+          retention-days: 14
   autonomous-orchestrator:
     name: Record result and recover failed verification
     needs: [validate, scripts-regressions]
