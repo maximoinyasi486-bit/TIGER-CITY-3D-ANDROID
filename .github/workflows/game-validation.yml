@@ -6,6 +6,7 @@ on:
       - main
       - 'feature/**'
       - 'autonomous/**'
+      - 'fix/**'
     paths-ignore:
       - 'AGENTS.md'
       - 'DEVELOPMENT_ROADMAP.md'
@@ -19,6 +20,7 @@ on:
   pull_request:
     branches:
       - main
+      - 'feature/**'
     paths-ignore:
       - 'AGENTS.md'
       - 'DEVELOPMENT_ROADMAP.md'
@@ -198,6 +200,15 @@ jobs:
           log_file="$(mktemp)"
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/military_deployment_visual_audit.gd 2>&1 | tee "$log_file"
           grep -q 'MILITARY_DEPLOY_AUDIT_PASS deployed=7' "$log_file" || { echo "Military deployment audit did not prove all seven vehicles were placed."; exit 1; }
+
+      - name: Place Military Post on flat terrain and verify parked M1A2
+        run: |
+          set -euo pipefail
+          log_file="$(mktemp)"
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/military_post_placement_audit.gd 2>&1 | tee "$log_file"
+          grep -q 'MILITARY_POST_AUDIT_PASS' "$log_file" || { echo "Military Post placement and parked M1A2 audit did not pass."; exit 1; }
+          test -s /tmp/tiger-city-visual-audit-military-post.png
+          test -s /tmp/tiger-city-visual-audit-military-post-m1a2.png
 
       - name: Capture focused seaport facilities screenshot
         run: |
