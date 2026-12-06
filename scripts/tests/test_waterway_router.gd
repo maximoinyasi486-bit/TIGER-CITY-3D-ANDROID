@@ -1,6 +1,7 @@
 extends SceneTree
 
 const Waterways = preload("res://scripts/waterway_router.gd")
+const CoastalAssets = preload("res://scripts/coastal_asset_library.gd")
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -38,5 +39,14 @@ func _run() -> void:
 	_expect(Waterways.has_berth_approach(good_berth_route, Vector3(0, 0, 8), Vector3(0, 0, 1), 3.0), "straight aligned berth approach should be accepted")
 	_expect(not Waterways.has_berth_approach(good_berth_route, Vector3(0, 0, 8), Vector3(1, 0, 0), 3.0), "sideways berth approach should be rejected")
 	_expect(not Waterways.has_berth_approach([Vector3.ZERO], Vector3.ZERO, Vector3.FORWARD), "berth approach requires a route leg")
-	print("WATERWAY ROUTER TESTS: PASS (straight, bends, disconnected channels, nearest berth node and deterministic farthest endpoint)")
+	var coastal_models := ["ocean_wave_tile", "canal_tile", "beach_strip", "container_gantry_crane", "lighthouse", "cargo_ship", "wooden_pier", "ocean_buoy", "overhead_crane", "shoreline_rocks"]
+	for model_kind in coastal_models:
+		_expect(CoastalAssets.has_asset(model_kind), "coastal model resource path must exist: " + model_kind)
+		var coastal_model := CoastalAssets.instantiate_asset(model_kind)
+		_expect(coastal_model != null, "coastal model must import as a Node3D scene: " + model_kind)
+		if coastal_model != null:
+			var fit_factor := CoastalAssets.fit_model(coastal_model, 4.0)
+			_expect(fit_factor > 0.0 and is_finite(fit_factor), "coastal model must have valid bounds: " + model_kind)
+			coastal_model.free()
+	print("WATERWAY + COASTAL ASSET TESTS: PASS (routing, clearance and 10 imported coastal models)")
 	quit(0)
