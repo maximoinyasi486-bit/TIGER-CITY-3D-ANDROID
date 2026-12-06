@@ -1686,7 +1686,7 @@ func _fit_military_model(model: Node3D, max_footprint: float) -> void:
 			var mesh_node := current as MeshInstance3D
 			if mesh_node.mesh != null:
 				var relative := model.global_transform.affine_inverse() * mesh_node.global_transform
-				var local_bounds: AABB = relative * mesh_node.get_aabb()
+				var local_bounds: AABB = relative * mesh_node.mesh.get_aabb()
 				bounds = local_bounds if not has_bounds else bounds.merge(local_bounds)
 				has_bounds = true
 		for child in current.get_children():
