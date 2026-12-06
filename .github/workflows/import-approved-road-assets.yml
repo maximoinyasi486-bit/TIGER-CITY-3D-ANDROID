@@ -5,6 +5,8 @@ on:
     branches: [feature/approved-road-assets]
     paths:
       - ".github/workflows/import-approved-road-assets.yml"
+      - "scripts/main.gd"
+      - "scripts/road_asset_visual_audit.gd"
   workflow_dispatch:
 
 permissions:
@@ -114,6 +116,9 @@ jobs:
       - name: Run gameplay smoke test
         run: LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --quit-after 8
 
+      - name: Validate live road asset placement and capture screenshot
+        run: LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/road_asset_visual_audit.gd
+
       - name: Capture current gameplay screenshot
         run: LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/visual_audit_capture.gd
 
@@ -124,5 +129,6 @@ jobs:
           path: |
             assets/models/roads/
             /tmp/tiger-city-visual-audit-*.png
+            /tmp/tiger-city-road-assets-live.png
           if-no-files-found: warn
           retention-days: 30
