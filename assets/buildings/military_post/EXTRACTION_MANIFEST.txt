@@ -1,0 +1,1 @@
+README.md\nmilitary_base_preview.png\nMilitary_Post_Normal_Map.png\nLICENSE.txt\nMilitary_Post_Basecolor.png\nMilitary_Post_Metallic.png\nMilitary_Post.fbx\nMilitary_Post.glb\n
