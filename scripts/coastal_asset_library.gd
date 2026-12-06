@@ -39,7 +39,8 @@ static func _accumulate_bounds(node: Node, parent_transform: Transform3D, result
 		if mesh_instance.mesh != null:
 			var bounds: AABB = current_transform * mesh_instance.get_aabb()
 			if bool(result.get("has_bounds", false)):
-				result["bounds"] = (result["bounds"] as AABB).merge(bounds)
+				var previous_bounds: AABB = result["bounds"]
+				result["bounds"] = previous_bounds.merge(bounds)
 			else:
 				result["bounds"] = bounds
 				result["has_bounds"] = true
