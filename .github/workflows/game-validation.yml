@@ -179,6 +179,13 @@ jobs:
             test -s "$file.import" || { echo "Missing Godot import metadata: $file.import"; exit 1; }
           done
 
+      - name: Capture and verify landscape dashboard UI and licensed SVG icons
+        run: |
+          set -euo pipefail
+          log_file="$(mktemp)"
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/dashboard_ui_visual_audit.gd 2>&1 | tee "$log_file"
+          grep -q 'DASHBOARD_UI_AUDIT_PASS' "$log_file" || { echo "Dashboard UI visual audit did not report success."; exit 1; }
+
       - name: Launch gameplay smoke test
         run: |
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --quit-after 5
