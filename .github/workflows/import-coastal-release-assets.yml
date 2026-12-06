@@ -1,0 +1,85 @@
+name: Import Coastal Release Assets
+
+on:
+  push:
+    branches:
+      - feature/import-coastal-release-assets
+    paths:
+      - .github/workflows/import-coastal-release-assets.yml
+
+permissions:
+  contents: write
+
+jobs:
+  extract-and-commit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout coastal import branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/import-coastal-release-assets
+          persist-credentials: true
+
+      - name: Download and safely extract the published Release ZIP
+        shell: bash
+        run: |
+          set -euo pipefail
+          URL="https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/releases/download/coastal-assets-v1/TIGER_CITY_3D_Assets_Starter.1.zip"
+          mkdir -p /tmp/coastal-release /tmp/coastal-extract assets/models/coastal_assets
+          curl --fail --location --retry 4 --retry-all-errors --show-error "$URL" -o /tmp/coastal-release/coastal-assets.zip
+          echo "Downloaded bytes: $(stat -c%s /tmp/coastal-release/coastal-assets.zip)"
+          test "$(stat -c%s /tmp/coastal-release/coastal-assets.zip)" -gt 1000000
+
+          # Reject absolute paths and parent traversal before extraction.
+          while IFS= read -r entry; do
+            case "$entry" in
+              /*|../*|*/../*|*/..)
+                echo "Unsafe ZIP entry: $entry" >&2
+                exit 1
+                ;;
+            esac
+          done < <(unzip -Z1 /tmp/coastal-release/coastal-assets.zip)
+
+          unzip -q /tmp/coastal-release/coastal-assets.zip -d /tmp/coastal-extract
+          test -n "$(find /tmp/coastal-extract -type f -print -quit)"
+
+          # Preserve the archive's internal folders and all texture sidecars.
+          cp -a /tmp/coastal-extract/. assets/models/coastal_assets/
+          FILE_COUNT="$(find assets/models/coastal_assets -type f | wc -l)"
+          GLB_COUNT="$(find assets/models/coastal_assets -type f -iname '*.glb' | wc -l)"
+          GLTF_COUNT="$(find assets/models/coastal_assets -type f -iname '*.gltf' | wc -l)"
+          echo "Extracted files: $FILE_COUNT"
+          echo "GLB models: $GLB_COUNT"
+          echo "GLTF models: $GLTF_COUNT"
+          test "$FILE_COUNT" -gt 0
+          test "$((GLB_COUNT + GLTF_COUNT))" -gt 0
+
+          cat > assets/models/coastal_assets/IMPORT-MANIFEST.md <<'EOF'
+          # Coastal assets import
+
+          Source release: TIGER CITY 3D Coastal Assets v1
+          Release tag: coastal-assets-v1
+          Source archive: TIGER_CITY_3D_Assets_Starter.1.zip
+          Source URL: https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/releases/tag/coastal-assets-v1
+
+          Imported by GitHub Actions. Original archive folder structure and texture
+          sidecars are preserved under this directory. This import makes the source
+          assets available to the project; it does not by itself wire each model into
+          gameplay catalogs or prove in-game placement. Review the upstream asset
+          license/attribution files included in the archive before redistribution.
+          EOF
+
+      - name: Commit extracted coastal assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/models/coastal_assets
+          if git diff --cached --quiet; then
+            echo "Coastal assets already match the Release archive."
+          else
+            git commit -m "Import coastal assets from published release ZIP"
+            git push origin feature/import-coastal-release-assets
+          fi
