@@ -25,6 +25,15 @@ const ShipNavigation = preload("res://scripts/ship_navigation_service.gd")
 const PLOT_SIZE := 8.0
 const PLOT_PRICE := 3500
 
+const ROAD_ASSET_PATHS := {
+	"four_lane": "res://assets/models/roads/four_lane/four-lane-divided-road.glb",
+	"intersection": "res://assets/models/roads/four_lane/four-way-road-intersection.glb",
+	"traffic_light": "res://assets/models/roads/four_lane/horizontal-traffic-light.glb",
+	"street_lamp": "res://assets/models/roads/four_lane/cast-iron-street-lamp.glb",
+	"highway_bridge": "res://assets/models/roads/four_lane/beam-highway-bridge.glb",
+	"dirt_road": "res://assets/models/roads/dirt/dirt-road.glb"
+}
+
 const BUILD_COSTS := {
 	"residential": 1200, "commercial": 1800, "industrial": 2200,
 	"industrial_food": 2800, "industrial_brick": 3200, "industrial_modern": 4200,
@@ -2383,6 +2392,86 @@ func _build_ship_vessel(root: Node3D, kind: String) -> void:
 	root.add_child(model)
 
 
+func _collect_road_asset_bounds(node: Node, model_root: Node3D, bounds: Dictionary) -> void:
+	if node is MeshInstance3D:
+		var mesh_instance := node as MeshInstance3D
+		if mesh_instance.mesh != null:
+			var box := mesh_instance.get_aabb()
+			for corner_index in range(8):
+				var corner := Vector3(
+					box.position.x + (box.size.x if (corner_index & 1) != 0 else 0.0),
+					box.position.y + (box.size.y if (corner_index & 2) != 0 else 0.0),
+					box.position.z + (box.size.z if (corner_index & 4) != 0 else 0.0)
+				)
+				var point := model_root.to_local(mesh_instance.to_global(corner))
+				if not bounds.has("min"):
+					bounds["min"] = point
+					bounds["max"] = point
+				else:
+					bounds["min"] = (bounds["min"] as Vector3).min(point)
+					bounds["max"] = (bounds["max"] as Vector3).max(point)
+	for child in node.get_children():
+		_collect_road_asset_bounds(child, model_root, bounds)
+
+
+func _attach_fitted_road_asset(parent: Node3D, asset_path: String, target_width: float, target_length: float, target_height: float, asset_name: String) -> Node3D:
+	if not ResourceLoader.exists(asset_path):
+		push_error("Road asset is missing: " + asset_path)
+		return null
+	var packed := load(asset_path) as PackedScene
+	if packed == null:
+		push_error("Road asset could not be loaded as PackedScene: " + asset_path)
+		return null
+	var model := packed.instantiate() as Node3D
+	if model == null:
+		push_error("Road asset root is not Node3D: " + asset_path)
+		return null
+	model.name = asset_name
+	parent.add_child(model)
+	var bounds: Dictionary = {}
+	_collect_road_asset_bounds(model, model, bounds)
+	if not bounds.has("min") or not bounds.has("max"):
+		model.queue_free()
+		push_error("Road asset contains no mesh instances: " + asset_path)
+		return null
+	var minimum: Vector3 = bounds["min"]
+	var maximum: Vector3 = bounds["max"]
+	var dimensions := maximum - minimum
+	if dimensions.x <= 0.001 or dimensions.y <= 0.001 or dimensions.z <= 0.001:
+		model.queue_free()
+		push_error("Road asset has invalid mesh bounds: " + asset_path)
+		return null
+	var center := (minimum + maximum) * 0.5
+	var rotate_long_axis := dimensions.x > dimensions.z
+	if rotate_long_axis:
+		model.rotation.y = PI * 0.5
+		model.scale = Vector3(target_width / dimensions.z, target_height / dimensions.y, target_length / dimensions.x)
+	else:
+		model.scale = Vector3(target_width / dimensions.x, target_height / dimensions.y, target_length / dimensions.z)
+	model.position = -(model.basis * center) + Vector3(0.0, target_height * 0.5, 0.0)
+	model.set_meta("road_asset_source", asset_path)
+	model.set_meta("road_asset_bounds", dimensions)
+	return model
+
+
+func _refresh_road_tile_asset(road_node: Node3D, point: Vector3) -> void:
+	if str(road_node.get_meta("road_kind", "")) != "road_4lane":
+		return
+	var existing := road_node.get_node_or_null("RoadAssetModel")
+	if is_instance_valid(existing):
+		existing.queue_free()
+	var neighbor_count := 0
+	for direction in [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK]:
+		if road_network.has(_cell_key(point + direction * GRID)):
+			neighbor_count += 1
+	if neighbor_count >= 3:
+		var junction := _attach_fitted_road_asset(road_node, ROAD_ASSET_PATHS["intersection"], 8.5, 8.5, 0.45, "RoadAssetModel")
+		if is_instance_valid(junction):
+			_attach_fitted_road_asset(junction, ROAD_ASSET_PATHS["traffic_light"], 5.0, 1.1, 3.6, "TrafficSignalAsset")
+	else:
+		_attach_fitted_road_asset(road_node, ROAD_ASSET_PATHS["four_lane"], 8.5, GRID, 0.42, "RoadAssetModel")
+
+
 func _build_industrial_model(root: Node3D, kind: String) -> void:
 	var path := _asset_scene_path(kind)
 	if path == "" or not ResourceLoader.exists(path):
@@ -2426,6 +2515,7 @@ func _orient_road_neighborhood(point: Vector3) -> void:
 		var road_node: Node3D = road_nodes[key]
 		var yaw := PI * 0.5 if has_x and not has_z else 0.0
 		_align_road_to_terrain(road_node, tile_point, yaw)
+		_refresh_road_tile_asset(road_node, tile_point)
 
 func _align_road_to_terrain(road_node: Node3D, point: Vector3, yaw: float) -> void:
 	# Keep road tiles on the cardinal routing grid. Tilting the entire tile
@@ -2444,41 +2534,20 @@ func _align_road_to_terrain(road_node: Node3D, point: Vector3, yaw: float) -> vo
 			_road_surface(road_node, width, depth, at)
 
 func _build_streetlight(root: Node3D) -> void:
-	# One detailed lamp at regular intervals keeps the road network readable
-	# without creating an excessive number of real-time lights on mobile GPUs.
-	var pole := MeshInstance3D.new()
-	var pole_mesh := CylinderMesh.new()
-	pole_mesh.top_radius = 0.045
-	pole_mesh.bottom_radius = 0.075
-	pole_mesh.height = 3.35
-	pole.mesh = pole_mesh
-	pole.position = Vector3(1.62, 1.76, 0.0)
-	pole.material_override = _material(Color(0.16, 0.18, 0.20), 0.72, 0.32)
-	root.add_child(pole)
-	_box(root, Vector3(0.08, 0.08, 1.05), Vector3(1.62, 3.38, -0.42), Color(0.16, 0.18, 0.20), 0.65, 0.35)
-	var lamp := MeshInstance3D.new()
-	var lamp_mesh := SphereMesh.new()
-	lamp_mesh.radius = 0.16
-	lamp_mesh.height = 0.22
-	lamp.mesh = lamp_mesh
-	lamp.position = Vector3(1.62, 3.31, -0.88)
-	var lamp_material := _material(Color(1.0, 0.83, 0.48), 0.0, 0.25)
-	lamp_material.emission_enabled = true
-	lamp_material.emission = Color(1.0, 0.66, 0.28)
-	lamp_material.emission_energy_multiplier = 1.6
-	lamp.material_override = lamp_material
-	root.add_child(lamp)
-	var light := SpotLight3D.new()
-	light.name = "StreetLightBeam"
-	light.position = Vector3(1.62, 3.25, -0.88)
-	light.rotation.x = -PI * 0.5
-	light.light_color = Color(1.0, 0.78, 0.48)
-	light.light_energy = 0.0
-	light.spot_range = 9.0
-	light.spot_angle = 68.0
-	light.shadow_enabled = false
-	root.add_child(light)
-	street_lights.append(light)
+	# Detailed imported cast-iron lamp replaces the procedural placeholder.
+	var lamp_asset := _attach_fitted_road_asset(root, ROAD_ASSET_PATHS["street_lamp"], 2.0, 2.0, 4.2, "StreetLampAsset")
+	if is_instance_valid(lamp_asset):
+		var light := SpotLight3D.new()
+		light.name = "StreetLightBeam"
+		light.position = Vector3(0.0, 3.8, 0.0)
+		light.rotation.x = -PI * 0.5
+		light.light_color = Color(1.0, 0.78, 0.48)
+		light.light_energy = 0.0
+		light.spot_range = 9.0
+		light.spot_angle = 68.0
+		light.shadow_enabled = false
+		root.add_child(light)
+		street_lights.append(light)
 
 func _road_asphalt_material() -> StandardMaterial3D:
 	if is_instance_valid(asphalt_material_cache):
@@ -2573,7 +2642,7 @@ func _rebuild_road_surface_network() -> void:
 		if not is_instance_valid(road_node):
 			continue
 		var road_kind := str(road_node.get_meta("road_kind", ""))
-		if road_kind not in ["road", "road_2lane", "road_4lane", "bridge"]:
+		if road_kind not in ["road", "road_2lane", "bridge"]:
 			continue
 		var half_width := float(road_node.get_meta("road_width", 6.55)) * 0.5
 		var directions: Array[Vector3] = []
@@ -2680,22 +2749,10 @@ func _build_road(root: Node3D) -> void:
 
 func _build_road_variant(root: Node3D, kind: String) -> void:
 	if kind == "dirt_road":
-		# Broad laterite track remains a separate surface type.
-		_box(root, Vector3(GRID, 0.12, GRID), Vector3(0, -0.01, 0), Color(0.31, 0.22, 0.13), 0.0, 1.0)
-		_box(root, Vector3(2.75, 0.055, GRID), Vector3(0, 0.075, 0), Color(0.48, 0.34, 0.21), 0.0, 0.98)
-		for x in [-0.78, 0.78]:
-			_box(root, Vector3(0.34, 0.035, GRID), Vector3(x, 0.105, 0), Color(0.25, 0.19, 0.13), 0.0, 1.0)
-		for z in [-1.2, 1.2]:
-			_box(root, Vector3(2.45, 0.018, 0.12), Vector3(0, 0.115, z), Color(0.56, 0.41, 0.27), 0.0, 1.0)
+		_attach_fitted_road_asset(root, ROAD_ASSET_PATHS["dirt_road"], 3.2, GRID, 0.38, "DirtRoadAsset")
 		return
-	# The shared network surface is generated after road graph registration;
-	# do not stamp overlapping asphalt or kerbs into individual road tiles.
-	if kind == "road_4lane":
-		for offset in [-0.14, 0.0, 0.14]:
-			_box(root, Vector3(0.045, 0.018, GRID), Vector3(offset, 0.17, 0), Color(0.96, 0.72, 0.12), 0.0, 0.48)
-	else:
-		for offset in [-0.075, 0.075]:
-			_box(root, Vector3(0.045, 0.018, GRID), Vector3(offset, 0.17, 0), Color(0.96, 0.72, 0.12), 0.0, 0.48)
+	# Four-lane GLB and its matching junction are attached after road-network
+	# registration, when neighbouring tiles are known.
 
 func _build_roundabout(root: Node3D) -> void:
 	var asphalt := MeshInstance3D.new()
@@ -2953,22 +3010,9 @@ func _build_canal(root: Node3D) -> void:
 		_box(root, Vector3(0.10, 0.32, GRID), Vector3(side * 1.37, 0.10, 0), Color(0.42, 0.43, 0.40), 0.0, 0.9)
 
 func _build_bridge(root: Node3D) -> void:
-	# Asphalt is supplied by the shared road mesh. A structural concrete deck
-	# sits just below it, with restrained edge barriers and longitudinal girders.
-	var concrete := _material(Color(0.43, 0.47, 0.48), 0.08, 0.9)
-	var barrier := _material(Color(0.48, 0.52, 0.53), 0.18, 0.78)
-	var deck_length := GRID + 0.16
-	# The road surface is at local Y=0.19. Put the deck top on that exact
-	# plane, with enough width to meet the shared 6.55 m asphalt ribbon.
-	_box_material(root, Vector3(6.72, 0.16, deck_length),
-		Vector3(0.0, 0.09, 0.0), concrete)
-	for side in [-1.0, 1.0]:
-		_box_material(root, Vector3(0.13, 0.34, deck_length),
-			Vector3(side * 3.27, 0.42, 0.0), barrier)
-	# Continuous longitudinal steel girders carry the deck between canal banks.
-	for side in [-1.0, 1.0]:
-		_box_material(root, Vector3(0.22, 0.42, deck_length),
-			Vector3(side * 2.72, -0.17, 0.0), concrete)
+	# User-approved PBR highway bridge model; the shared road surface remains
+	# responsible for a seamless drivable deck through the connected network.
+	_attach_fitted_road_asset(root, ROAD_ASSET_PATHS["highway_bridge"], 8.5, GRID + 0.2, 1.35, "HighwayBridgeAsset")
 
 
 func _build_station(root: Node3D) -> void:
