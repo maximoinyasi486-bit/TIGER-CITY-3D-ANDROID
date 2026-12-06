@@ -1623,6 +1623,39 @@ func _mount_military_preview(view: SubViewport, model_path: String) -> void:
 	fill.omni_range = radius * 5.0
 	root.add_child(fill)
 
+func _build_military_post(root: Node3D) -> void:
+	var entry := MilitaryCatalog.get_entry("military_post")
+	var model_path := "res://" + str(entry.get("model", ""))
+	if model_path.is_empty() or not ResourceLoader.exists(model_path):
+		push_error("Military Post model resource missing: " + model_path)
+		return
+	var packed := load(model_path) as PackedScene
+	if packed == null:
+		push_error("Military Post GLB could not be imported as PackedScene: " + model_path)
+		return
+	var base := packed.instantiate() as Node3D
+	if base == null:
+		push_error("Military Post GLB root is not Node3D")
+		return
+	root.add_child(base)
+	_fit_military_model(base, 22.0)
+	root.set_meta("military_post", true)
+	root.set_meta("military_name", "Military Post Base")
+	# Park one of the seven imported vehicles inside the base's internal yard.
+	var vehicle_entry := MilitaryCatalog.get_entry("military_m1a2")
+	var vehicle_path := "res://" + str(vehicle_entry.get("model", ""))
+	if ResourceLoader.exists(vehicle_path):
+		var vehicle_scene := load(vehicle_path) as PackedScene
+		if vehicle_scene:
+			var vehicle := vehicle_scene.instantiate() as Node3D
+			if vehicle:
+				base.add_child(vehicle)
+				_fit_military_model(vehicle, 5.2)
+				vehicle.position += Vector3(3.0, 0.0, 0.0)
+				vehicle.set_meta("military_vehicle", true)
+				vehicle.set_meta("military_kind", "military_m1a2")
+				vehicle.set_meta("parked_in_military_post", true)
+
 func _build_military_vehicle(root: Node3D, kind: String) -> void:
 	var entry := MilitaryCatalog.get_entry(kind)
 	var model_path := "res://" + str(entry.get("model", ""))
@@ -2144,7 +2177,7 @@ func _place_item(kind: String, point: Vector3) -> void:
 	_set_status(kind.capitalize() + " built • -" + str(cost) + " coins")
 
 func _is_building_kind(kind: String) -> bool:
-	return BuildingCatalog.is_building(kind) or kind in ["residential", "commercial", "industrial", "industrial_food", "industrial_brick", "industrial_modern", "industrial_steel", "industrial_warehouse", "industrial_depot", "industrial_workshop", "skyscraper", "hospital", "school", "school_campus", "police", "fire_station", "clinic", "power", "water", "waste", "water_tower", "sewage_plant", "container_crane"]
+	return BuildingCatalog.is_building(kind) or kind in ["military_post", "residential", "commercial", "industrial", "industrial_food", "industrial_brick", "industrial_modern", "industrial_steel", "industrial_warehouse", "industrial_depot", "industrial_workshop", "skyscraper", "hospital", "school", "school_campus", "police", "fire_station", "clinic", "power", "water", "waste", "water_tower", "sewage_plant", "container_crane"]
 
 func _has_road_clearance(point: Vector3) -> bool:
 	# Check all eight neighbouring cells: road tiles include wide carriageways,
@@ -2190,6 +2223,7 @@ func _required_level(kind: String) -> int:
 			return 18
 		"power_transformer", "park_fountain":
 			return 25
+		"military_post": return 8
 		"military_m1a2": return 5
 		"military_m777": return 6
 		"military_m109a6": return 7
@@ -2249,6 +2283,8 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 			_build_culvert(root)
 		"station":
 			_build_station(root)
+		"military_post":
+			_build_military_post(root)
 		"military_m1a2", "military_m109a6", "military_m777", "military_pac3", "military_hq9", "military_phl03", "military_plz05":
 			_build_military_vehicle(root, kind)
 		"hospital", "school", "school_campus", "police", "fire_station", "water_tower", "sewage_plant", "wind_turbine", "container_crane", "excavator", "bus_stop", "park_fountain", "power_transformer":
