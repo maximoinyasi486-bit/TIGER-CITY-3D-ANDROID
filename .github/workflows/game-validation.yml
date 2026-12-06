@@ -42,7 +42,8 @@ jobs:
   validate:
     name: Import assets and smoke-test gameplay
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    # First-time GLB imports can take longer than the former 15-minute ceiling.
+    timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -53,6 +54,14 @@ jobs:
           version: 4.4.1
           use-dotnet: false
           include-templates: false
+
+      - name: Restore Godot imported-asset cache
+        uses: actions/cache@v4
+        with:
+          path: .godot/imported
+          key: godot-import-v1-${{ runner.os }}-${{ hashFiles('project.godot', '**/*.import', 'assets/**/*.glb', 'assets/**/*.gltf', 'assets/**/*.png', 'assets/**/*.jpg', 'assets/**/*.tres') }}
+          restore-keys: |
+            godot-import-v1-${{ runner.os }}-
 
       - name: Normalize compressed glTF assets for Godot
         run: |
@@ -99,6 +108,7 @@ jobs:
         run: godot --headless --path . --script res://scripts/tests/test_waterway_router.gd
 
       - name: Import project and validate scripts and GLB assets
+        timeout-minutes: 45
         run: |
           godot --version
           godot --headless --editor --path . --quit
