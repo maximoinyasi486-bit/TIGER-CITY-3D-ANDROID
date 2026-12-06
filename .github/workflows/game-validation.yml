@@ -115,8 +115,10 @@ jobs:
         run: |
           set -o pipefail
           godot --version
+          # Use Godot's dedicated import mode. --editor --quit only starts the editor
+          # and can exit/hang before the asynchronous resource import queue is drained.
           /usr/bin/time -f 'GODOT_IMPORT_ELAPSED_SECONDS=%e\nGODOT_IMPORT_MAX_RSS_KB=%M' -o /tmp/tiger-city-import-time.txt \
-            godot --headless --editor --path . --quit --verbose 2>&1 | tee /tmp/tiger-city-import.log
+            godot --headless --editor --import --path . --verbose 2>&1 | tee /tmp/tiger-city-import.log
           cat /tmp/tiger-city-import-time.txt
 
       - name: Launch gameplay smoke test
