@@ -84,34 +84,40 @@ jobs:
       - name: Audit GLB structure and asset provenance
         run: python scripts/validate_glb_assets.py --report /tmp/tiger-city-glb-audit.json
 
-      - name: Test autonomous checkpoint state transitions
-        run: python -m unittest scripts/test_autonomous_loop_state.py
-
-      - name: Run shared PBR material regression tests
-        run: godot --headless --path . --script res://scripts/tests/test_pbr_material_library.gd
-
-      - name: Run city save recovery regression tests
-        run: godot --headless --path . --script res://scripts/tests/test_city_save_store.gd
-      - name: Run deterministic road routing regression tests
-        run: godot --headless --path . --script res://scripts/tests/test_road_router.gd
-
-      - name: Run bus transit route and passenger regression tests
-        run: godot --headless --path . --script res://scripts/tests/test_bus_transit.gd
-
-      - name: Run rail block, signal, switch and station regression tests
-        run: godot --headless --path . --script res://scripts/tests/test_rail_operations.gd
-
-      - name: Run port berth, cargo and passenger regression tests
-        run: godot --headless --path . --script res://scripts/tests/test_port_operations.gd
-
-      - name: Run deterministic waterway navigation regression tests
-        run: godot --headless --path . --script res://scripts/tests/test_waterway_router.gd
-
-      - name: Import project and validate scripts and GLB assets
-        timeout-minutes: 75
+      - name: Profile model groups before Godot import
         run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          roots = [Path("assets/models")]
+          groups = {}
+          for root in roots:
+              for path in root.rglob("*"):
+                  if not path.is_file() or path.suffix.lower() not in {".glb", ".gltf", ".png", ".jpg", ".jpeg", ".webp"}:
+                      continue
+                  rel = path.relative_to(root)
+                  group = rel.parts[0] if len(rel.parts) > 1 else "root"
+                  item = groups.setdefault(group, {"files": 0, "bytes": 0, "largest": []})
+                  size = path.stat().st_size
+                  item["files"] += 1
+                  item["bytes"] += size
+                  item["largest"].append({"path": str(path), "bytes": size})
+          for item in groups.values():
+              item["largest"] = sorted(item["largest"], key=lambda x: x["bytes"], reverse=True)[:10]
+          report = {"groups": groups, "total_files": sum(x["files"] for x in groups.values()), "total_bytes": sum(x["bytes"] for x in groups.values())}
+          Path("/tmp/tiger-city-asset-groups.json").write_text(json.dumps(report, indent=2))
+          print(json.dumps(report, indent=2))
+          PY
+
+      - name: Import project and capture detailed Godot import trace
+        timeout-minutes: 75
+        shell: bash
+        run: |
+          set -o pipefail
           godot --version
-          godot --headless --editor --path . --quit --verbose
+          /usr/bin/time -f 'GODOT_IMPORT_ELAPSED_SECONDS=%e\nGODOT_IMPORT_MAX_RSS_KB=%M' -o /tmp/tiger-city-import-time.txt \
+            godot --headless --editor --path . --quit --verbose 2>&1 | tee /tmp/tiger-city-import.log
+          cat /tmp/tiger-city-import-time.txt
 
       - name: Launch gameplay smoke test
         run: |
@@ -140,12 +146,57 @@ jobs:
             /tmp/tiger-city-visual-audit.png
             /tmp/tiger-city-port-audit.png
             /tmp/tiger-city-visual-audit-report.json
+            /tmp/tiger-city-asset-groups.json
+            /tmp/tiger-city-import-time.txt
+            /tmp/tiger-city-import.log
           if-no-files-found: warn
           retention-days: 14
 
+  scripts-regressions:
+    name: Run script and gameplay-system regression tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4.4.1
+        uses: chickensoft-games/setup-godot@v1
+        with:
+          version: 4.4.1
+          use-dotnet: false
+          include-templates: false
+
+      - name: Validate literal Godot resource paths
+        run: python scripts/validate_resource_paths.py
+
+      - name: Test autonomous checkpoint state transitions
+        run: python -m unittest scripts/test_autonomous_loop_state.py
+
+      - name: Run shared PBR material regression tests
+        run: godot --headless --path . --script res://scripts/tests/test_pbr_material_library.gd
+
+      - name: Run city save recovery regression tests
+        run: godot --headless --path . --script res://scripts/tests/test_city_save_store.gd
+
+      - name: Run deterministic road routing regression tests
+        run: godot --headless --path . --script res://scripts/tests/test_road_router.gd
+
+      - name: Run bus transit route and passenger regression tests
+        run: godot --headless --path . --script res://scripts/tests/test_bus_transit.gd
+
+      - name: Run rail block, signal, switch and station regression tests
+        run: godot --headless --path . --script res://scripts/tests/test_rail_operations.gd
+
+      - name: Run port berth, cargo and passenger regression tests
+        run: godot --headless --path . --script res://scripts/tests/test_port_operations.gd
+
+      - name: Run deterministic waterway navigation regression tests
+        run: godot --headless --path . --script res://scripts/tests/test_waterway_router.gd
+
   autonomous-orchestrator:
     name: Record result and recover failed verification
-    needs: validate
+    needs: [validate, scripts-regressions]
     if: always() && github.ref == 'refs/heads/autonomous/production-roadmap'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -162,7 +213,7 @@ jobs:
             const runId = context.runId;
             const runAttempt = Number(process.env.GITHUB_RUN_ATTEMPT || '1');
             const sha = context.sha;
-            const conclusion = '${{ needs.validate.result }}';
+            const conclusion = ( ${{ needs.validate.result == 'success' && needs.scripts-regressions.result == 'success' }} ) ? 'success' : 'failure';
             const branch = context.ref.replace('refs/heads/', '');
             if (branch !== 'autonomous/production-roadmap') {
               core.info('Not the autonomous development branch; skipping checkpoint update.');
