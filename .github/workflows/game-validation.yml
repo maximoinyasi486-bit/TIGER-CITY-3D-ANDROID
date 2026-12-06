@@ -218,6 +218,70 @@ jobs:
       - name: Test screenshot diagnostic analyzer
         run: python -m unittest scripts/test_visual_audit.py
 
+      - name: Extract Military Post ZIP, audit dependencies and preserve all seven vehicles
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          branch="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
+          git fetch origin main "${branch}"
+          git checkout -B "${branch}" "origin/${branch}"
+          archive='assets/buildings/military_post/TIGER_CITY_3D_Military_Post_Godot.zip'
+          git show "origin/main:${archive}" > /tmp/military-post.zip
+          test -s /tmp/military-post.zip
+          mkdir -p assets/buildings/military_post/runtime
+          unzip -oq /tmp/military-post.zip -d assets/buildings/military_post/runtime
+          python - <<'PY'
+          import json, pathlib, struct, urllib.parse
+          root = pathlib.Path("assets/buildings/military_post/runtime")
+          models = list(root.rglob("*.glb")) + list(root.rglob("*.gltf"))
+          if not models:
+              raise SystemExit("MILITARY_POST_FAIL: ZIP contains no GLB/glTF model")
+          missing = []
+          for model in models:
+              if model.suffix.lower() == ".gltf":
+                  doc = json.loads(model.read_text(encoding="utf-8"))
+              else:
+                  raw = model.read_bytes()
+                  if len(raw) < 20 or raw[:4] != b"glTF":
+                      raise SystemExit(f"Invalid GLB header: {model}")
+                  version, total = struct.unpack_from("<II", raw, 4)
+                  if version != 2 or total > len(raw):
+                      raise SystemExit(f"Unsupported/truncated GLB: {model}")
+                  offset, doc = 12, None
+                  while offset + 8 <= len(raw):
+                      length, kind = struct.unpack_from("<II", raw, offset)
+                      offset += 8
+                      chunk = raw[offset:offset+length]
+                      offset += length
+                      if kind == 0x4E4F534A:
+                          doc = json.loads(chunk.decode("utf-8").rstrip("\\x00 \\t\\r\\n"))
+                          break
+                  if doc is None:
+                      raise SystemExit(f"GLB JSON chunk missing: {model}")
+              for section in ("buffers", "images"):
+                  for item in doc.get(section, []):
+                      uri = item.get("uri", "")
+                      if uri and not uri.startswith("data:") and "://" not in uri:
+                          dep = (model.parent / urllib.parse.unquote(uri)).resolve()
+                          if not dep.is_file():
+                              missing.append(f"{model}: {uri}")
+          if missing:
+              raise SystemExit("Missing glTF dependencies:\\n" + "\\n".join(missing))
+          print(f"MILITARY_POST_ASSET_AUDIT_PASS models={len(models)}")
+          PY
+          for model in type_m1a2 type_m109a6 type_m777 type_pac3 type_hq9 type_phl03 type_plz05; do
+            test -s "assets/models/military/vehicles/${model}.glb"
+          done
+          find assets/buildings/military_post/runtime -type f -printf '%P\\n' | sort > assets/buildings/military_post/EXTRACTION_MANIFEST.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/buildings/military_post/runtime assets/buildings/military_post/EXTRACTION_MANIFEST.txt
+          if ! git diff --cached --quiet; then
+            git commit -m "Extract Military Post model and dependencies"
+            git push origin "HEAD:${branch}"
+          fi
+
       - name: Upload visual audit evidence and machine report
         uses: actions/upload-artifact@v4
         if: always()
