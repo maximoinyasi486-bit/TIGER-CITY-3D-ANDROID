@@ -1,5 +1,7 @@
 extends SceneTree
 
+const CoastalAssets = preload("res://scripts/coastal_asset_library.gd")
+
 func _initialize() -> void:
 	call_deferred("_capture_city")
 
@@ -12,6 +14,17 @@ func _capture_city() -> void:
 		return
 	var game := packed.instantiate()
 	root.add_child(game)
+	# This visual audit runs after the Godot editor import step, so it can
+	# instantiate every imported GLB/glTF scene and verify normalized bounds.
+	var coastal_kinds := ["ocean_wave_tile", "canal_tile", "beach_strip", "container_gantry_crane", "lighthouse", "cargo_ship", "wooden_pier", "ocean_buoy", "overhead_crane", "shoreline_rocks"]
+	for coastal_kind in coastal_kinds:
+		var coastal_model := CoastalAssets.instantiate_asset(coastal_kind)
+		if coastal_model == null or CoastalAssets.fit_model(coastal_model, 4.0) <= 0.0:
+			push_error("Visual audit failed: coastal model could not load or fit: " + coastal_kind)
+			quit(1)
+			return
+		coastal_model.free()
+	print("COASTAL_MODEL_IMPORT_AUDIT=PASS count=", coastal_kinds.size())
 	for frame_index in range(4):
 		await process_frame
 	var camera := game.get_node_or_null("CameraPivot/Camera3D") as Camera3D
@@ -129,7 +142,14 @@ func _capture_city() -> void:
 		{"kind": "shipyard", "at": Vector3(-32, 0, 60)},
 		{"kind": "coast_guard", "at": Vector3(-32, 0, 48)},
 		{"kind": "tugboat_depot", "at": Vector3(-32, 0, 52)},
-		{"kind": "marina", "at": Vector3(-36, 0, 44)}
+		{"kind": "marina", "at": Vector3(-36, 0, 44)},
+		{"kind": "coastal_ocean", "at": Vector3(-56, 0, 44)},
+		{"kind": "coastal_beach", "at": Vector3(-56, 0, 48)},
+		{"kind": "coastal_pier", "at": Vector3(-56, 0, 52)},
+		{"kind": "coastal_buoy", "at": Vector3(-56, 0, 56)},
+		{"kind": "coastal_lighthouse", "at": Vector3(-56, 0, 60)},
+		{"kind": "coastal_rocks", "at": Vector3(-56, 0, 64)},
+		{"kind": "coastal_crane", "at": Vector3(-56, 0, 72)}
 	]
 	for entry in port_layout:
 		game.call("_add_city_item", str(entry.kind), entry.at, false)
