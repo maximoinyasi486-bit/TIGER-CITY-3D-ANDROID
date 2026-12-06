@@ -129,6 +129,7 @@ func _bounds_relative_to(reference: Node3D, target: Node3D) -> AABB:
 				var relative := reference.global_transform.affine_inverse() * mesh_node.global_transform
 				var transformed: AABB = relative * mesh_node.mesh.get_aabb()
 				bounds = transformed if not has_bounds else bounds.merge(transformed)
+				has_bounds = true
 		for child in current.get_children():
 			pending.append(child)
 	return bounds if has_bounds else AABB()
