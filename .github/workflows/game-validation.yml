@@ -6,6 +6,7 @@ on:
       - main
       - 'feature/**'
       - 'autonomous/**'
+      - 'fix/**'
     paths-ignore:
       - 'AGENTS.md'
       - 'DEVELOPMENT_ROADMAP.md'
@@ -19,6 +20,7 @@ on:
   pull_request:
     branches:
       - main
+      - 'feature/**'
     paths-ignore:
       - 'AGENTS.md'
       - 'DEVELOPMENT_ROADMAP.md'
