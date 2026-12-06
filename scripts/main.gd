@@ -16,6 +16,7 @@ const BusTransit = preload("res://scripts/bus_transit.gd")
 const RailOperations = preload("res://scripts/rail_operations.gd")
 const PBRMaterialLibrary = preload("res://scripts/pbr_material_library.gd")
 const PortOperations = preload("res://scripts/port_operations.gd")
+const CoastalAssetLibrary = preload("res://scripts/coastal_asset_library.gd")
 const WaterwayRouter = preload("res://scripts/waterway_router.gd")
 const PLOT_SIZE := 8.0
 const PLOT_PRICE := 3500
@@ -32,6 +33,8 @@ const BUILD_COSTS := {
 	"canal_x_wide": 0, "canal_x_narrow": 0,
 	"canal_corner_ne": 0, "canal_corner_se": 0, "canal_corner_sw": 0, "canal_corner_nw": 0, "canal_junction_t": 0,
 	"rail": 520, "drainage": 260, "harbor": 6500,
+	"coastal_ocean": 0, "coastal_beach": 850, "coastal_pier": 1200,
+	"coastal_buoy": 250, "coastal_lighthouse": 3200, "coastal_crane": 4400, "coastal_rocks": 300,
 	"bridge": 900, "station": 4200, "skyscraper": 12000,
 	"roundabout": 1400, "water_pipe": 220, "sewer": 240, "culvert": 480,
 	"hospital": 6200, "school_campus": 5200, "fire_station": 4800, "water_tower": 3600,
@@ -221,44 +224,12 @@ func _make_terrain_texture() -> Texture2D:
 
 
 func _terrain_height(world_x: float, world_z: float) -> float:
-	# Deliberate landscape zones: flat buildable basin, rolling foothills,
-	# low valley corridors and distant mountain ridges.
-	var radius := Vector2(world_x, world_z).length()
-	var broad := terrain_broad_noise.get_noise_2d(world_x, world_z)
-	var ridge := terrain_ridge_noise.get_noise_2d(world_x, world_z)
-	var build_edge := smoothstep(42.0, 66.0, radius)
-	var foothill := smoothstep(58.0, 104.0, radius)
-	var mountain_belt := smoothstep(96.0, 148.0, radius)
-	var valley_a := exp(-pow((world_x + 82.0) / 25.0, 2.0)) * exp(-pow((world_z - 4.0) / 112.0, 2.0))
-	var valley_b := exp(-pow((world_z + 108.0) / 24.0, 2.0)) * exp(-pow((world_x - 20.0) / 112.0, 2.0))
-	var valley_c := exp(-pow((world_x - 106.0) / 27.0, 2.0)) * exp(-pow((world_z + 28.0) / 92.0, 2.0))
-	var rolling := (broad * 4.8 + ridge * 2.7) * foothill
-	var mountain_ridge := (1.0 - absf(ridge)) * 20.0 + maxf(0.0, broad + 0.12) * 13.0
-	var valley_cut := (valley_a + valley_b + valley_c) * 12.0
-	# Fine-scale erosion and ridgeline breakup, fading out across the flat city basin.
-	var erosion := terrain_ridge_noise.get_noise_2d(world_x * 2.2, world_z * 2.2) * 0.72
-	var micro_relief := terrain_broad_noise.get_noise_2d(world_x * 4.8, world_z * 4.8) * 0.24
-	return -0.16 + build_edge * (rolling + mountain_belt * mountain_ridge - valley_cut + (erosion + micro_relief) * foothill)
+	# Current production direction: the entire city map is a flat buildable coastal plain.
+	return -0.16
 
 func _terrain_color(height: float, world_x: float, world_z: float) -> Color:
-	# RGB channels are biome blend weights consumed by the terrain PBR shader:
-	# R = grass, G = red earth/dirt, B = exposed rock.
-	var radius := Vector2(world_x, world_z).length()
-	var biome := terrain_biome_noise.get_noise_2d(world_x, world_z)
-	var detail := terrain_ridge_noise.get_noise_2d(world_x * 2.6, world_z * 2.6)
-	var soil_weight := clampf(0.16 + maxf(0.0, -biome) * 0.30 + maxf(0.0, detail) * 0.12, 0.0, 0.58)
-	var rock_weight := clampf(maxf(0.0, (height - 4.0) / 24.0) * 0.58, 0.0, 0.78)
-	if radius < 82.0:
-		soil_weight = clampf(0.22 + absf(detail) * 0.18, 0.12, 0.48)
-		rock_weight *= 0.12
-	elif radius > 118.0:
-		soil_weight = clampf(soil_weight + 0.12, 0.0, 0.68)
-		rock_weight = maxf(rock_weight, clampf((radius - 118.0) / 80.0 * 0.42, 0.0, 0.48))
-	if height > 14.0:
-		rock_weight = maxf(rock_weight, clampf((height - 14.0) / 24.0 * 0.72, 0.0, 0.82))
-	var grass_weight := maxf(0.04, 1.0 - soil_weight - rock_weight)
-	var total := grass_weight + soil_weight + rock_weight
-	return Color(grass_weight / total, soil_weight / total, rock_weight / total, 1.0)
+	# Keep the flat terrain on a consistent grass/soil blend; no mountain rock biome.
+	return Color(0.76, 0.24, 0.0, 1.0)
 
 func _create_terrain_mesh() -> void:
 	# Triangulated height field: a flat central construction zone surrounded by dry hills and rocky ridges.
@@ -297,7 +268,7 @@ func _create_terrain_mesh() -> void:
 	surface.generate_normals()
 	var terrain_mesh := surface.commit()
 	var terrain := MeshInstance3D.new()
-	terrain.name = "EarthTerrain_Hills_Mountains"
+	terrain.name = "FlatCoastalTerrain"
 	terrain.mesh = terrain_mesh
 	var terrain_material := ShaderMaterial.new()
 	terrain_material.shader = preload("res://shaders/terrain_pbr.gdshader")
@@ -312,62 +283,12 @@ func _create_terrain_mesh() -> void:
 	add_child(terrain)
 
 func _create_terrain_rock_assets() -> void:
-	# Separate low-poly rock outcrops dress the mountain foothills.
-	var rock_positions := [
-		Vector2(-112, -76), Vector2(-145, -24), Vector2(-126, 94),
-		Vector2(-72, 142), Vector2(18, 150), Vector2(118, 104),
-		Vector2(148, 28), Vector2(126, -92), Vector2(48, -154),
-		Vector2(-58, -148), Vector2(-166, 52), Vector2(174, -54)
-	]
-	for index in rock_positions.size():
-		var point: Vector2 = rock_positions[index]
-		var outcrop := MeshInstance3D.new()
-		outcrop.name = "RockOutcrop_%02d" % index
-		var rock_mesh := SphereMesh.new()
-		rock_mesh.radius = 1.0
-		rock_mesh.height = 2.0
-		rock_mesh.radial_segments = 9
-		rock_mesh.rings = 5
-		outcrop.mesh = rock_mesh
-		var scale_factor := 2.8 + float(index % 4) * 0.85
-		outcrop.scale = Vector3(scale_factor * 1.35, scale_factor * (1.1 + float(index % 3) * 0.35), scale_factor)
-		outcrop.position = Vector3(point.x, _terrain_height(point.x, point.y) + outcrop.scale.y * 0.48, point.y)
-		outcrop.rotation = Vector3(float(index % 3) * 0.13, float(index) * 0.71, float(index % 2) * 0.09)
-		outcrop.material_override = _material(Color(0.39, 0.35, 0.30) if index % 2 == 0 else Color(0.48, 0.43, 0.36), 0.0, 0.98)
-		add_child(outcrop)
+	# No procedural mountain outcrops on the flat-terrain production map.
+	return
 
 func _create_terrain_vegetation() -> void:
-	# Natural woodland belts on the outer hills; the central buildable district stays clear.
-	for index in range(360):
-		# Eight distinct woodland groves on outer slopes; keep the central buildable basin clear.
-		var grove := index % 8
-		var tree_in_grove := index / 8
-		var grove_angle := float(grove) * TAU / 8.0 + 0.22 * sin(float(grove) * 1.7)
-		var angle := grove_angle + sin(float(tree_in_grove) * 2.41) * 0.22
-		var radius := 116.0 + float((tree_in_grove * 13 + grove * 7) % 31) - 15.0
-		var x := cos(angle) * radius
-		var z := sin(angle) * radius
-		var tree_root := Node3D.new()
-		tree_root.name = "HighlandTree_%02d" % index
-		add_child(tree_root)
-		tree_root.position = Vector3(x, _terrain_height(x, z), z)
-		var size := 0.78 + float(index % 5) * 0.15
-		_build_tree_at(tree_root, Vector3.ZERO, size)
-		# Small scrub clusters break up the ground plane between larger trees.
-		if index % 2 == 0:
-			for shrub_index in range(3):
-				var shrub := MeshInstance3D.new()
-				var shrub_mesh := SphereMesh.new()
-				shrub_mesh.radius = 0.42
-				shrub_mesh.height = 0.55
-				shrub_mesh.radial_segments = 7
-				shrub_mesh.rings = 4
-				shrub.mesh = shrub_mesh
-				var offset_angle := angle + float(shrub_index) * 2.1
-				var offset := Vector2(cos(offset_angle), sin(offset_angle)) * (2.0 + float(shrub_index) * 0.7)
-				shrub.position = Vector3(offset.x, _terrain_height(x + offset.x, z + offset.y) - _terrain_height(x, z) + 0.18, offset.y)
-				shrub.material_override = _material(Color(0.25, 0.34, 0.16) if shrub_index != 1 else Color(0.39, 0.38, 0.20), 0.0, 0.96)
-				tree_root.add_child(shrub)
+	# Trees and palms are placed by the player; no automatic forest blocks plots.
+	return
 
 func _initialize_starting_plots() -> void:
 	# A small 3x3 starter district is granted; all surrounding land must be purchased.
@@ -479,7 +400,7 @@ func _create_starting_roads() -> void:
 		_add_city_item("rail", Vector3(3.0 * GRID, 0, float(z) * GRID), false)
 	# The line terminates at the mountain portal instead of running beyond the
 	# terrain boundary. The final 64 m are enclosed in a continuous rail tunnel.
-	_build_rail_tunnel_gallery(Vector3(3.0 * GRID, 0, 148.0), 64.0)
+	# Flat-terrain map: no mountain portal or mountain tunnel gallery.
 	# A permanent modern passenger station is placed directly on the starter rail.
 	_add_city_item("station", Vector3(3.0 * GRID, 0, -32.0), false)
 	_create_canal_boat()
@@ -762,6 +683,13 @@ func _setup_ui() -> void:
 	_add_tool(build_grid, "🛟\nCoast guard", "coast_guard")
 	_add_tool(build_grid, "🚤\nTugboat depot", "tugboat_depot")
 	_add_tool(build_grid, "⛵\nMarina", "marina")
+	_add_tool(build_grid, "🌊\nOcean waves", "coastal_ocean")
+	_add_tool(build_grid, "🏖\nBeach strip", "coastal_beach")
+	_add_tool(build_grid, "🪵\nWooden pier", "coastal_pier")
+	_add_tool(build_grid, "🛟\nOcean buoy", "coastal_buoy")
+	_add_tool(build_grid, "🗼\nLighthouse", "coastal_lighthouse")
+	_add_tool(build_grid, "🏗\nPort gantry crane", "coastal_crane")
+	_add_tool(build_grid, "🪨\nShoreline rocks", "coastal_rocks")
 	var port_dispatch := Button.new()
 	port_dispatch.text = "PORT: DISPATCH READY VESSELS"
 	port_dispatch.custom_minimum_size = Vector2(0, 40)
@@ -892,6 +820,13 @@ func _asset_scene_path(kind: String) -> String:
 		"rail": return "res://assets/models/transit_real/train.commuter.glb"
 		"station": return "res://assets/models/transit/station.glb"
 		"canal": return ""
+		"coastal_ocean": return CoastalAssetLibrary.ASSET_PATHS["ocean_wave_tile"]
+		"coastal_beach": return CoastalAssetLibrary.ASSET_PATHS["beach_strip"]
+		"coastal_pier": return CoastalAssetLibrary.ASSET_PATHS["wooden_pier"]
+		"coastal_buoy": return CoastalAssetLibrary.ASSET_PATHS["ocean_buoy"]
+		"coastal_lighthouse": return CoastalAssetLibrary.ASSET_PATHS["lighthouse"]
+		"coastal_crane": return CoastalAssetLibrary.ASSET_PATHS["container_gantry_crane"]
+		"coastal_rocks": return CoastalAssetLibrary.ASSET_PATHS["shoreline_rocks"]
 		"hospital": return "res://assets/scenes/hospital.tscn"
 		"school": return "res://assets/scenes/school.tscn"
 		"fire_station": return "res://assets/scenes/fire_station.tscn"
@@ -1268,7 +1203,7 @@ func _place_item(kind: String, point: Vector3) -> void:
 	_set_status(kind.capitalize() + " built • -" + str(cost) + " coins")
 
 func _is_building_kind(kind: String) -> bool:
-	return kind in ["residential", "commercial", "industrial", "skyscraper", "hospital", "school", "school_campus", "police", "fire_station", "clinic", "power", "water", "waste", "water_tower", "sewage_plant", "container_crane", "port_authority", "container_terminal", "port_warehouse", "port_cold_storage", "ferry_terminal", "shipyard", "coast_guard", "tugboat_depot", "marina"]
+	return kind in ["residential", "commercial", "industrial", "skyscraper", "hospital", "school", "school_campus", "police", "fire_station", "clinic", "power", "water", "waste", "water_tower", "sewage_plant", "container_crane", "port_authority", "container_terminal", "port_warehouse", "port_cold_storage", "ferry_terminal", "shipyard", "coast_guard", "tugboat_depot", "marina", "coastal_lighthouse", "coastal_crane"]
 
 func _has_road_clearance(point: Vector3) -> bool:
 	# Check all eight neighbouring cells: road tiles include wide carriageways,
@@ -1287,6 +1222,8 @@ func _required_level(kind: String) -> int:
 	match kind:
 		"rail", "station", "bus_stop":
 			return 4
+		"coastal_ocean", "coastal_beach", "coastal_pier", "coastal_buoy", "coastal_lighthouse", "coastal_crane", "coastal_rocks":
+			return 15
 		"road_4lane", "bridge", "water_pipe", "sewer":
 			return 7
 		"hospital", "fire_station", "school", "water_tower":
@@ -1327,6 +1264,8 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 			_build_canal_connector(root, kind)
 		"harbor":
 			_build_harbor(root)
+		"coastal_ocean", "coastal_beach", "coastal_pier", "coastal_buoy", "coastal_lighthouse", "coastal_crane", "coastal_rocks":
+			_build_coastal_asset(root, kind)
 		"bridge":
 			_build_bridge(root)
 		"roundabout":
@@ -1755,8 +1694,13 @@ func _build_drainage(root: Node3D) -> void:
 		_box(root, Vector3(0.86, 0.035, 0.07), Vector3(0, 0.50, z), Color(0.24, 0.26, 0.26), 0.5, 0.45)
 
 func _build_canal(root: Node3D, kind: String = "canal") -> void:
-	# Modular canal pieces with matching bed, water and embankments. Widths
-	# are deliberately distinct so players can choose a boat-sized channel.
+	# Use the licensed Venice canal model for standard-width straight sections.
+	# Wide/narrow variants keep their existing procedural dimensions and fit.
+	if kind in ["canal", "canal_x"]:
+		var imported_canal := CoastalAssetLibrary.add_asset(root, "canal_tile", GRID * 0.96)
+		if imported_canal != null:
+			return
+	# Modular fallback for selectable wide and narrow channels.
 	var water_width := 2.85
 	if kind in ["canal_narrow", "canal_x_narrow"]:
 		water_width = 2.05
@@ -1853,6 +1797,40 @@ func _create_canal_boat() -> void:
 	ships.append(boat)
 	_refresh_port_water_routes()
 
+func _build_coastal_asset(root: Node3D, kind: String) -> void:
+	var asset_id := ""
+	var target_extent := 3.6
+	var water_offset := 0.0
+	match kind:
+		"coastal_ocean":
+			asset_id = "ocean_wave_tile"
+			target_extent = GRID * 0.96
+			water_offset = 0.12
+		"coastal_beach":
+			asset_id = "beach_strip"
+			target_extent = 8.0
+		"coastal_pier":
+			asset_id = "wooden_pier"
+			target_extent = 3.8
+		"coastal_buoy":
+			asset_id = "ocean_buoy"
+			target_extent = 1.2
+			water_offset = 0.12
+		"coastal_lighthouse":
+			asset_id = "lighthouse"
+			target_extent = 3.4
+		"coastal_crane":
+			asset_id = "container_gantry_crane"
+			target_extent = 10.0
+		"coastal_rocks":
+			asset_id = "shoreline_rocks"
+			target_extent = 3.4
+	var model := CoastalAssetLibrary.add_asset(root, asset_id, target_extent, water_offset)
+	if model == null:
+		root.queue_free()
+		return
+	_enhance_model_materials(model)
+
 func _build_harbor(root: Node3D) -> void:
 	_box(root, Vector3(GRID, 0.35, GRID), Vector3(0, 0.0, 0), Color(0.42, 0.38, 0.29))
 	_box(root, Vector3(3.7, 0.10, 1.15), Vector3(0, 0.25, 0.8), Color(0.48, 0.47, 0.42))
@@ -1869,13 +1847,10 @@ func _build_harbor(root: Node3D) -> void:
 	var ship := Node3D.new()
 	ship.name = "HarborShip"
 	ship.position = Vector3(0, 0.22, -1.15)
-	var ship_path := "res://assets/models/maritime/vessel.cargo.glb"
-	if ResourceLoader.exists(ship_path):
-		var ship_scene := load(ship_path) as PackedScene
-		if ship_scene:
-			ship.add_child(ship_scene.instantiate())
-			ship.scale = Vector3.ONE * 0.025
-			_enhance_model_materials(ship)
+	# Real CC0 cargo-ship model sits inside the harbor basin at the waterline.
+	var imported_ship := CoastalAssetLibrary.add_asset(ship, "cargo_ship", 2.9)
+	if imported_ship != null:
+		_enhance_model_materials(ship)
 	if ship.get_child_count() == 0:
 		_box(ship, Vector3(1.65, 0.28, 0.58), Vector3.ZERO, Color(0.12, 0.18, 0.23), 0.25, 0.3)
 		_box(ship, Vector3(0.62, 0.48, 0.48), Vector3(-0.22, 0.34, 0), Color(0.86, 0.86, 0.80))
