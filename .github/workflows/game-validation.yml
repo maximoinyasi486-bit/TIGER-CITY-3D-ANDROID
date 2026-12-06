@@ -175,6 +175,64 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  asset-group-isolation:
+    name: Isolated Godot import — ${{ matrix.group }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [real_city, coastal_assets]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Godot 4.4.1
+        uses: chickensoft-games/setup-godot@v1
+        with:
+          version: 4.4.1
+          use-dotnet: false
+          include-templates: false
+
+      - name: Isolate selected model group without deleting repository assets
+        env:
+          TARGET_GROUP: ${{ matrix.group }}
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          root = Path("assets/models")
+          target = os.environ["TARGET_GROUP"]
+          hidden = []
+          for group in root.iterdir():
+              if group.is_dir() and group.name != target:
+                  (group / ".gdignore").touch()
+                  hidden.append(group.name)
+          print(f"Testing only assets/models/{target}; temporarily ignored: {', '.join(hidden)}")
+          PY
+
+      - name: Import isolated model group and record trace
+        timeout-minutes: 20
+        shell: bash
+        env:
+          TARGET_GROUP: ${{ matrix.group }}
+        run: |
+          set -o pipefail
+          /usr/bin/time -f 'GROUP_IMPORT_ELAPSED_SECONDS=%e\nGROUP_IMPORT_MAX_RSS_KB=%M' -o "/tmp/${TARGET_GROUP}-time.txt" \
+            godot --headless --editor --import --path . --verbose 2>&1 | tee "/tmp/${TARGET_GROUP}-import.log"
+          cat "/tmp/${TARGET_GROUP}-time.txt"
+
+      - name: Upload isolated import trace
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: isolated-import-${{ matrix.group }}
+          path: |
+            /tmp/${{ matrix.group }}-time.txt
+            /tmp/${{ matrix.group }}-import.log
+          if-no-files-found: warn
+          retention-days: 14
+
   scripts-regressions:
     name: Run script and gameplay-system regression tests
     runs-on: ubuntu-24.04
