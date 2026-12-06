@@ -2,6 +2,14 @@
   "schema_version": 1,
   "license_rules": [
     {
+      "pattern": "assets/models/coastal_assets/TIGER_CITY_3D_Assets/**",
+      "status": "documented",
+      "spdx": "CC0-1.0",
+      "source": "assets/models/coastal_assets/TIGER_CITY_3D_Assets/ASSET_MANIFEST.json",
+      "record": "assets/models/coastal_assets/TIGER_CITY_3D_Assets/SOURCING_NOTES.md",
+      "notes": "Coastal release GLB models are individually identified as CC0 or CC0 1.0 in the bundled asset manifest and sourcing notes."
+    },
+    {
       "pattern": "assets/models/maritime/cargo_ship.glb",
       "status": "review_required",
       "spdx": "UNKNOWN",
