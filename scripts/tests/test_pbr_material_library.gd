@@ -1,14 +1,15 @@
 extends SceneTree
 
 const PBR = preload("res://scripts/pbr_material_library.gd")
+var _failed := false
 
 func _initialize() -> void:
 	call_deferred("_run")
 
 func _expect(condition: bool, message: String) -> void:
 	if not condition:
+		_failed = true
 		push_error("PBR MATERIAL TEST FAILED: " + message)
-		quit(1)
 
 func _run() -> void:
 	for surface in PBR.SURFACE_PROFILES.keys():
@@ -46,4 +47,4 @@ func _run() -> void:
 	_expect(steel.metallic == 1.0 and steel.roughness == 0.04, "response overrides must clamp out-of-range values")
 	_expect(steel.metallic_specular <= 0.38, "low quality profile must cap specular cost")
 	print("PBR MATERIAL TESTS: PASS (10 surface profiles, ORM channels, Android quality limits and physical bounds)")
-	quit(0)
+	quit(1 if _failed else 0)
