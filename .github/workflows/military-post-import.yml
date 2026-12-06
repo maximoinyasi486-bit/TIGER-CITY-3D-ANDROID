@@ -1,0 +1,127 @@
+name: Military Post ZIP extraction and asset audit
+
+on:
+  push:
+    branches:
+      - feature/military-catalog-integration
+    paths:
+      - '.github/workflows/military-post-import.yml'
+      - 'assets/buildings/military_post/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: military-post-import-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  extract-and-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Extract Military Post ZIP from main
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          archive='assets/buildings/military_post/TIGER_CITY_3D_Military_Post_Godot.zip'
+          git show "origin/main:$archive" > /tmp/military-post.zip
+          test -s /tmp/military-post.zip
+          mkdir -p assets/buildings/military_post/runtime
+          unzip -oq /tmp/military-post.zip -d assets/buildings/military_post/runtime
+          echo "ZIP_BYTES=$(stat -c%s /tmp/military-post.zip)" >> "$GITHUB_ENV"
+          echo "EXTRACTED_FILES=$(find assets/buildings/military_post/runtime -type f | wc -l)" >> "$GITHUB_ENV"
+          find assets/buildings/military_post/runtime -type f -printf '%P\n' | sort > /tmp/military-post-files.txt
+          cat /tmp/military-post-files.txt
+
+      - name: Validate model files and external dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json, pathlib, struct, urllib.parse
+          root = pathlib.Path("assets/buildings/military_post/runtime")
+          models = list(root.rglob("*.glb")) + list(root.rglob("*.gltf"))
+          if not models:
+              raise SystemExit("FAIL: ZIP contains no GLB or glTF model")
+          missing = []
+          for model in models:
+              if model.suffix.lower() == ".gltf":
+                  doc = json.loads(model.read_text(encoding="utf-8"))
+              else:
+                  raw = model.read_bytes()
+                  if len(raw) < 20 or raw[:4] != b"glTF":
+                      raise SystemExit(f"FAIL: invalid GLB header: {model}")
+                  version, total = struct.unpack_from("<II", raw, 4)
+                  if version != 2 or total > len(raw):
+                      raise SystemExit(f"FAIL: unsupported/truncated GLB: {model}")
+                  offset = 12
+                  doc = None
+                  while offset + 8 <= len(raw):
+                      length, kind = struct.unpack_from("<II", raw, offset)
+                      offset += 8
+                      chunk = raw[offset:offset+length]
+                      offset += length
+                      if kind == 0x4E4F534A:
+                          doc = json.loads(chunk.decode("utf-8").rstrip("\x00 \t\r\n"))
+                          break
+                  if doc is None:
+                      raise SystemExit(f"FAIL: GLB has no JSON chunk: {model}")
+              for section in ("buffers", "images"):
+                  for item in doc.get(section, []):
+                      uri = item.get("uri", "")
+                      if not uri or uri.startswith("data:") or "://" in uri:
+                          continue
+                      dependency = (model.parent / urllib.parse.unquote(uri)).resolve()
+                      if not dependency.is_file():
+                          missing.append(f"{model}: {uri}")
+          if missing:
+              raise SystemExit("FAIL: missing glTF dependencies:\n" + "\n".join(missing))
+          print(f"MILITARY_POST_ASSET_AUDIT_PASS models={len(models)} files={sum(1 for p in root.rglob('*') if p.is_file())}")
+          PY
+          for model in type_m1a2 type_m109a6 type_m777 type_pac3 type_hq9 type_phl03 type_plz05; do
+            test -s "assets/models/military/vehicles/${model}.glb" || { echo "Missing preserved vehicle: ${model}"; exit 1; }
+          done
+          echo "SEVEN_EXISTING_MILITARY_VEHICLES_PRESERVED"
+
+      - name: Save extraction manifest
+        run: |
+          {
+            echo "Military Post ZIP bytes: ${ZIP_BYTES}"
+            echo "Extracted files: ${EXTRACTED_FILES}"
+            echo
+            echo "Extracted paths:"
+            cat /tmp/military-post-files.txt
+          } > assets/buildings/military_post/EXTRACTION_MANIFEST.txt
+
+      - name: Commit extracted runtime assets to PR branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/buildings/military_post/runtime assets/buildings/military_post/EXTRACTION_MANIFEST.txt
+          if ! git diff --cached --quiet; then
+            git commit -m "Extract Military Post model and dependencies"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          else
+            echo "No extracted asset changes to commit."
+          fi
+
+      - name: Upload extracted Military Post assets and manifest
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: military-post-extracted-assets
+          path: |
+            assets/buildings/military_post/runtime/
+            assets/buildings/military_post/EXTRACTION_MANIFEST.txt
+          if-no-files-found: warn
+          retention-days: 14
