@@ -1,0 +1,128 @@
+name: Import approved road assets
+
+on:
+  push:
+    branches: [feature/approved-road-assets]
+    paths:
+      - ".github/workflows/import-approved-road-assets.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import-and-validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Checkout approved review branch
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - name: Download approved CC0 GLB models and verify SHA-256
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="assets/models/roads"
+          mkdir -p "$root/four_lane" "$root/dirt"
+          fetch() {
+            local url="$1" path="$2" expected="$3"
+            curl --fail --location --silent --show-error --retry 3 --retry-all-errors "$url" -o "$path"
+            echo "$expected  $path" | sha256sum --check --status || {
+              echo "SHA-256 mismatch: $path" >&2
+              exit 1
+            }
+            test "$(stat -c%s "$path")" -gt 10000
+            echo "Verified $(basename "$path"): $(stat -c%s "$path") bytes"
+          }
+          fetch "https://www.innerscene.com/api/library/four-lane-divided-road-c1283c58/download" "$root/four_lane/four-lane-divided-road.glb" "762b587ac7ba82795e81cba6cd8a87a88a76210d49ef6b47a9640dff6a2d5413"
+          fetch "https://www.innerscene.com/api/library/four-way-road-intersection-cb4fe8f9/download" "$root/four_lane/four-way-road-intersection.glb" "f7539a8c9863a19ab0b50e4b8dd390fda7d77f2485b63316c83977adfd60d06e"
+          fetch "https://www.innerscene.com/api/library/horizontal-traffic-light-1ef5ef46/download" "$root/four_lane/horizontal-traffic-light.glb" "783571533ffbd119a67368b4979878f6158922fbac3f35cc5e77a2f2e63a0e10"
+          fetch "https://www.innerscene.com/api/library/cast-iron-street-lamp-53b9650f/download" "$root/four_lane/cast-iron-street-lamp.glb" "d3b133b0acda723dbda2510f0ddaa27ad3e0b7d25a33bf558d9347b53dce7350"
+          fetch "https://www.innerscene.com/api/library/beam-highway-bridge-888bd57d/download" "$root/four_lane/beam-highway-bridge.glb" "1f25aa2d74502a33e44ba8b4dc4133292d1e358e4f15acdd9a6e20970324a729"
+          fetch "https://www.innerscene.com/api/library/dirt-road-1fc1533b/download" "$root/dirt/dirt-road.glb" "2d2eec2d93d486f9d20bd9aa78baf19fff7031f569074615bf3678b2505bc3a2"
+
+      - name: Record source, license and review-only status
+        shell: bash
+        run: |
+          cat > assets/models/roads/ROAD_ASSET_MANIFEST.md <<'EOF'
+          # TIGER CITY 3D — Approved road asset set
+
+          User-approved for import into this review branch on 2026-12-06.
+          All six files are glTF 2.0 binary GLB assets from the Innerscene Free Parts Library.
+          The library terms identify the assets as CC0/public-domain and permit commercial use,
+          modification and redistribution: https://www.innerscene.com/tools/library/terms
+
+          ## Four-lane modular set
+          - four_lane/four-lane-divided-road.glb — two 3.5 m lanes per direction, shoulders,
+            concrete median barrier and road markings.
+            Source: https://www.innerscene.com/tools/library/3d-parts/four-lane-divided-road-c1283c58
+          - four_lane/four-way-road-intersection.glb — four-way intersection, crosswalks and stop lines.
+            Source: https://www.innerscene.com/tools/library/3d-parts/four-way-road-intersection-cb4fe8f9
+          - four_lane/horizontal-traffic-light.glb — mast-arm signal.
+            Source: https://www.innerscene.com/tools/library/3d-parts/horizontal-traffic-light-1ef5ef46
+          - four_lane/cast-iron-street-lamp.glb — photoreal PBR street lamp.
+            Source: https://www.innerscene.com/tools/library/3d-parts/cast-iron-street-lamp-53b9650f
+          - four_lane/beam-highway-bridge.glb — divided highway bridge for water crossings.
+            Source: https://www.innerscene.com/tools/library/3d-parts/beam-highway-bridge-888bd57d
+
+          ## Rural road
+          - dirt/dirt-road.glb — modular earth/gravel road with verges.
+            Source: https://www.innerscene.com/tools/library/3d-parts/dirt-road-1fc1533b
+
+          ## Integrity
+          SHA-256 values are pinned and verified in .github/workflows/import-approved-road-assets.yml.
+          Godot 4.4.1 import and gameplay smoke tests are required before gameplay integration.
+          These files are staged for the review branch only; main is not changed.
+          EOF
+
+      - name: Commit pinned road models to review branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/models/roads
+          if ! git diff --cached --quiet; then
+            git commit -m "Import user-approved CC0 road model set"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+
+      - name: Install Godot 4.4.1
+        uses: chickensoft-games/setup-godot@v1
+        with:
+          version: 4.4.1
+          use-dotnet: false
+          include-templates: false
+
+      - name: Import all six GLB models in Godot 4.4.1
+        run: |
+          set -euo pipefail
+          godot --version
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --editor --path . --import
+          for model in \
+            assets/models/roads/four_lane/four-lane-divided-road.glb \
+            assets/models/roads/four_lane/four-way-road-intersection.glb \
+            assets/models/roads/four_lane/horizontal-traffic-light.glb \
+            assets/models/roads/four_lane/cast-iron-street-lamp.glb \
+            assets/models/roads/four_lane/beam-highway-bridge.glb \
+            assets/models/roads/dirt/dirt-road.glb; do
+            test -s "$model.import" || { echo "Godot import metadata missing: $model.import"; exit 1; }
+          done
+
+      - name: Run gameplay smoke test
+        run: LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --quit-after 8
+
+      - name: Capture current gameplay screenshot
+        run: LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/visual_audit_capture.gd
+
+      - name: Upload approved models and gameplay audit evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: tiger-city-approved-road-assets-review
+          path: |
+            assets/models/roads/
+            /tmp/tiger-city-visual-audit-*.png
+          if-no-files-found: warn
+          retention-days: 30
