@@ -2747,6 +2747,7 @@ func _build_road(root: Node3D) -> void:
 	# All new paved starter roads use the approved four-lane GLB.
 	# Road-network registration happens later; the fitted model is attached
 	# once neighbouring tiles are known so routing data remains unchanged.
+	pass
 
 func _build_road_variant(root: Node3D, kind: String) -> void:
 	if kind == "dirt_road":
