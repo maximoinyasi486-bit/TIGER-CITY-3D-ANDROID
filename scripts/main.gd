@@ -2455,7 +2455,8 @@ func _attach_fitted_road_asset(parent: Node3D, asset_path: String, target_width:
 
 
 func _refresh_road_tile_asset(road_node: Node3D, point: Vector3) -> void:
-	if str(road_node.get_meta("road_kind", "")) != "road_4lane":
+	var road_kind := str(road_node.get_meta("road_kind", ""))
+	if road_kind not in ["road", "road_2lane", "road_4lane"]:
 		return
 	var existing := road_node.get_node_or_null("RoadAssetModel")
 	if is_instance_valid(existing):
@@ -2643,7 +2644,10 @@ func _rebuild_road_surface_network() -> void:
 		if not is_instance_valid(road_node):
 			continue
 		var road_kind := str(road_node.get_meta("road_kind", ""))
-		if road_kind not in ["road", "road_2lane", "bridge"]:
+		# Paved road GLBs now provide the visible surface; retaining the old
+		# generated ribbon underneath caused duplicate asphalt and z-fighting.
+		# Bridges keep their continuous terrain-conforming approach surface.
+		if road_kind != "bridge":
 			continue
 		var half_width := float(road_node.get_meta("road_width", 6.55)) * 0.5
 		var directions: Array[Vector3] = []
@@ -2740,20 +2744,15 @@ func _rebuild_road_surface_network() -> void:
 	city_items.add_child(surface)
 
 func _build_road(root: Node3D) -> void:
-	# Asphalt is generated once for the whole paved network. Per-cell nodes
-	# retain only their lane markings, avoiding overlapping surface geometry.
-	for offset in [-0.075, 0.075]:
-		_box(root, Vector3(0.045, 0.018, GRID), Vector3(offset, 0.17, 0), Color(0.96, 0.72, 0.12), 0.0, 0.48)
-	for z in [-1.35, 1.35]:
-		_box(root, Vector3(0.045, 0.018, 0.72), Vector3(-1.48, 0.17, z), Color(0.92, 0.92, 0.86), 0.0, 0.5)
-		_box(root, Vector3(0.045, 0.018, 0.72), Vector3(1.48, 0.17, z), Color(0.92, 0.92, 0.86), 0.0, 0.5)
+	# All new paved starter roads use the approved four-lane GLB.
+	# Road-network registration happens later; the fitted model is attached
+	# once neighbouring tiles are known so routing data remains unchanged.
 
 func _build_road_variant(root: Node3D, kind: String) -> void:
 	if kind == "dirt_road":
 		_attach_fitted_road_asset(root, ROAD_ASSET_PATHS["dirt_road"], 3.2, GRID, 0.38, "DirtRoadAsset")
 		return
-	# Four-lane GLB and its matching junction are attached after road-network
-	# registration, when neighbouring tiles are known.
+	# Paved GLBs are attached after road-network registration.
 
 func _build_roundabout(root: Node3D) -> void:
 	var asphalt := MeshInstance3D.new()
