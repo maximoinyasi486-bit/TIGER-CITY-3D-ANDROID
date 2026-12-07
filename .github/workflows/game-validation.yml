@@ -345,7 +345,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
   profile-coastal-subgroups:
-    name: Profile coastal asset subgroup (\${{ matrix.subgroup }})
+    name: Profile coastal asset subgroup (${{ matrix.subgroup }})
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     strategy:
@@ -364,7 +364,7 @@ jobs:
       - name: Import only this coastal subgroup and capture diagnostics
         shell: bash
         env:
-          SUBGROUP: \${{ matrix.subgroup }}
+          SUBGROUP: ${{ matrix.subgroup }}
         run: |
           set -euo pipefail
           profile="$RUNNER_TEMP/coastal-probe"
@@ -391,17 +391,17 @@ jobs:
           print(json.dumps(report, indent=2))
           PY
           if [ "$status" -ne 0 ]; then
-            echo "::warning::Coastal subgroup $SUBGROUP did not finish cleanly (status=$status, elapsed=\${elapsed}s)."
+            echo "::warning::Coastal subgroup $SUBGROUP did not finish cleanly (status=$status, elapsed=${elapsed}s)."
             tail -n 60 "$RUNNER_TEMP/coastal-$SUBGROUP.log"
           fi
       - name: Upload coastal subgroup diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: coastal-import-probe-\${{ matrix.subgroup }}
+          name: coastal-import-probe-${{ matrix.subgroup }}
           path: |
-            \${{ runner.temp }}/coastal-\${{ matrix.subgroup }}.json
-            \${{ runner.temp }}/coastal-\${{ matrix.subgroup }}.log
+            ${{ runner.temp }}/coastal-${{ matrix.subgroup }}.json
+            ${{ runner.temp }}/coastal-${{ matrix.subgroup }}.log
           if-no-files-found: warn
           retention-days: 14
 
