@@ -405,6 +405,83 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+  coastal-subgroup-import-probe:
+    name: Coastal subgroup import probe — ${{ matrix.subgroup }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        subgroup:
+          - Coastal_Area/Harbor
+          - Coastal_Area/Port
+          - Coastal_Area/Shoreline
+          - Sourced_Models/Canal
+          - Sourced_Models/Canal_Bridge
+          - Sourced_Models/Coast
+          - Sourced_Models/Ocean
+          - Sourced_Models/Port
+          - Sourced_Models/Vegetation
+          - Waterfront/Lighthouse
+          - Waterfront/Ships
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Install Godot 4.4.1
+        uses: chickensoft-games/setup-godot@v1
+        with:
+          version: 4.4.1
+          use-dotnet: false
+          include-templates: false
+      - name: Import only this coastal subgroup and record timing
+        shell: bash
+        env:
+          SUBGROUP: ${{ matrix.subgroup }}
+        run: |
+          set -euo pipefail
+          profile="$RUNNER_TEMP/coastal-subgroup-profile"
+          mkdir -p "$profile/assets/models"
+          cp -a "assets/models/coastal_assets/TIGER_CITY_3D_Assets/$SUBGROUP" "$profile/assets/models/probe"
+          cat > "$profile/project.godot" <<'EOF'
+          config_version=5
+          [application]
+          config/name="TIGER CITY Coastal Subgroup Probe"
+          [rendering]
+          renderer/rendering_method="gl_compatibility"
+          EOF
+          start=$(date +%s)
+          set +e
+          timeout --signal=INT --kill-after=30s 12m godot --headless --editor --import --path "$profile" --verbose > "$RUNNER_TEMP/coastal-subgroup.log" 2>&1
+          status=$?
+          set -e
+          elapsed=$(( $(date +%s) - start ))
+          python - "$RUNNER_TEMP/coastal-subgroup.json" "$SUBGROUP" "$status" "$elapsed" <<'PY'
+          import json, pathlib, sys
+          out, subgroup, status, elapsed = sys.argv[1:]
+          report = {
+              "subgroup": subgroup,
+              "exit_status": int(status),
+              "elapsed_seconds": int(elapsed),
+              "timed_out": int(status) in (124, 130, 137),
+          }
+          pathlib.Path(out).write_text(json.dumps(report, indent=2) + "\n")
+          print(json.dumps(report, indent=2))
+          PY
+          if [ "$status" -ne 0 ]; then
+            echo "::warning::Coastal subgroup $SUBGROUP did not finish cleanly (status=$status, elapsed=${elapsed}s)."
+            tail -n 60 "$RUNNER_TEMP/coastal-subgroup.log"
+          fi
+      - name: Upload subgroup diagnostic
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coastal-subgroup-probe-${{ strategy.job-index }}
+          path: |
+            ${{ runner.temp }}/coastal-subgroup.json
+            ${{ runner.temp }}/coastal-subgroup.log
+          if-no-files-found: warn
+          retention-days: 14
+
   autonomous-orchestrator:
     name: Record result and recover failed verification
     needs: [validate, scripts-regressions]
