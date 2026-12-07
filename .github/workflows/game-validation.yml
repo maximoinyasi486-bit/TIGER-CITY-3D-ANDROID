@@ -110,38 +110,28 @@ jobs:
           print(json.dumps(report, indent=2))
           PY
 
-      - name: Import project in resumable 30-minute slices
-        timeout-minutes: 125
+      - name: Import project in one continuous Godot process
+        timeout-minutes: 130
         shell: bash
         run: |
-          set -o pipefail
+          set -euo pipefail
           godot --version
           : > /tmp/tiger-city-import.log
           : > /tmp/tiger-city-import-time.txt
-          for slice in 1 2 3 4; do
-            echo "GODOT_IMPORT_SLICE_START=$slice $(date -u +%FT%TZ)" | tee -a /tmp/tiger-city-import.log
-            start=$(date +%s)
-            set +e
-            timeout --signal=INT --kill-after=60s 30m \
-              godot --headless --editor --import --path . --verbose 2>&1 | tee -a /tmp/tiger-city-import.log
-            status=${PIPESTATUS[0]}
-            set -e
-            elapsed=$(( $(date +%s) - start ))
-            echo "GODOT_IMPORT_SLICE_END=$slice STATUS=$status ELAPSED_SECONDS=$elapsed" | tee -a /tmp/tiger-city-import.log
-            printf 'slice=%s status=%s elapsed_seconds=%s\n' "$slice" "$status" "$elapsed" >> /tmp/tiger-city-import-time.txt
-            if [ "$status" -eq 0 ]; then
-              echo "GODOT_IMPORT_COMPLETED_IN_SLICE=$slice" | tee -a /tmp/tiger-city-import.log
-              exit 0
-            fi
-            if [ "$status" -ne 124 ] && [ "$status" -ne 130 ] && [ "$status" -ne 137 ]; then
-              echo "Godot import exited with non-timeout status $status" >&2
-              exit "$status"
-            fi
-            echo "Import slice timed out/interrupted; preserving .godot import state and resuming." | tee -a /tmp/tiger-city-import.log
-          done
-          echo "Godot import did not finish after four resumable slices." >&2
-          tail -n 100 /tmp/tiger-city-import.log
-          exit 124
+          start=$(date +%s)
+          set +e
+          timeout --signal=INT --kill-after=120s 120m \
+            godot --headless --editor --import --path . --verbose 2>&1 | tee /tmp/tiger-city-import.log
+          status=${PIPESTATUS[0]}
+          set -e
+          elapsed=$(( $(date +%s) - start ))
+          printf 'status=%s elapsed_seconds=%s\n' "$status" "$elapsed" | tee /tmp/tiger-city-import-time.txt
+          if [ "$status" -ne 0 ]; then
+            echo "Godot import failed or exceeded the continuous 120-minute limit (status=$status)." >&2
+            tail -n 120 /tmp/tiger-city-import.log
+            exit "$status"
+          fi
+          echo "GODOT_IMPORT_COMPLETED=1 ELAPSED_SECONDS=$elapsed"
       - name: Launch gameplay smoke test
         run: |
           godot --headless --path . --quit-after 5
