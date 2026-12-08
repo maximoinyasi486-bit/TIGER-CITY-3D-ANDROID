@@ -32,6 +32,10 @@ static func _migrate_json_to_sqlite(payload: Dictionary) -> void:
 		var result: Dictionary = database.call("save_city", payload, int(payload.get("version", 0)))
 		if not bool(result.get("ok", false)):
 			push_warning("Could not migrate/reconcile legacy city save to SQLite: " + str(result.get("error", "")))
+		else:
+			var cloud_sync := Engine.get_main_loop().root.get_node_or_null("CityCloudSync") if Engine.get_main_loop() is SceneTree else null
+			if cloud_sync != null and bool(cloud_sync.call("is_configured")):
+				cloud_sync.call("sync_pending")
 
 static func _read_valid(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
