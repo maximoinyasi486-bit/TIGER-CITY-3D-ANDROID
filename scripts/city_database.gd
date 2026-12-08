@@ -133,6 +133,45 @@ func record_conflict(slot: String, local_payload: Dictionary, remote_payload: Di
 	)
 	return {"ok": ok, "conflict_id": conflict_id, "error": "" if ok else _db_error()}
 
+func list_unresolved_conflicts(limit := 20) -> Array:
+	if not available:
+		return []
+	if not _query_with_bindings("SELECT conflict_id,slot,local_payload,remote_payload,local_version,remote_version,created_at FROM conflict_snapshots WHERE resolved=0 ORDER BY created_at ASC LIMIT ?;", [clampi(limit, 1, 100)]):
+		last_error = _db_error()
+		return []
+	return _db.get("query_result")
+
+func resolve_conflict(conflict_id: String, chosen_payload: Dictionary, save_version: int) -> Dictionary:
+	if not available:
+		return {"ok": false, "error": "SQLite is not initialized"}
+	if not chosen_payload.has("items") or typeof(chosen_payload.get("items")) != TYPE_ARRAY:
+		return {"ok": false, "error": "Invalid conflict resolution payload"}
+	if not _query_with_bindings("SELECT slot,remote_version FROM conflict_snapshots WHERE conflict_id=? AND resolved=0 LIMIT 1;", [conflict_id]):
+		return {"ok": false, "error": _db_error()}
+	var rows: Array = _db.get("query_result")
+	if rows.is_empty():
+		return {"ok": false, "error": "Conflict does not exist or is already resolved"}
+	var slot := str(rows[0].get("slot", "primary"))
+	var remote_version := int(rows[0].get("remote_version", 0))
+	var timestamp := Time.get_datetime_string_from_system(true)
+	var operation_id := "%s-resolution-%s-%s" % [slot, str(Time.get_ticks_usec()), str(randi())]
+	if not _query("BEGIN IMMEDIATE;"):
+		return {"ok": false, "error": _db_error()}
+	var encoded := JSON.stringify(chosen_payload)
+	var save_ok := _query_with_bindings(
+		"INSERT INTO city_saves(slot,payload,save_version,updated_at,cloud_version) VALUES(?,?,?,?,?) ON CONFLICT(slot) DO UPDATE SET payload=excluded.payload,save_version=excluded.save_version,updated_at=excluded.updated_at,cloud_version=excluded.cloud_version;",
+		[slot, encoded, save_version, timestamp, remote_version]
+	)
+	var queue_ok := save_ok and _query_with_bindings(
+		"INSERT INTO sync_outbox(operation_id,slot,payload,base_cloud_version,created_at) VALUES(?,?,?,?,?);",
+		[operation_id, slot, encoded, remote_version, timestamp]
+	)
+	var resolved_ok := queue_ok and _query_with_bindings("UPDATE conflict_snapshots SET resolved=1 WHERE conflict_id=?;", [conflict_id])
+	if not resolved_ok or not _query("COMMIT;"):
+		_query("ROLLBACK;")
+		return {"ok": false, "error": _db_error()}
+	return {"ok": true, "operation_id": operation_id, "base_cloud_version": remote_version}
+
 func increment_attempt(operation_id: String) -> void:
 	if available:
 		_query_with_bindings("UPDATE sync_outbox SET attempts=attempts+1 WHERE operation_id=?;", [operation_id])
