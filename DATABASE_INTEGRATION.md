@@ -12,13 +12,13 @@
 
 ## SQLite addon bootstrap
 
-The repository does not store the upstream 70 MB native binary archive. Run:
+The repository does not store the upstream approximately 70 MB addon package. Run:
 
 ```bash
 python scripts/install_godot_sqlite.py
 ```
 
-This fetches the pinned Godot-SQLite v4.5 release, validates its archive and platform declarations, then installs the addon under `addons/godot-sqlite`. Both gameplay-validation and Android-export workflows run this bootstrap before importing the project.
+This fetches the pinned Godot-SQLite v4.5 demo package, validates its archive and platform declarations, then installs the addon under `addons/godot-sqlite`. Both gameplay-validation and Android-export workflows run this bootstrap before importing the project.
 
 Upstream:
 - Source and MIT license: https://github.com/2shady4u/godot-sqlite
