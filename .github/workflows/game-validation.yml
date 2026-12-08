@@ -71,12 +71,18 @@ jobs:
           done
           # Persist Godot 4.4-compatible military models so the game imports them
           # on developer machines and Android exports, not only inside this CI run.
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/models/military/vehicles/*.glb
-          if ! git diff --cached --quiet; then
-            git commit -m "Normalize military GLB assets for Godot 4.4"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
+          # Pull requests must remain read-only: pushing normalized assets here
+          # retriggers this workflow and can create an endless bot-commit loop.
+          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add assets/models/military/vehicles/*.glb
+            if ! git diff --cached --quiet; then
+              git commit -m "Normalize military GLB assets for Godot 4.4"
+              git push origin "HEAD:${GITHUB_REF_NAME}"
+            fi
+          else
+            git reset
           fi
 
       - name: Validate literal Godot resource paths
@@ -344,12 +350,18 @@ jobs:
             test -s "assets/models/military/vehicles/${model}.glb"
           done
           find assets/buildings/military_post/runtime -type f -printf '%P\\n' | sort > assets/buildings/military_post/EXTRACTION_MANIFEST.txt
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/buildings/military_post/runtime assets/buildings/military_post/EXTRACTION_MANIFEST.txt
-          if ! git diff --cached --quiet; then
-            git commit -m "Extract Military Post model and dependencies"
-            git push origin "HEAD:${branch}"
+          # Do not mutate a pull-request branch from validation. The extracted
+          # runtime is audited in-place; a bot push would retrigger all checks.
+          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add assets/buildings/military_post/runtime assets/buildings/military_post/EXTRACTION_MANIFEST.txt
+            if ! git diff --cached --quiet; then
+              git commit -m "Extract Military Post model and dependencies"
+              git push origin "HEAD:${branch}"
+            fi
+          else
+            git reset
           fi
 
       - name: Upload visual audit evidence and machine report
