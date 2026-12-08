@@ -989,6 +989,7 @@ func _setup_ui() -> void:
 	save_button.custom_minimum_size = Vector2(86, 42)
 	save_button.pressed.connect(_play_ui_sound)
 	save_button.pressed.connect(_save_city)
+	_set_dashboard_icon(save_button, "device-floppy")
 	top_row.add_child(save_button)
 	level_label = Label.new()
 	level_label.text = "LEVEL 1 / 50"
@@ -997,6 +998,7 @@ func _setup_ui() -> void:
 	tigress_button.text = "🐅 TIGRESS TASK"
 	tigress_button.custom_minimum_size = Vector2(140, 42)
 	tigress_button.pressed.connect(_show_tigress_mission)
+	_set_dashboard_icon(tigress_button, "clipboard-list")
 	top_row.add_child(tigress_button)
 	mission_claim_button = Button.new()
 	mission_claim_button.text = "CLAIM"
@@ -1021,6 +1023,7 @@ func _setup_ui() -> void:
 	center_button.offset_top = 86
 	center_button.offset_right = -12
 	center_button.offset_bottom = 134
+	_set_dashboard_icon(center_button, "building-community")
 	layer.add_child(center_button)
 	# The construction catalogue stays hidden until the player opens it.
 	var side := PanelContainer.new()
@@ -1076,6 +1079,7 @@ func _setup_ui() -> void:
 	service_map_button.text = "SERVICE MAP: OFF"
 	service_map_button.custom_minimum_size = Vector2(0, 42)
 	service_map_button.pressed.connect(_cycle_service_map)
+	_set_dashboard_icon(service_map_button, "chart-bar")
 	side_col.add_child(service_map_button)
 	var switch_mode_button := Button.new()
 	switch_mode_button.name = "RailSwitchModeButton"
@@ -1302,6 +1306,14 @@ func _add_catalog_tool(parent: Control, entry: Dictionary) -> void:
 	if locked:
 		button.modulate = Color(0.48, 0.48, 0.48, 0.72)
 	button.tooltip_text = str(entry.get("name", kind)) + " • " + category + " • Unlock level " + str(level) + " • " + str(entry.get("cost", 0)) + " coins"
+	var category_icon_asset := "building-community"
+	if category == "Transport" or category == "Maritime":
+		category_icon_asset = "train"
+	elif category == "Public Services" or category == "Education":
+		category_icon_asset = "hospital"
+	elif category == "Leisure":
+		category_icon_asset = "chart-bar"
+	_set_dashboard_icon(button, category_icon_asset)
 	button.add_to_group("catalog_build_button")
 	button.set_meta("catalog_level", level)
 	button.pressed.connect(_play_ui_sound)
@@ -1325,9 +1337,28 @@ func _add_tool(parent: Control, caption: String, mode: String) -> void:
 	button.add_theme_stylebox_override("hover", _catalogue_stylebox(Color(0.055, 0.22, 0.34, 1.0), Color(0.12, 0.82, 1.0), 2))
 	button.add_theme_stylebox_override("pressed", _catalogue_stylebox(Color(0.02, 0.30, 0.44, 1.0), Color(0.20, 0.88, 1.0), 2))
 	button.add_theme_stylebox_override("disabled", _catalogue_stylebox(Color(0.12, 0.15, 0.19, 0.88), Color(0.28, 0.32, 0.37), 1))
+	var icon_by_mode := {
+		"residential": "building-community", "commercial": "building-community",
+		"industrial": "building-community", "power": "bolt", "power_line": "bolt",
+		"water": "droplet", "water_pipe": "droplet", "road": "road",
+		"road_2lane": "road", "road_4lane": "road", "dirt_road": "road",
+		"rail": "train", "station": "train", "hospital": "hospital",
+		"clinic": "hospital", "waste": "trash", "erase": "trash",
+		"buy_plot": "building-community", "sewer": "droplet"
+	}
+	if icon_by_mode.has(mode):
+		_set_dashboard_icon(button, str(icon_by_mode[mode]))
 	button.pressed.connect(_play_ui_sound)
 	button.pressed.connect(_on_build_tool_selected.bind(mode))
 	parent.add_child(button)
+
+func _set_dashboard_icon(button: Button, icon_name: String) -> void:
+	var icon_path := "res://assets/ui/tabler/%s.svg" % icon_name
+	if ResourceLoader.exists(icon_path):
+		button.icon = load(icon_path) as Texture2D
+		button.expand_icon = true
+		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
 
 func _toggle_city_control_center() -> void:
 	if is_instance_valid(city_control_panel):
