@@ -65,7 +65,8 @@ func save_city(payload: Dictionary, save_version: int, slot := "primary") -> Dic
 	if not payload.has("items") or typeof(payload.get("items")) != TYPE_ARRAY:
 		return {"ok": false, "error": "Invalid city payload"}
 	var encoded := JSON.stringify(payload)
-	var timestamp := Time.get_datetime_string_from_system(true)
+	var timestamp := Time.get_datetime_string_from_system(true) + "." + str(Time.get_ticks_usec())
+	var base_cloud_version := _cloud_version(slot) + _pending_operation_count(slot)
 	var operation_id := "%s-%s-%s" % [slot, str(Time.get_ticks_usec()), str(randi())]
 	if not _query("BEGIN IMMEDIATE;"):
 		return {"ok": false, "error": _db_error()}
@@ -75,7 +76,7 @@ func save_city(payload: Dictionary, save_version: int, slot := "primary") -> Dic
 	)
 	var queued := saved and _query_with_bindings(
 		"INSERT INTO sync_outbox(operation_id,slot,payload,base_cloud_version,created_at) VALUES(?,?,?,?,?);",
-		[operation_id, slot, encoded, _cloud_version(slot), timestamp]
+		[operation_id, slot, encoded, base_cloud_version, timestamp]
 	)
 	if not saved or not queued:
 		_query("ROLLBACK;")
@@ -170,6 +171,12 @@ func resolve_conflict(conflict_id: String, chosen_payload: Dictionary, save_vers
 func increment_attempt(operation_id: String) -> void:
 	if available:
 		_query_with_bindings("UPDATE sync_outbox SET attempts=attempts+1 WHERE operation_id=?;", [operation_id])
+
+func _pending_operation_count(slot: String) -> int:
+	if not _query_with_bindings("SELECT COUNT(*) AS total FROM sync_outbox WHERE slot=?;", [slot]):
+		return 0
+	var rows: Array = _db.get("query_result")
+	return int(rows[0].get("total", 0)) if not rows.is_empty() else 0
 
 func _cloud_version(slot: String) -> int:
 	if not _query_with_bindings("SELECT cloud_version FROM city_saves WHERE slot=? LIMIT 1;", [slot]):
