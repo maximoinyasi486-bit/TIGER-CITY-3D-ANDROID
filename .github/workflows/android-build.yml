@@ -104,12 +104,12 @@ jobs:
       - name: Import project and validate GDScript
         run: |
           godot --version
-          godot --headless --editor --path . --quit
+          timeout 12m godot --headless --audio-driver Dummy --editor --path . --quit
 
       - name: Export Android debug APK
         run: |
           mkdir -p build
-          godot --headless --verbose --path . --export-debug "Android" build/TIGER-CITY-3D-debug.apk
+          timeout 20m godot --headless --audio-driver Dummy --verbose --path . --export-debug "Android" build/TIGER-CITY-3D-debug.apk
           test -s build/TIGER-CITY-3D-debug.apk
 
       - name: Upload Android APK
