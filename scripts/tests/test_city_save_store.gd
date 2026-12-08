@@ -59,7 +59,8 @@ func _run_tests() -> void:
 
 	_write_text(BACKUP, "[]")
 	loaded = CitySaveStore.read_best(PRIMARY, BACKUP)
-	_check(not bool(loaded.get("ok", false)), "invalid primary and invalid backup must not be accepted")
+	_check(bool(loaded.get("ok", false)) and str(loaded.get("source", "")) == "sqlite", "invalid JSON generations should recover from the validated SQLite copy")
+	_check(int(loaded.get("data", {}).get("money", 0)) == 1000, "SQLite fallback should preserve the last known-good city snapshot")
 
 	for path in [PRIMARY, TEMP, BACKUP]:
 		if FileAccess.file_exists(path):
