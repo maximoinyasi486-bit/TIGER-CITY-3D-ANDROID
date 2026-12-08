@@ -1,5 +1,32 @@
 extends RefCounted
 ## Validated, recoverable city-save storage shared by gameplay and headless regression tests.
+## SQLite is a secondary durable store during rollout; legacy JSON and its backup remain intact.
+
+static func _database_node() -> Node:
+	var loop := Engine.get_main_loop()
+	if loop is SceneTree:
+		return loop.root.get_node_or_null("CityDatabase")
+	return null
+
+static func _ensure_sqlite() -> Node:
+	var database := _database_node()
+	if database == null:
+		return null
+	if not bool(database.get("available")):
+		var result: Dictionary = database.call("initialize")
+		if not bool(result.get("ok", false)):
+			return null
+	return database
+
+static func _migrate_json_to_sqlite(payload: Dictionary) -> void:
+	var database := _ensure_sqlite()
+	if database == null:
+		return
+	var existing: Dictionary = database.call("load_city")
+	if bool(existing.get("not_found", false)):
+		var result: Dictionary = database.call("save_city", payload, int(payload.get("version", 0)))
+		if not bool(result.get("ok", false)):
+			push_warning("Could not migrate legacy city save to SQLite: " + str(result.get("error", "")))
 
 static func _read_valid(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
@@ -18,10 +45,17 @@ static func _read_valid(path: String) -> Dictionary:
 static func read_best(primary_path: String, backup_path: String) -> Dictionary:
 	var primary_data := _read_valid(primary_path)
 	if not primary_data.is_empty():
+		_migrate_json_to_sqlite(primary_data)
 		return {"ok": true, "data": primary_data, "source": primary_path, "recovered": false}
 	var backup_data := _read_valid(backup_path)
 	if not backup_data.is_empty():
+		_migrate_json_to_sqlite(backup_data)
 		return {"ok": true, "data": backup_data, "source": backup_path, "recovered": true}
+	var database := _ensure_sqlite()
+	if database != null:
+		var sqlite_result: Dictionary = database.call("load_city")
+		if bool(sqlite_result.get("ok", false)):
+			return {"ok": true, "data": sqlite_result.get("data", {}), "source": "sqlite", "recovered": true}
 	return {"ok": false, "data": {}, "source": "", "recovered": false}
 
 static func write_atomic(payload: Dictionary, primary_path: String, temp_path: String, backup_path: String) -> Dictionary:
@@ -81,4 +115,15 @@ static func write_atomic(payload: Dictionary, primary_path: String, temp_path: S
 				return {"ok": false, "error": "new save failed (%s); previous save remains in backup (%s)" % [error_string(finalize_error), error_string(restore_error)]}
 		return {"ok": false, "error": "cannot finalize new save (%s)" % error_string(finalize_error)}
 	# Keep the previous known-good generation as a recovery point until the next successful save.
-	return {"ok": true, "error": "", "backup_retained": directory.file_exists(backup_name)}
+	# SQLite is written only after the JSON save is safely finalized, so its failure
+	# can never destroy or invalidate the established JSON recovery path.
+	var sqlite_result := {"ok": false, "error": "SQLite autoload unavailable"}
+	var database := _ensure_sqlite()
+	if database != null:
+		sqlite_result = database.call("save_city", payload, int(payload.get("version", 0)))
+	return {
+		"ok": true,
+		"error": "",
+		"backup_retained": directory.file_exists(backup_name),
+		"sqlite": sqlite_result
+	}
