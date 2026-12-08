@@ -172,3 +172,13 @@ Active branch: `autonomous/production-roadmap`
 - Changed files: scripts/main.gd. Latest implementation commits: 9110b1d, 2865e4b, 430ef7c, 3d28040.
 - Pending: Godot parser/gameplay CI, screenshot audit, legacy save regression and Android aspect-ratio review. No merge or APK/device verification claimed.
 - Remaining planned scope: true utility/service network overlays, move-building mode, mission-gated land unlocking and fresh empty-map career start with progressive tutorial tasks.
+
+
+## 2026-12-08 — Coastal_Area wooden pier and buoy (CI pending)
+- Branch: `feature/coastal-pier-buoy-placement`, created from audited current-main SHA `edb000594af1640d1c0094f77a840b9e721c8da5`. No edits or pushes were made to `main`.
+- Implementation commit: `f4b4de30474a845fa17a02692ad55ff234162d5e`.
+- `scripts/coastal_asset_library.gd` now accepts an optional yaw before fit/centering, so rotating an imported source model does not lose the bounds-normalization offset. `scripts/coastal_asset_factory.gd` loads the existing `Coastal_Area` `wooden_pier` and `ocean_buoy` models. The 20 m pier follows the shoreline-normal Z axis from the terrain cut into open water; the buoy sits offshore and is updated by the existing shared wave-derived waterborne-motion code in `scripts/main.gd`.
+- Added `scripts/tests/test_coastal_asset_placement.gd` for imported mesh presence, fitted bounds, shoreline endpoints, buoy coordinates and buoy-motion metadata. CI now checks import sidecars and runs both this test and the existing 10-model library test.
+- Local checks passed: `python scripts/validate_resource_paths.py` (138 unique paths), `git diff --check`, and Godot `--check-only` parsing for the factory, asset library, placement test and main script on installed Godot `4.7.2.stable.official.ed1daf0bf`.
+- Local imported-asset/runtime tests are **not verified**: the headless loader test could not see imported resource records, and the 4.7.2 Xvfb editor import remained active for over five minutes without generating `.import` files or cache growth, so it was stopped. This is not recorded as a passing asset test or gameplay smoke test. Repository-pinned Godot 4.4.1 GitHub Actions run [48038252818](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/48038252818) is **in progress** on the implementation SHA; inspect its terminal result before marking this integration verified.
+- Visual review of the pier/buoy screenshot, Android APK/device QA and merge to `main` remain pending. No merge has been made.

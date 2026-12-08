@@ -156,3 +156,11 @@ Deliver a stable, polished Android-first 3D city builder with deep construction,
 - Added demand indicators for residential/commercial/industrial and average land-value calculation affected by road access, parks, utility/service scores and nearby industrial buildings.
 - Added plot map modes for power, water, health and transit proximity. The current overlay is a distance-based planning aid and is not a claim of fully simulated service-network reach.
 - Pending validation. Next: real network-connected service coverage, safe building relocation, and career progression that starts with a small empty/locked land parcel and unlocks new plots/building families through Tigress tasks.
+
+
+## 2026-12-08 — Coastal_Area pier and buoy gameplay integration (verification pending)
+- Dedicated branch `feature/coastal-pier-buoy-placement` was created from audited `main` SHA `edb000594af1640d1c0094f77a840b9e721c8da5`; implementation commit is `f4b4de30474a845fa17a02692ad55ff234162d5e`.
+- Integrated the existing source wooden pier and ocean buoy into the runtime coastal set. The pier uses its local-Z long axis and is fitted/centered after yaw is set, then positioned from the clipped land edge into the open-ocean band. The buoy is placed offshore and uses the same traveling-wave pose function as the ships.
+- Added gameplay-placement regression coverage and CI steps for both source-model load/bounds tests and placement tests. Local resource-path validation and Godot 4.7.2 parser checks passed. Local GLTF import/runtime tests did not complete because the available 4.7.2 editor import stalled without producing import sidecars; do not treat them as passed.
+- Godot 4.4.1 validation run [48038252818](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/48038252818) is in progress. Do not mark the milestone verified until the run reaches a successful terminal result and the coastal view is visually reviewed.
+- No Android APK/device QA or merge to `main` is claimed. Follow-up: inspect CI logs, fix any importer/runtime issues, review a focused coastal screenshot, and only then update the milestone status.
