@@ -58,9 +58,10 @@ static func read_best(primary_path: String, backup_path: String) -> Dictionary:
 		return {"ok": true, "data": primary_data, "source": primary_path, "recovered": false}
 	var backup_data := _read_valid(backup_path)
 	if not backup_data.is_empty():
-		_migrate_json_to_sqlite(backup_data)
+		if primary_path == "user://tiger_city_save.json" or backup_path == "user://tiger_city_save.json":
+			_migrate_json_to_sqlite(backup_data)
 		return {"ok": true, "data": backup_data, "source": backup_path, "recovered": true}
-	var database := _ensure_sqlite()
+	var database := _ensure_sqlite() if primary_path == "user://tiger_city_save.json" or backup_path == "user://tiger_city_save.json" else null
 	if database != null:
 		var sqlite_result: Dictionary = database.call("load_city")
 		if bool(sqlite_result.get("ok", false)):
@@ -127,7 +128,7 @@ static func write_atomic(payload: Dictionary, primary_path: String, temp_path: S
 	# SQLite is written only after the JSON save is safely finalized, so its failure
 	# can never destroy or invalidate the established JSON recovery path.
 	var sqlite_result := {"ok": false, "error": "SQLite autoload unavailable"}
-	var database := _ensure_sqlite()
+	var database := _ensure_sqlite() if primary_path == "user://tiger_city_save.json" else null
 	if database != null:
 		sqlite_result = database.call("save_city", payload, int(payload.get("version", 0)))
 		var cloud_sync := Engine.get_main_loop().root.get_node_or_null("CityCloudSync") if Engine.get_main_loop() is SceneTree else null
