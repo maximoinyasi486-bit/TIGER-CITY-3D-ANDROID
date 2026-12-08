@@ -22,8 +22,18 @@ const BuildingCatalog = preload("res://scripts/building_catalog.gd")
 const ShipCatalog = preload("res://scripts/ship_catalog.gd")
 const MilitaryCatalog = preload("res://scripts/military_catalog.gd")
 const ShipNavigation = preload("res://scripts/ship_navigation_service.gd")
+const CoastalAssetFactory = preload("res://scripts/coastal_asset_factory.gd")
 const PLOT_SIZE := 8.0
 const PLOT_PRICE := 3500
+
+const ROAD_ASSET_PATHS := {
+	"four_lane": "res://assets/models/roads/four_lane/four-lane-divided-road.glb",
+	"intersection": "res://assets/models/roads/four_lane/four-way-road-intersection.glb",
+	"traffic_light": "res://assets/models/roads/four_lane/horizontal-traffic-light.glb",
+	"street_lamp": "res://assets/models/roads/four_lane/cast-iron-street-lamp.glb",
+	"highway_bridge": "res://assets/models/roads/four_lane/beam-highway-bridge.glb",
+	"dirt_road": "res://assets/models/roads/dirt/dirt-road.glb"
+}
 
 const BUILD_COSTS := {
 	"residential": 1200, "commercial": 1800, "industrial": 2200,
@@ -87,6 +97,7 @@ var ships: Array[Node3D] = []
 var ship_navigation: ShipNavigation
 var street_lights: Array[SpotLight3D] = []
 var surface_texture_cache: Dictionary = {}
+var canal_water_rebuild_pending := false
 var terrain_broad_noise: FastNoiseLite
 var terrain_ridge_noise: FastNoiseLite
 var terrain_biome_noise: FastNoiseLite
@@ -176,13 +187,20 @@ func _ready() -> void:
 func _setup_environment() -> void:
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_SKY
-	environment.sky = Sky.new()
-	var sky_material := ProceduralSkyMaterial.new()
-	sky_material.sky_top_color = Color(0.12, 0.27, 0.48)
-	sky_material.sky_horizon_color = Color(0.72, 0.79, 0.84)
-	sky_material.ground_bottom_color = Color(0.12, 0.15, 0.12)
-	sky_material.ground_horizon_color = Color(0.35, 0.39, 0.32)
-	environment.sky.sky_material = sky_material
+	# DaySkyHDRI069A 1K panorama (mobile-compressed JPG variant).
+	# Keep the established ambient light, fog, tonemapping and directional sun below.
+	var day_sky := load("res://assets/sky/DaySkyHDRI069A_1K.tres") as Sky
+	if day_sky != null:
+		environment.sky = day_sky
+	else:
+		push_warning("DaySkyHDRI069A is missing; using the safe procedural fallback.")
+		environment.sky = Sky.new()
+		var fallback_sky := ProceduralSkyMaterial.new()
+		fallback_sky.sky_top_color = Color(0.12, 0.27, 0.48)
+		fallback_sky.sky_horizon_color = Color(0.72, 0.79, 0.84)
+		fallback_sky.ground_bottom_color = Color(0.12, 0.15, 0.12)
+		fallback_sky.ground_horizon_color = Color(0.35, 0.39, 0.32)
+		environment.sky.sky_material = fallback_sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.72, 0.76, 0.68)
 	environment.ambient_light_energy = 0.48
@@ -209,6 +227,8 @@ func _setup_world() -> void:
 	add_child(city_items)
 	_create_terrain_mesh()
 	_create_ocean_water()
+	var coastal_assets := CoastalAssetFactory.create_coastal_set()
+	city_items.add_child(coastal_assets)
 	_create_terrain_rock_assets()
 	_create_terrain_vegetation()
 	# Do not place a fixed-height curb along the city perimeter: the terrain
@@ -2654,6 +2674,8 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 		rail_network[rail_key] = Vector3(point.x, rail_height, point.z)
 		if kind == "rail":
 			_create_rail_signal(root, rail_key)
+	if kind == "canal":
+		_schedule_canal_water_rebuild()
 	if record:
 		placed_items.append({"kind": kind, "x": point.x, "z": point.z})
 		_check_tigress_mission()
@@ -2677,6 +2699,87 @@ func _build_ship_vessel(root: Node3D, kind: String) -> void:
 		return
 	_orient_asset_forward_x(model)
 	root.add_child(model)
+
+
+func _collect_road_asset_bounds(node: Node, model_root: Node3D, bounds: Dictionary) -> void:
+	if node is MeshInstance3D:
+		var mesh_instance := node as MeshInstance3D
+		if mesh_instance.mesh != null:
+			var box := mesh_instance.get_aabb()
+			for corner_index in range(8):
+				var corner := Vector3(
+					box.position.x + (box.size.x if (corner_index & 1) != 0 else 0.0),
+					box.position.y + (box.size.y if (corner_index & 2) != 0 else 0.0),
+					box.position.z + (box.size.z if (corner_index & 4) != 0 else 0.0)
+				)
+				var point := model_root.to_local(mesh_instance.to_global(corner))
+				if not bounds.has("min"):
+					bounds["min"] = point
+					bounds["max"] = point
+				else:
+					bounds["min"] = (bounds["min"] as Vector3).min(point)
+					bounds["max"] = (bounds["max"] as Vector3).max(point)
+	for child in node.get_children():
+		_collect_road_asset_bounds(child, model_root, bounds)
+
+
+func _attach_fitted_road_asset(parent: Node3D, asset_path: String, target_width: float, target_length: float, target_height: float, asset_name: String) -> Node3D:
+	if not ResourceLoader.exists(asset_path):
+		push_error("Road asset is missing: " + asset_path)
+		return null
+	var packed := load(asset_path) as PackedScene
+	if packed == null:
+		push_error("Road asset could not be loaded as PackedScene: " + asset_path)
+		return null
+	var model := packed.instantiate() as Node3D
+	if model == null:
+		push_error("Road asset root is not Node3D: " + asset_path)
+		return null
+	model.name = asset_name
+	parent.add_child(model)
+	var bounds: Dictionary = {}
+	_collect_road_asset_bounds(model, model, bounds)
+	if not bounds.has("min") or not bounds.has("max"):
+		model.queue_free()
+		push_error("Road asset contains no mesh instances: " + asset_path)
+		return null
+	var minimum: Vector3 = bounds["min"]
+	var maximum: Vector3 = bounds["max"]
+	var dimensions := maximum - minimum
+	if dimensions.x <= 0.001 or dimensions.y <= 0.001 or dimensions.z <= 0.001:
+		model.queue_free()
+		push_error("Road asset has invalid mesh bounds: " + asset_path)
+		return null
+	var center := (minimum + maximum) * 0.5
+	var rotate_long_axis := dimensions.x > dimensions.z
+	if rotate_long_axis:
+		model.rotation.y = PI * 0.5
+		model.scale = Vector3(target_width / dimensions.z, target_height / dimensions.y, target_length / dimensions.x)
+	else:
+		model.scale = Vector3(target_width / dimensions.x, target_height / dimensions.y, target_length / dimensions.z)
+	model.position = -(model.basis * center) + Vector3(0.0, target_height * 0.5, 0.0)
+	model.set_meta("road_asset_source", asset_path)
+	model.set_meta("road_asset_bounds", dimensions)
+	return model
+
+
+func _refresh_road_tile_asset(road_node: Node3D, point: Vector3) -> void:
+	if str(road_node.get_meta("road_kind", "")) != "road_4lane":
+		return
+	var existing := road_node.get_node_or_null("RoadAssetModel")
+	if is_instance_valid(existing):
+		road_node.remove_child(existing)
+		existing.free()
+	var neighbor_count := 0
+	for direction in [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK]:
+		if road_network.has(_cell_key(point + direction * GRID)):
+			neighbor_count += 1
+	if neighbor_count >= 3:
+		var junction := _attach_fitted_road_asset(road_node, ROAD_ASSET_PATHS["intersection"], 8.5, 8.5, 0.45, "RoadAssetModel")
+		if is_instance_valid(junction):
+			_attach_fitted_road_asset(junction, ROAD_ASSET_PATHS["traffic_light"], 5.0, 1.1, 3.6, "TrafficSignalAsset")
+	else:
+		_attach_fitted_road_asset(road_node, ROAD_ASSET_PATHS["four_lane"], 8.5, GRID, 0.42, "RoadAssetModel")
 
 
 func _build_industrial_model(root: Node3D, kind: String) -> void:
@@ -2722,6 +2825,7 @@ func _orient_road_neighborhood(point: Vector3) -> void:
 		var road_node: Node3D = road_nodes[key]
 		var yaw := PI * 0.5 if has_x and not has_z else 0.0
 		_align_road_to_terrain(road_node, tile_point, yaw)
+		_refresh_road_tile_asset(road_node, tile_point)
 
 func _align_road_to_terrain(road_node: Node3D, point: Vector3, yaw: float) -> void:
 	# Keep road tiles on the cardinal routing grid. Tilting the entire tile
@@ -2740,41 +2844,20 @@ func _align_road_to_terrain(road_node: Node3D, point: Vector3, yaw: float) -> vo
 			_road_surface(road_node, width, depth, at)
 
 func _build_streetlight(root: Node3D) -> void:
-	# One detailed lamp at regular intervals keeps the road network readable
-	# without creating an excessive number of real-time lights on mobile GPUs.
-	var pole := MeshInstance3D.new()
-	var pole_mesh := CylinderMesh.new()
-	pole_mesh.top_radius = 0.045
-	pole_mesh.bottom_radius = 0.075
-	pole_mesh.height = 3.35
-	pole.mesh = pole_mesh
-	pole.position = Vector3(1.62, 1.76, 0.0)
-	pole.material_override = _material(Color(0.16, 0.18, 0.20), 0.72, 0.32)
-	root.add_child(pole)
-	_box(root, Vector3(0.08, 0.08, 1.05), Vector3(1.62, 3.38, -0.42), Color(0.16, 0.18, 0.20), 0.65, 0.35)
-	var lamp := MeshInstance3D.new()
-	var lamp_mesh := SphereMesh.new()
-	lamp_mesh.radius = 0.16
-	lamp_mesh.height = 0.22
-	lamp.mesh = lamp_mesh
-	lamp.position = Vector3(1.62, 3.31, -0.88)
-	var lamp_material := _material(Color(1.0, 0.83, 0.48), 0.0, 0.25)
-	lamp_material.emission_enabled = true
-	lamp_material.emission = Color(1.0, 0.66, 0.28)
-	lamp_material.emission_energy_multiplier = 1.6
-	lamp.material_override = lamp_material
-	root.add_child(lamp)
-	var light := SpotLight3D.new()
-	light.name = "StreetLightBeam"
-	light.position = Vector3(1.62, 3.25, -0.88)
-	light.rotation.x = -PI * 0.5
-	light.light_color = Color(1.0, 0.78, 0.48)
-	light.light_energy = 0.0
-	light.spot_range = 9.0
-	light.spot_angle = 68.0
-	light.shadow_enabled = false
-	root.add_child(light)
-	street_lights.append(light)
+	# Detailed imported cast-iron lamp replaces the procedural placeholder.
+	var lamp_asset := _attach_fitted_road_asset(root, ROAD_ASSET_PATHS["street_lamp"], 2.0, 2.0, 4.2, "StreetLampAsset")
+	if is_instance_valid(lamp_asset):
+		var light := SpotLight3D.new()
+		light.name = "StreetLightBeam"
+		light.position = Vector3(0.0, 3.8, 0.0)
+		light.rotation.x = -PI * 0.5
+		light.light_color = Color(1.0, 0.78, 0.48)
+		light.light_energy = 0.0
+		light.spot_range = 9.0
+		light.spot_angle = 68.0
+		light.shadow_enabled = false
+		root.add_child(light)
+		street_lights.append(light)
 
 func _road_asphalt_material() -> StandardMaterial3D:
 	if is_instance_valid(asphalt_material_cache):
@@ -2869,7 +2952,7 @@ func _rebuild_road_surface_network() -> void:
 		if not is_instance_valid(road_node):
 			continue
 		var road_kind := str(road_node.get_meta("road_kind", ""))
-		if road_kind not in ["road", "road_2lane", "road_4lane", "bridge"]:
+		if road_kind not in ["road", "road_2lane", "bridge"]:
 			continue
 		var half_width := float(road_node.get_meta("road_width", 6.55)) * 0.5
 		var directions: Array[Vector3] = []
@@ -2976,22 +3059,10 @@ func _build_road(root: Node3D) -> void:
 
 func _build_road_variant(root: Node3D, kind: String) -> void:
 	if kind == "dirt_road":
-		# Broad laterite track remains a separate surface type.
-		_box(root, Vector3(GRID, 0.12, GRID), Vector3(0, -0.01, 0), Color(0.31, 0.22, 0.13), 0.0, 1.0)
-		_box(root, Vector3(2.75, 0.055, GRID), Vector3(0, 0.075, 0), Color(0.48, 0.34, 0.21), 0.0, 0.98)
-		for x in [-0.78, 0.78]:
-			_box(root, Vector3(0.34, 0.035, GRID), Vector3(x, 0.105, 0), Color(0.25, 0.19, 0.13), 0.0, 1.0)
-		for z in [-1.2, 1.2]:
-			_box(root, Vector3(2.45, 0.018, 0.12), Vector3(0, 0.115, z), Color(0.56, 0.41, 0.27), 0.0, 1.0)
+		_attach_fitted_road_asset(root, ROAD_ASSET_PATHS["dirt_road"], 3.2, GRID, 0.38, "DirtRoadAsset")
 		return
-	# The shared network surface is generated after road graph registration;
-	# do not stamp overlapping asphalt or kerbs into individual road tiles.
-	if kind == "road_4lane":
-		for offset in [-0.14, 0.0, 0.14]:
-			_box(root, Vector3(0.045, 0.018, GRID), Vector3(offset, 0.17, 0), Color(0.96, 0.72, 0.12), 0.0, 0.48)
-	else:
-		for offset in [-0.075, 0.075]:
-			_box(root, Vector3(0.045, 0.018, GRID), Vector3(offset, 0.17, 0), Color(0.96, 0.72, 0.12), 0.0, 0.48)
+	# Four-lane GLB and its matching junction are attached after road-network
+	# registration, when neighbouring tiles are known.
 
 func _build_roundabout(root: Node3D) -> void:
 	var asphalt := MeshInstance3D.new()
@@ -3226,45 +3297,101 @@ func _build_drainage(root: Node3D) -> void:
 		_box(root, Vector3(0.86, 0.035, 0.07), Vector3(0, 0.50, z), Color(0.24, 0.26, 0.26), 0.5, 0.45)
 
 func _build_canal(root: Node3D) -> void:
-	# Deep concrete-lined canal with a visibly continuous animated water plane.
-	# Water stays recessed below the bridge deck and spans the full tile length.
+	# The canal bed and banks remain per tile, but the water itself is rebuilt
+	# as one shared world-space mesh so adjacent segments have no blue tile seams.
 	_box(root, Vector3(4.0, 0.28, GRID), Vector3(0, -0.34, 0), Color(0.38, 0.32, 0.23), 0.0, 0.98)
-	var water := MeshInstance3D.new()
-	water.name = "CanalWaterSurface"
-	var water_mesh := PlaneMesh.new()
-	water_mesh.size = Vector2(2.85, GRID + 0.08)
-	water.mesh = water_mesh
-	# _add_city_item places the tile origin at terrain height (-0.16 m).
-	# Raise the water above the flat ground while keeping it below the canal coping;
-	# the former -0.055 local offset buried the entire surface under the terrain.
-	water.position = Vector3(0, 0.13, 0)
-	var water_material := ShaderMaterial.new()
-	water_material.shader = preload("res://shaders/canal_water.gdshader")
-	water_material.set_shader_parameter("deep_water", Color(0.006, 0.105, 0.19, 1.0))
-	water_material.set_shader_parameter("shallow_water", Color(0.025, 0.39, 0.49, 1.0))
-	water.material_override = water_material
-	root.add_child(water)
 	for side in [-1.0, 1.0]:
 		_box(root, Vector3(0.58, 0.42, GRID), Vector3(side * 1.68, 0.02, 0), Color(0.48, 0.40, 0.28), 0.0, 0.96)
 		_box(root, Vector3(0.10, 0.32, GRID), Vector3(side * 1.37, 0.10, 0), Color(0.42, 0.43, 0.40), 0.0, 0.9)
 
+
+func _schedule_canal_water_rebuild() -> void:
+	if canal_water_rebuild_pending:
+		return
+	canal_water_rebuild_pending = true
+	call_deferred("_rebuild_canal_water_surface")
+
+
+func _rebuild_canal_water_surface() -> void:
+	canal_water_rebuild_pending = false
+	if not is_instance_valid(city_items):
+		return
+	var previous := city_items.get_node_or_null("CanalWaterNetworkSurface")
+	if is_instance_valid(previous):
+		# Detach immediately before queue_free(). A queued node remains in the
+		# SceneTree until the frame ends; adding a replacement with the same name
+		# during that window can cause Godot to rename the new node and make the
+		# visual audit's exact-path lookup miss the live mesh.
+		city_items.remove_child(previous)
+		previous.queue_free()
+
+	# Build a deterministic indexed ArrayMesh directly. SurfaceTool's
+	# index/generate_normals sequence can commit an empty surface in headless
+	# imports when all canal quads are submitted as duplicated triangle vertices.
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var indices := PackedInt32Array()
+	var segment_count := 0
+	const HALF_WIDTH := 1.425
+	const HALF_LENGTH := GRID * 0.5
+	for child in city_items.get_children():
+		if not child is Node3D or not str(child.name).begins_with("Canal_"):
+			continue
+		var canal := child as Node3D
+		var corners := [
+			Vector3(-HALF_WIDTH, 0.0, -HALF_LENGTH),
+			Vector3(-HALF_WIDTH, 0.0, HALF_LENGTH),
+			Vector3(HALF_WIDTH, 0.0, -HALF_LENGTH),
+			Vector3(HALF_WIDTH, 0.0, HALF_LENGTH)
+		]
+		var base_index := vertices.size()
+		for corner in corners:
+			var world_point: Vector3 = canal.global_transform * corner
+			world_point.y = canal.global_position.y + 0.13
+			var local_point := city_items.to_local(world_point)
+			vertices.append(local_point)
+			normals.append(Vector3.UP)
+			# World-aligned UVs preserve wave phase across adjacent canal tiles.
+			uvs.append(Vector2(world_point.x, world_point.z) * 0.25)
+		indices.append_array(PackedInt32Array([
+			base_index, base_index + 1, base_index + 2,
+			base_index + 2, base_index + 1, base_index + 3
+		]))
+		segment_count += 1
+	if segment_count == 0:
+		return
+	var mesh_arrays: Array = []
+	mesh_arrays.resize(Mesh.ARRAY_MAX)
+	mesh_arrays[Mesh.ARRAY_VERTEX] = vertices
+	mesh_arrays[Mesh.ARRAY_NORMAL] = normals
+	mesh_arrays[Mesh.ARRAY_TEX_UV] = uvs
+	mesh_arrays[Mesh.ARRAY_INDEX] = indices
+	var canal_mesh := ArrayMesh.new()
+	canal_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, mesh_arrays)
+	if canal_mesh.get_surface_count() < 1:
+		push_error("Canal water mesh build failed: segments=%d vertices=%d indices=%d" % [segment_count, vertices.size(), indices.size()])
+		return
+	var water := MeshInstance3D.new()
+	water.name = "CanalWaterNetworkSurface"
+	water.mesh = canal_mesh
+	var water_material := ShaderMaterial.new()
+	water_material.shader = preload("res://shaders/canal_water.gdshader")
+	water_material.set_shader_parameter("deep_water", Color(0.012, 0.075, 0.105, 1.0))
+	water_material.set_shader_parameter("mid_water", Color(0.025, 0.16, 0.19, 1.0))
+	water_material.set_shader_parameter("shallow_water", Color(0.055, 0.25, 0.27, 1.0))
+	water_material.set_shader_parameter("wave_height", 0.035)
+	water_material.set_shader_parameter("wave_strength", 0.35)
+	water_material.set_shader_parameter("wave_speed", 0.28)
+	water.material_override = water_material
+	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	city_items.add_child(water)
+	print("CANAL_WATER_MESH_BUILT segments=", segment_count, " vertices=", vertices.size(), " indices=", indices.size(), " surfaces=", canal_mesh.get_surface_count())
+
 func _build_bridge(root: Node3D) -> void:
-	# Asphalt is supplied by the shared road mesh. A structural concrete deck
-	# sits just below it, with restrained edge barriers and longitudinal girders.
-	var concrete := _material(Color(0.43, 0.47, 0.48), 0.08, 0.9)
-	var barrier := _material(Color(0.48, 0.52, 0.53), 0.18, 0.78)
-	var deck_length := GRID + 0.16
-	# The road surface is at local Y=0.19. Put the deck top on that exact
-	# plane, with enough width to meet the shared 6.55 m asphalt ribbon.
-	_box_material(root, Vector3(6.72, 0.16, deck_length),
-		Vector3(0.0, 0.09, 0.0), concrete)
-	for side in [-1.0, 1.0]:
-		_box_material(root, Vector3(0.13, 0.34, deck_length),
-			Vector3(side * 3.27, 0.42, 0.0), barrier)
-	# Continuous longitudinal steel girders carry the deck between canal banks.
-	for side in [-1.0, 1.0]:
-		_box_material(root, Vector3(0.22, 0.42, deck_length),
-			Vector3(side * 2.72, -0.17, 0.0), concrete)
+	# User-approved PBR highway bridge model; the shared road surface remains
+	# responsible for a seamless drivable deck through the connected network.
+	_attach_fitted_road_asset(root, ROAD_ASSET_PATHS["highway_bridge"], 8.5, GRID + 0.2, 1.35, "HighwayBridgeAsset")
 
 
 func _build_station(root: Node3D) -> void:
@@ -4498,8 +4625,7 @@ func _update_traffic(delta: float) -> void:
 				var other_from: Vector3 = road_network[other_current]
 				var other_to: Vector3 = road_network[other_next]
 				other_direction = (other_to - other_from).normalized()
-			var same_flow := direction.dot(other_direction) > 0.72
-			# Opposing lanes must not brake one another: only apply headway to
+			var same_flow := direction.dot(other_direction) > 0.72			# Opposing lanes must not brake one another: only apply headway to
 			# vehicles travelling in the same direction and occupying the same lane.
 			if same_flow and forward_gap > 0.0 and forward_gap < safe_gap and lateral_gap < 1.45:
 				speed = 0.0
