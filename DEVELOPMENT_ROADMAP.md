@@ -116,76 +116,43 @@ Deliver a stable, polished Android-first 3D city builder with deep construction,
 - Remaining rail scope: buildable/player-operable switch assets and UI, explicit signal visualization, station platform passenger operations, and multi-train timetable/scheduling. Existing 44 m train-spacing safeguard remains active. No Android APK/device QA performed.
 
 
-## PBR modernization — foundation slice in progress (2026-12-02)
-- Implemented the first shared PBR material-response layer in `scripts/pbr_material_library.gd` with ten surface profiles and low/medium/high quality specular caps.
-- Integrated it into the common procedural material creation path in `scripts/main.gd`; existing material callers continue to supply their own metallic and roughness values.
-- Added deterministic Godot regression coverage and a CI step for the shared surface library.
-- **Still unfinished:** renderer/environment audit, proper ORM texture import and assignment, texture compression/mipmap/texel-density policy, GLB material/UV/normal/scale/licence audit, reflection/shadow tuning, Android profiling and visual comparison captures.
-- This slice is implementation-in-progress only until the new full validation run passes. Do not claim the PBR roadmap or seaport milestone complete.
+## M3 rail passenger station service (2026-11-29 — CI verification pending)
+- Added deterministic passenger exchange at station arrivals: passenger queues, capacity-limited boarding, alighting and fare accounting.
+- Current baseline: 180 passengers per train, population-scaled station demand (3–12 per arrival), 25% alighting per stop and 2 coins per boarded passenger.
+- Waiting queues and rail fare revenue are persisted in the city save. Train onboard passenger counts remain runtime state.
+- Regression coverage includes normal boarding/fare accounting, capacity overflow with waiting queue retention, and invalid/negative input clamping.
+- CI workflow now runs `scripts/tests/test_rail_passengers.gd`.
+- This is a first-pass station service simulation, not yet a full origin/destination model. Player-operated switches, visible signals and timetable dispatch remain unfinished.
 
 
-## 2026-12-02 — PBR/asset audit and seaport vertical slice
-- [x] Add packed ORM channel contract and apply terrain/road ORM response (neutral authored maps; detailed source ORM maps remain a future asset task).
-- [x] Add automated GLB container/reference audit and per-category licence provenance manifest.
-- [x] Flag assets with unverified file-level source/licence data rather than treating them as approved redistribution assets.
-- [x] Add port building catalogue and deterministic berth/cargo/passenger service loop with save/load.
-- [ ] Complete waterway navigation graph, route planning, collision/clearance and docking approach paths.
-- [ ] Replace procedural preview boats with provenance-verified high-detail vessel GLBs (cargo, ferry, yacht, patrol, tug and water taxi).
-- [ ] Add container loading/unloading, cold-chain inventory, warehouse logistics, jobs/upkeep and Tigress missions.
-- [ ] Complete full Godot visual review, Android profiling and physical-device QA.
-- Current implementation is pending full CI validation; checked boxes describe code added, not a verified release milestone.
+### M3 — Rail visual controls (2026-11-29)
+- [x] Add visible 3D two-aspect red/green signal lenses to player-built rail tiles.
+- [x] Add player-facing rail switch mode; tap a rail junction to cycle deterministic outgoing routes.
+- [x] Persist player switch selections in city saves and restore them on load.
+- [x] Add deterministic switch-cycle regression coverage; CI verification pending.
 
 
-## 2026-12-02 — Waterway navigation graph
-- [x] Add deterministic shortest-path routing over connected canal cells.
-- [x] Attach harbor vessel movement to canal routes with endpoint reversal and graph rebuild after placement changes.
-- [ ] Add vessel clearance, safe passing/collision avoidance, approach curves and berth occupancy integration.
-- [ ] Add multi-vessel traffic scheduling, tide/current and passenger/cargo routes.
-- Verification pending on current Godot 4.4.1 workflow.
+### M3 — Timetable and safe multi-train dispatch
+- [x] Add deterministic 18-second headway staggering for the three train services.
+- [x] Hold a train until its timetable countdown expires and its next track block is available to it.
+- [x] Keep block occupancy ownership as the authority for opposing/same-block dispatch safety.
+- [x] Add headless regression coverage for headway calculation, countdown behavior, occupied-block rejection, owner re-entry and free-block dispatch.
+- [ ] Verify the integrated milestone with the full Godot 4.4.1 CI workflow before merging.
 
 
-## 2026-12-02 — CC0 maritime fleet import
-- [x] Import seven watercraft GLBs from pinned GoWay/Kenney source and verify every SHA-256.
-- [x] Add file-level CC0-1.0 provenance record and manifest entry.
-- [x] Use licensed cargo, liner/ferry, tug, motorboat/patrol, sailboat/yacht and fishing models in harbor catalogue/previews.
-- [ ] Build production-grade water traffic scheduling, berth approach and collision/clearance model.
-- [ ] Obtain higher-detail maritime GLBs/PBR variants where the low-poly Kenney fleet is not sufficient for close camera views.
-- Legacy `cargo_ship.glb` remains flagged for provenance review and is not used as a verified distribution asset.
+## M4 — SimCity-inspired city planning and control center (2026-11-29 — CI pending)
+- Added a live City Control Center overview with treasury, population, housing, employment/joblessness, residential/commercial/industrial district counts, road/bus/rail network counts, utility coverage, transit coverage, happiness, income/upkeep and a city growth status.
+- Added a player-adjustable city tax policy (5–20%, default 10%) to the management panel. Tax rate now scales tax income; rates above 10% reduce resident happiness while lower rates provide a small satisfaction bonus, creating a visible revenue-versus-growth trade-off.
+- Tax policy is persisted in the existing city save payload and restored for existing/new saves with a safe 10% default. Existing save format remains backward compatible.
+- The existing construction catalogue and placement modes remain intact; this is the first management layer, not a claim that all SimCity systems are complete.
+- Implementation commits: `31d48f0` (dashboard/tax UI), `2b4e75f` (tax happiness and save-state UI restoration).
+- CI verification and visual/mobile layout review are pending. Do not merge or mark verified until the Godot validation workflow passes.
+- Next: add dedicated zoning demand/land-value feedback and service/transport overlays, then validate build placement, zoning and control-center usability on Android aspect ratios.
 
 
-## 2026-12-02 — PBR procedural maps and port visual/economy integration
-- [x] Generate spatially varied ORM maps (AO/roughness/metallic) for asphalt, terrain and hull materials.
-- [x] Generate tiled procedural normal detail for maritime GLB surfaces.
-- [x] Credit cargo/passenger revenue to city funds and add port facility upkeep.
-- [x] Add safe-passing distance checks for underway vessels.
-- [x] Add dedicated CI harbor screenshot showing port buildings, berths and maritime GLB fleet.
-- [ ] Full validation of the latest procedural texture + port screenshot changes.
-- [ ] Replace low-poly close-up maritime models with higher-detail licensed models where appropriate.
-- [ ] Complete waterway berth approach curves, vessel-draft/width clearance and full multi-vessel scheduling.
-
-
-## 2026-12-02 — Player canal construction
-- [x] Add standard, wide and narrow canal segments to the build catalogue, with north-south and east-west placement.
-- [x] Make canal construction free and exempt from plot purchase and player-level gates.
-- [x] Register placed segments with the waterway network and persistent city placement records.
-- [ ] Validate canal geometry, waterway connectivity, save/rebuild and vessel navigation in Godot CI and visual evidence.
-
-
-## 2026-12-02 — Canal construction and player-waterway navigation
-- [x] Record the actual water width for every placed canal cell and reject routes that do not fit the narrowest segment.
-- [x] Add drag-to-build on mouse and touch with gap-free grid interpolation and orientation-aware straight pieces.
-- [x] Add four L-corner catalogue pieces and a T-junction with continuous central water/bed geometry.
-- [x] Persist all free canal, horizontal wide/narrow, corner and junction pieces through save/load.
-- [x] Route the canal motorboat over the live waterway network instead of a hard-coded straight line.
-- [ ] Pass current-head Godot CI [46813633424](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/46813633424), including the visual audit that asserts a boat traverses a player-built straight, L-corner and east-west channel.
-- [ ] Inspect the uploaded screenshot artifact and confirm the canal boat, water surface and connector joins are visually sound.
-
-
-## 2026-12-02 — Port operations
-- [x] Register port facilities and their compatible berth types in persistent state.
-- [x] Add finite storage capacity for container terminals, warehouses and cold storage.
-- [x] Cap cargo unloading to available capacity and account for overflow without paying revenue for rejected cargo.
-- [x] Expose live port status in the control panel.
-- [x] Add regression coverage for facility idempotency, capacity, overflow and revenue.
-- [ ] Pass latest-head Godot editor import, gameplay smoke test and 3D screenshot audit.
-- [ ] Verify vessel movement between berths and player-built waterways in the captured scene.
+## M4/M5 — SimCity building progression and planning (2026-11-29 — verification pending)
+- Added building inspection by tapping a placed structure, a visible operation-area ring, level details, upgrade action through three levels and demolition/refund action.
+- Residential/commercial/industrial level 1–3 changes visual height and footprint scale, population/jobs capacity and business tax base. Older saves default missing building levels to 1.
+- Added demand indicators for residential/commercial/industrial and average land-value calculation affected by road access, parks, utility/service scores and nearby industrial buildings.
+- Added plot map modes for power, water, health and transit proximity. The current overlay is a distance-based planning aid and is not a claim of fully simulated service-network reach.
+- Pending validation. Next: real network-connected service coverage, safe building relocation, and career progression that starts with a small empty/locked land parcel and unlocks new plots/building families through Tigress tasks.

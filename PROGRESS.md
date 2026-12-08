@@ -131,98 +131,44 @@ Active branch: `autonomous/production-roadmap`
 - CI found and fixed a GDScript parse error: renamed reserved identifier `signal` to `signal_aspect` in `scripts/main.gd`. Revalidation is required on the corrected head.
 
 
-## 2026-12-02 — PBR foundation slice (implementation committed; CI pending)
-- Added `scripts/pbr_material_library.gd` with shared physically based response profiles for asphalt, concrete, stone, painted/bare metal, glass, water, timber, vegetation and vessel hull paint.
-- Added low/medium/high mobile quality limits and clamped metallic/roughness response to physically valid ranges. Water uses bounded alpha blending; shared surfaces use triplanar UV mapping to reduce obvious stretching on procedural geometry.
-- Integrated the shared material factory into `scripts/main.gd` so the existing procedural city material path now uses the common PBR response implementation while preserving existing per-surface metallic/roughness overrides and procedural detail textures.
-- Added `scripts/tests/test_pbr_material_library.gd` for surface coverage, physical value bounds, asphalt/metal response, water transparency and low-quality profile limits; wired it into `game-validation.yml`.
-- Implementation commits: `c1dc0d8` (material library), `22e0c76` (regression tests), `42313b5` (main integration), workflow wiring follows in the current head.
-- Verification is pending: Godot 4.4.1 CI must parse/import the project, pass the PBR regression test and complete the existing gameplay/visual audit before this slice can be called verified.
-- Limitations: this is a shared material-response foundation, not a complete texture/ORM import pipeline, not proof that every imported GLB has valid PBR maps, and not an ultra-realistic visual sign-off. No new licensed assets, Android APK or physical-device profiling were produced in this slice. Main remains unchanged.
+## M3 rail passenger station service — implementation in progress (2026-11-29)
+- Added `scripts/rail_passengers.gd` for deterministic station passenger exchange: waiting queues, train capacity, boarding, alighting and fare revenue.
+- Integrated the exchange into train station arrivals in `scripts/main.gd`. Passenger demand scales with city population, each train has a 180-passenger capacity, each boarding fare is 2 coins, and waiting passengers remain at the station when capacity is full.
+- Station waiting queues and cumulative rail fare revenue are included in city save/load data; train passenger counts are held as runtime train metadata.
+- Added `scripts/tests/test_rail_passengers.gd` and wired it into the Godot gameplay validation workflow.
+- Verification is pending on this branch. Do not mark the feature complete or merge it until the full Godot 4.4.1 workflow passes.
+- Remaining rail work: player-operated switch controls and visible signals, improved passenger demand tied to local zoning, timetables and safe multi-train dispatch. Android APK export and physical-device QA remain unverified.
 
 
-## 2026-12-02 — PBR ORM, GLB provenance audit and port operations (CI pending)
-- Extended `scripts/pbr_material_library.gd` with packed ORM texture support using R=AO, G=roughness, B=metallic; added channel wiring tests.
-- Added neutral authored ORM maps for asphalt, grass and dirt. Existing albedo/normal source maps remain the spatial detail maps; neutral ORM maps are baseline material response, not scanned high-frequency texture content.
-- Updated terrain shader to sample grass/dirt ORM roughness and AO. Road asphalt now applies its ORM map through the shared material helper.
-- Changed world lighting to sky-based ambient contribution and background reflection response, a mobile-compatible baseline rather than screen-space reflections.
-- Added `ASSET_PROVENANCE_MANIFEST.json` and `scripts/validate_glb_assets.py`; CI validates GLB v2 containers, mesh presence, referenced images/buffers and licence-record coverage. Assets without exact provenance are flagged `review_required`, not falsely certified.
-- Added `scripts/port_operations.gd`: exclusive berth occupancy, cargo unloading/revenue, passenger queues/boarding/fare revenue, vessel dispatch and automatic berth turnaround.
-- Added port facilities: authority, container terminal, warehouse, cold storage, ferry terminal, shipyard, coast guard, tugboat depot and marina. Added procedural tug/ferry/patrol/yacht visuals and harbour ferry/tug models.
-- Added player controls for ferry passenger queues and vessel dispatch; port state is saved and restored.
-- Added port regression tests and a CI step. Full validation is pending; do not mark the slice verified until Godot tests, import, gameplay smoke and visual audit pass.
-- Limitations: no navigable waterway graph yet; harbour currently uses fixed berths/service timers. Preview boats are procedural visuals, not provenance-verified high-detail GLBs. Cargo ship provenance remains flagged for review. No APK/device QA or merge to main.
+### 2026-11-29 — Visible rail signals and player-operated switches
+- Started branch `autonomous/rail-visual-signals-switch-controls` from merged Rail Passenger Service baseline.
+- Added emissive 3D signal lenses that display red/green aspects from train block occupancy.
+- Added a Rail Switch Mode control to the City Control Center. Tapping a junction cycles among connected exits; switch choices are saved and restored with the city.
+- Added deterministic switch-cycle regression tests. Gameplay CI verification pending.
 
 
-## 2026-12-02 — Deterministic waterway navigation (CI pending)
-- Added `scripts/waterway_router.gd` with stable shortest-path routing over connected canal cells, nearest-node lookup and deterministic farthest reachable endpoint selection.
-- Integrated canal cells into a rebuildable waterway graph. Harbor cargo/ferry/tug vessels receive a route when a connected canal exists and follow the route with reversible endpoint traversal; removing/rebuilding canals reconstructs the graph.
-- Added `scripts/tests/test_waterway_router.gd` for straight channels, bends, disconnected networks, nearest-node selection and deterministic endpoint selection; wired it into Godot CI.
-- This is the first connected navigation graph slice. Collision-aware passing, vessel size/under-keel clearance, berth approach curves, tide/current and multiple route scheduling are not yet implemented.
-- CI verification is pending on the latest development head. No APK/device QA or merge to main.
+## 2026-11-29 — Rail timetable and safe dispatch (implementation pending CI)
+- Added `scripts/rail_timetable.gd` with deterministic train headway calculation (18 seconds between service starts), countdown handling and next-block reservation checks.
+- Integrated per-train dispatch countdowns in `scripts/main.gd`. A train is held until its scheduled departure and until its next block is unoccupied by another train; existing red-signal and 44 m physical separation checks remain active.
+- Added `scripts/tests/test_rail_timetable.gd` for staggered headways, countdown clamping, occupied-block rejection, same-train reservation and free-block dispatch.
+- Added the timetable regression test to `.github/workflows/game-validation.yml`.
+- Branch: `autonomous/rail-timetable-dispatch`. Full Godot 4.4.1 CI is required before this work is considered verified or merged. Android APK export and physical-device QA remain unverified.
 
 
-## 2026-12-02 — Verified maritime fleet imported
-- Added `.github/workflows/import-maritime-assets.yml` to import seven Kenney Watercraft Kit GLBs from the pinned GoWay commit `4092a33b9ee3275d0e4823a4530152dc74310bbc`.
-- The import workflow completed successfully: [run 46808909719](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/46808909719). Each downloaded GLB was SHA-256 checked before commit.
-- Added cargo ship, ocean liner (ferry-class visual), tugboat, fishing boat, sailboat/yacht, motorboat (patrol/water taxi visual) and tall ship assets under `assets/models/maritime/`.
-- Added `MARITIME-ASSET-SOURCES.md`; the seven imported vessel models are documented as CC0-1.0. The legacy `cargo_ship.glb` remains explicitly flagged `review_required` and is no longer used by the harbor preview.
-- Harbor cargo ship, ferry, tugboat, marina yacht, coast-guard patrol craft and water-taxi previews now use the imported maritime GLBs, with existing procedural fallback visuals.
-- Port cargo/ferry visuals are linked to berth state: dispatch sends them along connected canal routes; simple separation checks prevent close overlap with another underway port vessel. This is a first-pass route-following model, not a complete maritime traffic simulator.
-- Full validation of the latest branch head is pending; no APK/device QA or main merge.
+## 2026-11-29 — SimCity-inspired city management first pass (verification pending)
+- Created branch `feature/simcity-building-control-center` from `main`.
+- Added live City Control Center reporting for treasury, population, jobs, district composition, road/bus/rail network counts, power/water/sewer/transit coverage, happiness and per-minute income/upkeep.
+- Added a 5–20% adjustable tax rate (10% default). Tax rate scales revenue and affects happiness, so players face a revenue-versus-resident-satisfaction trade-off.
+- Persisted tax rate in the existing save payload; older saves default to 10%. Loaded tax rate is reflected in the slider and label.
+- Implementation commits: `31d48f0299112a296b90ac69957fb9722b159e0b`, `2b4e75fdcca556f002c3ab0c4ea0c89c621f5b0a`.
+- Godot CI, gameplay smoke test, screenshot audit and Android UI review are pending. This feature is not merged to `main`.
 
 
-## 2026-12-02 — CI diagnostics and corrective fix (revalidation pending)
-- Godot 4.4.1 CI exposed two actual implementation defects: the ORM texture helper had not been written into the shared PBR library, and three procedural vessel detail meshes passed a Material where the box helper required a Color.
-- Added the missing `apply_texture_maps()` implementation and tests for ORM red/green/blue channel wiring; updated the terrain shader to consume ORM maps.
-- Corrected the vessel detail meshes to use the material-aware mesh helper.
-- Earlier CI runs were not treated as passed: run [46808725936](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/46808725936) reached import/smoke but visual audit reported these parse errors. Current fix is being revalidated by run [46809495564](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/46809495564).
-
-
-## 2026-12-02 — PBR texture generation, vessel materials and port visual QA (verification pending)
-- Added procedural tiled ORM generation for asphalt, grass, dirt, hull paint and other surface classes. The map channels are R=AO, G=roughness, B=metallic; the generator creates bounded spatial variation instead of using a flat constant map.
-- Added procedural tangent-space normal-map generation and tests. Imported maritime GLB surfaces receive generated hull normal/ORM detail while retaining their imported albedo/material colours.
-- Added city-economy integration: port cargo and passenger revenue is credited to city coins; completed cargo deliveries increment the existing freight mission counter; each port facility contributes upkeep.
-- Added a dedicated port visual audit capture that stages a harbor, connected canals, container terminal, authority office, warehouse, cold storage, ferry terminal, shipyard, coast guard, tugboat depot and marina. CI uploads both the general city screenshot and port screenshot.
-- Added waterway clearance regression coverage and connected the clearance check to live vessel movement.
-- Full prior Godot 4.4.1 run [46809745047](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/46809745047) passed all then-current tests, project import, gameplay smoke test, screenshot capture, screenshot analysis and artifact upload. It predates the latest procedural normal/ORM and dedicated port screenshot additions.
-- Current latest validation run [46810275706](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/46810275706) is pending. No APK/device QA or merge to main.
-
-
-## 2026-12-02 — Short canals, vessel beam and berth-entry safety
-- Added deterministic checks for vessel beam versus navigable channel width, including side-clearance margins.
-- Cargo ship, ferry and tug receive distinct beam metadata; route assignment and live movement reject channels that are too narrow.
-- Increased dynamic separation based on vessel beam so wider ships require more passing room.
-- Added directional berth-approach validation: a route must end at the berth, contain a sufficiently long final approach leg and align with the permitted approach direction. Route assignment now checks this before vessels can use the route.
-- Added regression tests for short straight/bending channels, narrow-channel rejection, vessel width, valid/sideways berth approaches and missing approach legs.
-- Validation has not yet run against Godot CI; no claim of passing tests or screenshot evidence yet.
-
-
-## 2026-12-02 — Player-buildable canal catalogue
-- Added four canal construction tools to the build catalogue: standard north-south, standard east-west, wide-channel and narrow-channel segments.
-- Each segment creates its own excavated bed, water surface and embankments; the east-west tool rotates the segment so players can extend waterways in either direction.
-- Canal pieces are free infrastructure: no coin charge, no player-level gate and no plot ownership purchase required. They still respect occupied-cell placement to prevent overlapping other infrastructure.
-- Placed canal cells register with the existing waterway navigation network and are included in city rebuild/save data through the existing placement recording path.
-- Fixed the old canal preview mapping that incorrectly displayed a cargo ship model; canal selection now shows a waterway placement label instead.
-- Godot CI validation for this catalogue addition is pending.
-
-
-## 2026-12-02 — Player-built canal navigation and construction geometry
-- Added per-cell water-width metadata derived from the selected canal piece (narrow 2.05 m, standard 2.85 m, wide 4.35 m); vessel route assignment checks every cell on the route rather than a single hard-coded channel width.
-- Added mouse and Android touch drag-to-build. Fast pointer movement is interpolated cell-by-cell, and straight pieces are oriented along the drag direction; wide/narrow width is retained for east-west pieces.
-- Added free catalogue pieces for four L-corner orientations and a T-junction. Connector arms overlap the centre basin and adjacent straight tiles; all pieces are registered in the waterway graph.
-- Added zero-cost catalogue entries for all canal piece variants so custom canals and connectors survive save/load and rebuild.
-- Replaced the canal demo boat's fixed straight-line movement with route following over the actual waterway graph. It joins the nearest connected player canal, checks the narrowest segment against its 0.9 m beam, and follows the resulting path.
-- Expanded the CI visual audit to extend the starter canal with a player-built segment, place the canal boat on that extension, assert the route traverses it, and verify the boat moves.
-- Godot CI run [46812908497](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/46812908497) passed all tests, import, gameplay smoke test and existing visual audit for the connector/drag implementation before the final canal-boat movement audit was added. Current full-head validation [46813633424](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/46813633424) is pending; its visual audit now asserts that the route traverses a player-built straight segment, an L-corner and east-west segments, and that the boat moves. Boat movement proof is not yet marked passed.
-- Main remains unchanged.
-
-
-## 2026-12-02 — Port operations completion pass
-- Registered placed port authority, container terminal, warehouse, cold storage, ferry terminal, shipyard, coast guard, tugboat depot and marina in the persistent port state. Container terminals create cargo berths; ferry terminals create passenger berths; marina/service facilities create service berths.
-- Added finite cargo storage capacities: container terminal +100, warehouse +200, cold storage +120. Cargo unloading is capped by free storage, overflow is tracked, and revenue is credited only for cargo actually stored.
-- Added idempotent facility registration so city rebuild/save-load does not duplicate facility capacity.
-- Added a live port operations HUD showing facilities, occupied/total berths, docked/underway vessels, stored cargo/capacity and waiting passengers.
-- Expanded port regression tests for facility registration, capacity, overflow, revenue and idempotent re-registration.
-- The port test step passed in run [46814991659](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/46814991659), along with resource-path, GLB provenance, PBR, save recovery, road, bus, rail and waterway tests. That run was superseded during Godot editor import, so full import/gameplay/screenshot evidence is still pending in latest-head run [46815113053](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/46815113053).
-- Main remains unchanged; port implementation is on autonomous/production-roadmap.
+## 2026-11-29 — SimCity building progression and city planning pass (verification pending)
+- Extended PR #15 with tap-to-inspect selection for placed buildings, a visible green operation-area ring, level/land-value details, upgrade-to-level-3 and selected-building demolition with a 50% level-adjusted refund.
+- Residential, commercial and industrial levels now change generated building height and footprint scale; levels increase capacity/jobs and district tax base. Per-building level is saved in the existing placed-item records and defaults to level 1 for legacy saves.
+- City Control Center now reports Residential/Commercial/Industrial demand and average land value. Demand responds to employment, happiness, population and existing district supply; land value responds to nearby roads, parks, city services and nearby industry.
+- Added POWER/WATER/HEALTH/TRANSIT plot proximity overlays. These are explicitly indicative distance overlays, not yet a true connected-network coverage simulation.
+- Changed files: scripts/main.gd. Latest implementation commits: 9110b1d, 2865e4b, 430ef7c, 3d28040.
+- Pending: Godot parser/gameplay CI, screenshot audit, legacy save regression and Android aspect-ratio review. No merge or APK/device verification claimed.
+- Remaining planned scope: true utility/service network overlays, move-building mode, mission-gated land unlocking and fresh empty-map career start with progressive tutorial tasks.

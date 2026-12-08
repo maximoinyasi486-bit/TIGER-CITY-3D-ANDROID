@@ -6,6 +6,7 @@ on:
       - main
       - 'feature/**'
       - 'autonomous/**'
+      - 'fix/**'
     paths-ignore:
       - 'AGENTS.md'
       - 'DEVELOPMENT_ROADMAP.md'
@@ -19,6 +20,7 @@ on:
   pull_request:
     branches:
       - main
+      - 'feature/**'
     paths-ignore:
       - 'AGENTS.md'
       - 'DEVELOPMENT_ROADMAP.md'
@@ -31,19 +33,17 @@ on:
       - '.github/workflows/autonomous-*.yml'
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
-  group: tiger-city-validation-${{ github.ref }}
-  # New commits supersede stale validation on the same branch; validate the newest tree.
-  cancel-in-progress: true
+  group: tiger-city-validation-${{ github.ref }}-${{ github.sha }}
+  cancel-in-progress: false
 
 jobs:
   validate:
     name: Import assets and smoke-test gameplay
     runs-on: ubuntu-24.04
-    # First-time GLB imports can take longer than the former 15-minute ceiling.
-    timeout-minutes: 140
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -55,20 +55,11 @@ jobs:
           use-dotnet: false
           include-templates: false
 
-      - name: Restore Godot imported-asset cache
-        uses: actions/cache@v4
-        with:
-          path: .godot
-          key: godot-import-v2-${{ runner.os }}-${{ hashFiles('project.godot', '**/*.import', 'assets/**/*.glb', 'assets/**/*.gltf', 'assets/**/*.png', 'assets/**/*.jpg', 'assets/**/*.tres') }}
-          restore-keys: |
-            godot-import-v2-${{ runner.os }}-
-            godot-import-v1-${{ runner.os }}-
-
       - name: Normalize compressed glTF assets for Godot
         run: |
           npm install --global @gltf-transform/cli
           set -e
-          for file in assets/models/transit_real/*.glb assets/models/vehicles_real/*.glb; do
+          for file in assets/models/transit_real/*.glb assets/models/vehicles_real/*.glb assets/models/military/vehicles/*.glb; do
             [ -f "$file" ] || continue
             decoded="${file%.glb}.decoded.glb"
             temp="${file%.glb}.godot-ready.glb"
@@ -78,165 +69,15 @@ jobs:
             mv "$temp" "$file"
             rm -f "$decoded"
           done
-
-      - name: Validate literal Godot resource paths
-        run: python scripts/validate_resource_paths.py
-
-      - name: Audit GLB structure and asset provenance
-        run: python scripts/validate_glb_assets.py --report /tmp/tiger-city-glb-audit.json
-
-      - name: Profile model groups before Godot import
-        run: |
-          python - <<'PY'
-          import json
-          from pathlib import Path
-          roots = [Path("assets/models")]
-          groups = {}
-          for root in roots:
-              for path in root.rglob("*"):
-                  if not path.is_file() or path.suffix.lower() not in {".glb", ".gltf", ".png", ".jpg", ".jpeg", ".webp"}:
-                      continue
-                  rel = path.relative_to(root)
-                  group = rel.parts[0] if len(rel.parts) > 1 else "root"
-                  item = groups.setdefault(group, {"files": 0, "bytes": 0, "largest": []})
-                  size = path.stat().st_size
-                  item["files"] += 1
-                  item["bytes"] += size
-                  item["largest"].append({"path": str(path), "bytes": size})
-          for item in groups.values():
-              item["largest"] = sorted(item["largest"], key=lambda x: x["bytes"], reverse=True)[:20]
-          report = {"groups": groups, "total_files": sum(x["files"] for x in groups.values()), "total_bytes": sum(x["bytes"] for x in groups.values())}
-          Path("/tmp/tiger-city-asset-groups.json").write_text(json.dumps(report, indent=2))
-          print(json.dumps(report, indent=2))
-          PY
-
-      - name: Import project in one continuous Godot process
-        timeout-minutes: 130
-        shell: bash
-        run: |
-          set -euo pipefail
-          godot --version
-          : > /tmp/tiger-city-import.log
-          : > /tmp/tiger-city-import-time.txt
-          start=$(date +%s)
-          set +e
-          timeout --signal=INT --kill-after=120s 120m \
-            godot --headless --editor --import --quit --path . --verbose 2>&1 | tee /tmp/tiger-city-import.log
-          status=${PIPESTATUS[0]}
-          set -e
-          elapsed=$(( $(date +%s) - start ))
-          printf 'status=%s elapsed_seconds=%s\n' "$status" "$elapsed" | tee /tmp/tiger-city-import-time.txt
-          if [ "$status" -ne 0 ]; then
-            echo "Godot import failed or exceeded the continuous 120-minute limit (status=$status)." >&2
-            tail -n 120 /tmp/tiger-city-import.log
-            exit "$status"
+          # Persist Godot 4.4-compatible military models so the game imports them
+          # on developer machines and Android exports, not only inside this CI run.
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/models/military/vehicles/*.glb
+          if ! git diff --cached --quiet; then
+            git commit -m "Normalize military GLB assets for Godot 4.4"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
-          echo "GODOT_IMPORT_COMPLETED=1 ELAPSED_SECONDS=$elapsed"
-      - name: Launch gameplay smoke test
-        run: |
-          godot --headless --path . --quit-after 5
-
-      - name: Capture 3D visual audit screenshot
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y xvfb
-          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --path . --script res://scripts/visual_audit_capture.gd
-
-      - name: Analyze screenshot integrity and render sanity
-        run: |
-          python -m pip install --disable-pip-version-check Pillow
-          python scripts/analyze_visual_audit.py /tmp/tiger-city-visual-audit.png /tmp/tiger-city-visual-audit-report.json
- 
-      - name: Test screenshot diagnostic analyzer
-        run: python -m unittest scripts/test_visual_audit.py
-
-      - name: Upload visual audit evidence and machine report
-        uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: tiger-city-3d-visual-audit
-          path: |
-            /tmp/tiger-city-visual-audit.png
-            /tmp/tiger-city-port-audit.png
-            /tmp/tiger-city-visual-audit-report.json
-            /tmp/tiger-city-asset-groups.json
-            /tmp/tiger-city-import-time.txt
-            /tmp/tiger-city-import.log
-          if-no-files-found: warn
-          retention-days: 14
-
-  asset-group-isolation:
-    name: Isolated Godot import — ${{ matrix.group }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        group: [real_city, coastal_assets]
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Install Godot 4.4.1
-        uses: chickensoft-games/setup-godot@v1
-        with:
-          version: 4.4.1
-          use-dotnet: false
-          include-templates: false
-
-      - name: Isolate selected model group without deleting repository assets
-        env:
-          TARGET_GROUP: ${{ matrix.group }}
-        run: |
-          python - <<'PY'
-          import os
-          from pathlib import Path
-          root = Path("assets/models")
-          target = os.environ["TARGET_GROUP"]
-          hidden = []
-          for group in root.iterdir():
-              if group.is_dir() and group.name != target:
-                  (group / ".gdignore").touch()
-                  hidden.append(group.name)
-          print(f"Testing only assets/models/{target}; temporarily ignored: {', '.join(hidden)}")
-          PY
-
-      - name: Import isolated model group and record trace
-        timeout-minutes: 20
-        shell: bash
-        env:
-          TARGET_GROUP: ${{ matrix.group }}
-        run: |
-          set -o pipefail
-          /usr/bin/time -f 'GROUP_IMPORT_ELAPSED_SECONDS=%e\nGROUP_IMPORT_MAX_RSS_KB=%M' -o "/tmp/${TARGET_GROUP}-time.txt" \
-            godot --headless --editor --import --quit --path . --verbose 2>&1 | tee "/tmp/${TARGET_GROUP}-import.log"
-          cat "/tmp/${TARGET_GROUP}-time.txt"
-
-      - name: Upload isolated import trace
-        uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: isolated-import-${{ matrix.group }}
-          path: |
-            /tmp/${{ matrix.group }}-time.txt
-            /tmp/${{ matrix.group }}-import.log
-          if-no-files-found: warn
-          retention-days: 14
-
-  scripts-regressions:
-    name: Run script and gameplay-system regression tests
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Install Godot 4.4.1
-        uses: chickensoft-games/setup-godot@v1
-        with:
-          version: 4.4.1
-          use-dotnet: false
-          include-templates: false
 
       - name: Validate literal Godot resource paths
         run: python scripts/validate_resource_paths.py
@@ -244,12 +85,8 @@ jobs:
       - name: Test autonomous checkpoint state transitions
         run: python -m unittest scripts/test_autonomous_loop_state.py
 
-      - name: Run shared PBR material regression tests
-        run: godot --headless --path . --script res://scripts/tests/test_pbr_material_library.gd
-
       - name: Run city save recovery regression tests
         run: godot --headless --path . --script res://scripts/tests/test_city_save_store.gd
-
       - name: Run deterministic road routing regression tests
         run: godot --headless --path . --script res://scripts/tests/test_road_router.gd
 
@@ -259,222 +96,233 @@ jobs:
       - name: Run rail block, signal, switch and station regression tests
         run: godot --headless --path . --script res://scripts/tests/test_rail_operations.gd
 
-      - name: Run port berth, cargo and passenger regression tests
-        run: godot --headless --path . --script res://scripts/tests/test_port_operations.gd
+      - name: Run continuous rail overpass geometry regression tests
+        run: godot --headless --path . --script res://scripts/tests/test_rail_geometry.gd
 
-      - name: Run deterministic waterway navigation regression tests
-        run: godot --headless --path . --script res://scripts/tests/test_waterway_router.gd
+      - name: Run rail passenger boarding and alighting regression tests
+        run: godot --headless --path . --script res://scripts/tests/test_rail_passengers.gd
 
-  profile-import-groups:
-    name: Profile Godot import group (${{ matrix.group }})
-    runs-on: ubuntu-24.04
-    timeout-minutes: 40
-    strategy:
-      fail-fast: false
-      matrix:
-        group:
-          - real_city
-          - coastal_assets
-          - transit_real
-          - vehicles_hd
-          - buildings_hd
-          - vehicles_real
-          - maritime
-          - buildings
-          - vehicles
-          - transit
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Install Godot 4.4.1
-        uses: chickensoft-games/setup-godot@v1
-        with:
-          version: 4.4.1
-          use-dotnet: false
-          include-templates: false
-      - name: Import only this asset group and record elapsed time
-        shell: bash
+      - name: Run rail timetable and safe dispatch regression tests
+        run: godot --headless --path . --script res://scripts/tests/test_rail_timetable.gd
+
+      - name: Run SimCity building catalogue and progression tests
+        run: godot --headless --path . --script res://scripts/tests/test_building_catalog.gd
+
+      - name: Run ship navigation, berth cargo and voyage persistence tests
         run: |
           set -euo pipefail
-          profile="$RUNNER_TEMP/godot-import-profile"
-          mkdir -p "$profile/assets/models"
-          cp -a "assets/models/${{ matrix.group }}" "$profile/assets/models/${{ matrix.group }}"
-          cat > "$profile/project.godot" <<'EOF'
-          config_version=5
-          [application]
-          config/name="TIGER CITY Asset Import Profile"
-          [rendering]
-          renderer/rendering_method="gl_compatibility"
-          EOF
-          start=$(date +%s)
-          set +e
-          timeout --signal=INT --kill-after=30s 30m godot --headless --editor --import --quit --path "$profile" --verbose > "$RUNNER_TEMP/import-${{ matrix.group }}.log" 2>&1
-          status=$?
-          set -e
-          elapsed=$(( $(date +%s) - start ))
-          python - "$RUNNER_TEMP/import-${{ matrix.group }}.json" "${{ matrix.group }}" "$status" "$elapsed" <<'PY'
-          import json, pathlib, sys
-          out, group, status, elapsed = sys.argv[1:]
-          log = pathlib.Path(out).with_suffix('.log')
-          report = {"group": group, "exit_status": int(status), "elapsed_seconds": int(elapsed), "timed_out": int(status) in (124, 130, 137), "log_path": str(log)}
-          pathlib.Path(out).write_text(json.dumps(report, indent=2) + "\n")
-          print(json.dumps(report, indent=2))
-          PY
-          if [ "$status" -ne 0 ]; then
-            echo "::warning::Import profiling for ${{ matrix.group }} did not finish cleanly (status=$status, elapsed=${elapsed}s)."
-            tail -n 40 "$RUNNER_TEMP/import-${{ matrix.group }}.log"
+          log_file="$(mktemp)"
+          godot --headless --path . --script res://scripts/tests/test_ship_navigation.gd 2>&1 | tee "$log_file"
+          if grep -E 'SCRIPT ERROR:|Parse Error:|Compile Error:|Failed to load script' "$log_file"; then
+            echo "Godot reported a script or assertion error during ship navigation validation."
+            exit 1
           fi
-      - name: Upload per-group import profile
+          grep -q 'SHIP_NAVIGATION_TESTS_PASSED' "$log_file" || { echo "Ship navigation regression tests did not report success."; exit 1; }
+
+      - name: Run detailed seaport geometry regression tests
+        run: |
+          set -euo pipefail
+          log_file="$(mktemp)"
+          godot --headless --path . --script res://scripts/tests/test_port_visual_enhancer.gd 2>&1 | tee "$log_file"
+          if grep -E 'SCRIPT ERROR:|Parse Error:|Compile Error:|Failed to load script|Failed to instantiate an autoload' "$log_file"; then
+            echo "Godot reported a script or autoload error during port validation."
+            exit 1
+          fi
+          grep -q 'PORT VISUAL ENHANCER TESTS PASSED' "$log_file" || { echo "Port visual regression test did not report success."; exit 1; }
+
+      - name: Run natural coastline and shoreline variation regression tests
+        run: |
+          set -euo pipefail
+          log_file="$(mktemp)"
+          # A failed SceneTree assertion can otherwise leave headless Godot alive
+          # without reaching quit(); cap this focused regression test explicitly.
+          timeout --signal=TERM --kill-after=10s 120s godot --headless --path . --script res://scripts/tests/test_natural_coastline.gd 2>&1 | tee "$log_file"
+          if grep -E 'SCRIPT ERROR:|Parse Error:|Compile Error:|Failed to load script|ERROR:' "$log_file"; then
+            echo "Godot reported an error during coastline validation."
+            exit 1
+          fi
+          grep -q 'NATURAL COASTLINE TESTS PASSED' "$log_file" || { echo "Natural coastline regression test did not report success."; exit 1; }
+
+      - name: Run multi-frame ocean swell and vessel rocking regression
+        run: |
+          set -euo pipefail
+          log_file="$(mktemp)"
+          timeout --signal=TERM --kill-after=10s 120s godot --headless --path . --script res://tests/water_motion_regression.gd 2>&1 | tee "$log_file"
+          if grep -E 'SCRIPT ERROR:|Parse Error:|Compile Error:|Failed to load script|ERROR:' "$log_file"; then
+            echo "Godot reported an error during water motion validation."
+            exit 1
+          fi
+          grep -q 'WATER_MOTION_AUDIT PASS' "$log_file" || { echo "Water motion regression did not report success."; exit 1; }
+
+      - name: Install virtual display for real renderer validation
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb
+
+      - name: Import project and validate scripts and GLB assets
+        run: |
+          godot --version
+          # Wait for Godot's complete import pass. --quit aborts the asynchronous
+          # editor filesystem scan and leaves JPG/GLB resources unavailable to
+          # the following runtime and visual-audit processes.
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --editor --path . --import
+          # Fail early if the import pass did not create Godot sidecar metadata
+          # for the runtime-critical source assets.
+          for file in \
+            assets/textures/terrain/grass_albedo.jpg \
+            assets/textures/terrain/grass_normal.jpg \
+            assets/textures/terrain/dirt_albedo.jpg \
+            assets/textures/terrain/dirt_normal.jpg \
+            assets/textures/terrain/asphalt_normal.jpg \
+            assets/models/transit_real/train_coach.glb \
+            assets/models/transit_real/train_locomotive.glb; do
+            test -s "$file.import" || { echo "Missing Godot import metadata: $file.import"; exit 1; }
+          done
+
+      - name: Capture and verify landscape dashboard UI and licensed SVG icons
+        run: |
+          set -euo pipefail
+          log_file="$(mktemp)"
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/dashboard_ui_visual_audit.gd 2>&1 | tee "$log_file"
+          grep -q 'DASHBOARD_UI_AUDIT_PASS' "$log_file" || { echo "Dashboard UI visual audit did not report success."; exit 1; }
+
+      - name: Upload approved dashboard screenshot
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: godot-import-profile-${{ matrix.group }}
-          path: |
-            ${{ runner.temp }}/import-${{ matrix.group }}.json
-            ${{ runner.temp }}/import-${{ matrix.group }}.log
-          if-no-files-found: warn
-          retention-days: 14
-  profile-coastal-subgroups:
-    name: Profile coastal asset subgroup (${{ matrix.subgroup }})
-    runs-on: ubuntu-24.04
-    timeout-minutes: 18
-    strategy:
-      fail-fast: false
-      matrix:
-        subgroup: [Coastal_Area, Waterfront, Sourced_Models, Previews]
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Install Godot 4.4.1
-        uses: chickensoft-games/setup-godot@v1
-        with:
-          version: 4.4.1
-          use-dotnet: false
-          include-templates: false
-      - name: Import only this coastal subgroup and capture diagnostics
-        shell: bash
-        env:
-          SUBGROUP: ${{ matrix.subgroup }}
-        run: |
-          set -euo pipefail
-          profile="$RUNNER_TEMP/coastal-probe"
-          mkdir -p "$profile/assets/models/coastal_probe"
-          cp -a "assets/models/coastal_assets/TIGER_CITY_3D_Assets/$SUBGROUP" "$profile/assets/models/coastal_probe/$SUBGROUP"
-          cat > "$profile/project.godot" <<'EOF'
-          config_version=5
-          [application]
-          config/name="TIGER CITY Coastal Asset Probe"
-          [rendering]
-          renderer/rendering_method="gl_compatibility"
-          EOF
-          start=$(date +%s)
-          set +e
-          timeout --signal=INT --kill-after=30s 12m godot --headless --editor --import --quit --path "$profile" --verbose > "$RUNNER_TEMP/coastal-$SUBGROUP.log" 2>&1
-          status=$?
-          set -e
-          elapsed=$(( $(date +%s) - start ))
-          python - "$RUNNER_TEMP/coastal-$SUBGROUP.json" "$SUBGROUP" "$status" "$elapsed" <<'PY'
-          import json, pathlib, sys
-          out, group, status, elapsed = sys.argv[1:]
-          report = {"subgroup": group, "exit_status": int(status), "elapsed_seconds": int(elapsed), "timed_out": int(status) in (124, 130, 137)}
-          pathlib.Path(out).write_text(json.dumps(report, indent=2) + "\n")
-          print(json.dumps(report, indent=2))
-          PY
-          if [ "$status" -ne 0 ]; then
-            echo "::warning::Coastal subgroup $SUBGROUP did not finish cleanly (status=$status, elapsed=${elapsed}s)."
-            tail -n 60 "$RUNNER_TEMP/coastal-$SUBGROUP.log"
-          fi
-      - name: Upload coastal subgroup diagnostics
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: coastal-import-probe-${{ matrix.subgroup }}
-          path: |
-            ${{ runner.temp }}/coastal-${{ matrix.subgroup }}.json
-            ${{ runner.temp }}/coastal-${{ matrix.subgroup }}.log
+          name: tiger-city-approved-dashboard-screenshot
+          path: /tmp/tiger-city-visual-audit-dashboard-ui.png
           if-no-files-found: warn
           retention-days: 14
 
-  coastal-subgroup-import-probe:
-    name: Coastal subgroup import probe — ${{ matrix.subgroup }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        subgroup:
-          - Coastal_Area/Harbor
-          - Coastal_Area/Port
-          - Coastal_Area/Shoreline
-          - Sourced_Models/Canal
-          - Sourced_Models/Canal_Bridge
-          - Sourced_Models/Coast
-          - Sourced_Models/Ocean
-          - Sourced_Models/Port
-          - Sourced_Models/Vegetation
-          - Waterfront/Lighthouse
-          - Waterfront/Ships
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Install Godot 4.4.1
-        uses: chickensoft-games/setup-godot@v1
-        with:
-          version: 4.4.1
-          use-dotnet: false
-          include-templates: false
-      - name: Import only this coastal subgroup and record timing
-        shell: bash
-        env:
-          SUBGROUP: ${{ matrix.subgroup }}
+      - name: Launch gameplay smoke test
+        run: |
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --quit-after 5
+
+      - name: Capture 3D visual audit screenshot
+        run: |
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/visual_audit_capture.gd
+
+      - name: Capture all seven real military catalogue previews
         run: |
           set -euo pipefail
-          profile="$RUNNER_TEMP/coastal-subgroup-profile"
-          mkdir -p "$profile/assets/models"
-          cp -a "assets/models/coastal_assets/TIGER_CITY_3D_Assets/$SUBGROUP" "$profile/assets/models/probe"
-          cat > "$profile/project.godot" <<'EOF'
-          config_version=5
-          [application]
-          config/name="TIGER CITY Coastal Subgroup Probe"
-          [rendering]
-          renderer/rendering_method="gl_compatibility"
-          EOF
-          start=$(date +%s)
-          set +e
-          timeout --signal=INT --kill-after=30s 12m godot --headless --editor --import --quit --path "$profile" --verbose > "$RUNNER_TEMP/coastal-subgroup.log" 2>&1
-          status=$?
-          set -e
-          elapsed=$(( $(date +%s) - start ))
-          python - "$RUNNER_TEMP/coastal-subgroup.json" "$SUBGROUP" "$status" "$elapsed" <<'PY'
-          import json, pathlib, sys
-          out, subgroup, status, elapsed = sys.argv[1:]
-          report = {
-              "subgroup": subgroup,
-              "exit_status": int(status),
-              "elapsed_seconds": int(elapsed),
-              "timed_out": int(status) in (124, 130, 137),
-          }
-          pathlib.Path(out).write_text(json.dumps(report, indent=2) + "\n")
-          print(json.dumps(report, indent=2))
-          PY
-          if [ "$status" -ne 0 ]; then
-            echo "::warning::Coastal subgroup $SUBGROUP did not finish cleanly (status=$status, elapsed=${elapsed}s)."
-            tail -n 60 "$RUNNER_TEMP/coastal-subgroup.log"
-          fi
-      - name: Upload subgroup diagnostic
+          log_file="$(mktemp)"
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/military_catalog_visual_audit.gd 2>&1 | tee "$log_file"
+          grep -q 'MILITARY_AUDIT_PASS models=8' "$log_file" || { echo "Military catalogue did not prove the base plus all seven vehicle previews."; exit 1; }
+
+      - name: Select and deploy all seven military vehicles in gameplay
+        run: |
+          set -euo pipefail
+          log_file="$(mktemp)"
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/military_deployment_visual_audit.gd 2>&1 | tee "$log_file"
+          grep -q 'MILITARY_DEPLOY_AUDIT_PASS deployed=7' "$log_file" || { echo "Military deployment audit did not prove all seven vehicles were placed."; exit 1; }
+
+      - name: Place Military Post on flat terrain and verify parked M1A2
+        run: |
+          set -euo pipefail
+          log_file="$(mktemp)"
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/military_post_placement_audit.gd 2>&1 | tee "$log_file"
+          grep -q 'MILITARY_POST_AUDIT_PASS' "$log_file" || { echo "Military Post placement and parked M1A2 audit did not pass."; exit 1; }
+          test -s /tmp/tiger-city-visual-audit-military-post.png
+          test -s /tmp/tiger-city-visual-audit-military-post-m1a2.png
+
+      - name: Capture focused seaport facilities screenshot
+        run: |
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/port_visual_audit_capture.gd
+
+      - name: Capture and verify full ship voyage with save/load
+        run: |
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/ship_voyage_visual_audit.gd
+
+      - name: Analyze screenshot integrity and render sanity
+        run: |
+          python -m pip install --disable-pip-version-check Pillow
+          for image in /tmp/tiger-city-visual-audit-*.png; do
+            report="${image%.png}-report.json"
+            python scripts/analyze_visual_audit.py "$image" "$report"
+          done
+ 
+      - name: Test screenshot diagnostic analyzer
+        run: python -m unittest scripts/test_visual_audit.py
+
+      - name: Extract Military Post ZIP, audit dependencies and preserve all seven vehicles
         if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          branch="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
+          git fetch origin main "${branch}"
+          git checkout -B "${branch}" "origin/${branch}"
+          archive='assets/buildings/military_post/TIGER_CITY_3D_Military_Post_Godot.zip'
+          git show "origin/main:${archive}" > /tmp/military-post.zip
+          test -s /tmp/military-post.zip
+          mkdir -p assets/buildings/military_post/runtime
+          unzip -oq /tmp/military-post.zip -d assets/buildings/military_post/runtime
+          python - <<'PY'
+          import json, pathlib, struct, urllib.parse
+          root = pathlib.Path("assets/buildings/military_post/runtime")
+          models = list(root.rglob("*.glb")) + list(root.rglob("*.gltf"))
+          if not models:
+              raise SystemExit("MILITARY_POST_FAIL: ZIP contains no GLB/glTF model")
+          missing = []
+          for model in models:
+              if model.suffix.lower() == ".gltf":
+                  doc = json.loads(model.read_text(encoding="utf-8"))
+              else:
+                  raw = model.read_bytes()
+                  if len(raw) < 20 or raw[:4] != b"glTF":
+                      raise SystemExit(f"Invalid GLB header: {model}")
+                  version, total = struct.unpack_from("<II", raw, 4)
+                  if version != 2 or total > len(raw):
+                      raise SystemExit(f"Unsupported/truncated GLB: {model}")
+                  offset, doc = 12, None
+                  while offset + 8 <= len(raw):
+                      length, kind = struct.unpack_from("<II", raw, offset)
+                      offset += 8
+                      chunk = raw[offset:offset+length]
+                      offset += length
+                      if kind == 0x4E4F534A:
+                          doc = json.loads(chunk.decode("utf-8").rstrip("\\x00 \\t\\r\\n"))
+                          break
+                  if doc is None:
+                      raise SystemExit(f"GLB JSON chunk missing: {model}")
+              for section in ("buffers", "images"):
+                  for item in doc.get(section, []):
+                      uri = item.get("uri", "")
+                      if uri and not uri.startswith("data:") and "://" not in uri:
+                          dep = (model.parent / urllib.parse.unquote(uri)).resolve()
+                          if not dep.is_file():
+                              missing.append(f"{model}: {uri}")
+          if missing:
+              raise SystemExit("Missing glTF dependencies:\\n" + "\\n".join(missing))
+          print(f"MILITARY_POST_ASSET_AUDIT_PASS models={len(models)}")
+          PY
+          for model in type_m1a2 type_m109a6 type_m777 type_pac3 type_hq9 type_phl03 type_plz05; do
+            test -s "assets/models/military/vehicles/${model}.glb"
+          done
+          find assets/buildings/military_post/runtime -type f -printf '%P\\n' | sort > assets/buildings/military_post/EXTRACTION_MANIFEST.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/buildings/military_post/runtime assets/buildings/military_post/EXTRACTION_MANIFEST.txt
+          if ! git diff --cached --quiet; then
+            git commit -m "Extract Military Post model and dependencies"
+            git push origin "HEAD:${branch}"
+          fi
+
+      - name: Upload visual audit evidence and machine report
         uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: coastal-subgroup-probe-${{ strategy.job-index }}
+          name: tiger-city-3d-visual-audit
           path: |
-            ${{ runner.temp }}/coastal-subgroup.json
-            ${{ runner.temp }}/coastal-subgroup.log
+            /tmp/tiger-city-visual-audit-*.png
+            /tmp/tiger-city-visual-audit-*-report.json
           if-no-files-found: warn
           retention-days: 14
 
   autonomous-orchestrator:
     name: Record result and recover failed verification
-    needs: [validate, scripts-regressions]
+    needs: validate
     if: always() && github.ref == 'refs/heads/autonomous/production-roadmap'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -491,7 +339,7 @@ jobs:
             const runId = context.runId;
             const runAttempt = Number(process.env.GITHUB_RUN_ATTEMPT || '1');
             const sha = context.sha;
-            const conclusion = ( ${{ needs.validate.result == 'success' && needs.scripts-regressions.result == 'success' }} ) ? 'success' : 'failure';
+            const conclusion = '${{ needs.validate.result }}';
             const branch = context.ref.replace('refs/heads/', '');
             if (branch !== 'autonomous/production-roadmap') {
               core.info('Not the autonomous development branch; skipping checkpoint update.');

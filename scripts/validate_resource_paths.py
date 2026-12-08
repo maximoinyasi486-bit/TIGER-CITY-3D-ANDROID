@@ -22,7 +22,7 @@ for source in sorted(ROOT.rglob("*")):
     for match in RESOURCE_RE.finditer(text):
         relative = match.group(1).rstrip(",;]")
         # Dynamic path fragments cannot be validated statically.
-        if "$" in relative or "{" in relative or "}" in relative:
+        if "$" in relative or "{" in relative or "}" in relative or "%" in relative:
             continue
         checked.add(relative)
         target = ROOT / relative

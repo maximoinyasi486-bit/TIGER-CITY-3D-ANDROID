@@ -18,6 +18,16 @@ func _graph(keys: Array[String]) -> Dictionary:
 	return graph
 
 func _run_tests() -> void:
+	# The starter laterite corridor spans grid X=1..16 at Z=6.
+	# A road tile must exist at every cell, including the rail crossing at X=3.
+	var starter_corridor_keys: Array[String] = []
+	for grid_x in range(1, 17):
+		starter_corridor_keys.append(str(grid_x) + ":6")
+	var starter_corridor := _graph(starter_corridor_keys)
+	var starter_path := RoadRouter.find_path(starter_corridor, "1:6", "16:6")
+	_expect(starter_path.size() == 16, "starter laterite corridor must remain continuous across the rail crossing")
+	_expect(starter_corridor.has("3:6"), "rail crossing must not remove the road tile")
+
 	var straight := _graph(["0:0", "1:0", "2:0", "3:0"])
 	_expect(RoadRouter.find_path(straight, "0:0", "3:0") == ["0:0", "1:0", "2:0", "3:0"], "straight road should use the direct shortest path")
 
@@ -31,7 +41,12 @@ func _run_tests() -> void:
 	var loop_path := RoadRouter.find_path(loop, "0:0", "2:1")
 	_expect(loop_path.size() == 4 and loop_path[0] == "0:0" and loop_path[-1] == "2:1", "loop should return a shortest connected route")
 
+	var connected_tee := _graph(["0:0", "1:0", "2:0", "1:1", "1:-1"])
+	_expect(RoadRouter.is_fully_connected(connected_tee), "all branches of a connected junction must be in one road component")
 	var split := _graph(["0:0", "1:0", "2:0", "8:8", "9:8"])
+	_expect(not RoadRouter.is_fully_connected(split), "disconnected road islands must be detected")
+	_expect(RoadRouter.connected_components(split).size() == 2, "disconnected graph should report both road components")
+	_expect(RoadRouter.is_fully_connected({}), "empty graph is valid during city initialization")
 	_expect(RoadRouter.find_path(split, "0:0", "9:8").is_empty(), "disconnected destination should return an empty path")
 
 	var changing := _graph(["0:0", "1:0", "2:0", "1:1"])

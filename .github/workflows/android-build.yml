@@ -2,6 +2,32 @@ name: Godot 4.4 Android build
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
+      - 'feature/**'
+      - 'autonomous/**'
+      - 'fix/**'
+    paths:
+      - 'scripts/**'
+      - 'scenes/**'
+      - 'assets/**'
+      - 'shaders/**'
+      - 'project.godot'
+      - 'export_presets.cfg'
+      - '.github/workflows/android-build.yml'
+  pull_request:
+    branches:
+      - main
+      - 'feature/**'
+    paths:
+      - 'scripts/**'
+      - 'scenes/**'
+      - 'assets/**'
+      - 'shaders/**'
+      - 'project.godot'
+      - 'export_presets.cfg'
+      - '.github/workflows/android-build.yml'
 
 permissions:
   contents: read
