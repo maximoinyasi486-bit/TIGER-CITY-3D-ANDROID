@@ -1,0 +1,181 @@
+[
+  {
+    "id": "modular_wooden_pier",
+    "title": "Modular Wooden Pier",
+    "folder": "Coastal_Area/Harbor/modular_wooden_pier",
+    "asset_page": "https://polyhaven.com/a/modular_wooden_pier",
+    "license": "CC0",
+    "license_page": "https://polyhaven.com/license",
+    "authors": [
+      "Rico Cilliers"
+    ],
+    "role": "Modular pier/dock prop",
+    "format": "glTF 2.0 with binary buffer and 1K textures",
+    "status": "Imported and exposed in the construction catalog; visual placement review pending"
+  },
+  {
+    "id": "ocean_buoy",
+    "title": "Ocean Buoy",
+    "folder": "Coastal_Area/Harbor/ocean_buoy",
+    "asset_page": "https://polyhaven.com/a/ocean_buoy",
+    "license": "CC0",
+    "license_page": "https://polyhaven.com/license",
+    "authors": [
+      "Mateusz Sadek"
+    ],
+    "role": "Marine buoy/marker prop",
+    "format": "glTF 2.0 with binary buffer and 1K textures",
+    "status": "Imported and exposed in the construction catalog; visual placement review pending"
+  },
+  {
+    "id": "overhead_crane",
+    "title": "Overhead Crane",
+    "folder": "Coastal_Area/Port/overhead_crane",
+    "asset_page": "https://polyhaven.com/a/overhead_crane",
+    "license": "CC0",
+    "license_page": "https://polyhaven.com/license",
+    "authors": [
+      "Timothy3D"
+    ],
+    "role": "Industrial port dressing asset; not a quay gantry crane",
+    "format": "glTF 2.0 with binary buffer and 1K textures",
+    "status": "Imported and exposed in the construction catalog; visual placement review pending"
+  },
+  {
+    "id": "sand_rocks_small_01",
+    "title": "Sand Rocks Small 01",
+    "folder": "Coastal_Area/Shoreline/sand_rocks_small_01",
+    "asset_page": "https://polyhaven.com/a/sand_rocks_small_01",
+    "license": "CC0",
+    "license_page": "https://polyhaven.com/license",
+    "authors": [
+      "Rob Tuytel",
+      "Rico Cilliers"
+    ],
+    "role": "Shoreline rock cluster; not complete beach terrain",
+    "format": "glTF 2.0 with binary buffer and 1K textures",
+    "status": "Imported and exposed in the construction catalog; visual placement review pending"
+  },
+  {
+    "id": "ocean_wave_tile",
+    "title": "Ocean Wave Tile",
+    "folder": "Sourced_Models/Ocean/ocean-wave-tile.glb",
+    "asset_page": "https://grab3d.com/models/nature/ocean-wave-tile/",
+    "download_url": "https://grab3d.com/dl/ocean-wave-tile/ocean-wave-tile.glb",
+    "license": "CC0 1.0",
+    "format": "GLB",
+    "size_bytes": 388404,
+    "triangles": 6254,
+    "dimensions_m": "4 x 4 x 0.83",
+    "animation": "Static geometry; optional separate Godot addon provides animated-water support",
+    "status": "Imported into the Godot project and exposed in the construction catalog; static mesh, visual waterline review pending"
+  },
+  {
+    "id": "venice_canal_tile",
+    "title": "Venice Canal Tile with Mooring Poles (Generic)",
+    "folder": "Sourced_Models/Canal/venice_canal_tile.glb",
+    "asset_page": "https://www.innerscene.com/tools/library/3d-parts/venice-canal-tile-with-mooring-poles-generic-61e34b05",
+    "download_url": "https://www.innerscene.com/api/library/venice-canal-tile-with-mooring-poles-generic-61e34b05/download",
+    "license": "CC0",
+    "format": "GLB",
+    "size_bytes": 470996,
+    "role": "Canal water surface between stone quays, with mooring poles and steps",
+    "status": "Imported and used for standard straight canal segments; scale, orientation and waterline visual review pending"
+  },
+  {
+    "id": "canal_bridge",
+    "title": "Canal Bridge",
+    "folder": "Sourced_Models/Canal_Bridge/",
+    "asset_page": "https://opengameart.org/content/canal-bridge",
+    "download_url": "https://opengameart.org/sites/default/files/canal%20bridge.zip",
+    "license": "CC0 1.0",
+    "formats": [
+      "FBX",
+      "OBJ",
+      "BLEND",
+      "PBR textures"
+    ],
+    "texture_processing": "Five 4096x4096 maps downscaled to 2048x2048",
+    "status": "Source archive retrieved and model files extracted; Godot import not verified"
+  },
+  {
+    "id": "beach_with_waves_strip",
+    "title": "Beach with Waves Strip",
+    "folder": "Sourced_Models/Coast/beach-with-waves-strip.glb",
+    "asset_page": "https://www.innerscene.com/tools/library/3d-parts/beach-with-waves-strip-72e25af8",
+    "download_url": "https://www.innerscene.com/api/library/beach-with-waves-strip-72e25af8/download",
+    "license": "CC0",
+    "format": "GLB",
+    "size_bytes": 13100804,
+    "dimensions_m": "24 x 48; approximate overall height 4.47",
+    "role": "Sandy backshore and sloping beach with water and wave/foam features; finite terrain strip",
+    "status": "Imported and exposed in the construction catalog; shoreline fit visual review pending"
+  },
+  {
+    "id": "container_gantry_crane",
+    "title": "Container Gantry Crane",
+    "folder": "Sourced_Models/Port/container-gantry-crane.glb",
+    "asset_page": "https://www.innerscene.com/tools/library/3d-parts/container-gantry-crane-c8a04a92",
+    "download_url": "https://www.innerscene.com/api/library/container-gantry-crane-c8a04a92/download",
+    "license": "CC0",
+    "format": "GLB",
+    "size_bytes": 6777512,
+    "scene_geometries": 25,
+    "dimensions_m": "approximately 100.7 x 75.4 x 21",
+    "status": "Imported and exposed in the construction catalog; real-world scale and visual review pending"
+  },
+  {
+    "id": "coconut_palms",
+    "title": "Low Poly Strange Coconut Trees",
+    "folder": "Sourced_Models/Vegetation/Coconut_Palms/",
+    "asset_page": "https://opengameart.org/content/low-poly-strange-coconut-trees",
+    "download_url": "https://opengameart.org/sites/default/files/strangecoconuttree.zip",
+    "license": "CC0 1.0",
+    "author": "FabinhoSC",
+    "formats": [
+      "FBX x 3",
+      "PNG texture atlas"
+    ],
+    "files": [
+      "StrangeCoconutTreeCurved.fbx",
+      "StrangeCoconutTreeDefalt.fbx",
+      "StrangeCoconutTreeYoung.fbx",
+      "LowPolyTextureMap.png"
+    ],
+    "status": "Downloaded archive passed integrity check; Godot import not verified"
+  },
+  {
+    "id": "lighthouse",
+    "title": "Lighthouse",
+    "folder": "Waterfront/Lighthouse/lighthouse.glb",
+    "asset_page": "https://www.innerscene.com/tools/library/3d-parts/lighthouse-af1ed63d",
+    "download_url": "https://www.innerscene.com/api/library/lighthouse-af1ed63d/download",
+    "license": "CC0 1.0",
+    "format": "GLB",
+    "status": "Imported and exposed in the construction catalog; visual placement review pending"
+  },
+  {
+    "id": "cargo_ship",
+    "title": "Cargo Ship",
+    "folder": "Waterfront/Ships/cargo_ship.glb",
+    "asset_page": "https://grab3d.com/models/vehicles/cargo-ship/",
+    "download_url": "https://grab3d.com/dl/cargo-ship/cargo-ship.glb",
+    "license": "CC0 1.0",
+    "format": "GLB",
+    "triangles": 37716,
+    "status": "Imported and used for the harbor cargo-ship visual; float height and orientation visual review pending"
+  },
+  {
+    "id": "boujie_water_shader_addon",
+    "title": "Boujie Water Shader",
+    "folder": "Godot_Addons/Boujie_Water_Shader/addons/boujie_water_shader/",
+    "asset_page": "https://godotengine.org/asset-library/asset/2070",
+    "source_repository": "https://github.com/Chrisknyfe/boujie_water_shader/tree/8b933c4428d6984029cba52cebc224449ac74549",
+    "download_url": "https://github.com/Chrisknyfe/boujie_water_shader/archive/8b933c4428d6984029cba52cebc224449ac74549.zip",
+    "license": "MIT",
+    "version": "1.0.1",
+    "godot_compatibility": "Godot 4.1+ stated; upstream states tested with 4.1.1",
+    "role": "Existing third-party animated Gerstner-wave water shader and LOD ocean-mesh addon; not attached to GLB models",
+    "status": "Excluded from runtime import: bundled example scenes contain root-relative res://example paths that fail project resource-path validation when nested; MIT provenance retained in SOURCING_NOTES.md; animated-ocean integration remains pending"
+  }
+]
