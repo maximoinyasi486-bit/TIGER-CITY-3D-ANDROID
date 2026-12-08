@@ -30,6 +30,11 @@ def main() -> int:
             bad_member = bundle.testzip()
             if bad_member:
                 raise RuntimeError(f"Corrupt SQLite addon archive member: {bad_member}")
+            root = extracted.resolve()
+            for member in bundle.infolist():
+                target = (extracted / member.filename).resolve()
+                if not target.is_relative_to(root):
+                    raise RuntimeError(f"Unsafe path in SQLite addon archive: {member.filename}")
             bundle.extractall(extracted)
 
         manifests = list(extracted.rglob("gdsqlite.gdextension"))
