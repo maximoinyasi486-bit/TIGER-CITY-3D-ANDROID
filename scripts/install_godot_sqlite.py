@@ -37,9 +37,9 @@ def main() -> int:
             raise RuntimeError(f"Expected exactly one gdsqlite.gdextension, found {len(manifests)}")
         addon_source = manifests[0].parent
         manifest_text = manifests[0].read_text(encoding="utf-8")
-        if "android.arm64" not in manifest_text and "android.arm64-v8a" not in manifest_text:
+        if "android.release.arm64" not in manifest_text:
             raise RuntimeError("Pinned SQLite addon manifest does not declare Android arm64 support")
-        if "linux.x86_64" not in manifest_text:
+        if "linux.debug.x86_64" not in manifest_text:
             raise RuntimeError("Pinned SQLite addon manifest does not declare Linux x86_64 support")
         required_libraries = [
             "bin/libgdsqlite.android.template_release.arm64.so",
