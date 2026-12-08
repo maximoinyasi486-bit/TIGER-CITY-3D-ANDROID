@@ -8,7 +8,7 @@
 - Legacy recovery: `user://tiger_city_save.json` and `user://tiger_city_save.bak` remain in place.
 - Cloud provider: Supabase PostgreSQL through the authenticated `sync_city_save` RPC.
 - Local writes are committed to SQLite and placed in a durable outbox. Cloud failures do not block gameplay or delete queued operations.
-- The RPC uses per-player row security, idempotent operation IDs and optimistic version checks. A version mismatch stores both snapshots locally and stops automatic upload; it does not silently overwrite either city.
+- The RPC uses per-player row security, idempotent operation IDs and optimistic version checks. Each successful cloud update archives the previous version in `city_save_backups`. A version mismatch stores both snapshots locally and stops automatic upload; it does not silently overwrite either city.
 
 ## SQLite addon bootstrap
 
