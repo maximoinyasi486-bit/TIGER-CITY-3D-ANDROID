@@ -20,9 +20,20 @@ const RailPassengers = preload("res://scripts/rail_passengers.gd")
 const RailTimetable = preload("res://scripts/rail_timetable.gd")
 const BuildingCatalog = preload("res://scripts/building_catalog.gd")
 const ShipCatalog = preload("res://scripts/ship_catalog.gd")
+const MilitaryCatalog = preload("res://scripts/military_catalog.gd")
 const ShipNavigation = preload("res://scripts/ship_navigation_service.gd")
+const CoastalAssetFactory = preload("res://scripts/coastal_asset_factory.gd")
 const PLOT_SIZE := 8.0
 const PLOT_PRICE := 3500
+
+const ROAD_ASSET_PATHS := {
+	"four_lane": "res://assets/models/roads/four_lane/four-lane-divided-road.glb",
+	"intersection": "res://assets/models/roads/four_lane/four-way-road-intersection.glb",
+	"traffic_light": "res://assets/models/roads/four_lane/horizontal-traffic-light.glb",
+	"street_lamp": "res://assets/models/roads/four_lane/cast-iron-street-lamp.glb",
+	"highway_bridge": "res://assets/models/roads/four_lane/beam-highway-bridge.glb",
+	"dirt_road": "res://assets/models/roads/dirt/dirt-road.glb"
+}
 
 const BUILD_COSTS := {
 	"residential": 1200, "commercial": 1800, "industrial": 2200,
@@ -86,6 +97,8 @@ var ships: Array[Node3D] = []
 var ship_navigation: ShipNavigation
 var street_lights: Array[SpotLight3D] = []
 var surface_texture_cache: Dictionary = {}
+var surface_normal_cache: Dictionary = {}
+var canal_water_rebuild_pending := false
 var terrain_broad_noise: FastNoiseLite
 var terrain_ridge_noise: FastNoiseLite
 var terrain_biome_noise: FastNoiseLite
@@ -175,13 +188,20 @@ func _ready() -> void:
 func _setup_environment() -> void:
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_SKY
-	environment.sky = Sky.new()
-	var sky_material := ProceduralSkyMaterial.new()
-	sky_material.sky_top_color = Color(0.12, 0.27, 0.48)
-	sky_material.sky_horizon_color = Color(0.72, 0.79, 0.84)
-	sky_material.ground_bottom_color = Color(0.12, 0.15, 0.12)
-	sky_material.ground_horizon_color = Color(0.35, 0.39, 0.32)
-	environment.sky.sky_material = sky_material
+	# DaySkyHDRI069A 1K panorama (mobile-compressed JPG variant).
+	# Keep the established ambient light, fog, tonemapping and directional sun below.
+	var day_sky := load("res://assets/sky/DaySkyHDRI069A_1K.tres") as Sky
+	if day_sky != null:
+		environment.sky = day_sky
+	else:
+		push_warning("DaySkyHDRI069A is missing; using the safe procedural fallback.")
+		environment.sky = Sky.new()
+		var fallback_sky := ProceduralSkyMaterial.new()
+		fallback_sky.sky_top_color = Color(0.12, 0.27, 0.48)
+		fallback_sky.sky_horizon_color = Color(0.72, 0.79, 0.84)
+		fallback_sky.ground_bottom_color = Color(0.12, 0.15, 0.12)
+		fallback_sky.ground_horizon_color = Color(0.35, 0.39, 0.32)
+		environment.sky.sky_material = fallback_sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.72, 0.76, 0.68)
 	environment.ambient_light_energy = 0.48
@@ -208,6 +228,8 @@ func _setup_world() -> void:
 	add_child(city_items)
 	_create_terrain_mesh()
 	_create_ocean_water()
+	var coastal_assets := CoastalAssetFactory.create_coastal_set()
+	city_items.add_child(coastal_assets)
 	_create_terrain_rock_assets()
 	_create_terrain_vegetation()
 	# Do not place a fixed-height curb along the city perimeter: the terrain
@@ -968,6 +990,7 @@ func _setup_ui() -> void:
 	save_button.custom_minimum_size = Vector2(86, 42)
 	save_button.pressed.connect(_play_ui_sound)
 	save_button.pressed.connect(_save_city)
+	_set_dashboard_icon(save_button, "device-floppy")
 	top_row.add_child(save_button)
 	level_label = Label.new()
 	level_label.text = "LEVEL 1 / 50"
@@ -976,6 +999,7 @@ func _setup_ui() -> void:
 	tigress_button.text = "🐅 TIGRESS TASK"
 	tigress_button.custom_minimum_size = Vector2(140, 42)
 	tigress_button.pressed.connect(_show_tigress_mission)
+	_set_dashboard_icon(tigress_button, "clipboard-list")
 	top_row.add_child(tigress_button)
 	mission_claim_button = Button.new()
 	mission_claim_button.text = "CLAIM"
@@ -991,7 +1015,7 @@ func _setup_ui() -> void:
 	sound_button.toggled.connect(_toggle_sound)
 	top_row.add_child(sound_button)
 
-	# City Control Center opens on demand so the city remains visible.
+	# City Control Center is the primary dashboard and opens automatically on every new/load session.
 	var center_button := Button.new()
 	center_button.text = "☰  CITY CONTROL CENTER"
 	center_button.custom_minimum_size = Vector2(224, 48)
@@ -1000,6 +1024,7 @@ func _setup_ui() -> void:
 	center_button.offset_top = 86
 	center_button.offset_right = -12
 	center_button.offset_bottom = 134
+	_set_dashboard_icon(center_button, "building-community")
 	layer.add_child(center_button)
 	# The construction catalogue stays hidden until the player opens it.
 	var side := PanelContainer.new()
@@ -1010,7 +1035,7 @@ func _setup_ui() -> void:
 	side.offset_top = 140
 	side.offset_right = -10
 	side.offset_bottom = -76
-	side.visible = false
+	side.visible = true
 	layer.add_child(side)
 	center_button.pressed.connect(_toggle_city_control_center)
 	var side_col := VBoxContainer.new()
@@ -1055,6 +1080,7 @@ func _setup_ui() -> void:
 	service_map_button.text = "SERVICE MAP: OFF"
 	service_map_button.custom_minimum_size = Vector2(0, 42)
 	service_map_button.pressed.connect(_cycle_service_map)
+	_set_dashboard_icon(service_map_button, "chart-bar")
 	side_col.add_child(service_map_button)
 	var switch_mode_button := Button.new()
 	switch_mode_button.name = "RailSwitchModeButton"
@@ -1103,6 +1129,12 @@ func _setup_ui() -> void:
 	industry_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	industry_tab.pressed.connect(_show_industries_catalogue)
 	catalogue_tabs.add_child(industry_tab)
+	var military_tab := Button.new()
+	military_tab.name = "MilitaryCatalogueTab"
+	military_tab.text = "🛡 MILITARY"
+	military_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	military_tab.pressed.connect(_show_military_catalogue)
+	catalogue_tabs.add_child(military_tab)
 	var ships_tab := Button.new()
 	ships_tab.name = "ShipsCatalogueTab"
 	ships_tab.text = "🚢 SHIPS"
@@ -1242,6 +1274,271 @@ func _setup_ui() -> void:
 	happiness_label.text = "HAPPINESS 100%"
 	bottom_row.add_child(happiness_label)
 
+	_apply_reference_dashboard_layout(layer, top, side, bottom)
+
+
+func _dashboard_panel_style() -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.018, 0.075, 0.14, 0.94)
+	style.border_color = Color(0.12, 0.48, 0.78, 0.95)
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(13)
+	style.content_margin_left = 10.0
+	style.content_margin_right = 10.0
+	style.content_margin_top = 8.0
+	style.content_margin_bottom = 8.0
+	return style
+
+
+func _dashboard_label(text_value: String, font_size: int = 14, color_value: Color = Color(0.94, 0.97, 1.0)) -> Label:
+	var label := Label.new()
+	label.text = text_value
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color_value)
+	return label
+
+
+func _apply_reference_dashboard_layout(layer: CanvasLayer, legacy_top: Control, legacy_side: Control, legacy_bottom: Control) -> void:
+	# Recompose the existing live controls into the approved 16:9 reference layout.
+	# The legacy panels are hidden only after their functional controls are reparented.
+	legacy_top.visible = false
+	legacy_side.visible = false
+	legacy_bottom.visible = false
+
+	var top_panel := PanelContainer.new()
+	top_panel.name = "ReferenceDashboardTopBar"
+	top_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	top_panel.offset_left = 10
+	top_panel.offset_top = 8
+	top_panel.offset_right = -10
+	top_panel.offset_bottom = 82
+	top_panel.add_theme_stylebox_override("panel", _dashboard_panel_style())
+	layer.add_child(top_panel)
+	var top_row := HBoxContainer.new()
+	top_row.add_theme_constant_override("separation", 12)
+	top_panel.add_child(top_row)
+	var brand := _dashboard_label("TIGER CITY 3D", 21)
+	brand.custom_minimum_size.x = 205
+	top_row.add_child(brand)
+	var metrics := [
+		{"name":"DashboardMoney","title":"TREASURY","value":"$ 25,000","color":Color(0.45,1.0,0.55)},
+		{"name":"DashboardPopulation","title":"POPULATION","value":"0","color":Color(0.35,0.75,1.0)},
+		{"name":"DashboardIncome","title":"INCOME","value":"$ 0","color":Color(0.45,1.0,0.55)},
+		{"name":"DashboardExpenses","title":"EXPENSES","value":"$ 0","color":Color(1.0,0.45,0.42)},
+		{"name":"DashboardHappiness","title":"HAPPINESS","value":"100%","color":Color(1.0,0.83,0.25)},
+		{"name":"DashboardLevel","title":"CITY LEVEL","value":"LVL 1","color":Color(0.35,0.75,1.0)}
+	]
+	for metric in metrics:
+		var metric_box := VBoxContainer.new()
+		metric_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		metric_box.add_theme_constant_override("separation", 0)
+		var heading := _dashboard_label(str(metric.title), 9, Color(0.68,0.81,0.93))
+		metric_box.add_child(heading)
+		var value := _dashboard_label(str(metric.value), 16, metric.color)
+		value.name = str(metric.name)
+		metric_box.add_child(value)
+		top_row.add_child(metric_box)
+	var settings_button := Button.new()
+	settings_button.text = "⚙"
+	settings_button.custom_minimum_size = Vector2(48, 48)
+	settings_button.tooltip_text = "City settings"
+	top_row.add_child(settings_button)
+	var pause_button := Button.new()
+	pause_button.text = "Ⅱ"
+	pause_button.custom_minimum_size = Vector2(48, 48)
+	pause_button.tooltip_text = "Pause / resume"
+	pause_button.pressed.connect(func(): get_tree().paused = not get_tree().paused)
+	top_row.add_child(pause_button)
+
+	var left_panel := PanelContainer.new()
+	left_panel.name = "ReferenceDashboardNavigation"
+	left_panel.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
+	left_panel.offset_left = 10
+	left_panel.offset_top = 96
+	left_panel.offset_right = 190
+	left_panel.offset_bottom = -250
+	left_panel.add_theme_stylebox_override("panel", _dashboard_panel_style())
+	layer.add_child(left_panel)
+	var left_list := VBoxContainer.new()
+	left_list.add_theme_constant_override("separation", 5)
+	left_panel.add_child(left_list)
+	var nav_title := _dashboard_label("CITY MANAGEMENT", 12, Color(0.45,0.82,1.0))
+	left_list.add_child(nav_title)
+	if is_instance_valid(mission_label):
+		mission_label.reparent(left_list)
+	if is_instance_valid(mission_claim_button):
+		mission_claim_button.text = "CLAIM MISSION"
+		mission_claim_button.reparent(left_list)
+	var creative_toggle := find_child("CreativeBuildToggle", true, false) as Button
+	if is_instance_valid(creative_toggle):
+		creative_toggle.custom_minimum_size = Vector2(0, 36)
+		creative_toggle.reparent(left_list)
+	var nav_items := [
+		["CITY OVERVIEW","⌂",Callable(self,"_update_control_center_report")],
+		["BUILDINGS","▦",Callable(self,"_show_all_buildings_catalogue")],
+		["ROADS","▤",Callable(self,"_on_build_tool_selected").bind("road")],
+		["TRANSPORT","▣",Callable(self,"_on_build_tool_selected").bind("rail")],
+		["ELECTRICITY","ϟ",Callable(self,"_on_build_tool_selected").bind("power")],
+		["WATER","♢",Callable(self,"_on_build_tool_selected").bind("water")],
+		["HEALTH","✚",Callable(self,"_on_build_tool_selected").bind("hospital")],
+		["EDUCATION","◇",Callable(self,"_on_build_tool_selected").bind("school")],
+		["POLICE","★",Callable(self,"_on_build_tool_selected").bind("police")],
+		["MISSIONS","⚑",Callable(self,"_show_tigress_mission")]
+	]
+	for item in nav_items:
+		var nav_button := Button.new()
+		nav_button.text = str(item[1]) + "  " + str(item[0])
+		nav_button.custom_minimum_size = Vector2(0, 37)
+		nav_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		nav_button.pressed.connect(item[2])
+		left_list.add_child(nav_button)
+
+	var right_panel := PanelContainer.new()
+	right_panel.name = "ReferenceSelectedBuildingPanel"
+	right_panel.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
+	right_panel.offset_left = -278
+	right_panel.offset_top = 96
+	right_panel.offset_right = -10
+	right_panel.offset_bottom = -250
+	right_panel.add_theme_stylebox_override("panel", _dashboard_panel_style())
+	layer.add_child(right_panel)
+	var right_col := VBoxContainer.new()
+	right_col.add_theme_constant_override("separation", 7)
+	right_panel.add_child(right_col)
+	right_col.add_child(_dashboard_label("SELECTED BUILDING", 15, Color(0.45,0.82,1.0)))
+	var selected_info := find_child("SelectedBuildingDetails", true, false) as Control
+	if is_instance_valid(selected_info):
+		selected_info.reparent(right_col)
+	var preview_title := asset_preview_title
+	if is_instance_valid(preview_title):
+		preview_title.reparent(right_col)
+	if is_instance_valid(preview_subviewport):
+		var preview_container := preview_subviewport.get_parent()
+		if preview_container is Control:
+			preview_container.custom_minimum_size = Vector2(0, 145)
+			preview_container.reparent(right_col)
+	var move_button := find_child("MoveSelectedBuilding", true, false) as Button
+	var upgrade_button := find_child("UpgradeSelectedBuilding", true, false) as Button
+	var demolish_button := find_child("DemolishSelectedBuilding", true, false) as Button
+	for action_button in [upgrade_button, move_button, demolish_button]:
+		if is_instance_valid(action_button):
+			action_button.custom_minimum_size = Vector2(0, 42)
+			action_button.reparent(right_col)
+	var service_button := service_map_button
+	if is_instance_valid(service_button):
+		service_button.custom_minimum_size = Vector2(0, 40)
+		service_button.reparent(right_col)
+	var tax_label := tax_rate_label
+	var tax_slider := find_child("CityTaxRateSlider", true, false) as Control
+	if is_instance_valid(tax_label):
+		right_col.add_child(_dashboard_label("CITY TAX RATE", 11, Color(0.68,0.81,0.93)))
+		tax_label.reparent(right_col)
+	if is_instance_valid(tax_slider):
+		tax_slider.reparent(right_col)
+
+	var bottom_panel := PanelContainer.new()
+	bottom_panel.name = "ReferenceBuildingCatalogue"
+	bottom_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	bottom_panel.offset_left = 200
+	bottom_panel.offset_top = -238
+	bottom_panel.offset_right = -294
+	bottom_panel.offset_bottom = -10
+	bottom_panel.add_theme_stylebox_override("panel", _dashboard_panel_style())
+	layer.add_child(bottom_panel)
+	var catalogue_col := VBoxContainer.new()
+	catalogue_col.add_theme_constant_override("separation", 5)
+	bottom_panel.add_child(catalogue_col)
+	catalogue_col.add_child(_dashboard_label("BUILDING CATALOGUE", 15, Color(0.45,0.82,1.0)))
+	var category_row := HBoxContainer.new()
+	catalogue_col.add_child(category_row)
+	var category_buttons := [
+		["RESIDENTIAL",Callable(self,"_show_all_buildings_catalogue")],
+		["COMMERCIAL",Callable(self,"_show_all_buildings_catalogue")],
+		["INDUSTRIAL",Callable(self,"_show_industries_catalogue")],
+		["SERVICES",Callable(self,"_show_all_buildings_catalogue")],
+		["MILITARY",Callable(self,"_show_military_catalogue")],
+		["SHIPS",Callable(self,"_show_ships_catalogue")]
+	]
+	for item in category_buttons:
+		var category_button := Button.new()
+		category_button.text = str(item[0])
+		category_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		category_button.pressed.connect(item[1])
+		category_row.add_child(category_button)
+	if is_instance_valid(build_scroll):
+		build_scroll.custom_minimum_size = Vector2(0, 145)
+		build_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		build_grid.columns = 6
+		build_scroll.reparent(catalogue_col)
+
+	var map_panel := PanelContainer.new()
+	map_panel.name = "ReferenceMiniMapPanel"
+	map_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	map_panel.offset_left = -284
+	map_panel.offset_top = -230
+	map_panel.offset_right = -10
+	map_panel.offset_bottom = -10
+	map_panel.add_theme_stylebox_override("panel", _dashboard_panel_style())
+	layer.add_child(map_panel)
+	var map_col := VBoxContainer.new()
+	map_panel.add_child(map_col)
+	map_col.add_child(_dashboard_label("CITY MAP", 12, Color(0.45,0.82,1.0)))
+	var map_hint := _dashboard_label("REGIONAL VIEW  •  SELECT A SERVICE MAP TO INSPECT COVERAGE", 9, Color(0.68,0.81,0.93))
+	map_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	map_col.add_child(map_hint)
+	var map_button := Button.new()
+	map_button.text = "SERVICE COVERAGE MAP"
+	map_button.pressed.connect(_cycle_service_map)
+	map_col.add_child(map_button)
+
+	var status_bar := PanelContainer.new()
+	status_bar.name = "ReferenceDashboardStatus"
+	status_bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	status_bar.offset_left = 10
+	status_bar.offset_top = -44
+	status_bar.offset_right = -10
+	status_bar.offset_bottom = -6
+	status_bar.add_theme_stylebox_override("panel", _dashboard_panel_style())
+	layer.add_child(status_bar)
+	var status_row := HBoxContainer.new()
+	status_bar.add_child(status_row)
+	var new_status := status_label
+	if is_instance_valid(new_status):
+		new_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		new_status.reparent(status_row)
+	status_row.add_child(_dashboard_label("14:30  •  28°C  ☀", 12, Color(1.0,0.83,0.25)))
+	_update_reference_dashboard_metrics()
+
+
+func _update_reference_dashboard_metrics() -> void:
+	var money_node := find_child("DashboardMoney", true, false) as Label
+	var population_node := find_child("DashboardPopulation", true, false) as Label
+	var income_node := find_child("DashboardIncome", true, false) as Label
+	var expenses_node := find_child("DashboardExpenses", true, false) as Label
+	var happiness_node := find_child("DashboardHappiness", true, false) as Label
+	var level_node := find_child("DashboardLevel", true, false) as Label
+	if is_instance_valid(money_node):
+		money_node.text = "$ " + _format_compact_number(money)
+	if is_instance_valid(population_node):
+		population_node.text = _format_compact_number(population)
+	if is_instance_valid(income_node):
+		income_node.text = "$ " + _format_compact_number(income_per_minute) + "/hr"
+	if is_instance_valid(expenses_node):
+		expenses_node.text = "$ " + _format_compact_number(expenses_per_minute)
+	if is_instance_valid(happiness_node):
+		happiness_node.text = str(city_happiness) + "%"
+	if is_instance_valid(level_node):
+		level_node.text = "LVL " + str(player_level)
+
+
+func _format_compact_number(value: int) -> String:
+	if abs(value) >= 1000000:
+		return "%.2fM" % (float(value) / 1000000.0)
+	if abs(value) >= 1000:
+		return "%.1fK" % (float(value) / 1000.0)
+	return str(value)
+
+
 func _catalogue_stylebox(fill: Color, border_color: Color, border_width: int = 1) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = fill
@@ -1327,6 +1624,14 @@ func _add_catalog_tool(parent: Control, entry: Dictionary) -> void:
 	if locked:
 		button.modulate = Color(0.58, 0.58, 0.58, 0.9)
 	button.tooltip_text = display_name + " • " + category + " • Unlock level " + str(level) + " • " + str(entry.get("cost", 0)) + " coins"
+	var category_icon_asset := "building-community"
+	if category == "Transport" or category == "Maritime":
+		category_icon_asset = "train"
+	elif category == "Public Services" or category == "Education":
+		category_icon_asset = "hospital"
+	elif category == "Leisure":
+		category_icon_asset = "chart-bar"
+	_set_dashboard_icon(button, category_icon_asset)
 	button.add_to_group("catalog_build_button")
 	button.set_meta("catalog_level", level)
 	button.set_meta("catalog_kind", kind)
@@ -1352,9 +1657,28 @@ func _add_tool(parent: Control, caption: String, mode: String) -> void:
 	button.add_theme_stylebox_override("hover", _catalogue_stylebox(Color(0.055, 0.22, 0.34, 1.0), Color(0.12, 0.82, 1.0), 2))
 	button.add_theme_stylebox_override("pressed", _catalogue_stylebox(Color(0.02, 0.30, 0.44, 1.0), Color(0.20, 0.88, 1.0), 2))
 	button.add_theme_stylebox_override("disabled", _catalogue_stylebox(Color(0.12, 0.15, 0.19, 0.88), Color(0.28, 0.32, 0.37), 1))
+	var icon_by_mode := {
+		"residential": "building-community", "commercial": "building-community",
+		"industrial": "building-community", "power": "bolt", "power_line": "bolt",
+		"water": "droplet", "water_pipe": "droplet", "road": "road",
+		"road_2lane": "road", "road_4lane": "road", "dirt_road": "road",
+		"rail": "train", "station": "train", "hospital": "hospital",
+		"clinic": "hospital", "waste": "trash", "erase": "trash",
+		"buy_plot": "building-community", "sewer": "droplet"
+	}
+	if icon_by_mode.has(mode):
+		_set_dashboard_icon(button, str(icon_by_mode[mode]))
 	button.pressed.connect(_play_ui_sound)
 	button.pressed.connect(_on_build_tool_selected.bind(mode))
 	parent.add_child(button)
+
+func _set_dashboard_icon(button: Button, icon_name: String) -> void:
+	var icon_path := "res://assets/ui/tabler/%s.svg" % icon_name
+	if ResourceLoader.exists(icon_path):
+		button.icon = load(icon_path) as Texture2D
+		button.expand_icon = true
+		button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
 
 func _toggle_city_control_center() -> void:
 	if is_instance_valid(city_control_panel):
@@ -1520,6 +1844,231 @@ func _show_industries_catalogue() -> void:
 	_set_status("Industry catalogue: %d of %d factories unlocked at city level %d." % [mini(8, maxi(0, player_level - 1) / 2 + 1), 8, player_level])
 
 
+func _show_military_catalogue() -> void:
+	industry_catalogue_active = false
+	if not is_instance_valid(build_scroll):
+		return
+	for child in build_scroll.get_children():
+		if child == build_grid:
+			build_grid.visible = false
+		else:
+			child.queue_free()
+	var catalogue := VBoxContainer.new()
+	catalogue.name = "MilitaryCatalogue"
+	catalogue.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	build_scroll.add_child(catalogue)
+	var intro := Label.new()
+	intro.text = "MILITARY VEHICLE DEPOT • 7 IMPORTED 3D MODELS\\nChoose a vehicle to inspect its live 3D preview, then tap an owned plot to deploy it at your base."
+	intro.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	catalogue.add_child(intro)
+	for entry in MilitaryCatalog.entries():
+		var kind := str(entry.kind)
+		var model_path := "res://" + str(entry.model)
+		var model_available := ResourceLoader.exists(model_path)
+		var unlocked := creative_mode or player_level >= int(entry.level)
+		var card := PanelContainer.new()
+		card.custom_minimum_size = Vector2(0, 142)
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_style_catalogue_card(card, model_available and unlocked)
+		catalogue.add_child(card)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		card.add_child(row)
+		var thumb := SubViewportContainer.new()
+		thumb.custom_minimum_size = Vector2(112, 120)
+		thumb.stretch = true
+		row.add_child(thumb)
+		var view := SubViewport.new()
+		view.size = Vector2i(224, 240)
+		view.transparent_bg = false
+		view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+		thumb.add_child(view)
+		if model_available:
+			_mount_military_preview(view, model_path)
+		var details := VBoxContainer.new()
+		details.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(details)
+		var title := Label.new()
+		title.text = str(entry.name)
+		title.add_theme_font_size_override("font_size", 14)
+		details.add_child(title)
+		var role := Label.new()
+		role.text = str(entry.role)
+		role.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		details.add_child(role)
+		var status := Label.new()
+		if not model_available:
+			status.text = "MODEL FILE MISSING"
+		elif not unlocked:
+			status.text = "LOCKED • CITY LEVEL %d" % int(entry.level)
+		else:
+			status.text = "READY • %d COINS" % int(entry.cost)
+		status.add_theme_color_override("font_color", Color(0.48, 0.92, 0.68) if model_available and unlocked else Color(0.95, 0.65, 0.36))
+		details.add_child(status)
+		var select_button := Button.new()
+		select_button.text = "SELECT & DEPLOY"
+		select_button.disabled = not (model_available and unlocked)
+		select_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		select_button.pressed.connect(_on_build_tool_selected.bind(kind))
+		details.add_child(select_button)
+		if not model_available or not unlocked:
+			card.modulate = Color(0.52, 0.52, 0.52, 0.86)
+	_set_status("Military catalogue: 7 vehicle models listed; select an unlocked model to preview and deploy.")
+
+func _mount_military_preview(view: SubViewport, model_path: String) -> void:
+	for child in view.get_children():
+		child.queue_free()
+	# A SubViewport normally inherits the game's World3D. That exposed the
+	# city buildings behind the catalogue model and made every thumbnail look
+	# like the city. Give each vehicle preview a private, model-only world.
+	view.own_world_3d = true
+	view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	view.msaa_3d = Viewport.MSAA_2X
+	var root := Node3D.new()
+	root.name = "MilitaryPreviewRoot"
+	view.add_child(root)
+	var preview_environment := Environment.new()
+	preview_environment.background_mode = Environment.BG_COLOR
+	preview_environment.background_color = Color(0.075, 0.095, 0.125, 1.0)
+	preview_environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	preview_environment.ambient_light_color = Color(0.72, 0.76, 0.82)
+	preview_environment.ambient_light_energy = 0.8
+	preview_environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	var preview_world_environment := WorldEnvironment.new()
+	preview_world_environment.environment = preview_environment
+	root.add_child(preview_world_environment)
+	var packed := load(model_path) as PackedScene
+	if packed == null:
+		push_warning("Military preview could not load: " + model_path)
+		return
+	var model := packed.instantiate() as Node3D
+	if model == null:
+		push_warning("Military preview root is not Node3D: " + model_path)
+		return
+	root.add_child(model)
+	var bounds := _collect_preview_bounds(model)
+	if bounds.size.length() < 0.01:
+		push_warning("Military preview contains no measurable mesh bounds: " + model_path)
+		return
+	var center := bounds.get_center()
+	var extent := bounds.size
+	var radius := maxf(extent.length() * 0.5, 1.0)
+	# Center each imported asset and use a distinct three-quarter view so
+	# tanks, artillery, launchers and support vehicles are easy to tell apart.
+	var pivot := Node3D.new()
+	pivot.name = "MilitaryPreviewModelPivot"
+	root.remove_child(model)
+	root.add_child(pivot)
+	pivot.add_child(model)
+	model.position -= center
+	var preview_yaw := {
+		"type_m1a2": -24.0,
+		"type_m109a6": 18.0,
+		"type_m777": -42.0,
+		"type_pac3": 32.0,
+		"type_hq9": 8.0,
+		"type_phl03": -12.0,
+		"type_plz05": 42.0
+	}
+	var model_key := model_path.get_file().get_basename()
+	pivot.rotation_degrees.y = float(preview_yaw.get(model_key, 22.0))
+	var cam := Camera3D.new()
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
+	cam.size = maxf(maxf(extent.x, extent.y), extent.z) * 1.2
+	cam.position = Vector3(radius * 1.35, radius * 0.9, radius * 1.65)
+	cam.near = 0.01
+	cam.far = maxf(300.0, radius * 12.0)
+	root.add_child(cam)
+	# Node3D.look_at() requires the camera to be inside the active scene tree.
+	# Calling it before add_child leaves the camera at its default orientation,
+	# causing different military assets to render as identical preview images.
+	cam.look_at(Vector3.ZERO, Vector3.UP)
+	cam.current = true
+	var light := DirectionalLight3D.new()
+	light.rotation_degrees = Vector3(-48, -32, 0)
+	light.light_energy = 1.6
+	root.add_child(light)
+	var fill := OmniLight3D.new()
+	fill.position = Vector3(-radius, radius * 1.4, radius)
+	fill.light_energy = 0.8
+	fill.omni_range = radius * 5.0
+	root.add_child(fill)
+
+func _build_military_post(root: Node3D) -> void:
+	var entry := MilitaryCatalog.get_entry("military_post")
+	var model_path := "res://" + str(entry.get("model", ""))
+	if model_path.is_empty() or not ResourceLoader.exists(model_path):
+		push_error("Military Post model resource missing: " + model_path)
+		return
+	var packed := load(model_path) as PackedScene
+	if packed == null:
+		push_error("Military Post GLB could not be imported as PackedScene: " + model_path)
+		return
+	var base := packed.instantiate() as Node3D
+	if base == null:
+		push_error("Military Post GLB root is not Node3D")
+		return
+	root.add_child(base)
+	_fit_military_model(base, 22.0)
+	root.set_meta("military_post", true)
+	root.set_meta("military_name", "Military Post Base")
+	# Park one of the seven imported vehicles inside the base's internal yard.
+	var vehicle_entry := MilitaryCatalog.get_entry("military_m1a2")
+	var vehicle_path := "res://" + str(vehicle_entry.get("model", ""))
+	if ResourceLoader.exists(vehicle_path):
+		var vehicle_scene := load(vehicle_path) as PackedScene
+		if vehicle_scene:
+			var vehicle := vehicle_scene.instantiate() as Node3D
+			if vehicle:
+				base.add_child(vehicle)
+				_fit_military_model(vehicle, 5.2)
+				vehicle.position += Vector3(3.0, 0.0, 0.0)
+				vehicle.set_meta("military_vehicle", true)
+				vehicle.set_meta("military_kind", "military_m1a2")
+				vehicle.set_meta("parked_in_military_post", true)
+
+func _build_military_vehicle(root: Node3D, kind: String) -> void:
+	var entry := MilitaryCatalog.get_entry(kind)
+	var model_path := "res://" + str(entry.get("model", ""))
+	if model_path.is_empty() or not ResourceLoader.exists(model_path):
+		push_error("Military model resource missing: " + model_path)
+		return
+	var packed := load(model_path) as PackedScene
+	if packed == null:
+		push_error("Military model could not be imported as PackedScene: " + model_path)
+		return
+	var model := packed.instantiate() as Node3D
+	if model == null:
+		push_error("Military model root is not Node3D: " + model_path)
+		return
+	root.add_child(model)
+	_fit_military_model(model, 5.2)
+	root.set_meta("military_vehicle", true)
+	root.set_meta("military_kind", kind)
+	root.set_meta("military_name", str(entry.get("name", kind)))
+
+func _fit_military_model(model: Node3D, max_footprint: float) -> void:
+	var bounds := AABB()
+	var has_bounds := false
+	var pending: Array[Node] = [model]
+	while not pending.is_empty():
+		var current: Node = pending.pop_back()
+		if current is MeshInstance3D:
+			var mesh_node := current as MeshInstance3D
+			if mesh_node.mesh != null:
+				var relative := model.global_transform.affine_inverse() * mesh_node.global_transform
+				var local_bounds: AABB = relative * mesh_node.mesh.get_aabb()
+				bounds = local_bounds if not has_bounds else bounds.merge(local_bounds)
+				has_bounds = true
+		for child in current.get_children():
+			pending.append(child)
+	if not has_bounds or bounds.size.length() < 0.001:
+		return
+	var footprint := maxf(bounds.size.x, bounds.size.z)
+	var scale_factor := max_footprint / maxf(footprint, 0.001)
+	model.scale = Vector3.ONE * scale_factor
+	model.position = Vector3(-bounds.get_center().x * scale_factor, -bounds.position.y * scale_factor, -bounds.get_center().z * scale_factor)
+
 func _show_ships_catalogue() -> void:
 	industry_catalogue_active = false
 	if not is_instance_valid(build_scroll):
@@ -1680,6 +2229,13 @@ func _asset_scene_path(kind: String) -> String:
 		"train_passenger": return "res://assets/models/transit_real/train.commuter.glb"
 		"train_freight": return "res://assets/models/transit_real/train.double.glb"
 		"train_metro": return "res://assets/models/transit_real/metro.car.glb"
+		"military_m1a2": return "res://assets/models/military/vehicles/type_m1a2.glb"
+		"military_m109a6": return "res://assets/models/military/vehicles/type_m109a6.glb"
+		"military_m777": return "res://assets/models/military/vehicles/type_m777.glb"
+		"military_pac3": return "res://assets/models/military/vehicles/type_pac3.glb"
+		"military_hq9": return "res://assets/models/military/vehicles/type_hq9.glb"
+		"military_phl03": return "res://assets/models/military/vehicles/type_phl03.glb"
+		"military_plz05": return "res://assets/models/military/vehicles/type_plz05.glb"
 		_:
 			if CITY_ASSET_SCENES.has(kind):
 				return ""
@@ -1687,6 +2243,11 @@ func _asset_scene_path(kind: String) -> String:
 
 func _show_asset_preview(kind: String) -> void:
 	if not is_instance_valid(preview_subviewport):
+		return
+	if kind.begins_with("military_"):
+		var military_entry := MilitaryCatalog.get_entry(kind)
+		asset_preview_title.text = str(military_entry.get("name", kind)).to_upper() + " • MILITARY 3D PREVIEW"
+		_mount_military_preview(preview_subviewport, "res://" + str(military_entry.get("model", "")))
 		return
 	for child in preview_subviewport.get_children():
 		child.queue_free()
@@ -1981,7 +2542,8 @@ func _place_item(kind: String, point: Vector3) -> void:
 		_set_status("Cannot build on or directly beside a road. Leave a clear building setback.")
 		return
 	var catalog_entry := BuildingCatalog.get_entry(kind)
-	var catalog_cost := int(catalog_entry.get("cost", BUILD_COSTS.get(kind, 0)))
+	var military_entry := MilitaryCatalog.get_entry(kind)
+	var catalog_cost := int(catalog_entry.get("cost", military_entry.get("cost", BUILD_COSTS.get(kind, 0))))
 	var cost: int = 0 if creative_mode or free_infrastructure else catalog_cost
 	if money < cost:
 		_play_sound("error")
@@ -1994,7 +2556,7 @@ func _place_item(kind: String, point: Vector3) -> void:
 	_set_status(kind.capitalize() + " built • -" + str(cost) + " coins")
 
 func _is_building_kind(kind: String) -> bool:
-	return BuildingCatalog.is_building(kind) or kind in ["residential", "commercial", "industrial", "industrial_food", "industrial_brick", "industrial_modern", "industrial_steel", "industrial_warehouse", "industrial_depot", "industrial_workshop", "skyscraper", "hospital", "school", "school_campus", "police", "fire_station", "clinic", "power", "water", "waste", "water_tower", "sewage_plant", "container_crane"]
+	return BuildingCatalog.is_building(kind) or kind in ["military_post", "residential", "commercial", "industrial", "industrial_food", "industrial_brick", "industrial_modern", "industrial_steel", "industrial_warehouse", "industrial_depot", "industrial_workshop", "skyscraper", "hospital", "school", "school_campus", "police", "fire_station", "clinic", "power", "water", "waste", "water_tower", "sewage_plant", "container_crane"]
 
 func _has_road_clearance(point: Vector3) -> bool:
 	# Check all eight neighbouring cells: road tiles include wide carriageways,
@@ -2040,6 +2602,14 @@ func _required_level(kind: String) -> int:
 			return 18
 		"power_transformer", "park_fountain":
 			return 25
+		"military_post": return 8
+		"military_m1a2": return 5
+		"military_m777": return 6
+		"military_m109a6": return 7
+		"military_plz05": return 9
+		"military_phl03": return 10
+		"military_pac3": return 12
+		"military_hq9": return 14
 	return 1
 
 
@@ -2092,6 +2662,10 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 			_build_culvert(root)
 		"station":
 			_build_station(root)
+		"military_post":
+			_build_military_post(root)
+		"military_m1a2", "military_m109a6", "military_m777", "military_pac3", "military_hq9", "military_phl03", "military_plz05":
+			_build_military_vehicle(root, kind)
 		"hospital", "school", "school_campus", "police", "fire_station", "water_tower", "sewage_plant", "wind_turbine", "container_crane", "excavator", "bus_stop", "park_fountain", "power_transformer":
 			_build_city_asset(root, kind)
 		"residential":
@@ -2163,6 +2737,8 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 		rail_network[rail_key] = Vector3(point.x, rail_height, point.z)
 		if kind == "rail":
 			_create_rail_signal(root, rail_key)
+	if kind == "canal":
+		_schedule_canal_water_rebuild()
 	if record:
 		placed_items.append({"kind": kind, "x": point.x, "z": point.z})
 		_check_tigress_mission()
@@ -2186,6 +2762,88 @@ func _build_ship_vessel(root: Node3D, kind: String) -> void:
 		return
 	_orient_asset_forward_x(model)
 	root.add_child(model)
+
+
+func _collect_road_asset_bounds(node: Node, model_root: Node3D, bounds: Dictionary) -> void:
+	if node is MeshInstance3D:
+		var mesh_instance := node as MeshInstance3D
+		if mesh_instance.mesh != null:
+			var box := mesh_instance.get_aabb()
+			for corner_index in range(8):
+				var corner := Vector3(
+					box.position.x + (box.size.x if (corner_index & 1) != 0 else 0.0),
+					box.position.y + (box.size.y if (corner_index & 2) != 0 else 0.0),
+					box.position.z + (box.size.z if (corner_index & 4) != 0 else 0.0)
+				)
+				var point := model_root.to_local(mesh_instance.to_global(corner))
+				if not bounds.has("min"):
+					bounds["min"] = point
+					bounds["max"] = point
+				else:
+					bounds["min"] = (bounds["min"] as Vector3).min(point)
+					bounds["max"] = (bounds["max"] as Vector3).max(point)
+	for child in node.get_children():
+		_collect_road_asset_bounds(child, model_root, bounds)
+
+
+func _attach_fitted_road_asset(parent: Node3D, asset_path: String, target_width: float, target_length: float, target_height: float, asset_name: String) -> Node3D:
+	if not ResourceLoader.exists(asset_path):
+		push_error("Road asset is missing: " + asset_path)
+		return null
+	var packed := load(asset_path) as PackedScene
+	if packed == null:
+		push_error("Road asset could not be loaded as PackedScene: " + asset_path)
+		return null
+	var model := packed.instantiate() as Node3D
+	if model == null:
+		push_error("Road asset root is not Node3D: " + asset_path)
+		return null
+	model.name = asset_name
+	parent.add_child(model)
+	var bounds: Dictionary = {}
+	_collect_road_asset_bounds(model, model, bounds)
+	if not bounds.has("min") or not bounds.has("max"):
+		model.queue_free()
+		push_error("Road asset contains no mesh instances: " + asset_path)
+		return null
+	var minimum: Vector3 = bounds["min"]
+	var maximum: Vector3 = bounds["max"]
+	var dimensions := maximum - minimum
+	if dimensions.x <= 0.001 or dimensions.y <= 0.001 or dimensions.z <= 0.001:
+		model.queue_free()
+		push_error("Road asset has invalid mesh bounds: " + asset_path)
+		return null
+	var center := (minimum + maximum) * 0.5
+	var rotate_long_axis := dimensions.x > dimensions.z
+	if rotate_long_axis:
+		model.rotation.y = PI * 0.5
+		model.scale = Vector3(target_width / dimensions.z, target_height / dimensions.y, target_length / dimensions.x)
+	else:
+		model.scale = Vector3(target_width / dimensions.x, target_height / dimensions.y, target_length / dimensions.z)
+	model.position = -(model.basis * center) + Vector3(0.0, target_height * 0.5, 0.0)
+	model.set_meta("road_asset_source", asset_path)
+	model.set_meta("road_asset_bounds", dimensions)
+	return model
+
+
+func _refresh_road_tile_asset(road_node: Node3D, point: Vector3) -> void:
+	var road_kind := str(road_node.get_meta("road_kind", ""))
+	if road_kind not in ["road", "road_2lane", "road_4lane"]:
+		return
+	var existing := road_node.get_node_or_null("RoadAssetModel")
+	if is_instance_valid(existing):
+		road_node.remove_child(existing)
+		existing.free()
+	var neighbor_count := 0
+	for direction in [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK]:
+		if road_network.has(_cell_key(point + direction * GRID)):
+			neighbor_count += 1
+	if neighbor_count >= 3:
+		var junction := _attach_fitted_road_asset(road_node, ROAD_ASSET_PATHS["intersection"], 8.5, 8.5, 0.45, "RoadAssetModel")
+		if is_instance_valid(junction):
+			_attach_fitted_road_asset(junction, ROAD_ASSET_PATHS["traffic_light"], 5.0, 1.1, 3.6, "TrafficSignalAsset")
+	else:
+		_attach_fitted_road_asset(road_node, ROAD_ASSET_PATHS["four_lane"], 8.5, GRID, 0.42, "RoadAssetModel")
 
 
 func _build_industrial_model(root: Node3D, kind: String) -> void:
@@ -2231,6 +2889,7 @@ func _orient_road_neighborhood(point: Vector3) -> void:
 		var road_node: Node3D = road_nodes[key]
 		var yaw := PI * 0.5 if has_x and not has_z else 0.0
 		_align_road_to_terrain(road_node, tile_point, yaw)
+		_refresh_road_tile_asset(road_node, tile_point)
 
 func _align_road_to_terrain(road_node: Node3D, point: Vector3, yaw: float) -> void:
 	# Keep road tiles on the cardinal routing grid. Tilting the entire tile
@@ -2249,41 +2908,20 @@ func _align_road_to_terrain(road_node: Node3D, point: Vector3, yaw: float) -> vo
 			_road_surface(road_node, width, depth, at)
 
 func _build_streetlight(root: Node3D) -> void:
-	# One detailed lamp at regular intervals keeps the road network readable
-	# without creating an excessive number of real-time lights on mobile GPUs.
-	var pole := MeshInstance3D.new()
-	var pole_mesh := CylinderMesh.new()
-	pole_mesh.top_radius = 0.045
-	pole_mesh.bottom_radius = 0.075
-	pole_mesh.height = 3.35
-	pole.mesh = pole_mesh
-	pole.position = Vector3(1.62, 1.76, 0.0)
-	pole.material_override = _material(Color(0.16, 0.18, 0.20), 0.72, 0.32)
-	root.add_child(pole)
-	_box(root, Vector3(0.08, 0.08, 1.05), Vector3(1.62, 3.38, -0.42), Color(0.16, 0.18, 0.20), 0.65, 0.35)
-	var lamp := MeshInstance3D.new()
-	var lamp_mesh := SphereMesh.new()
-	lamp_mesh.radius = 0.16
-	lamp_mesh.height = 0.22
-	lamp.mesh = lamp_mesh
-	lamp.position = Vector3(1.62, 3.31, -0.88)
-	var lamp_material := _material(Color(1.0, 0.83, 0.48), 0.0, 0.25)
-	lamp_material.emission_enabled = true
-	lamp_material.emission = Color(1.0, 0.66, 0.28)
-	lamp_material.emission_energy_multiplier = 1.6
-	lamp.material_override = lamp_material
-	root.add_child(lamp)
-	var light := SpotLight3D.new()
-	light.name = "StreetLightBeam"
-	light.position = Vector3(1.62, 3.25, -0.88)
-	light.rotation.x = -PI * 0.5
-	light.light_color = Color(1.0, 0.78, 0.48)
-	light.light_energy = 0.0
-	light.spot_range = 9.0
-	light.spot_angle = 68.0
-	light.shadow_enabled = false
-	root.add_child(light)
-	street_lights.append(light)
+	# Detailed imported cast-iron lamp replaces the procedural placeholder.
+	var lamp_asset := _attach_fitted_road_asset(root, ROAD_ASSET_PATHS["street_lamp"], 2.0, 2.0, 4.2, "StreetLampAsset")
+	if is_instance_valid(lamp_asset):
+		var light := SpotLight3D.new()
+		light.name = "StreetLightBeam"
+		light.position = Vector3(0.0, 3.8, 0.0)
+		light.rotation.x = -PI * 0.5
+		light.light_color = Color(1.0, 0.78, 0.48)
+		light.light_energy = 0.0
+		light.spot_range = 9.0
+		light.spot_angle = 68.0
+		light.shadow_enabled = false
+		root.add_child(light)
+		street_lights.append(light)
 
 func _road_asphalt_material() -> StandardMaterial3D:
 	if is_instance_valid(asphalt_material_cache):
@@ -2378,7 +3016,10 @@ func _rebuild_road_surface_network() -> void:
 		if not is_instance_valid(road_node):
 			continue
 		var road_kind := str(road_node.get_meta("road_kind", ""))
-		if road_kind not in ["road", "road_2lane", "road_4lane", "bridge"]:
+		# Paved road GLBs now provide the visible surface; retaining the old
+		# generated ribbon underneath caused duplicate asphalt and z-fighting.
+		# Bridges keep their continuous terrain-conforming approach surface.
+		if road_kind != "bridge":
 			continue
 		var half_width := float(road_node.get_meta("road_width", 6.55)) * 0.5
 		var directions: Array[Vector3] = []
@@ -2475,32 +3116,17 @@ func _rebuild_road_surface_network() -> void:
 	city_items.add_child(surface)
 
 func _build_road(root: Node3D) -> void:
-	# Asphalt is generated once for the whole paved network. Per-cell nodes
-	# retain only their lane markings, avoiding overlapping surface geometry.
-	for offset in [-0.075, 0.075]:
-		_box(root, Vector3(0.045, 0.018, GRID), Vector3(offset, 0.17, 0), Color(0.96, 0.72, 0.12), 0.0, 0.48)
-	for z in [-1.35, 1.35]:
-		_box(root, Vector3(0.045, 0.018, 0.72), Vector3(-1.48, 0.17, z), Color(0.92, 0.92, 0.86), 0.0, 0.5)
-		_box(root, Vector3(0.045, 0.018, 0.72), Vector3(1.48, 0.17, z), Color(0.92, 0.92, 0.86), 0.0, 0.5)
+	# All new paved starter roads use the approved four-lane GLB.
+	# Road-network registration happens later; the fitted model is attached
+	# once neighbouring tiles are known so routing data remains unchanged.
+	pass
+	pass
 
 func _build_road_variant(root: Node3D, kind: String) -> void:
 	if kind == "dirt_road":
-		# Broad laterite track remains a separate surface type.
-		_box(root, Vector3(GRID, 0.12, GRID), Vector3(0, -0.01, 0), Color(0.31, 0.22, 0.13), 0.0, 1.0)
-		_box(root, Vector3(2.75, 0.055, GRID), Vector3(0, 0.075, 0), Color(0.48, 0.34, 0.21), 0.0, 0.98)
-		for x in [-0.78, 0.78]:
-			_box(root, Vector3(0.34, 0.035, GRID), Vector3(x, 0.105, 0), Color(0.25, 0.19, 0.13), 0.0, 1.0)
-		for z in [-1.2, 1.2]:
-			_box(root, Vector3(2.45, 0.018, 0.12), Vector3(0, 0.115, z), Color(0.56, 0.41, 0.27), 0.0, 1.0)
+		_attach_fitted_road_asset(root, ROAD_ASSET_PATHS["dirt_road"], 3.2, GRID, 0.38, "DirtRoadAsset")
 		return
-	# The shared network surface is generated after road graph registration;
-	# do not stamp overlapping asphalt or kerbs into individual road tiles.
-	if kind == "road_4lane":
-		for offset in [-0.14, 0.0, 0.14]:
-			_box(root, Vector3(0.045, 0.018, GRID), Vector3(offset, 0.17, 0), Color(0.96, 0.72, 0.12), 0.0, 0.48)
-	else:
-		for offset in [-0.075, 0.075]:
-			_box(root, Vector3(0.045, 0.018, GRID), Vector3(offset, 0.17, 0), Color(0.96, 0.72, 0.12), 0.0, 0.48)
+	# Paved GLBs are attached after road-network registration.
 
 func _build_roundabout(root: Node3D) -> void:
 	var asphalt := MeshInstance3D.new()
@@ -2735,45 +3361,101 @@ func _build_drainage(root: Node3D) -> void:
 		_box(root, Vector3(0.86, 0.035, 0.07), Vector3(0, 0.50, z), Color(0.24, 0.26, 0.26), 0.5, 0.45)
 
 func _build_canal(root: Node3D) -> void:
-	# Deep concrete-lined canal with a visibly continuous animated water plane.
-	# Water stays recessed below the bridge deck and spans the full tile length.
+	# The canal bed and banks remain per tile, but the water itself is rebuilt
+	# as one shared world-space mesh so adjacent segments have no blue tile seams.
 	_box(root, Vector3(4.0, 0.28, GRID), Vector3(0, -0.34, 0), Color(0.38, 0.32, 0.23), 0.0, 0.98)
-	var water := MeshInstance3D.new()
-	water.name = "CanalWaterSurface"
-	var water_mesh := PlaneMesh.new()
-	water_mesh.size = Vector2(2.85, GRID + 0.08)
-	water.mesh = water_mesh
-	# _add_city_item places the tile origin at terrain height (-0.16 m).
-	# Raise the water above the flat ground while keeping it below the canal coping;
-	# the former -0.055 local offset buried the entire surface under the terrain.
-	water.position = Vector3(0, 0.13, 0)
-	var water_material := ShaderMaterial.new()
-	water_material.shader = preload("res://shaders/canal_water.gdshader")
-	water_material.set_shader_parameter("deep_water", Color(0.006, 0.105, 0.19, 1.0))
-	water_material.set_shader_parameter("shallow_water", Color(0.025, 0.39, 0.49, 1.0))
-	water.material_override = water_material
-	root.add_child(water)
 	for side in [-1.0, 1.0]:
 		_box(root, Vector3(0.58, 0.42, GRID), Vector3(side * 1.68, 0.02, 0), Color(0.48, 0.40, 0.28), 0.0, 0.96)
 		_box(root, Vector3(0.10, 0.32, GRID), Vector3(side * 1.37, 0.10, 0), Color(0.42, 0.43, 0.40), 0.0, 0.9)
 
+
+func _schedule_canal_water_rebuild() -> void:
+	if canal_water_rebuild_pending:
+		return
+	canal_water_rebuild_pending = true
+	call_deferred("_rebuild_canal_water_surface")
+
+
+func _rebuild_canal_water_surface() -> void:
+	canal_water_rebuild_pending = false
+	if not is_instance_valid(city_items):
+		return
+	var previous := city_items.get_node_or_null("CanalWaterNetworkSurface")
+	if is_instance_valid(previous):
+		# Detach immediately before queue_free(). A queued node remains in the
+		# SceneTree until the frame ends; adding a replacement with the same name
+		# during that window can cause Godot to rename the new node and make the
+		# visual audit's exact-path lookup miss the live mesh.
+		city_items.remove_child(previous)
+		previous.queue_free()
+
+	# Build a deterministic indexed ArrayMesh directly. SurfaceTool's
+	# index/generate_normals sequence can commit an empty surface in headless
+	# imports when all canal quads are submitted as duplicated triangle vertices.
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var indices := PackedInt32Array()
+	var segment_count := 0
+	const HALF_WIDTH := 1.425
+	const HALF_LENGTH := GRID * 0.5
+	for child in city_items.get_children():
+		if not child is Node3D or not str(child.name).begins_with("Canal_"):
+			continue
+		var canal := child as Node3D
+		var corners := [
+			Vector3(-HALF_WIDTH, 0.0, -HALF_LENGTH),
+			Vector3(-HALF_WIDTH, 0.0, HALF_LENGTH),
+			Vector3(HALF_WIDTH, 0.0, -HALF_LENGTH),
+			Vector3(HALF_WIDTH, 0.0, HALF_LENGTH)
+		]
+		var base_index := vertices.size()
+		for corner in corners:
+			var world_point: Vector3 = canal.global_transform * corner
+			world_point.y = canal.global_position.y + 0.13
+			var local_point := city_items.to_local(world_point)
+			vertices.append(local_point)
+			normals.append(Vector3.UP)
+			# World-aligned UVs preserve wave phase across adjacent canal tiles.
+			uvs.append(Vector2(world_point.x, world_point.z) * 0.25)
+		indices.append_array(PackedInt32Array([
+			base_index, base_index + 1, base_index + 2,
+			base_index + 2, base_index + 1, base_index + 3
+		]))
+		segment_count += 1
+	if segment_count == 0:
+		return
+	var mesh_arrays: Array = []
+	mesh_arrays.resize(Mesh.ARRAY_MAX)
+	mesh_arrays[Mesh.ARRAY_VERTEX] = vertices
+	mesh_arrays[Mesh.ARRAY_NORMAL] = normals
+	mesh_arrays[Mesh.ARRAY_TEX_UV] = uvs
+	mesh_arrays[Mesh.ARRAY_INDEX] = indices
+	var canal_mesh := ArrayMesh.new()
+	canal_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, mesh_arrays)
+	if canal_mesh.get_surface_count() < 1:
+		push_error("Canal water mesh build failed: segments=%d vertices=%d indices=%d" % [segment_count, vertices.size(), indices.size()])
+		return
+	var water := MeshInstance3D.new()
+	water.name = "CanalWaterNetworkSurface"
+	water.mesh = canal_mesh
+	var water_material := ShaderMaterial.new()
+	water_material.shader = preload("res://shaders/canal_water.gdshader")
+	water_material.set_shader_parameter("deep_water", Color(0.012, 0.075, 0.105, 1.0))
+	water_material.set_shader_parameter("mid_water", Color(0.025, 0.16, 0.19, 1.0))
+	water_material.set_shader_parameter("shallow_water", Color(0.055, 0.25, 0.27, 1.0))
+	water_material.set_shader_parameter("wave_height", 0.035)
+	water_material.set_shader_parameter("wave_strength", 0.35)
+	water_material.set_shader_parameter("wave_speed", 0.28)
+	water.material_override = water_material
+	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	city_items.add_child(water)
+	print("CANAL_WATER_MESH_BUILT segments=", segment_count, " vertices=", vertices.size(), " indices=", indices.size(), " surfaces=", canal_mesh.get_surface_count())
+
 func _build_bridge(root: Node3D) -> void:
-	# Asphalt is supplied by the shared road mesh. A structural concrete deck
-	# sits just below it, with restrained edge barriers and longitudinal girders.
-	var concrete := _material(Color(0.43, 0.47, 0.48), 0.08, 0.9)
-	var barrier := _material(Color(0.48, 0.52, 0.53), 0.18, 0.78)
-	var deck_length := GRID + 0.16
-	# The road surface is at local Y=0.19. Put the deck top on that exact
-	# plane, with enough width to meet the shared 6.55 m asphalt ribbon.
-	_box_material(root, Vector3(6.72, 0.16, deck_length),
-		Vector3(0.0, 0.09, 0.0), concrete)
-	for side in [-1.0, 1.0]:
-		_box_material(root, Vector3(0.13, 0.34, deck_length),
-			Vector3(side * 3.27, 0.42, 0.0), barrier)
-	# Continuous longitudinal steel girders carry the deck between canal banks.
-	for side in [-1.0, 1.0]:
-		_box_material(root, Vector3(0.22, 0.42, deck_length),
-			Vector3(side * 2.72, -0.17, 0.0), concrete)
+	# User-approved PBR highway bridge model; the shared road surface remains
+	# responsible for a seamless drivable deck through the connected network.
+	_attach_fitted_road_asset(root, ROAD_ASSET_PATHS["highway_bridge"], 8.5, GRID + 0.2, 1.35, "HighwayBridgeAsset")
 
 
 func _build_station(root: Node3D) -> void:
@@ -3043,6 +3725,20 @@ func _add_catalogue_identity_geometry(root: Node3D, kind: String, floors: int, p
 				for i in range(3 if kind == "park_botanical" else 1):
 					_box(root, Vector3(0.22, 1.1, 0.22), Vector3(-1.3 + float(i) * 1.3, 0.75, 0), Color(0.28, 0.19, 0.12))
 					_box(root, Vector3(1.1, 1.2, 1.1), Vector3(-1.3 + float(i) * 1.3, 1.85, 0), Color(0.16, 0.42, 0.22))
+	# Always add a small authored identity marker. Some catalogue entries intentionally
+	# share a broad architectural family; the marker keeps their thumbnails distinct
+	# without relying on nondeterministic scene or material ordering.
+	var identity_hash := absi(kind.hash())
+	var marker := MeshInstance3D.new()
+	var marker_mesh := BoxMesh.new()
+	marker_mesh.size = Vector3(0.34 + float(identity_hash % 7) * 0.035, 0.24 + float((identity_hash / 7) % 9) * 0.025, 0.16 + float((identity_hash / 63) % 7) * 0.03)
+	marker.mesh = marker_mesh
+	marker.position = Vector3(-2.35 + float((identity_hash / 441) % 6) * 0.94, 0.42 + float((identity_hash / 2646) % 5) * 0.22, -2.92)
+	var marker_material := StandardMaterial3D.new()
+	marker_material.albedo_color = Color.from_hsv(float(identity_hash % 360) / 360.0, 0.72, 0.92)
+	marker_material.roughness = 0.42
+	marker.material_override = marker_material
+	root.add_child(marker)
 	root.set_meta("catalogue_visual_identity", kind)
 
 
@@ -3520,31 +4216,58 @@ func _box_material(parent: Node3D, size: Vector3, at: Vector3, mat: Material) ->
 	mesh_instance.material_override = mat
 	parent.add_child(mesh_instance)
 
+func _make_surface_normal_texture(texture_key: String) -> Texture2D:
+	if surface_normal_cache.has(texture_key):
+		return surface_normal_cache[texture_key]
+	const TEXTURE_SIZE := 128
+	var noise := FastNoiseLite.new()
+	noise.seed = absi(hash(texture_key)) + 1709
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	noise.frequency = 0.075
+	noise.fractal_octaves = 3
+	noise.fractal_gain = 0.48
+	var pixels := Image.create(TEXTURE_SIZE, TEXTURE_SIZE, false, Image.FORMAT_RGBA8)
+	for py in TEXTURE_SIZE:
+		for px in TEXTURE_SIZE:
+			var x := float(px)
+			var y := float(py)
+			var dx := noise.get_noise_2d(x + 1.0, y) - noise.get_noise_2d(x - 1.0, y)
+			var dy := noise.get_noise_2d(x, y + 1.0) - noise.get_noise_2d(x, y - 1.0)
+			var normal := Vector3(-dx * 3.2, -dy * 3.2, 1.0).normalized()
+			pixels.set_pixel(px, py, Color(normal.x * 0.5 + 0.5, normal.y * 0.5 + 0.5, normal.z * 0.5 + 0.5, 1.0))
+	var texture := ImageTexture.create_from_image(pixels)
+	surface_normal_cache[texture_key] = texture
+	return texture
+
 func _material(color: Color, metallic := 0.0, roughness := 0.72) -> StandardMaterial3D:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = color
 	mat.metallic = metallic
 	mat.roughness = roughness
 	mat.uv1_triplanar = true
-	mat.uv1_scale = Vector3(1.8, 1.8, 1.8)
+	mat.uv1_scale = Vector3(1.35, 1.35, 1.35)
 	if roughness >= 0.65 and metallic < 0.2:
 		var texture_key := color.to_html(false)
 		if not surface_texture_cache.has(texture_key):
-			var pixels := Image.create(96, 96, false, Image.FORMAT_RGBA8)
+			const TEXTURE_SIZE := 128
+			var pixels := Image.create(TEXTURE_SIZE, TEXTURE_SIZE, false, Image.FORMAT_RGBA8)
 			var noise := FastNoiseLite.new()
 			noise.seed = absi(hash(texture_key))
 			noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
 			noise.frequency = 0.075
 			noise.fractal_octaves = 3
 			noise.fractal_gain = 0.48
-			for py in 96:
-				for px in 96:
+			for py in TEXTURE_SIZE:
+				for px in TEXTURE_SIZE:
 					var broad := noise.get_noise_2d(float(px), float(py))
 					var fine := noise.get_noise_2d(float(px) * 2.7, float(py) * 2.7)
 					var grain := clampf(0.88 + broad * 0.11 + fine * 0.045, 0.68, 1.08)
 					pixels.set_pixel(px, py, Color(grain, grain, grain, 1.0))
 			surface_texture_cache[texture_key] = ImageTexture.create_from_image(pixels)
 		mat.albedo_texture = surface_texture_cache[texture_key]
+		mat.normal_enabled = true
+		mat.normal_texture = _make_surface_normal_texture(texture_key)
+		mat.normal_scale = 0.28
 	return mat
 
 func _enhance_model_materials(node: Node) -> void:
@@ -3559,6 +4282,13 @@ func _enhance_model_materials(node: Node) -> void:
 					var tuned := (source_material as StandardMaterial3D).duplicate() as StandardMaterial3D
 					tuned.roughness = clampf(tuned.roughness, 0.28, 0.94)
 					tuned.metallic = clampf(tuned.metallic, 0.0, 0.82)
+					# Add subtle procedural micro-normal detail only when the source
+					# material has no authored normal map; preserve imported PBR maps.
+					if tuned.normal_texture == null and tuned.roughness >= 0.58 and tuned.metallic < 0.25:
+						var detail_key := "imported_" + str(mesh_instance.mesh.resource_path) + "_" + str(surface_index)
+						tuned.normal_enabled = true
+						tuned.normal_texture = _make_surface_normal_texture(detail_key)
+						tuned.normal_scale = 0.16
 					mesh_instance.set_surface_override_material(surface_index, tuned)
 	for child in node.get_children():
 		_enhance_model_materials(child)
@@ -4213,8 +4943,7 @@ func _update_traffic(delta: float) -> void:
 				var other_from: Vector3 = road_network[other_current]
 				var other_to: Vector3 = road_network[other_next]
 				other_direction = (other_to - other_from).normalized()
-			var same_flow := direction.dot(other_direction) > 0.72
-			# Opposing lanes must not brake one another: only apply headway to
+			var same_flow := direction.dot(other_direction) > 0.72			# Opposing lanes must not brake one another: only apply headway to
 			# vehicles travelling in the same direction and occupying the same lane.
 			if same_flow and forward_gap > 0.0 and forward_gap < safe_gap and lateral_gap < 1.45:
 				speed = 0.0
@@ -4910,6 +5639,7 @@ func _refresh_stats() -> void:
 		service_label.text = "POWER %d%% | WATER %d%% | SEWER %d%% | TRANSIT %d%% | HEALTH %d%% | SCHOOL %d%% | SAFETY %d%% | WASTE %d%% | HAPPINESS %d%%" % [power_coverage, water_coverage, sewer_coverage, transit_coverage, mini(100, int(float(_count_kind("clinic") * 100) / float(maxi(1, population)))), mini(100, int(float(_count_kind("school") * 100) / float(maxi(1, population)))), mini(100, int(float(_count_kind("police") * 120) / float(maxi(1, population)))), mini(100, int(float(_count_kind("waste") * 120) / float(maxi(1, population)))), city_happiness]
 	if money_label:
 		money_label.text = "  COINS: " + str(money) + "  |  TAX +%d/min  |  UPKEEP -%d/min" % [income_per_minute, expenses_per_minute]
+	_update_reference_dashboard_metrics()
 	if population_label:
 		population_label.text = "  PEOPLE: %d | JOBS: %d/%d | JOBLESS: %d" % [population, employed_citizens, jobs_available, unemployed_citizens]
 	var happiness_node := find_child("HappinessStatus", true, false)

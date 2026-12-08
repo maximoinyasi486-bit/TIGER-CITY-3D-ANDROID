@@ -7,6 +7,7 @@ on:
       - main
       - 'feature/**'
       - 'autonomous/**'
+      - 'fix/**'
     paths:
       - 'scripts/**'
       - 'scenes/**'
@@ -18,6 +19,7 @@ on:
   pull_request:
     branches:
       - main
+      - 'feature/**'
     paths:
       - 'scripts/**'
       - 'scenes/**'
