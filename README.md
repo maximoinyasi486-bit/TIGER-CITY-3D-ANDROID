@@ -228,3 +228,27 @@ These are issue groups already described by this README, not proof that each und
 - At the end of each run, report what was actually inspected, issues diagnosed, fixes committed, tests passed/failed, remaining blockers, and the next executable task. Never invent screenshots, test results, model availability, or completion status.
 
 **Acceptance gate:** a new autonomous run must be able to read this README and the issue register, identify the documented work and its resolution path, and continue from the current verified checkpoint without relying on the user to repeat the project requirements. The register and plan must be maintained as living documents and kept consistent with the repository's actual state.
+
+## AI assistant and PR execution workflow (mandatory)
+
+This README is an executable work brief for any AI assistant or coding agent assigned to this repository, including ChatGPT when repository tools are connected. The AI must not stop at explaining problems or giving the user instructions when it has the repository access and tools needed to perform the work.
+
+### When an AI is asked to inspect, verify, fix, or continue a PR
+
+1. **Identify the relevant PR:** inspect the named PR and, when the user refers to a problem without naming a PR, inspect open/unmerged PRs and identify the one whose changed files, issue scope, and branch match the request. Do not assume PR #58 is always the correct PR.
+2. **Read the project brief:** read this entire README, the relevant PR description/diff, issue register, remediation plan, recent commits, workflow definitions, latest workflow runs, logs, and available artifacts before making changes.
+3. **Act directly when possible:** diagnose the actual source of the problem, edit the affected code/config/tests/docs, and commit the changes to the relevant PR's existing head branch. Do not merely tell the user what a developer should do when the AI has the required repository tools and permission to make the change.
+4. **Keep the correct PR boundary:** do not commit unrelated changes to the PR. Do not push directly to `main`, force-push, close, merge, or enable auto-merge unless the user explicitly asks and all required acceptance checks have passed. Preserve existing user data, saves, and valid import caches.
+5. **Use evidence-driven verification:** run the narrowest relevant tests first, then the affected regression suite. Use repository CI/GitHub Actions or an available Godot 4.4.1 runner for tests that cannot be executed in the assistant environment. Inspect actual run results and logs; a workflow being queued or running is not a pass.
+6. **Continue from checkpoints:** update the issue register and remediation plan after each meaningful fix. Reuse successful import/test checkpoints; retry only failed or invalidated work. If a required tool, runner, permission, credential, or physical Android device is unavailable, do all independent work that is possible and record the exact blocker rather than pretending the task is complete.
+7. **Attach proof:** where possible, add genuine test logs, benchmark results, generated reports, and screenshots from the actual running game to the PR. Never create or describe a screenshot as real gameplay evidence unless it was actually captured from the game.
+8. **Report honestly:** state the PR number and branch, files changed, commit SHA, tests actually run and their results, workflow status, evidence links, and remaining blockers. Distinguish code changes from tests passed and from runtime/device validation. Do not say a PR is ready to merge until its acceptance gates pass.
+
+### What ChatGPT can and cannot do
+
+- When GitHub repository tools are connected and authorize writes, ChatGPT can inspect the relevant PR, read repository files, make supported file changes, and commit those changes to the PR branch during the conversation.
+- ChatGPT can inspect available GitHub Actions/workflow results and use supported repository actions. Actual Godot import, rendering, Android-device testing, or screenshot capture still requires a suitable runner/device and must be verified from real outputs.
+- ChatGPT does not continue executing in the background after the conversation/tool run ends. For unattended continuation between conversations, the repository must have a configured GitHub Actions or Codex/cloud agent workflow with the necessary repository permissions and runner. The AI must not claim that such a background agent is active unless its workflow/run is visible and verified.
+- If direct repository write access is unavailable, explain that limitation and provide a concrete patch or exact implementation plan; do not claim to have changed the repository.
+
+**Acceptance gate:** when asked to work on a PR, the AI must perform the repository actions it is actually equipped and authorized to perform, commit relevant fixes to that PR branch, and verify the resulting state. Advice-only responses are insufficient when direct implementation is available. All existing testing, evidence, and merge gates remain in force.
