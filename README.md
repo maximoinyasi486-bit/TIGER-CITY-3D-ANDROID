@@ -114,3 +114,29 @@ A failed or interrupted asset import must **resume from the last successful chec
 - Maintain a checklist or machine-readable report that links every one of the 76 catalogue entries to its model and to the relevant verification evidence.
 - Mark failed, skipped, or untested entries explicitly; never report them as passed.
 - Keep the audit PR separate from `main` until all required checks pass and the evidence has been reviewed. A static source scan or successful CI job alone does not satisfy the runtime, visual, or placement requirements.
+
+### 3B. High-throughput Godot import and validation (mandatory)
+
+Build and benchmark a **fast, incremental, resumable import-and-validation pipeline** for Godot 4.4.1. The target is the shortest reliable end-to-end time for all required assets, not a misleading speed-up that skips checks or repeatedly imports the same files.
+
+**Required pipeline design**
+
+1. **Inventory and fingerprint first:** enumerate the 76 catalogue entries and all referenced source assets; calculate stable content fingerprints and record importer settings, Godot version, and dependency fingerprints. Reuse the checkpoint defined in section 3A.
+2. **Build a dependency graph:** identify shared materials, textures, meshes, scripts, and scene dependencies. Schedule independent work first; when a shared dependency changes, invalidate only its affected dependants.
+3. **Parallelize safe work:** run independent, CPU-light checks (file existence, hashes, metadata, license records, source-format checks, and catalogue mapping checks) concurrently with a bounded worker pool. Use Godot's supported import threading/settings where available and benchmark the optimal worker count for the actual CI runner and target memory.
+4. **Keep project-cache writes safe:** do not launch competing Godot editor import processes against the same project/import cache. Use one coordinated Godot import owner per project/cache. If validation is parallelized across processes, give workers isolated project/cache directories or otherwise prove the resource database and generated files cannot race.
+5. **Import only changed inputs:** preserve .godot/imported and the editor filesystem cache between runs. Use fingerprints plus importer/version/settings metadata to skip unchanged, already validated assets. Never treat a source file's existence or an old .import file alone as proof that its current imported resource is valid.
+6. **Batch validation efficiently:** after import, run headless Godot resource-load/scene-instantiation checks in deterministic batches. Reuse one initialized Godot validation process where safe, avoid repeatedly starting the editor for every individual asset, and emit per-asset results so a failed batch does not hide successful items.
+7. **Fail fast without losing evidence:** stop scheduling dependent work when a required dependency fails, but preserve completed independent results and checkpoints. Report exact failing asset, stage, error, log excerpt, likely cause, and corrective action. Retry only failed or invalidated items under section 3A.
+8. **Measure real performance:** record cold-cache and warm-cache durations separately; total wall-clock time; per-stage and per-asset timings; assets/second; CPU, peak RAM, disk I/O, cache hit rate, worker count, retries, and validated/skipped/failed totals. Compare sequential baseline against bounded parallel execution on the same runner and asset set.
+9. **Tune for the runner:** select worker count from measured CPU and memory limits, not an arbitrary maximum. Avoid oversubscription, memory exhaustion, disk contention, and parallel import thrashing. Apply timeouts per stage and retain complete logs.
+10. **Keep validation strict:** every asset marked validated must pass the required resource load, PackedScene instantiation where applicable, expected root/mesh/material checks, and catalogue-to-asset mapping checks. Performance optimizations must not downgrade these acceptance criteria.
+
+**Required benchmark and acceptance evidence**
+
+- Run the same complete asset set from a clean cache and from a warm cache; publish both timings and environment details.
+- Compare sequential and optimized runs, report the measured speed-up, and include per-stage bottlenecks. Do not promise a fixed speed-up before measurement.
+- Demonstrate that a second unchanged run reuses validated outputs and is materially faster without skipping validation of changed inputs.
+- Demonstrate interruption recovery after a partial success (for example, 50/76): resume from the checkpoint, skip unchanged validated assets, and process only failed/pending or dependency-invalidated items.
+- Demonstrate that a deliberately corrupted/invalid asset produces a precise failure report while unrelated successful assets remain cached and validated.
+- Attach benchmark summaries, checkpoints, logs, Godot version, runner specifications, and test results to the PR. The PR must not claim the pipeline is fast, resumable, or production-ready until these measurements and recovery tests pass.
