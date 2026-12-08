@@ -171,3 +171,18 @@ The catalogue must never reuse the same thumbnail image for different buildings 
 - Add a regression test with at least two different models and verify that each produces and displays its own correct thumbnail; also verify cache invalidation regenerates only the changed model's thumbnail.
 
 **Acceptance gate:** all catalogue thumbnails must be model-specific, correctly mapped, and verified. A repeated thumbnail across different models is a test failure unless the shared model is explicitly documented as intentional.
+
+### 3E. One-to-one building-to-model assignment (mandatory)
+
+Every catalogue building that requires its own dedicated 3D asset must use the correct model made for or explicitly matching that exact building. Do not assign a different building's model as a substitute, and do not mark an entry complete merely because some 3D model is connected to it.
+
+- Maintain an explicit one-to-one mapping for all 76 catalogue entries: catalogue ID and building identity → dedicated model asset → scene/resource → thumbnail → in-game placement result.
+- Verify semantic identity, not just that a file loads: the model must represent the correct building type and intended variant (for example, the correct residential, shop, factory, school, hospital, station, utility, or maritime structure), with appropriate visible features and scale.
+- Do not reuse an unrelated model, generic building, fallback mesh, another category's model, or another catalogue entry's model to fill a missing slot. A valid 3D file is not automatically the correct model for that entry.
+- If an exact suitable model is absent, mark that catalogue entry as missing/blocked, search for and license or create the correct replacement under section 3C, then integrate and validate it. Never silently substitute a different model to make the catalogue appear complete.
+- If intentional variants share a base mesh, document the exact shared source and the distinct variant configuration (geometry, materials, components, or other visible features) for each entry. Only count them as separate dedicated building models when the resulting in-game models genuinely represent the required distinct buildings; a renamed duplicate or material-only color swap must not be used to conceal missing models.
+- Add automated checks that detect duplicate model-resource assignments across catalogue IDs, unexpected cross-category reuse, generic fallback use, missing mappings, and model/thumbnail mismatches. Any exception must be explicitly allowlisted with a documented reason and reviewed; unrelated model reuse is never an allowed exception.
+- Add a human-reviewed 76-entry model contact sheet and a machine-readable mapping report. Confirm each model against its catalogue name/type, not only its thumbnail filename.
+- Test each assigned model through import, resource loading, scene instantiation, catalogue rendering, and actual map placement. Record per-entry pass/fail evidence and preserve the failing entry's status without substituting another model.
+
+**Acceptance gate:** no catalogue entry may pass the dedicated-model requirement unless its assigned 3D model is the correct model for that building and its mapping is verified. Any missing or mismatched building model remains visibly reported as incomplete until the correct model is integrated and tested.
