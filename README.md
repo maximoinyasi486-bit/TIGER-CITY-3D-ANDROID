@@ -252,3 +252,73 @@ This README is an executable work brief for any AI assistant or coding agent ass
 - If direct repository write access is unavailable, explain that limitation and provide a concrete patch or exact implementation plan; do not claim to have changed the repository.
 
 **Acceptance gate:** when asked to work on a PR, the AI must perform the repository actions it is actually equipped and authorized to perform, commit relevant fixes to that PR branch, and verify the resulting state. Advice-only responses are insufficient when direct implementation is available. All existing testing, evidence, and merge gates remain in force.
+
+## Full-repository production audit before completing a PR (mandatory)
+
+When the user assigns a task such as **"complete PR #58"**, the AI must first perform a repository-wide, evidence-based audit and prepare a complete implementation plan for that PR. It must not begin by guessing, editing one obvious file, or repeating generic recommendations. The goal is to understand what the game already has, what is incomplete or broken, what is already validated, and exactly what must be added or changed to satisfy the PR and production requirements.
+
+### A. Inspect the whole relevant game, not only the PR diff
+
+Inspect the current PR branch and its relationship to `main`, then inventory and trace the relevant project systems, including:
+
+- project configuration, Godot version, autoloads, main scenes, scene/resource dependencies, scripts, input actions, UI screens, and gameplay entry points;
+- every relevant asset directory and asset type, including GLB/GLTF, OBJ, textures, materials, audio, fonts, icons, TSCN and imported resources;
+- catalogue data and all 76 building entries, their IDs, categories, model paths, preview/thumbnail paths, footprints, unlock requirements, and placement/upgrade definitions;
+- model-to-scene-to-catalogue-to-thumbnail-to-placement references, including dynamic loading and fallback/procedural generation paths;
+- placement, selection, rotation, movement, bulldozing, collision, road clearance, terrain contact, save/load, and relevant simulation systems;
+- existing tests, test helpers, CI workflows, Godot import workflows, build/export workflows, logs, artifacts, open issues, and prior commits/checkpoints;
+- relevant documentation, asset license/provenance records, Android performance constraints, and known production limitations.
+
+Use repository tree listings, code search, file reads, dependency/reference tracing, workflow metadata and actual test outputs. Follow references across files instead of reviewing files in isolation. If the repository is too large for one pass, divide it into explicit subsystems and track coverage so no relevant area is silently skipped.
+
+### B. Classify every finding using evidence
+
+For each relevant requirement, assign one honest state:
+
+- `implemented_and_verified`: implementation exists and the acceptance test/evidence passes;
+- `implemented_unverified`: implementation appears present, but required runtime/test evidence is missing;
+- `partially_implemented`: some required behavior exists, with precise missing parts listed;
+- `missing`: required implementation is absent after checking relevant code and references;
+- `broken`: a reproducible failure or contradictory implementation is demonstrated;
+- `blocked`: completion requires a real external dependency such as a license, credential, runner, or physical device;
+- `not_applicable`: explain why the requirement does not apply.
+
+For every finding record: stable ID, requirement/README section, affected files and symbols, evidence (path, relevant code/test/workflow/log), observed behavior, expected behavior, severity/priority, root cause or `not_yet_diagnosed`, dependencies, exact proposed correction, acceptance test, and whether it belongs in this PR or another PR. Never label something missing or broken merely because a quick search did not find it; trace references and inspect the actual implementation first.
+
+### C. Produce a complete PR-specific recommendation and execution plan
+
+Before implementation, create or update:
+
+- `docs/PR58_FULL_GAME_AUDIT.md`: human-readable repository/game audit, subsystem coverage, what is already implemented, what is verified, what is incomplete, failures, risks, and blockers;
+- `docs/PR58_RECOMMENDATIONS.md`: prioritized, actionable recommendations explaining exactly what to add/change, why it is needed, affected files/systems, dependencies, implementation approach, and acceptance criteria;
+- `docs/PR58_EXECUTION_PLAN.json`: machine-readable tasks with stable IDs, priority, dependencies, affected paths, state, test command, expected result, and evidence location;
+- `docs/README_DERIVED_ISSUES.json` and `docs/README_DERIVED_REMEDIATION_PLAN.md`: keep these consistent with the detailed audit and plan rather than duplicating contradictory issue lists.
+
+The report must clearly separate:
+1. already implemented and verified;
+2. implemented but not yet verified in Godot/runtime/device;
+3. partially implemented and exact missing behavior;
+4. genuinely missing features/assets;
+5. reproduced defects and diagnosed causes;
+6. unverified risks requiring tests;
+7. blocked items and the external resource needed.
+
+The recommendations must be specific enough that another coding agent can implement them without rediscovering the repository. Include implementation sequence, prerequisite tasks, exact relevant files/functions/scenes where identified, data/schema changes, migration/backward-compatibility concerns, tests to add/update, commands/workflows to run, visual evidence required, and rollback/data-safety considerations.
+
+### D. Check scope and avoid damaging unrelated work
+
+Map each proposed task to PR #58's stated scope and acceptance gates. Implement in PR #58 only work that directly completes its asset/scene/catalogue/placement audit and the README-required acceptance evidence. If the whole-game audit discovers unrelated defects (for example economy, rail, dashboard, cloud saves, or traffic), document them and recommend the correct existing/new PR rather than mixing unrelated changes into PR #58. Identify dependencies and cross-PR blockers explicitly.
+
+Do not overwrite existing working systems merely to make a recommendation easier. Preserve save compatibility, existing user cities, asset licenses, valid import caches, and already-passing tests. Inspect the current implementation before proposing replacement architecture.
+
+### E. Audit quality and completeness gate
+
+- Provide a subsystem coverage matrix showing what was inspected and which files/tests support the conclusion.
+- Include counts only when derived from repository data or test outputs; identify the exact inventory source and commit.
+- Verify file references and proposed paths exist, or label new paths as proposed.
+- Every recommendation must have a reason, implementation target, dependency, and testable acceptance criterion.
+- Record unresolved questions and external blockers separately; do not use them to avoid work that can already be done.
+- Update the audit and plan as code changes and tests produce new evidence.
+- Do not call the PR complete merely because recommendations or documentation exist. Completion requires implementation, passing relevant automated tests, actual Godot import/resource/scene validation, catalogue visual checks, gameplay placement and save/reload tests, and genuine screenshots/logs required by the PR acceptance gates.
+
+**Acceptance gate:** before an AI starts "completing PR #58", it must have a repository-wide audit with coverage evidence and a PR-specific, dependency-ordered implementation plan. The AI then executes that plan, updates the findings as evidence changes, and reports exactly what remains. A generic checklist or README-only review does not satisfy this gate.
