@@ -37,9 +37,20 @@ func _run() -> void:
 	_check(pending.size() == 1, "each local save must create one sync outbox operation")
 	var operation_id := str(saved.get("operation_id", ""))
 	_check(not operation_id.is_empty() and str(pending[0].get("operation_id", "")) == operation_id, "outbox operation id must match save result")
-	var conflict: Dictionary = store.record_conflict("primary", city, {"version": 6, "money": 9999, "items": []}, 2, 3)
+	var remote_city := {"version": 6, "money": 9999, "items": []}
+	var conflict: Dictionary = store.record_conflict("primary", city, remote_city, 2, 3)
 	_check(bool(conflict.get("ok", false)), "conflicting snapshots must be preserved")
-	_check(store.pending_operations().size() == 1, "recording conflict must not discard pending local operation")
+	var conflicts: Array = store.list_unresolved_conflicts()
+	_check(conflicts.size() == 1, "unresolved conflict must be queryable")
+	if not conflicts.is_empty():
+		var local_snapshot = JSON.parse_string(str(conflicts[0].get("local_payload", "")))
+		var remote_snapshot = JSON.parse_string(str(conflicts[0].get("remote_payload", "")))
+		_check(int(local_snapshot.get("money", 0)) == 4567, "local conflict snapshot must remain intact")
+		_check(int(remote_snapshot.get("money", 0)) == 9999, "remote conflict snapshot must remain intact")
+		var resolution: Dictionary = store.resolve_conflict(str(conflicts[0].get("conflict_id", "")), remote_city, 6)
+		_check(bool(resolution.get("ok", false)), "explicit conflict resolution must be transactional")
+		_check(store.list_unresolved_conflicts().is_empty(), "resolved conflict must no longer appear unresolved")
+		_check(store.pending_operations().size() == 2, "resolved choice must be queued as a fresh idempotent operation")
 	store.shutdown()
 	store.free()
 	for suffix in ["", "-wal", "-shm"]:
