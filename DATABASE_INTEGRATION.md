@@ -40,10 +40,11 @@ The SQLite module uses transactions, WAL mode and FULL synchronous durability. T
 1. Create a Supabase project.
 2. Apply `cloud/supabase/migrations/001_city_sync.sql` using the Supabase SQL editor or CLI.
 3. Enable an authentication provider and create/sign in a player account.
-4. Supply the project URL, the public anon/publishable key and that player's short-lived access token to `CityCloudSync.configure(url, anon_key, access_token)`.
-5. Refresh the access token through Supabase Auth before it expires. Never ship a service-role key in the game client.
+4. Supply the project URL and public anon/publishable key using `CityCloudSync.configure_project(url, anon_key)`.
+5. Sign in with the player's Supabase account using `CityCloudSync.sign_in_with_password(email, password)`. The password is sent only to Supabase Auth over HTTPS and is not saved by the game.
+6. The client stores the returned per-user access/refresh tokens in the app-private `user://tiger_city_cloud.cfg` file and automatically refreshes the session before access-token expiry. Never ship a service-role key in the game client.
 
-The runtime client rejects non-HTTPS URLs and service-role credentials. The anon key is a public client key; access tokens are per-user credentials and should be treated as secrets. The game currently exposes the configuration method but does not yet include a player-facing Supabase sign-in/settings screen or automatic refresh-token flow.
+The runtime client rejects non-HTTPS URLs and service-role credentials. The anon key is a public client key; access/refresh tokens are per-user credentials and should be treated as secrets. The integration exposes project configuration and sign-in methods, but a player-facing sign-in/settings screen has not yet been added.
 
 ## Conflict policy
 
