@@ -156,3 +156,18 @@ When the asset audit finds a catalogue entry with no suitable model, or finds th
 - **Keep the audit traceable:** update the per-building model map for every affected entry with the old asset/status, replacement asset and scene path, source/license, integration commit, import/validation result, and screenshot/test evidence. Re-run the relevant catalogue and placement tests after replacement.
 
 **Acceptance gate:** every catalogue entry requiring a dedicated 3D asset must either have a licensed, imported, integrated, validated 3D model with in-game evidence, or remain explicitly marked as blocked. No 2D-only asset, icon, thumbnail, billboard, or placeholder may be counted as a completed 3D building model.
+
+### 3D. Unique, model-specific catalogue thumbnails (mandatory)
+
+The catalogue must never reuse the same thumbnail image for different buildings or different 3D models merely as a fallback. Each catalogue entry must display a preview that corresponds to its own actual assigned 3D model and clearly distinguishes it from other entries.
+
+- Generate or render each thumbnail from that entry's actual imported 3D model/scene using a consistent camera, lighting, background, framing, and image quality so entries can be compared fairly.
+- Give each catalogue entry a stable unique key (catalogue ID plus model/resource fingerprint) and store/cache its thumbnail against that key. Do not key thumbnails only by category, generic building type, array position, or a shared fallback filename.
+- Different catalogue entries that use different models must have different model-specific thumbnails. Detect accidental duplicate thumbnail assignments and visually identical outputs; flag them for review rather than silently accepting them.
+- If two entries intentionally share the exact same 3D model/resource, document that relationship. Do not pretend they are different models; where the entries represent different building variants, create or source distinct model variants if the design requires visibly distinct buildings.
+- When a model changes, its fingerprint changes and only that model's thumbnail must be regenerated. When an unchanged model is re-imported or the pipeline resumes, reuse its valid thumbnail rather than rendering every catalogue item again.
+- Never substitute one building's thumbnail for another building, and never use a generic placeholder thumbnail to mark an entry as complete. If rendering fails, show an explicit per-entry missing-preview state and log the catalogue ID, model path, rendering stage, and error.
+- Validate that all 76 catalogue entries have the correct thumbnail-to-model mapping, no unintended duplicate assignments, correct category/name labels, and correct locked/unlocked styling. Use automated mapping/duplicate checks plus a visual contact sheet or category screenshots for human review.
+- Add a regression test with at least two different models and verify that each produces and displays its own correct thumbnail; also verify cache invalidation regenerates only the changed model's thumbnail.
+
+**Acceptance gate:** all catalogue thumbnails must be model-specific, correctly mapped, and verified. A repeated thumbnail across different models is a test failure unless the shared model is explicitly documented as intentional.
