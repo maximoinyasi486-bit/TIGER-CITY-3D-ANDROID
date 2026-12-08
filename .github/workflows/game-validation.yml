@@ -180,11 +180,13 @@ jobs:
 
       - name: Import project and validate scripts and GLB assets
         run: |
+          set -euo pipefail
           godot --version
-          # Wait for Godot's complete import pass. --quit aborts the asynchronous
-          # editor filesystem scan and leaves JPG/GLB resources unavailable to
-          # the following runtime and visual-audit processes.
-          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --editor --path . --import
+          # Import headlessly: Xvfb on hosted runners does not provide a Vulkan
+          # surface for the editor renderer, which can stall the import process.
+          # Godot's --import waits for resources to be imported and then exits.
+          log_file="$(mktemp)"
+          timeout --signal=TERM --kill-after=10s 600s godot --headless --path . --import 2>&1 | tee "$log_file"
           # Fail early if the import pass did not create Godot sidecar metadata
           # for the runtime-critical source assets.
           for file in \
