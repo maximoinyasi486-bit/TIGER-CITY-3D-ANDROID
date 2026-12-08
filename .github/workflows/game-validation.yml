@@ -197,7 +197,9 @@ jobs:
           # it does not depend on X11/Vulkan surface initialization. Visual QA
           # below still uses Xvfb and the real compatibility renderer.
           log_file="${RUNNER_TEMP}/godot-import.log"
-          if ! timeout --signal=TERM --kill-after=30s 5100s godot --headless --editor --path . --import --verbose 2>&1 | tee "$log_file"; then
+          if timeout --signal=TERM --kill-after=30s 5100s godot --headless --editor --path . --import --verbose 2>&1 | tee "$log_file"; then
+            :
+          else
             status=$?
             echo "Godot headless import failed or exceeded its 85-minute safety limit (status=$status)."
             exit "$status"
