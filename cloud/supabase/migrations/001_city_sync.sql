@@ -32,6 +32,14 @@ create policy "players read their own sync operations"
 on public.city_sync_operations for select to authenticated
 using (user_id = (select auth.uid()));
 
+drop policy if exists "players record their own sync operations" on public.city_sync_operations;
+create policy "players record their own sync operations"
+on public.city_sync_operations for insert to authenticated
+with check (user_id = (select auth.uid()));
+
+grant select, insert, update on public.city_saves to authenticated;
+grant select, insert on public.city_sync_operations to authenticated;
+
 create or replace function public.sync_city_save(
     p_operation_id text,
     p_slot text,
