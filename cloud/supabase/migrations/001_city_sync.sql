@@ -18,8 +18,19 @@ create table if not exists public.city_sync_operations (
     primary key (user_id, operation_id)
 );
 
+create table if not exists public.city_save_backups (
+    backup_id bigserial primary key,
+    user_id uuid not null references auth.users(id) on delete cascade,
+    slot text not null,
+    payload jsonb not null,
+    version bigint not null,
+    backed_up_at timestamptz not null default now(),
+    unique (user_id, slot, version)
+);
+
 alter table public.city_saves enable row level security;
 alter table public.city_sync_operations enable row level security;
+alter table public.city_save_backups enable row level security;
 
 drop policy if exists "players manage their own city saves" on public.city_saves;
 create policy "players manage their own city saves"
@@ -37,6 +48,17 @@ create policy "players record their own sync operations"
 on public.city_sync_operations for insert to authenticated
 with check (user_id = (select auth.uid()));
 
+drop policy if exists "players read their own city backups" on public.city_save_backups;
+create policy "players read their own city backups"
+on public.city_save_backups for select to authenticated
+using (user_id = (select auth.uid()));
+
+drop policy if exists "players create their own city backups" on public.city_save_backups;
+create policy "players create their own city backups"
+on public.city_save_backups for insert to authenticated
+with check (user_id = (select auth.uid()));
+
+grant select, insert on public.city_save_backups to authenticated;
 grant select, insert, update on public.city_saves to authenticated;
 grant select, insert on public.city_sync_operations to authenticated;
 
@@ -89,6 +111,12 @@ begin
             'version', v_current_version,
             'payload', v_current_payload
         );
+    end if;
+
+    if v_current_version > 0 then
+        insert into public.city_save_backups(user_id, slot, payload, version, backed_up_at)
+        values (v_user_id, p_slot, v_current_payload, v_current_version, now())
+        on conflict (user_id, slot, version) do nothing;
     end if;
 
     v_new_version := v_current_version + 1;
