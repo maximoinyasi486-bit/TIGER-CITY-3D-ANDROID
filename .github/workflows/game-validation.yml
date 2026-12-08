@@ -55,6 +55,9 @@ jobs:
           use-dotnet: false
           include-templates: false
 
+      - name: Install Godot-SQLite v4.5 (Godot 4.4.1 / Android arm64)
+        run: python scripts/install_godot_sqlite.py
+
       - name: Normalize compressed glTF assets for Godot
         run: |
           npm install --global @gltf-transform/cli
@@ -87,6 +90,8 @@ jobs:
 
       - name: Run city save recovery regression tests
         run: godot --headless --path . --script res://scripts/tests/test_city_save_store.gd
+      - name: Run SQLite offline persistence regression tests
+        run: godot --headless --path . --script res://scripts/tests/test_city_database.gd
       - name: Run deterministic road routing regression tests
         run: godot --headless --path . --script res://scripts/tests/test_road_router.gd
 
