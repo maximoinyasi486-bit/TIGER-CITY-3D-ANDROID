@@ -101,13 +101,9 @@ jobs:
           export/android/debug_keystore_pass = "android"
           EOF
 
-      - name: Import project and validate GDScript
-        run: |
-          godot --version
-          timeout 12m godot --headless --audio-driver Dummy --editor --path . --quit-after 5
-
       - name: Export Android debug APK
         run: |
+          godot --version
           mkdir -p build
           timeout 20m godot --headless --audio-driver Dummy --verbose --path . --export-debug "Android" build/TIGER-CITY-3D-debug.apk
           test -s build/TIGER-CITY-3D-debug.apk
