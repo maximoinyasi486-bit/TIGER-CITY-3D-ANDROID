@@ -187,13 +187,20 @@ func _ready() -> void:
 func _setup_environment() -> void:
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_SKY
-	environment.sky = Sky.new()
-	var sky_material := ProceduralSkyMaterial.new()
-	sky_material.sky_top_color = Color(0.12, 0.27, 0.48)
-	sky_material.sky_horizon_color = Color(0.72, 0.79, 0.84)
-	sky_material.ground_bottom_color = Color(0.12, 0.15, 0.12)
-	sky_material.ground_horizon_color = Color(0.35, 0.39, 0.32)
-	environment.sky.sky_material = sky_material
+	# DaySkyHDRI069A 1K panorama (mobile-compressed JPG variant).
+	# Keep the established ambient light, fog, tonemapping and directional sun below.
+	var day_sky := load("res://assets/sky/DaySkyHDRI069A_1K.tres") as Sky
+	if day_sky != null:
+		environment.sky = day_sky
+	else:
+		push_warning("DaySkyHDRI069A is missing; using the safe procedural fallback.")
+		environment.sky = Sky.new()
+		var fallback_sky := ProceduralSkyMaterial.new()
+		fallback_sky.sky_top_color = Color(0.12, 0.27, 0.48)
+		fallback_sky.sky_horizon_color = Color(0.72, 0.79, 0.84)
+		fallback_sky.ground_bottom_color = Color(0.12, 0.15, 0.12)
+		fallback_sky.ground_horizon_color = Color(0.35, 0.39, 0.32)
+		environment.sky.sky_material = fallback_sky
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.72, 0.76, 0.68)
 	environment.ambient_light_energy = 0.48
