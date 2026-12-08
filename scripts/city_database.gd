@@ -122,10 +122,19 @@ func mark_operation_synced(operation_id: String, cloud_version: int) -> Dictiona
 func record_conflict(slot: String, local_payload: Dictionary, remote_payload: Dictionary, local_version: int, remote_version: int) -> Dictionary:
 	if not available:
 		return {"ok": false, "error": "SQLite is not initialized"}
+	var local_encoded := JSON.stringify(local_payload)
+	var remote_encoded := JSON.stringify(remote_payload)
+	if _query_with_bindings(
+		"SELECT conflict_id FROM conflict_snapshots WHERE slot=? AND local_payload=? AND remote_payload=? AND resolved=0 LIMIT 1;",
+		[slot, local_encoded, remote_encoded]
+	):
+		var existing: Array = _db.get("query_result")
+		if not existing.is_empty():
+			return {"ok": true, "conflict_id": str(existing[0].get("conflict_id", "")), "duplicate": true}
 	var conflict_id := "%s-%s-%s" % [slot, str(Time.get_ticks_usec()), str(randi())]
 	var ok := _query_with_bindings(
 		"INSERT INTO conflict_snapshots(conflict_id,slot,local_payload,remote_payload,local_version,remote_version,created_at) VALUES(?,?,?,?,?,?,?);",
-		[conflict_id, slot, JSON.stringify(local_payload), JSON.stringify(remote_payload), local_version, remote_version, Time.get_datetime_string_from_system(true)]
+		[conflict_id, slot, local_encoded, remote_encoded, local_version, remote_version, Time.get_datetime_string_from_system(true)]
 	)
 	return {"ok": ok, "conflict_id": conflict_id, "error": "" if ok else _db_error()}
 
