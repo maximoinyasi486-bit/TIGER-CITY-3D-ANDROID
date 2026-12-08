@@ -47,6 +47,7 @@ def main() -> int:
         if "linux.debug.x86_64" not in manifest_text:
             raise RuntimeError("Pinned SQLite addon manifest does not declare Linux x86_64 support")
         required_libraries = [
+            "bin/libgdsqlite.android.template_debug.arm64.so",
             "bin/libgdsqlite.android.template_release.arm64.so",
             "bin/libgdsqlite.linux.template_debug.x86_64.so",
         ]
