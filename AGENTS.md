@@ -15,7 +15,7 @@ Build a polished, stable, Android-first 3D city-building game in Godot 4.4.1. Im
 - Preserve existing working features, scene paths, asset provenance, touch controls and backward compatibility with existing city saves.
 - Keep changes focused; avoid broad rewrites of the large `scripts/main.gd` unless necessary. Extract testable modules when doing so reduces coupling.
 - Never discard the last known-good city save. Validate temporary data before rotating files; recover from a valid backup if the primary is missing, unreadable or corrupt.
-- Do not add network calls, paid API dependencies, secrets, analytics or third-party runtime services.
+- Do not add network calls, paid API dependencies, secrets, analytics or third-party runtime services unless the repository owner explicitly authorizes a narrowly scoped feature. The owner has explicitly authorized authenticated Supabase city-save synchronization on `feature/sqlite-cloud-offline-sync`; this exception does not authorize paid APIs, service-role keys in clients, analytics or unrelated network services.
 - Keep all normal development on `autonomous/production-roadmap` or a dedicated feature branch based on it.
 - Do not merge unverified code or push directly to `main`.
 
@@ -67,7 +67,7 @@ The player must be able to start or load a city, inspect and shape its terrain, 
 - Test construction and management interactions on touch-sized controls and prevent accidental taps, duplicate placements and confusing selection states.
 - Maintain a feature-status distinction: planned, implemented, tested, verified, visually reviewed, Android-device tested and release-ready. Never promote a feature to a stronger status without evidence.
 - Do not copy proprietary assets, code or branding from reference games. Create original content and use legally usable assets.
-- Keep the no-additional-paid-API requirement: no paid external AI/API services, API keys or network-dependent runtime features.
+- Keep the no-additional-paid-API requirement: no paid external AI/API services or additional paid API keys. The owner-authorized Supabase city-save sync is the sole exception to the no-network-runtime rule and must use HTTPS, per-user authentication, RLS and local-first behavior.
 
 ### Definition of done for a production milestone
 A milestone is complete only when its real gameplay behavior is implemented, integrated with dependent systems, covered by relevant automated regression tests, passes the repository validation workflow, and its limitations are documented. Visual quality and Android readiness require separate visual and physical-device evidence; CI success alone does not prove them.

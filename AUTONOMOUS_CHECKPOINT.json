@@ -1,26 +1,26 @@
 {
   "schema_version": 1,
-  "branch": "feature/simcity-building-control-center",
+  "branch": "feature/sqlite-cloud-offline-sync",
   "status": "verification_pending",
   "last_verified_sha": "b7a903aa4909ace7c5384c4b170a2ed9c1021a06",
   "last_verification_run_id": 46241225197,
   "last_verification_conclusion": "success",
   "pending_run_ids": [
-    46252226063
+    48021108422,
+    48021108389
   ],
   "retry_policy": {
     "max_attempts": 2,
     "retry_only_failed_jobs": true
   },
-  "next_milestone": "career-progression-and-building-relocation",
+  "next_milestone": "sqlite-supabase-offline-first-persistence",
   "next_actions": [
-    "Wait for Godot gameplay validation run 46252226063 on commit fc52206bda17eb2e9cba0d33e0695511f4bc0265; inspect logs and fix any parser/runtime failures.",
-    "Add regression tests for district capacity, tax base, demand bounds, level-up persistence and legacy saves.",
-    "Verify tap selection, operation-area marker, level 1→2→3 appearance, selected-building capacity, and demolition refund.",
-    "Implement safe building relocation preserving type, level and save data; reject locked/unowned/occupied/invalid destination plots.",
-    "Implement a fresh career-mode start with a small starter parcel and locked surrounding land; unlock new plots and building families through Tigress missions/player levels, without breaking existing saves or creative mode.",
-    "Replace approximate service proximity maps with connected network/service coverage overlays.",
-    "Do not merge PR #15 to main without explicit user approval."
+    "Inspect gameplay validation run 48021108422 on current PR #57 head 22392fd7898fcfa167e709293c19a957eee33bd6; confirm the lazy-init/test-path fix clears the earlier stalled city-save regression step, then inspect SQLite/cloud tests and remaining gameplay steps.",
+    "Verify the Godot-SQLite v4.5 bootstrap, SQLite save/load, JSON migration/reconciliation, ordered offline outbox, idempotent conflict snapshots and explicit conflict resolution tests.",
+    "Inspect Android export run 48021108389; verify both Android debug and release SQLite arm64 native libraries are packaged, then run physical-device arm64 validation.",
+    "Apply cloud/supabase/migrations/001_city_sync.sql to a real Supabase project, configure HTTPS project URL and public anon key, sign in with a real test account, and validate authenticated RPC sync, retries, cloud backups and conflicts.",
+    "Implement player-facing cloud sign-in/status/backup/conflict-resolution UI after the core storage tests pass.",
+    "Keep JSON v6 primary and backup intact. Do not merge to main until CI, Android export, and real cloud integration checks pass."
   ],
   "human_approval_required_for": [
     "Merging into main",
@@ -39,9 +39,16 @@
     "Rail operations implementation is in progress on autonomous/production-roadmap at 665e0be5a7196039f70917f144d5d7c79fbcf9c4; CI verification pending. Switch route selection exists as an integration API but buildable player-operated switch controls are not yet implemented.",
     "PR #15 adds a SimCity-inspired live City Control Center, adjustable 5–20% tax policy, revenue scaling, resident happiness tax pressure and backward-compatible tax-rate persistence. PR #15 is open; CI/Godot validation runs 46251181688 and 46251181683 are in progress. No merge, APK export or physical-device QA is claimed.",
     "PR #15 now also contains tap-to-inspect buildings, operation-area ring, level 1–3 upgrades, level-scaled footprint/capacity/tax output, district demand and average land value, plus indicative proximity overlays for power/water/health/transit. Validation is pending; proximity maps are not full connected-network simulation.",
-    "Latest PR #15 implementation SHA fc52206: selection/inspection, operation ring, 3-level building upgrades, capacity/jobs and tax-base scaling, demand and land-value indicators, indicative service proximity overlays. CI passed on immediately prior code/documentation SHA db948e6 (run 46252184810); Godot validation for latest source SHA is pending (run 46252226063)."
+    "Latest PR #15 implementation SHA fc52206: selection/inspection, operation ring, 3-level building upgrades, capacity/jobs and tax-base scaling, demand and land-value indicators, indicative service proximity overlays. CI passed on immediately prior code/documentation SHA db948e6 (run 46252184810); Godot validation for latest source SHA is pending (run 46252226063).",
+    "2026-12-08: SQLite + Supabase offline-first persistence implementation is isolated on feature/sqlite-cloud-offline-sync. SQLite local save/outbox/conflict APIs, JSON v6 migration/fallback, Supabase RPC schema/client, per-user RLS and versioned cloud backups have been added. No change to main and no existing JSON save deletion.",
+    "Godot-SQLite v4.5 is MIT-licensed and its upstream v4.5 release notes/manifest specify Godot 4.4.1 compatibility plus Android arm64. The bootstrap step passed in validation run 48018865321; initial installer failures were corrected.",
+    "Current pending validation: gameplay run 48019894487 and Android export run 48019665262. Earlier save regression runs stalled before lazy SQLite initialization and test-path isolation were added; latest queued run must be observed to terminal completion.",
+    "Cloud credentials/project are not present. The Supabase schema and client are implemented but live cloud sync, authenticated RPC, cloud backup and conflict behavior are not verified until a real Supabase project and player account are configured.",
+    "Player-facing cloud settings/status and conflict resolution UI remain unfinished. No PR merge, APK release, or physical Android device test is claimed.",
+    "Draft PR #57 is open and unmerged. Current PR head at checkpoint time: 8a5e03e148b0849bd7c5e02db004604f9e593a3b. Pull-request gameplay validation 48020813792 and Android export 48020813687 are queued/pending.",
+    "Latest branch source head for PR #57: 22392fd7898fcfa167e709293c19a957eee33bd6. Latest gameplay validation 48021108422 and Android build 48021108389 are pending. The installer now verifies both Android debug and release arm64 SQLite libraries."
   ],
-  "pending_verification_sha": "fc52206bda17eb2e9cba0d33e0695511f4bc0265",
+  "pending_verification_sha": "22392fd7898fcfa167e709293c19a957eee33bd6",
   "last_verification_sha": "6323f7ffdd8eaba9f883d57bccdd0d644d9f38a8",
   "last_run_attempt": 1,
   "last_successful_verification": "2026-11-29T08:13:08.815Z",
@@ -58,5 +65,5 @@
   },
   "last_observed_at": "2026-11-29T07:30:08Z",
   "failed_jobs": [],
-  "last_implementation_sha": "fc52206bda17eb2e9cba0d33e0695511f4bc0265"
+  "last_implementation_sha": "22392fd7898fcfa167e709293c19a957eee33bd6"
 }

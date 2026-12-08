@@ -64,6 +64,9 @@ jobs:
           use-dotnet: false
           include-templates: true
 
+      - name: Install Godot-SQLite v4.5 (Godot 4.4.1 / Android arm64)
+        run: python scripts/install_godot_sqlite.py
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:

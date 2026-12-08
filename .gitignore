@@ -1,0 +1,6 @@
+# Generated Godot editor/import cache
+.godot/
+
+# Native SQLite binaries are installed by scripts/install_godot_sqlite.py
+# Keep the pinned bootstrap source and license in version control instead.
+addons/godot-sqlite/
