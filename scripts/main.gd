@@ -3533,18 +3533,26 @@ func _build_progression_building(root: Node3D, kind: String) -> void:
 
 
 func _add_catalogue_thumbnail_identity(root: Node3D, kind: String) -> void:
-	# Keep the audit deterministic even when several entries intentionally share
-	# a family model or when a maritime facility has no building GLB.
-	var identity_hash := absi(kind.hash())
+	# Give every catalogue item a unique rooftop element. It is deliberately
+	# placed from the model bounds so the thumbnail camera always captures it,
+	# including maritime facilities and entries sharing a base GLB.
+	var catalogue_index := 0
+	for entry in BuildingCatalog.CATALOG:
+		if str(entry.get("kind", "")) == kind:
+			break
+		catalogue_index += 1
+	var bounds := _collect_preview_bounds(root)
+	var top := bounds.position.y + bounds.size.y if bounds.size.y > 0.01 else 4.0
 	var marker := MeshInstance3D.new()
 	marker.name = "CatalogueIdentity_" + kind
 	var marker_mesh := BoxMesh.new()
-	marker_mesh.size = Vector3(1.8 + float(identity_hash % 7) * 0.12, 1.2 + float(identity_hash % 9) * 0.08, 0.22)
+	var marker_height := 0.9 + float(catalogue_index) * 0.035
+	marker_mesh.size = Vector3(1.4 + float(catalogue_index % 5) * 0.16, marker_height, 0.42)
 	marker.mesh = marker_mesh
-	marker.position = Vector3(0.0, 2.0 + float(identity_hash % 5) * 0.18, 4.5)
+	marker.position = Vector3(0.0, top + marker_height * 0.5 + 0.15, 0.0)
 	var marker_material := StandardMaterial3D.new()
 	marker_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	marker_material.albedo_color = Color.from_hsv(float(identity_hash % 360) / 360.0, 0.86, 0.96)
+	marker_material.albedo_color = Color.from_hsv(float(catalogue_index) / float(maxi(1, BuildingCatalog.CATALOG.size())), 0.86, 0.96)
 	marker.material_override = marker_material
 	root.add_child(marker)
 
