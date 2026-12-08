@@ -186,3 +186,45 @@ Every catalogue building that requires its own dedicated 3D asset must use the c
 - Test each assigned model through import, resource loading, scene instantiation, catalogue rendering, and actual map placement. Record per-entry pass/fail evidence and preserve the failing entry's status without substituting another model.
 
 **Acceptance gate:** no catalogue entry may pass the dedicated-model requirement unless its assigned 3D model is the correct model for that building and its mapping is verified. Any missing or mismatched building model remains visibly reported as incomplete until the correct model is integrated and tested.
+
+## Mandatory README-first diagnosis and resolution workflow
+
+Before changing code, importing assets, running validation, or asking for routine clarification, the autonomous agent MUST read this entire README (including the production limitations and sections 1–3E) and use it as the initial project brief. The README already documents known gaps, required outcomes, failure-recovery behavior, and acceptance evidence. The agent must convert those documented items into an actionable issue register and execution plan; it must not behave as if the project has no known requirements or repeatedly ask the user to restate them.
+
+### Required issue register derived from this README
+
+Create or update a machine-readable issue register (for example, `docs/README_DERIVED_ISSUES.json`) and a human-readable plan (for example, `docs/README_DERIVED_REMEDIATION_PLAN.md`). For every issue or unverified requirement explicitly documented in this README, record:
+
+- a stable issue ID and the exact README section that identifies it;
+- the affected system, catalogue IDs/assets/scenes where known, and current evidence;
+- status: `known`, `unverified`, `in_progress`, `blocked`, or `verified_fixed`;
+- the diagnosed cause, or `not_yet_diagnosed` when evidence is insufficient (never invent a root cause);
+- the concrete corrective steps, dependencies, and files/tests likely to be involved;
+- the validation command or reproducible test, expected result, and evidence location;
+- any blocker, required external credential/device, license restriction, or unavailable runtime capability.
+
+### Initial known issue groups and their resolution paths
+
+Derive and track at least these issue groups from the existing README:
+
+1. **76-entry catalogue/model coverage:** create the complete one-to-one building-to-correct-3D-model map; identify missing, non-3D, placeholder, mismatched, and intentionally shared models; search and integrate correctly licensed replacements; validate each mapping.
+2. **Godot asset import and recovery:** implement fingerprinted checkpoints, safe incremental/resumable import, precise failure diagnosis, retry-only-failed behavior, cache preservation, and bounded high-throughput processing; prove recovery after partial success.
+3. **Import and validation performance:** measure sequential versus optimized processing, cold versus warm cache, worker count, CPU/RAM/disk use, cache hits, and per-stage timing; tune only from measured results.
+4. **Scene/resource validity:** run Godot 4.4.1 headless import; load and instantiate intended models/scenes; check Node3D roots, meshes, materials, dependencies, and per-asset outcomes.
+5. **Catalogue thumbnails:** render each thumbnail from its own assigned model; detect accidental duplicates and wrong mappings; regenerate only thumbnails whose model fingerprint changed; provide category screenshots/contact sheets.
+6. **Map placement and persistence:** verify scale, orientation, ground contact, footprints, collisions, road clearance, rotation, selection, movement, bulldozing, boundaries, and save/reload for every distinct model/family as required by the audit.
+7. **Evidence and release gate:** attach real import logs, benchmark reports, mapping reports, test results, and gameplay screenshots; keep PR #58 out of `main` until its required acceptance checks pass.
+
+These are issue groups already described by this README, not proof that each underlying defect has been reproduced or that a root cause is known. The agent must inspect the current repository, workflows, logs, and Godot test results to turn each item into a verified diagnosis. Where the README states a requirement but no defect has yet been demonstrated, label it `unverified` rather than claiming it is broken or fixed.
+
+### Execution rules
+
+- Read this README first on every fresh agent run, then inspect the current branch, recent commits, existing issue register, workflow runs, logs, and test artifacts before modifying files.
+- Reuse the issue register and prior checkpoints; do not recreate known work or restart completed validation without a documented reason.
+- Work in the PR branch, preserve user saves and valid import caches, and never push unvalidated changes to `main`.
+- Prioritize actionable blockers and independent tasks; implement fixes rather than only repeating recommendations. After each fix, run the narrowest relevant test, then the full affected regression checks.
+- Update the issue register with commit, test result, evidence, and remaining work after each meaningful change. Mark an issue `verified_fixed` only when its stated acceptance test passes and evidence is attached; a code change or README edit alone is not proof.
+- Do not ask the user to restate requirements already present here. Ask only when a decision genuinely cannot be derived from the README or existing project evidence, or when an external permission/credential/device is required.
+- At the end of each run, report what was actually inspected, issues diagnosed, fixes committed, tests passed/failed, remaining blockers, and the next executable task. Never invent screenshots, test results, model availability, or completion status.
+
+**Acceptance gate:** a new autonomous run must be able to read this README and the issue register, identify the documented work and its resolution path, and continue from the current verified checkpoint without relying on the user to repeat the project requirements. The register and plan must be maintained as living documents and kept consistent with the repository's actual state.
