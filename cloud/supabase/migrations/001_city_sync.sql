@@ -59,6 +59,7 @@ on public.city_save_backups for insert to authenticated
 with check (user_id = (select auth.uid()));
 
 grant select, insert on public.city_save_backups to authenticated;
+grant usage, select on sequence public.city_save_backups_backup_id_seq to authenticated;
 grant select, insert, update on public.city_saves to authenticated;
 grant select, insert on public.city_sync_operations to authenticated;
 
