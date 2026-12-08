@@ -1,0 +1,60 @@
+# TIGER CITY 3D — Local SQLite and Supabase Cloud Saves
+
+## Current architecture
+
+- Godot baseline: 4.4.1.
+- Local SQLite: Godot-SQLite v4.5 (MIT), built for Godot 4.4.1. The upstream release declares Android arm64 and Linux x86_64 support.
+- Local database: `user://tiger_city_local.db`.
+- Legacy recovery: `user://tiger_city_save.json` and `user://tiger_city_save.bak` remain in place.
+- Cloud provider: Supabase PostgreSQL through the authenticated `sync_city_save` RPC.
+- Local writes are committed to SQLite and placed in a durable outbox. Cloud failures do not block gameplay or delete queued operations.
+- The RPC uses per-player row security, idempotent operation IDs and optimistic version checks. A version mismatch stores both snapshots locally and stops automatic upload; it does not silently overwrite either city.
+
+## SQLite addon bootstrap
+
+The repository does not store the upstream 70 MB native binary archive. Run:
+
+```bash
+python scripts/install_godot_sqlite.py
+```
+
+This fetches the pinned Godot-SQLite v4.5 release, validates its archive and platform declarations, then installs the addon under `addons/godot-sqlite`. Both gameplay-validation and Android-export workflows run this bootstrap before importing the project.
+
+Upstream:
+- Source and MIT license: https://github.com/2shady4u/godot-sqlite
+- Exact release: https://github.com/2shady4u/godot-sqlite/releases/tag/v4.5
+- Release notes identify Godot 4.4.1-stable and Android arm64 support.
+
+## Save migration and safety
+
+1. The existing JSON primary/backup reader remains the compatibility authority during rollout.
+2. A valid JSON primary or backup is copied into SQLite only when the SQLite city slot does not already exist.
+3. Every subsequent successful legacy atomic JSON save is also committed to SQLite and appended to the sync outbox.
+4. If both JSON generations are invalid or absent, a validated SQLite payload can recover the city.
+5. Never delete the JSON primary or backup as part of SQLite migration. Keep them until a separately reviewed release proves migration and physical-device recovery.
+
+The SQLite module uses transactions, WAL mode and FULL synchronous durability. The legacy JSON atomic-write path is finalized before the SQLite write is attempted; therefore a SQLite failure cannot destroy the last known-good JSON save.
+
+## Supabase setup
+
+1. Create a Supabase project.
+2. Apply `cloud/supabase/migrations/001_city_sync.sql` using the Supabase SQL editor or CLI.
+3. Enable an authentication provider and create/sign in a player account.
+4. Supply the project URL, the public anon/publishable key and that player's short-lived access token to `CityCloudSync.configure(url, anon_key, access_token)`.
+5. Refresh the access token through Supabase Auth before it expires. Never ship a service-role key in the game client.
+
+The runtime client rejects non-HTTPS URLs and service-role credentials. The anon key is a public client key; access tokens are per-user credentials and should be treated as secrets. The game currently exposes the configuration method but does not yet include a player-facing Supabase sign-in/settings screen or automatic refresh-token flow.
+
+## Conflict policy
+
+- The client sends the last acknowledged cloud version as `p_base_version`.
+- The server serializes writes per player and city slot.
+- Repeated operation IDs return the original result without applying the write twice.
+- If the cloud version differs from the client's base version, the RPC returns the remote payload/version.
+- The client preserves local and remote snapshots in `conflict_snapshots` and stops that sync attempt. Neither side is silently discarded.
+
+## Verification status
+
+The SQLite regression test is wired into Godot CI and covers local save/load, preservation of city money/building entries, outbox insertion and conflict snapshot retention. Passing CI is still required before marking this integration verified. Android export CI checks the extension is present, but a physical Android arm64 device test is still required.
+
+Cloud sync cannot be marked live until a real Supabase project, authenticated player session and end-to-end RPC test are available. No credentials are committed to this repository.
