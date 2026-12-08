@@ -104,7 +104,7 @@ jobs:
       - name: Import project and validate GDScript
         run: |
           godot --version
-          timeout 12m godot --headless --audio-driver Dummy --editor --path . --quit
+          timeout 12m godot --headless --audio-driver Dummy --editor --path . --quit-after 5
 
       - name: Export Android debug APK
         run: |
