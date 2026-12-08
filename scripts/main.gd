@@ -1343,6 +1343,15 @@ func _apply_reference_dashboard_layout(layer: CanvasLayer, legacy_top: Control, 
 	left_panel.add_child(left_list)
 	var nav_title := _dashboard_label("CITY MANAGEMENT", 12, Color(0.45,0.82,1.0))
 	left_list.add_child(nav_title)
+	if is_instance_valid(mission_label):
+		mission_label.reparent(left_list)
+	if is_instance_valid(mission_claim_button):
+		mission_claim_button.text = "CLAIM MISSION"
+		mission_claim_button.reparent(left_list)
+	var creative_toggle := find_child("CreativeBuildToggle", true, false) as Button
+	if is_instance_valid(creative_toggle):
+		creative_toggle.custom_minimum_size = Vector2(0, 36)
+		creative_toggle.reparent(left_list)
 	var nav_items := [
 		["CITY OVERVIEW","⌂",Callable(self,"_update_control_center_report")],
 		["BUILDINGS","▦",Callable(self,"_show_all_buildings_catalogue")],
