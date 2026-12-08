@@ -54,7 +54,8 @@ static func _read_valid(path: String) -> Dictionary:
 static func read_best(primary_path: String, backup_path: String) -> Dictionary:
 	var primary_data := _read_valid(primary_path)
 	if not primary_data.is_empty():
-		_migrate_json_to_sqlite(primary_data)
+		if primary_path == "user://tiger_city_save.json" or backup_path == "user://tiger_city_save.json":
+			_migrate_json_to_sqlite(primary_data)
 		return {"ok": true, "data": primary_data, "source": primary_path, "recovered": false}
 	var backup_data := _read_valid(backup_path)
 	if not backup_data.is_empty():
