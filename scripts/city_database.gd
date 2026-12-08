@@ -8,8 +8,13 @@ const LEGACY_BACKUP := "user://tiger_city_save.bak"
 const DB_SCHEMA_VERSION := 1
 
 var _db: Object
+var database_path := DB_PATH
 var available := false
 var last_error := ""
+
+func configure_database_path(path: String) -> void:
+	if not available and not path.is_empty():
+		database_path = path
 
 func initialize() -> Dictionary:
 	if available:
@@ -21,7 +26,7 @@ func initialize() -> Dictionary:
 	if _db == null:
 		last_error = "Could not instantiate SQLite."
 		return {"ok": false, "error": last_error}
-	_db.set("path", DB_PATH)
+	_db.set("path", database_path)
 	_db.set("foreign_keys", true)
 	_db.set("verbosity_level", 0)
 	if not bool(_db.call("open_db")):
@@ -49,7 +54,7 @@ func initialize() -> Dictionary:
 		last_error = _db_error()
 		return {"ok": false, "error": last_error}
 	available = true
-	return {"ok": true, "path": DB_PATH}
+	return {"ok": true, "path": database_path}
 
 func save_city(payload: Dictionary, save_version: int, slot := "primary") -> Dictionary:
 	if not available:
