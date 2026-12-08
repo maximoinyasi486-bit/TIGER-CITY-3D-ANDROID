@@ -22,6 +22,7 @@ const BuildingCatalog = preload("res://scripts/building_catalog.gd")
 const ShipCatalog = preload("res://scripts/ship_catalog.gd")
 const MilitaryCatalog = preload("res://scripts/military_catalog.gd")
 const ShipNavigation = preload("res://scripts/ship_navigation_service.gd")
+const CoastalAssetFactory = preload("res://scripts/coastal_asset_factory.gd")
 const PLOT_SIZE := 8.0
 const PLOT_PRICE := 3500
 
@@ -96,6 +97,7 @@ var ships: Array[Node3D] = []
 var ship_navigation: ShipNavigation
 var street_lights: Array[SpotLight3D] = []
 var surface_texture_cache: Dictionary = {}
+var canal_water_rebuild_pending := false
 var terrain_broad_noise: FastNoiseLite
 var terrain_ridge_noise: FastNoiseLite
 var terrain_biome_noise: FastNoiseLite
@@ -218,6 +220,8 @@ func _setup_world() -> void:
 	add_child(city_items)
 	_create_terrain_mesh()
 	_create_ocean_water()
+	var coastal_assets := CoastalAssetFactory.create_coastal_set()
+	city_items.add_child(coastal_assets)
 	_create_terrain_rock_assets()
 	_create_terrain_vegetation()
 	# Do not place a fixed-height curb along the city perimeter: the terrain
@@ -2367,6 +2371,8 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 		rail_network[rail_key] = Vector3(point.x, rail_height, point.z)
 		if kind == "rail":
 			_create_rail_signal(root, rail_key)
+	if kind == "canal":
+		_schedule_canal_water_rebuild()
 	if record:
 		placed_items.append({"kind": kind, "x": point.x, "z": point.z})
 		_check_tigress_mission()
@@ -2988,27 +2994,96 @@ func _build_drainage(root: Node3D) -> void:
 		_box(root, Vector3(0.86, 0.035, 0.07), Vector3(0, 0.50, z), Color(0.24, 0.26, 0.26), 0.5, 0.45)
 
 func _build_canal(root: Node3D) -> void:
-	# Deep concrete-lined canal with a visibly continuous animated water plane.
-	# Water stays recessed below the bridge deck and spans the full tile length.
+	# The canal bed and banks remain per tile, but the water itself is rebuilt
+	# as one shared world-space mesh so adjacent segments have no blue tile seams.
 	_box(root, Vector3(4.0, 0.28, GRID), Vector3(0, -0.34, 0), Color(0.38, 0.32, 0.23), 0.0, 0.98)
-	var water := MeshInstance3D.new()
-	water.name = "CanalWaterSurface"
-	var water_mesh := PlaneMesh.new()
-	water_mesh.size = Vector2(2.85, GRID + 0.08)
-	water.mesh = water_mesh
-	# _add_city_item places the tile origin at terrain height (-0.16 m).
-	# Raise the water above the flat ground while keeping it below the canal coping;
-	# the former -0.055 local offset buried the entire surface under the terrain.
-	water.position = Vector3(0, 0.13, 0)
-	var water_material := ShaderMaterial.new()
-	water_material.shader = preload("res://shaders/canal_water.gdshader")
-	water_material.set_shader_parameter("deep_water", Color(0.006, 0.105, 0.19, 1.0))
-	water_material.set_shader_parameter("shallow_water", Color(0.025, 0.39, 0.49, 1.0))
-	water.material_override = water_material
-	root.add_child(water)
 	for side in [-1.0, 1.0]:
 		_box(root, Vector3(0.58, 0.42, GRID), Vector3(side * 1.68, 0.02, 0), Color(0.48, 0.40, 0.28), 0.0, 0.96)
 		_box(root, Vector3(0.10, 0.32, GRID), Vector3(side * 1.37, 0.10, 0), Color(0.42, 0.43, 0.40), 0.0, 0.9)
+
+
+func _schedule_canal_water_rebuild() -> void:
+	if canal_water_rebuild_pending:
+		return
+	canal_water_rebuild_pending = true
+	call_deferred("_rebuild_canal_water_surface")
+
+
+func _rebuild_canal_water_surface() -> void:
+	canal_water_rebuild_pending = false
+	if not is_instance_valid(city_items):
+		return
+	var previous := city_items.get_node_or_null("CanalWaterNetworkSurface")
+	if is_instance_valid(previous):
+		# Detach immediately before queue_free(). A queued node remains in the
+		# SceneTree until the frame ends; adding a replacement with the same name
+		# during that window can cause Godot to rename the new node and make the
+		# visual audit's exact-path lookup miss the live mesh.
+		city_items.remove_child(previous)
+		previous.queue_free()
+
+	# Build a deterministic indexed ArrayMesh directly. SurfaceTool's
+	# index/generate_normals sequence can commit an empty surface in headless
+	# imports when all canal quads are submitted as duplicated triangle vertices.
+	var vertices := PackedVector3Array()
+	var normals := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var indices := PackedInt32Array()
+	var segment_count := 0
+	const HALF_WIDTH := 1.425
+	const HALF_LENGTH := GRID * 0.5
+	for child in city_items.get_children():
+		if not child is Node3D or not str(child.name).begins_with("Canal_"):
+			continue
+		var canal := child as Node3D
+		var corners := [
+			Vector3(-HALF_WIDTH, 0.0, -HALF_LENGTH),
+			Vector3(-HALF_WIDTH, 0.0, HALF_LENGTH),
+			Vector3(HALF_WIDTH, 0.0, -HALF_LENGTH),
+			Vector3(HALF_WIDTH, 0.0, HALF_LENGTH)
+		]
+		var base_index := vertices.size()
+		for corner in corners:
+			var world_point: Vector3 = canal.global_transform * corner
+			world_point.y = canal.global_position.y + 0.13
+			var local_point := city_items.to_local(world_point)
+			vertices.append(local_point)
+			normals.append(Vector3.UP)
+			# World-aligned UVs preserve wave phase across adjacent canal tiles.
+			uvs.append(Vector2(world_point.x, world_point.z) * 0.25)
+		indices.append_array(PackedInt32Array([
+			base_index, base_index + 1, base_index + 2,
+			base_index + 2, base_index + 1, base_index + 3
+		]))
+		segment_count += 1
+	if segment_count == 0:
+		return
+	var mesh_arrays: Array = []
+	mesh_arrays.resize(Mesh.ARRAY_MAX)
+	mesh_arrays[Mesh.ARRAY_VERTEX] = vertices
+	mesh_arrays[Mesh.ARRAY_NORMAL] = normals
+	mesh_arrays[Mesh.ARRAY_TEX_UV] = uvs
+	mesh_arrays[Mesh.ARRAY_INDEX] = indices
+	var canal_mesh := ArrayMesh.new()
+	canal_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, mesh_arrays)
+	if canal_mesh.get_surface_count() < 1:
+		push_error("Canal water mesh build failed: segments=%d vertices=%d indices=%d" % [segment_count, vertices.size(), indices.size()])
+		return
+	var water := MeshInstance3D.new()
+	water.name = "CanalWaterNetworkSurface"
+	water.mesh = canal_mesh
+	var water_material := ShaderMaterial.new()
+	water_material.shader = preload("res://shaders/canal_water.gdshader")
+	water_material.set_shader_parameter("deep_water", Color(0.012, 0.075, 0.105, 1.0))
+	water_material.set_shader_parameter("mid_water", Color(0.025, 0.16, 0.19, 1.0))
+	water_material.set_shader_parameter("shallow_water", Color(0.055, 0.25, 0.27, 1.0))
+	water_material.set_shader_parameter("wave_height", 0.035)
+	water_material.set_shader_parameter("wave_strength", 0.35)
+	water_material.set_shader_parameter("wave_speed", 0.28)
+	water.material_override = water_material
+	water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	city_items.add_child(water)
+	print("CANAL_WATER_MESH_BUILT segments=", segment_count, " vertices=", vertices.size(), " indices=", indices.size(), " surfaces=", canal_mesh.get_surface_count())
 
 func _build_bridge(root: Node3D) -> void:
 	# User-approved PBR highway bridge model; the shared road surface remains
@@ -4247,8 +4322,7 @@ func _update_traffic(delta: float) -> void:
 				var other_from: Vector3 = road_network[other_current]
 				var other_to: Vector3 = road_network[other_next]
 				other_direction = (other_to - other_from).normalized()
-			var same_flow := direction.dot(other_direction) > 0.72
-			# Opposing lanes must not brake one another: only apply headway to
+			var same_flow := direction.dot(other_direction) > 0.72			# Opposing lanes must not brake one another: only apply headway to
 			# vehicles travelling in the same direction and occupying the same lane.
 			if same_flow and forward_gap > 0.0 and forward_gap < safe_gap and lateral_gap < 1.45:
 				speed = 0.0
