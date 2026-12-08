@@ -18,6 +18,7 @@ var _database: Node
 var _syncing := false
 var _processed := 0
 var _active_operation: Dictionary = {}
+var _retry_timer: Timer
 
 func _ready() -> void:
 	_database = get_node_or_null("/root/CityDatabase")
@@ -25,6 +26,10 @@ func _ready() -> void:
 	_request.timeout = 25.0
 	add_child(_request)
 	_request.request_completed.connect(_on_request_completed)
+	_retry_timer = Timer.new()
+	_retry_timer.one_shot = true
+	add_child(_retry_timer)
+	_retry_timer.timeout.connect(sync_pending)
 	_load_config()
 
 func configure(url: String, public_anon_key: String, user_access_token: String, persist := true) -> Dictionary:
@@ -46,6 +51,8 @@ func configure(url: String, public_anon_key: String, user_access_token: String, 
 		var save_error := config.save(CONFIG_PATH)
 		if save_error != OK:
 			return {"ok": false, "error": "Could not save cloud configuration: " + error_string(save_error)}
+	if is_inside_tree():
+		sync_pending()
 	return {"ok": true}
 
 func clear_session() -> void:
@@ -61,6 +68,8 @@ func is_configured() -> bool:
 func sync_pending() -> void:
 	if _syncing or not is_configured() or _database == null or not bool(_database.get("available")):
 		return
+	if _retry_timer != null and not _retry_timer.is_stopped():
+		_retry_timer.stop()
 	_syncing = true
 	_processed = 0
 	_send_next()
@@ -100,6 +109,7 @@ func _send_next() -> void:
 		_database.call("increment_attempt", str(_active_operation.get("operation_id", "")))
 		_syncing = false
 		sync_error.emit("Could not start cloud sync request: " + error_string(error))
+		_schedule_retry()
 
 func _on_request_completed(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 	if not _syncing:
@@ -143,6 +153,14 @@ func _retry_later(message: String) -> void:
 		_database.call("increment_attempt", str(_active_operation.get("operation_id", "")))
 	_syncing = false
 	sync_error.emit(message)
+	_schedule_retry()
+
+func _schedule_retry() -> void:
+	if _retry_timer == null or not is_configured():
+		return
+	var attempts := int(_active_operation.get("attempts", 0)) + 1
+	_retry_timer.wait_time = minf(300.0, 5.0 * pow(2.0, minf(float(attempts), 6.0)))
+	_retry_timer.start()
 
 func _load_config() -> void:
 	var config := ConfigFile.new()
