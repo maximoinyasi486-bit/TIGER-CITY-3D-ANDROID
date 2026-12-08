@@ -15,7 +15,7 @@ func _check(condition: bool, message: String) -> void:
 
 func _run() -> void:
 	for suffix in ["", "-wal", "-shm"]:
-		var path := TEST_DB + suffix
+		var path: String = TEST_DB + str(suffix)
 		if FileAccess.file_exists(path):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 	var store := CityDatabase.new()
