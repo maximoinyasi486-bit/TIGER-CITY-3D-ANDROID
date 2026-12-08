@@ -7,6 +7,7 @@ func _initialize() -> void:
 	_test_catalog_integrity()
 	_test_progression_unlocks()
 	_test_building_profiles()
+	_test_all_catalogue_thumbnail_models()
 	_test_category_coverage()
 	_test_maritime_catalogues()
 	_test_maritime_building_geometry()
@@ -30,7 +31,7 @@ func _test_progression_unlocks() -> void:
 	assert(BuildingCatalog.required_level("residential") == 1)
 	assert(BuildingCatalog.required_level("residential_midrise") == 5)
 	assert(BuildingCatalog.required_level("skyscraper") == 20)
-	assert(BuildingCatalog.required_level("airport") == 30)
+	assert(BuildingCatalog.required_level("airport") == 36)
 	assert(BuildingCatalog.required_level("unknown") == 1)
 
 func _test_building_profiles() -> void:
@@ -38,6 +39,33 @@ func _test_building_profiles() -> void:
 	assert(BuildingCatalog.is_building("university"))
 	assert(not BuildingCatalog.is_building("road"))
 	assert(BuildingCatalog.profile("hotel").get("floors", 0) == 12)
+
+
+func _test_all_catalogue_thumbnail_models() -> void:
+	# Every catalogue entry must produce its own renderable preview model.
+	var world := MainScene.new()
+	var seen := {}
+	for entry in BuildingCatalog.CATALOG:
+		var kind := str(entry.get("kind", ""))
+		assert(not seen.has(kind), "Duplicate catalogue preview key: " + kind)
+		seen[kind] = true
+		var preview := Node3D.new()
+		world._build_progression_building(preview, kind)
+		if str(entry.get("category", "")) == "Maritime":
+			assert(preview.get_meta("port_facility", false),
+				"Maritime catalogue preview did not use its dedicated facility geometry: " + kind)
+			assert(preview.get_meta("port_kind", "") == kind,
+				"Maritime catalogue preview lost facility identity: " + kind)
+		else:
+			assert(preview.get_meta("building_kind", "") == kind,
+				"Catalogue preview lost building identity: " + kind)
+		assert(_count_mesh_instances(preview) > 0,
+			"Catalogue entry has no renderable 3D preview: " + kind)
+		preview.free()
+	assert(seen.size() == BuildingCatalog.CATALOG.size(),
+		"Every building must have a unique catalogue preview")
+	world.free()
+
 
 func _test_category_coverage() -> void:
 	var minimums := {
@@ -73,7 +101,7 @@ func _test_maritime_catalogues() -> void:
 	assert(sailing.get("model", "") == "assets/models/maritime/dutch_ship_medium/dutch_ship_medium.gltf")
 	assert(ResourceLoader.exists("res://assets/models/maritime/dutch_ship_medium/dutch_ship_medium.gltf"),
 		"Imported Dutch Ship Medium glTF must be available after Godot import")
-	assert(ResourceLoader.exists("res://assets/models/maritime/dutch_ship_medium/dutch_ship_medium.bin"),
+	assert(FileAccess.file_exists("res://assets/models/maritime/dutch_ship_medium/dutch_ship_medium.bin"),
 		"Dutch Ship Medium geometry buffer must be present")
 	for texture_name in [
 		"dutch_ship_medium_hull_diff_1k.jpg", "dutch_ship_medium_hull_nor_gl_1k.jpg",

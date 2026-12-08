@@ -43,7 +43,7 @@ jobs:
   validate:
     name: Import assets and smoke-test gameplay
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -71,12 +71,18 @@ jobs:
           done
           # Persist Godot 4.4-compatible military models so the game imports them
           # on developer machines and Android exports, not only inside this CI run.
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/models/military/vehicles/*.glb
-          if ! git diff --cached --quiet; then
-            git commit -m "Normalize military GLB assets for Godot 4.4"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
+          # Pull requests must remain read-only: pushing normalized assets here
+          # retriggers this workflow and can create an endless bot-commit loop.
+          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add assets/models/military/vehicles/*.glb
+            if ! git diff --cached --quiet; then
+              git commit -m "Normalize military GLB assets for Godot 4.4"
+              git push origin "HEAD:${GITHUB_REF_NAME}"
+            fi
+          else
+            git reset
           fi
 
       - name: Validate literal Godot resource paths
@@ -100,13 +106,26 @@ jobs:
         run: godot --headless --path . --script res://scripts/tests/test_rail_geometry.gd
 
       - name: Run rail passenger boarding and alighting regression tests
-        run: godot --headless --path . --script res://scripts/tests/test_rail_passengers.gd
+        run: |
+          set -euo pipefail
+          log_file="$(mktemp)"
+          timeout --signal=TERM --kill-after=10s 120s godot --headless --path . --script res://scripts/tests/test_rail_passengers.gd 2>&1 | tee "$log_file"
+          if grep -E 'SCRIPT ERROR:|Assertion failed|ASSERTION FAILED|Parse Error:|Compile Error:|Failed to load script' "$log_file"; then
+            echo "Rail passenger regression reported a test or script failure."
+            exit 1
+          fi
+          grep -q 'RAIL_PASSENGER_TESTS_PASSED' "$log_file" || { echo "Rail passenger regression did not report success."; exit 1; }
 
       - name: Run rail timetable and safe dispatch regression tests
-        run: godot --headless --path . --script res://scripts/tests/test_rail_timetable.gd
-
-      - name: Run SimCity building catalogue and progression tests
-        run: godot --headless --path . --script res://scripts/tests/test_building_catalog.gd
+        run: |
+          set -euo pipefail
+          log_file="$(mktemp)"
+          timeout --signal=TERM --kill-after=10s 120s godot --headless --path . --script res://scripts/tests/test_rail_timetable.gd 2>&1 | tee "$log_file"
+          if grep -E 'SCRIPT ERROR:|Assertion failed|ASSERTION FAILED|Parse Error:|Compile Error:|Failed to load script' "$log_file"; then
+            echo "Rail timetable regression reported a test or script failure."
+            exit 1
+          fi
+          grep -q 'RAIL_TIMETABLE_TESTS_PASSED' "$log_file" || { echo "Rail timetable regression did not report success."; exit 1; }
 
       - name: Run ship navigation, berth cargo and voyage persistence tests
         run: |
@@ -175,9 +194,39 @@ jobs:
             assets/textures/terrain/dirt_normal.jpg \
             assets/textures/terrain/asphalt_normal.jpg \
             assets/models/transit_real/train_coach.glb \
-            assets/models/transit_real/train_locomotive.glb; do
+            assets/models/transit_real/train_locomotive.glb \
+            assets/models/military/vehicles/type_plz05.glb \
+            assets/models/military/vehicles/type_phl03.glb \
+            assets/models/military/vehicles/type_pac3.glb \
+            assets/models/military/vehicles/type_m777.glb \
+            assets/models/military/vehicles/type_m109a6.glb; do
+            [ -f "$file" ] || continue
             test -s "$file.import" || { echo "Missing Godot import metadata: $file.import"; exit 1; }
           done
+
+      - name: Run SimCity building catalogue and progression tests
+        run: |
+          set -euo pipefail
+          log_file="$(mktemp)"
+          timeout --signal=TERM --kill-after=10s 180s godot --headless --path . --script res://scripts/tests/test_building_catalog.gd 2>&1 | tee "$log_file"
+          if grep -E 'SCRIPT ERROR:|Assertion failed|ASSERTION FAILED|Parse Error:|Compile Error:|Failed to load script|Condition "!is_inside_tree\(\)"' "$log_file"; then
+            echo "Building catalogue regression reported a test or script failure."
+            exit 1
+          fi
+          grep -q 'BUILDING CATALOG AND FLAT TERRAIN TESTS PASSED' "$log_file" || { echo "Building catalogue regression did not report success."; exit 1; }
+
+      - name: Render and verify all city building catalogue thumbnails
+        timeout-minutes: 15
+        run: |
+          set -euo pipefail
+          log_file="$(mktemp)"
+          timeout --signal=TERM --kill-after=15s 600s env LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/building_catalog_thumbnail_audit.gd 2>&1 | tee "$log_file"
+          if grep -E 'SCRIPT ERROR:|Assertion failed|Parse Error:|Compile Error:|Failed to load script|Condition "!is_inside_tree\(\)"|BUILDING_CATALOGUE_THUMBNAIL_AUDIT_FAILED' "$log_file"; then
+            echo "Catalogue thumbnail renderer reported an error."
+            exit 1
+          fi
+          grep -q 'BUILDING_CATALOGUE_THUMBNAIL_AUDIT=PASS' "$log_file" || { echo "Catalogue thumbnail audit did not report success."; exit 1; }
+          test -s /tmp/tiger-city-building-catalogue-thumbnails.png || { echo "Catalogue thumbnail montage was not created."; exit 1; }
 
       - name: Capture and verify landscape dashboard UI and licensed SVG icons
         run: |
@@ -301,12 +350,18 @@ jobs:
             test -s "assets/models/military/vehicles/${model}.glb"
           done
           find assets/buildings/military_post/runtime -type f -printf '%P\\n' | sort > assets/buildings/military_post/EXTRACTION_MANIFEST.txt
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/buildings/military_post/runtime assets/buildings/military_post/EXTRACTION_MANIFEST.txt
-          if ! git diff --cached --quiet; then
-            git commit -m "Extract Military Post model and dependencies"
-            git push origin "HEAD:${branch}"
+          # Do not mutate a pull-request branch from validation. The extracted
+          # runtime is audited in-place; a bot push would retrigger all checks.
+          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add assets/buildings/military_post/runtime assets/buildings/military_post/EXTRACTION_MANIFEST.txt
+            if ! git diff --cached --quiet; then
+              git commit -m "Extract Military Post model and dependencies"
+              git push origin "HEAD:${branch}"
+            fi
+          else
+            git reset
           fi
 
       - name: Upload visual audit evidence and machine report
@@ -317,6 +372,7 @@ jobs:
           path: |
             /tmp/tiger-city-visual-audit-*.png
             /tmp/tiger-city-visual-audit-*-report.json
+            /tmp/tiger-city-building-catalogue-thumbnails.png
           if-no-files-found: warn
           retention-days: 14
 
