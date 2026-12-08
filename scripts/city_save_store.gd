@@ -23,10 +23,15 @@ static func _migrate_json_to_sqlite(payload: Dictionary) -> void:
 	if database == null:
 		return
 	var existing: Dictionary = database.call("load_city")
-	if bool(existing.get("not_found", false)):
+	# JSON is written first by the established atomic-save path. If a crash happened
+	# between JSON finalization and SQLite commit, repair SQLite from that newer JSON.
+	var needs_migration := bool(existing.get("not_found", false))
+	if bool(existing.get("ok", false)):
+		needs_migration = existing.get("data", {}) != payload
+	if needs_migration:
 		var result: Dictionary = database.call("save_city", payload, int(payload.get("version", 0)))
 		if not bool(result.get("ok", false)):
-			push_warning("Could not migrate legacy city save to SQLite: " + str(result.get("error", "")))
+			push_warning("Could not migrate/reconcile legacy city save to SQLite: " + str(result.get("error", "")))
 
 static func _read_valid(path: String) -> Dictionary:
 	if not FileAccess.file_exists(path):
