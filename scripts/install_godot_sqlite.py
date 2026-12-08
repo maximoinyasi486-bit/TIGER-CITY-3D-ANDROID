@@ -15,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DEST = ROOT / "addons" / "godot-sqlite"
-URL = "https://github.com/2shady4u/godot-sqlite/releases/download/v4.5/bin.zip"
+URL = "https://github.com/2shady4u/godot-sqlite/releases/download/v4.5/demo.zip"
 
 
 def main() -> int:
@@ -41,6 +41,13 @@ def main() -> int:
             raise RuntimeError("Pinned SQLite addon manifest does not declare Android arm64 support")
         if "linux.x86_64" not in manifest_text:
             raise RuntimeError("Pinned SQLite addon manifest does not declare Linux x86_64 support")
+        required_libraries = [
+            "bin/libgdsqlite.android.template_release.arm64.so",
+            "bin/libgdsqlite.linux.template_debug.x86_64.so",
+        ]
+        missing = [name for name in required_libraries if not (addon_source / name).is_file()]
+        if missing:
+            raise RuntimeError("SQLite addon archive is missing required native libraries: " + ", ".join(missing))
 
         if DEST.exists():
             shutil.rmtree(DEST)
