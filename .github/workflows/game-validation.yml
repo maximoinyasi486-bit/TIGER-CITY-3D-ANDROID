@@ -121,7 +121,7 @@ jobs:
           start=$(date +%s)
           set +e
           timeout --signal=INT --kill-after=120s 120m \
-            godot --headless --editor --import --path . --verbose 2>&1 | tee /tmp/tiger-city-import.log
+            godot --headless --editor --import --quit --path . --verbose 2>&1 | tee /tmp/tiger-city-import.log
           status=${PIPESTATUS[0]}
           set -e
           elapsed=$(( $(date +%s) - start ))
@@ -209,7 +209,7 @@ jobs:
         run: |
           set -o pipefail
           /usr/bin/time -f 'GROUP_IMPORT_ELAPSED_SECONDS=%e\nGROUP_IMPORT_MAX_RSS_KB=%M' -o "/tmp/${TARGET_GROUP}-time.txt" \
-            godot --headless --editor --import --path . --verbose 2>&1 | tee "/tmp/${TARGET_GROUP}-import.log"
+            godot --headless --editor --import --quit --path . --verbose 2>&1 | tee "/tmp/${TARGET_GROUP}-import.log"
           cat "/tmp/${TARGET_GROUP}-time.txt"
 
       - name: Upload isolated import trace
@@ -308,7 +308,7 @@ jobs:
           EOF
           start=$(date +%s)
           set +e
-          timeout --signal=INT --kill-after=30s 30m godot --headless --editor --import --path "$profile" --verbose > "$RUNNER_TEMP/import-${{ matrix.group }}.log" 2>&1
+          timeout --signal=INT --kill-after=30s 30m godot --headless --editor --import --quit --path "$profile" --verbose > "$RUNNER_TEMP/import-${{ matrix.group }}.log" 2>&1
           status=$?
           set -e
           elapsed=$(( $(date +%s) - start ))
@@ -369,7 +369,7 @@ jobs:
           EOF
           start=$(date +%s)
           set +e
-          timeout --signal=INT --kill-after=30s 12m godot --headless --editor --import --path "$profile" --verbose > "$RUNNER_TEMP/coastal-$SUBGROUP.log" 2>&1
+          timeout --signal=INT --kill-after=30s 12m godot --headless --editor --import --quit --path "$profile" --verbose > "$RUNNER_TEMP/coastal-$SUBGROUP.log" 2>&1
           status=$?
           set -e
           elapsed=$(( $(date +%s) - start ))
@@ -441,7 +441,7 @@ jobs:
           EOF
           start=$(date +%s)
           set +e
-          timeout --signal=INT --kill-after=30s 12m godot --headless --editor --import --path "$profile" --verbose > "$RUNNER_TEMP/coastal-subgroup.log" 2>&1
+          timeout --signal=INT --kill-after=30s 12m godot --headless --editor --import --quit --path "$profile" --verbose > "$RUNNER_TEMP/coastal-subgroup.log" 2>&1
           status=$?
           set -e
           elapsed=$(( $(date +%s) - start ))
