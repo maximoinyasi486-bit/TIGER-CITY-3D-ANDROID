@@ -178,6 +178,11 @@ func resolve_conflict(conflict_id: String, chosen_payload: Dictionary, save_vers
 	if not resolved_ok or not _query("COMMIT;"):
 		_query("ROLLBACK;")
 		return {"ok": false, "error": _db_error()}
+	var loop := Engine.get_main_loop()
+	if loop is SceneTree:
+		var cloud_sync := loop.root.get_node_or_null("CityCloudSync")
+		if cloud_sync != null and bool(cloud_sync.call("is_configured")):
+			cloud_sync.call("sync_pending")
 	return {"ok": true, "operation_id": operation_id, "base_cloud_version": remote_version}
 
 func increment_attempt(operation_id: String) -> void:
