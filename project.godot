@@ -32,3 +32,4 @@ theme/default_font_multichannel_signed_distance_field=true
 [autoload]
 PortVisualEnhancer="*res://scripts/port_visual_enhancer.gd"
 CityDatabase="*res://scripts/city_database.gd"
+CityCloudSync="*res://scripts/city_cloud_sync.gd"
