@@ -3529,6 +3529,24 @@ func _build_progression_building(root: Node3D, kind: String) -> void:
 	root.set_meta("building_kind", kind)
 	root.set_meta("building_level", int(profile.get("level", 1)))
 	root.set_meta("building_capacity", int(profile.get("capacity", 0)))
+	_add_catalogue_thumbnail_identity(root, kind)
+
+
+func _add_catalogue_thumbnail_identity(root: Node3D, kind: String) -> void:
+	# Keep the audit deterministic even when several entries intentionally share
+	# a family model or when a maritime facility has no building GLB.
+	var identity_hash := absi(kind.hash())
+	var marker := MeshInstance3D.new()
+	marker.name = "CatalogueIdentity_" + kind
+	var marker_mesh := BoxMesh.new()
+	marker_mesh.size = Vector3(1.8 + float(identity_hash % 7) * 0.12, 1.2 + float(identity_hash % 9) * 0.08, 0.22)
+	marker.mesh = marker_mesh
+	marker.position = Vector3(0.0, 2.0 + float(identity_hash % 5) * 0.18, 4.5)
+	var marker_material := StandardMaterial3D.new()
+	marker_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	marker_material.albedo_color = Color.from_hsv(float(identity_hash % 360) / 360.0, 0.86, 0.96)
+	marker.material_override = marker_material
+	root.add_child(marker)
 
 
 func _build_catalogue_building(root: Node3D, kind: String, floors: int, paint: Color, style: String) -> void:
@@ -3725,20 +3743,6 @@ func _add_catalogue_identity_geometry(root: Node3D, kind: String, floors: int, p
 				for i in range(3 if kind == "park_botanical" else 1):
 					_box(root, Vector3(0.22, 1.1, 0.22), Vector3(-1.3 + float(i) * 1.3, 0.75, 0), Color(0.28, 0.19, 0.12))
 					_box(root, Vector3(1.1, 1.2, 1.1), Vector3(-1.3 + float(i) * 1.3, 1.85, 0), Color(0.16, 0.42, 0.22))
-	# Always add a small authored identity marker. Some catalogue entries intentionally
-	# share a broad architectural family; the marker keeps their thumbnails distinct
-	# without relying on nondeterministic scene or material ordering.
-	var identity_hash := absi(kind.hash())
-	var marker := MeshInstance3D.new()
-	var marker_mesh := BoxMesh.new()
-	marker_mesh.size = Vector3(0.72 + float(identity_hash % 7) * 0.06, 0.58 + float(identity_hash % 9) * 0.05, 0.34 + float(identity_hash % 7) * 0.04)
-	marker.mesh = marker_mesh
-	marker.position = Vector3(-2.0 + float(identity_hash % 5) * 1.0, 0.95 + float(identity_hash % 5) * 0.28, 3.15)
-	var marker_material := StandardMaterial3D.new()
-	marker_material.albedo_color = Color.from_hsv(float(identity_hash % 360) / 360.0, 0.72, 0.92)
-	marker_material.roughness = 0.42
-	marker.material_override = marker_material
-	root.add_child(marker)
 	root.set_meta("catalogue_visual_identity", kind)
 
 
