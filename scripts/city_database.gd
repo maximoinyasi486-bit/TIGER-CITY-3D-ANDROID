@@ -102,7 +102,7 @@ func load_city(slot := "primary") -> Dictionary:
 func pending_operations(limit := 50) -> Array:
 	if not available:
 		return []
-	if not _query_with_bindings("SELECT operation_id,slot,payload,base_cloud_version,created_at,attempts FROM sync_outbox ORDER BY created_at ASC LIMIT ?;", [clampi(limit, 1, 500)]):
+	if not _query_with_bindings("SELECT operation_id,slot,payload,base_cloud_version,created_at,attempts FROM sync_outbox ORDER BY rowid ASC LIMIT ?;", [clampi(limit, 1, 500)]):
 		last_error = _db_error()
 		return []
 	return _db.get("query_result")
