@@ -55,7 +55,7 @@ func _run() -> void:
 		var resolution: Dictionary = store.resolve_conflict(str(conflicts[0].get("conflict_id", "")), remote_city, 6)
 		_check(bool(resolution.get("ok", false)), "explicit conflict resolution must be transactional")
 		_check(store.list_unresolved_conflicts().is_empty(), "resolved conflict must no longer appear unresolved")
-		_check(store.pending_operations().size() == 3, "resolved choice must be queued as a fresh idempotent operation")
+		_check(store.pending_operations().size() == 1, "conflict resolution must replace stale queued snapshots with one fresh operation")
 	store.shutdown()
 	store.free()
 	for suffix in ["", "-wal", "-shm"]:
