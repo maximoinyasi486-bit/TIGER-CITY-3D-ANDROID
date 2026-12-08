@@ -71,10 +71,15 @@ static func read_best(primary_path: String, backup_path: String) -> Dictionary:
 	if database != null:
 		var sqlite_result: Dictionary = database.call("load_city")
 		if bool(sqlite_result.get("ok", false)):
-			return {"ok": true, "data": sqlite_result.get("data", {}), "source": "sqlite", "recovered": true}
+			var recovered_payload: Dictionary = sqlite_result.get("data", {})
+			var temp_path := primary_path.get_basename() + ".tmp"
+			var restore_result := write_atomic(recovered_payload, primary_path, temp_path, backup_path, false)
+			if not bool(restore_result.get("ok", false)):
+				push_warning("SQLite recovered the city, but JSON recovery files could not be rebuilt: " + str(restore_result.get("error", "")))
+			return {"ok": true, "data": recovered_payload, "source": "sqlite", "recovered": true}
 	return {"ok": false, "data": {}, "source": "", "recovered": false}
 
-static func write_atomic(payload: Dictionary, primary_path: String, temp_path: String, backup_path: String) -> Dictionary:
+static func write_atomic(payload: Dictionary, primary_path: String, temp_path: String, backup_path: String, mirror_sqlite := true) -> Dictionary:
 	if not payload.has("items") or typeof(payload.get("items")) != TYPE_ARRAY:
 		return {"ok": false, "error": "refusing to write invalid city payload"}
 	var file := FileAccess.open(temp_path, FileAccess.WRITE)
@@ -135,7 +140,7 @@ static func write_atomic(payload: Dictionary, primary_path: String, temp_path: S
 	# can never destroy or invalidate the established JSON recovery path.
 	var sqlite_result := {"ok": false, "error": "SQLite autoload unavailable"}
 	var database: Node = null
-	if primary_path == "user://tiger_city_save.json":
+	if mirror_sqlite and primary_path == "user://tiger_city_save.json":
 		database = _ensure_sqlite()
 	if database != null:
 		sqlite_result = database.call("save_city", payload, int(payload.get("version", 0)))
