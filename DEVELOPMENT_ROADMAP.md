@@ -156,3 +156,21 @@ Deliver a stable, polished Android-first 3D city builder with deep construction,
 - Added demand indicators for residential/commercial/industrial and average land-value calculation affected by road access, parks, utility/service scores and nearby industrial buildings.
 - Added plot map modes for power, water, health and transit proximity. The current overlay is a distance-based planning aid and is not a claim of fully simulated service-network reach.
 - Pending validation. Next: real network-connected service coverage, safe building relocation, and career progression that starts with a small empty/locked land parcel and unlocks new plots/building families through Tigress tasks.
+
+
+## M7 — SQLite and Supabase offline-first persistence (2026-12-08 — implementation pending CI and live cloud verification)
+
+- [x] Pin a Godot-SQLite release compatible with Godot 4.4.1 and Android arm64; bootstrap the addon in CI rather than committing opaque native binaries.
+- [x] Add versioned SQLite schema, transactions, WAL/FULL durability, local city save table and durable sync outbox.
+- [x] Keep JSON v6 primary/backup as the migration and rollback path; migrate/reconcile validated production saves without deleting either JSON generation.
+- [x] Add idempotent sync operation IDs, per-player Supabase RLS, optimistic version conflict detection, preserved local/remote conflict snapshots and explicit resolution API.
+- [x] Add authenticated Supabase RPC client with HTTPS validation, service-role rejection, password sign-in and refresh-token rotation.
+- [x] Add cloud backup history by archiving each previous city version in the same cloud sync transaction.
+- [x] Add local SQLite and Supabase client regression scripts and CI steps.
+- [ ] Pass full Godot 4.4.1 validation on the latest branch head; inspect and fix any parser/runtime/test failures.
+- [ ] Pass Android debug APK export with the native SQLite extension included; install and test on a physical Android arm64 device.
+- [ ] Add a player-facing Cloud Save/Sign-in/Conflict Resolution UI and visible local/cloud/pending/backup status.
+- [ ] Configure a real Supabase project and perform authenticated end-to-end sync, retry, cloud-backup and conflict tests.
+- [ ] Review the finished PR and merge only after all required validation gates pass.
+
+**Safety boundary:** this feature is isolated on `feature/sqlite-cloud-offline-sync`. No existing JSON save or backup is deleted. No secrets are committed. Cloud integration is not considered live until a real Supabase project and authenticated end-to-end test succeed.
