@@ -186,6 +186,15 @@ jobs:
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/dashboard_ui_visual_audit.gd 2>&1 | tee "$log_file"
           grep -q 'DASHBOARD_UI_AUDIT_PASS' "$log_file" || { echo "Dashboard UI visual audit did not report success."; exit 1; }
 
+      - name: Upload approved dashboard screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tiger-city-approved-dashboard-screenshot
+          path: /tmp/tiger-city-visual-audit-dashboard-ui.png
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Launch gameplay smoke test
         run: |
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --quit-after 5
