@@ -41,7 +41,12 @@ func _run_tests() -> void:
 	var loop_path := RoadRouter.find_path(loop, "0:0", "2:1")
 	_expect(loop_path.size() == 4 and loop_path[0] == "0:0" and loop_path[-1] == "2:1", "loop should return a shortest connected route")
 
+	var connected_tee := _graph(["0:0", "1:0", "2:0", "1:1", "1:-1"])
+	_expect(RoadRouter.is_fully_connected(connected_tee), "all branches of a connected junction must be in one road component")
 	var split := _graph(["0:0", "1:0", "2:0", "8:8", "9:8"])
+	_expect(not RoadRouter.is_fully_connected(split), "disconnected road islands must be detected")
+	_expect(RoadRouter.connected_components(split).size() == 2, "disconnected graph should report both road components")
+	_expect(RoadRouter.is_fully_connected({}), "empty graph is valid during city initialization")
 	_expect(RoadRouter.find_path(split, "0:0", "9:8").is_empty(), "disconnected destination should return an empty path")
 
 	var changing := _graph(["0:0", "1:0", "2:0", "1:1"])

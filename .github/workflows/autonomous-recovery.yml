@@ -96,4 +96,5 @@ jobs:
                 summary.addList(job.failed_steps.length ? job.failed_steps : ['No failed step detail returned']);
               }
             }
-            await summary.addText('Checkpoint status: ' + checkpoint.status).write();
+            summary.addRaw('Checkpoint status: ' + checkpoint.status).addEOL();
+            await summary.write();

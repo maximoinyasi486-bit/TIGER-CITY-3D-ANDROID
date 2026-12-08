@@ -21,6 +21,37 @@ static func _neighbors(graph: Dictionary, key: String) -> Array[String]:
 	return result
 
 
+static func connected_components(graph: Dictionary) -> Array[Array]:
+	var components: Array[Array] = []
+	var visited: Dictionary = {}
+	var keys: Array = graph.keys()
+	keys.sort()
+	for raw_key in keys:
+		var start_key := str(raw_key)
+		if visited.has(start_key):
+			continue
+		var component: Array[String] = []
+		var frontier: Array[String] = [start_key]
+		visited[start_key] = true
+		var head := 0
+		while head < frontier.size():
+			var current := frontier[head]
+			head += 1
+			component.append(current)
+			for neighbor in _neighbors(graph, current):
+				if visited.has(neighbor):
+					continue
+				visited[neighbor] = true
+				frontier.append(neighbor)
+		component.sort()
+		components.append(component)
+	return components
+
+
+static func is_fully_connected(graph: Dictionary) -> bool:
+	return graph.is_empty() or connected_components(graph).size() == 1
+
+
 static func find_path(graph: Dictionary, start_key: String, destination_key: String, blocked_first_key: String = "") -> Array[String]:
 	var empty_path: Array[String] = []
 	if not graph.has(start_key) or not graph.has(destination_key):

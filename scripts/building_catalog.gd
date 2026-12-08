@@ -69,7 +69,14 @@ const CATALOG := [
 	{"kind":"waste","name":"Waste collection depot","category":"Utilities","level":1,"cost":2800,"floors":2,"style":"civic","color":Color(0.48,0.56,0.42)},
 	{"kind":"utilities_recycling","name":"Recycling centre","category":"Utilities","level":8,"cost":4600,"floors":2,"style":"civic","color":Color(0.30,0.56,0.40)},
 	{"kind":"utilities_landfill","name":"Sanitary landfill","category":"Utilities","level":13,"cost":6800,"floors":1,"style":"civic","color":Color(0.46,0.43,0.34)},
-	{"kind":"utilities_incinerator","name":"Waste-to-energy plant","category":"Utilities","level":21,"cost":13600,"floors":4,"style":"factory","color":Color(0.48,0.52,0.50)}
+	{"kind":"utilities_incinerator","name":"Waste-to-energy plant","category":"Utilities","level":21,"cost":13600,"floors":4,"style":"factory","color":Color(0.48,0.52,0.50)},
+	{"kind":"port_container_terminal","name":"Container terminal","category":"Maritime","level":8,"cost":18000,"floors":2,"style":"civic","color":Color(0.38,0.48,0.54),"capacity":90},
+	{"kind":"port_passenger_terminal","name":"Passenger ferry terminal","category":"Maritime","level":5,"cost":12500,"floors":2,"style":"civic","color":Color(0.48,0.62,0.68),"capacity":160},
+	{"kind":"port_shipyard","name":"Shipyard and dry dock","category":"Maritime","level":18,"cost":28000,"floors":3,"style":"factory","color":Color(0.42,0.48,0.52),"capacity":120},
+	{"kind":"port_customs","name":"Port customs house","category":"Maritime","level":10,"cost":9800,"floors":3,"style":"civic","color":Color(0.62,0.58,0.48),"capacity":70},
+	{"kind":"port_lighthouse","name":"Coastal lighthouse","category":"Maritime","level":6,"cost":7200,"floors":5,"style":"civic","color":Color(0.82,0.82,0.72),"capacity":0},
+	{"kind":"port_fish_market","name":"Fish market and cold store","category":"Maritime","level":4,"cost":8500,"floors":2,"style":"factory","color":Color(0.48,0.58,0.62),"capacity":55},
+	{"kind":"port_coast_guard","name":"Coast guard station","category":"Maritime","level":12,"cost":14500,"floors":3,"style":"civic","color":Color(0.32,0.48,0.58),"capacity":45}
 ]
 
 static func get_entry(kind: String) -> Dictionary:

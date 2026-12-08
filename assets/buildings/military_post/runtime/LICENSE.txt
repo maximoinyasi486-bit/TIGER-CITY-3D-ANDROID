@@ -1,0 +1,12 @@
+Military Post asset pack — provenance note
+
+The source listing by Oxygen identifies this asset pack as licensed under Creative Commons Zero v1.0 Universal (CC0).
+
+Source page:
+https://oxygen3d.itch.io/game-ready-military-base-asset-pack
+
+License information:
+https://itch.io/game-assets/assets-cc0
+https://creativecommons.org/publicdomain/zero/1.0/
+
+This file preserves the published license reference. The creator/source page remains the authoritative record for the asset listing and its terms.

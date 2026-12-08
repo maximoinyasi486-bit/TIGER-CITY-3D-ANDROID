@@ -1,15 +1,17 @@
 extends SceneTree
 const BuildingCatalog = preload("res://scripts/building_catalog.gd")
-const MountainBuildingPlots = preload("res://scripts/mountain_building_plots.gd")
+const ShipCatalog = preload("res://scripts/ship_catalog.gd")
+const MainScene = preload("res://scripts/main.gd")
 
 func _initialize() -> void:
 	_test_catalog_integrity()
 	_test_progression_unlocks()
 	_test_building_profiles()
 	_test_category_coverage()
-	_test_mountain_buildings()
-	_test_mountain_plot_layout()
-	print("BUILDING CATALOG TESTS PASSED")
+	_test_maritime_catalogues()
+	_test_maritime_building_geometry()
+	_test_flat_terrain_across_world()
+	print("BUILDING CATALOG AND FLAT TERRAIN TESTS PASSED")
 	quit()
 
 func _test_catalog_integrity() -> void:
@@ -52,21 +54,63 @@ func _test_category_coverage() -> void:
 		assert(BuildingCatalog.entries_for_category(category).size() >= int(minimums[category]), "Not enough entries in " + category)
 	assert(BuildingCatalog.CATALOG.size() >= 68, "Catalogue must contain broad SimCity-style variety")
 
-func _test_mountain_plot_layout() -> void:
-	var points := MountainBuildingPlots.candidate_points(4.0)
-	assert(points.size() == 24, "Mountain district should expose 24 deterministic candidate pads")
-	var keys := {}
-	for point in points:
-		var radius := Vector2(point.x, point.z).length()
-		assert(radius >= 64.0 and radius <= 96.0, "Mountain pad must remain inside the prepared hillside district")
-		var key := MountainBuildingPlots.cell_key(point, 4.0)
-		assert(not keys.has(key), "Mountain pad cells must be unique")
-		keys[key] = true
-	assert(MountainBuildingPlots.candidate_points(4.0) == points, "Mountain pad layout must be deterministic")
+func _test_maritime_catalogues() -> void:
+	assert(BuildingCatalog.entries_for_category("Maritime").size() >= 7,
+		"Maritime building catalogue must include port facilities")
+	var vessels := ShipCatalog.entries()
+	assert(vessels.size() >= 8, "Ship catalogue must expose a range of vessel classes")
+	var seen := {}
+	for vessel in vessels:
+		var kind := str(vessel.get("kind", ""))
+		assert(not kind.is_empty() and not seen.has(kind), "Ship kinds must be unique")
+		seen[kind] = true
+		assert(not str(vessel.get("model", "")).is_empty(), "Every vessel needs an explicit model path")
+	assert(ShipCatalog.get_entry("ship_container").get("model", "") == "assets/models/maritime/cargo_ship.glb")
+	assert(ResourceLoader.exists("res://assets/models/maritime/cargo_ship.glb"),
+		"Container ship model must exist before it can be selected")
+	var sailing := ShipCatalog.get_entry("ship_sailing")
+	assert(not sailing.is_empty(), "Imported CC0 sailing vessel must be registered")
+	assert(sailing.get("model", "") == "assets/models/maritime/dutch_ship_medium/dutch_ship_medium.gltf")
+	assert(ResourceLoader.exists("res://assets/models/maritime/dutch_ship_medium/dutch_ship_medium.gltf"),
+		"Imported Dutch Ship Medium glTF must be available after Godot import")
+	assert(ResourceLoader.exists("res://assets/models/maritime/dutch_ship_medium/dutch_ship_medium.bin"),
+		"Dutch Ship Medium geometry buffer must be present")
+	for texture_name in [
+		"dutch_ship_medium_hull_diff_1k.jpg", "dutch_ship_medium_hull_nor_gl_1k.jpg",
+		"dutch_ship_medium_rigging_diff_1k.jpg", "dutch_ship_medium_sails_diff_1k.jpg"
+	]:
+		assert(ResourceLoader.exists("res://assets/models/maritime/dutch_ship_medium/textures/" + texture_name),
+			"Dutch Ship Medium PBR texture missing: " + texture_name)
 
-func _test_mountain_buildings() -> void:
-	assert(BuildingCatalog.is_mountain_building("residential_cottage"))
-	assert(BuildingCatalog.is_mountain_building("residential_villa"))
-	assert(BuildingCatalog.is_mountain_building("hotel"))
-	assert(BuildingCatalog.is_mountain_building("leisure_mountain_resort"))
-	assert(not BuildingCatalog.is_mountain_building("residential_highrise"))
+
+func _test_maritime_building_geometry() -> void:
+	var world := MainScene.new()
+	for entry in BuildingCatalog.entries_for_category("Maritime"):
+		var kind := str(entry.get("kind", ""))
+		var facility := Node3D.new()
+		world._build_progression_building(facility, kind)
+		assert(facility.get_meta("port_facility", false), "Maritime entry did not use its dedicated port builder: " + kind)
+		assert(facility.get_meta("port_kind", "") == kind, "Port identity metadata mismatch: " + kind)
+		assert(_count_mesh_instances(facility) >= 24, "Port facility needs detailed geometry: " + kind)
+		facility.free()
+	world.free()
+
+
+func _count_mesh_instances(node: Node) -> int:
+	var total := 1 if node is MeshInstance3D else 0
+	for child in node.get_children():
+		total += _count_mesh_instances(child)
+	return total
+
+
+func _test_flat_terrain_across_world() -> void:
+	var world := MainScene.new()
+	# Sample the full generated terrain extent, including distant map edges.
+	for x in [-540.0, -400.0, -200.0, -96.0, 0.0, 96.0, 200.0, 400.0, 540.0]:
+		for z in [-540.0, -400.0, -200.0, -96.0, 0.0, 96.0, 200.0, 400.0, 540.0]:
+			assert(is_equal_approx(world._terrain_height(x, z), -0.16),
+				"Terrain must remain level at (%s, %s)" % [x, z])
+			assert(is_zero_approx(world._terrain_slope(Vector3(x, 0.0, z))),
+				"Flat terrain must have zero grade at (%s, %s)" % [x, z])
+	assert(world.LAND_LIMIT == 200.0, "Buildable land boundary must remain inside the expanded flat world")
+	world.free()
