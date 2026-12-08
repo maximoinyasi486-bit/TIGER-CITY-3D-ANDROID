@@ -33,7 +33,10 @@ static func _migrate_json_to_sqlite(payload: Dictionary) -> void:
 		if not bool(result.get("ok", false)):
 			push_warning("Could not migrate/reconcile legacy city save to SQLite: " + str(result.get("error", "")))
 		else:
-			var cloud_sync := Engine.get_main_loop().root.get_node_or_null("CityCloudSync") if Engine.get_main_loop() is SceneTree else null
+			var loop := Engine.get_main_loop()
+			var cloud_sync: Node = null
+			if loop is SceneTree:
+				cloud_sync = loop.root.get_node_or_null("CityCloudSync")
 			if cloud_sync != null and bool(cloud_sync.call("is_configured")):
 				cloud_sync.call("sync_pending")
 
@@ -62,7 +65,9 @@ static func read_best(primary_path: String, backup_path: String) -> Dictionary:
 		if primary_path == "user://tiger_city_save.json" or backup_path == "user://tiger_city_save.json":
 			_migrate_json_to_sqlite(backup_data)
 		return {"ok": true, "data": backup_data, "source": backup_path, "recovered": true}
-	var database := _ensure_sqlite() if primary_path == "user://tiger_city_save.json" or backup_path == "user://tiger_city_save.json" else null
+	var database: Node = null
+	if primary_path == "user://tiger_city_save.json" or backup_path == "user://tiger_city_save.json":
+		database = _ensure_sqlite()
 	if database != null:
 		var sqlite_result: Dictionary = database.call("load_city")
 		if bool(sqlite_result.get("ok", false)):
@@ -129,10 +134,15 @@ static func write_atomic(payload: Dictionary, primary_path: String, temp_path: S
 	# SQLite is written only after the JSON save is safely finalized, so its failure
 	# can never destroy or invalidate the established JSON recovery path.
 	var sqlite_result := {"ok": false, "error": "SQLite autoload unavailable"}
-	var database := _ensure_sqlite() if primary_path == "user://tiger_city_save.json" else null
+	var database: Node = null
+	if primary_path == "user://tiger_city_save.json":
+		database = _ensure_sqlite()
 	if database != null:
 		sqlite_result = database.call("save_city", payload, int(payload.get("version", 0)))
-		var cloud_sync := Engine.get_main_loop().root.get_node_or_null("CityCloudSync") if Engine.get_main_loop() is SceneTree else null
+		var loop := Engine.get_main_loop()
+		var cloud_sync: Node = null
+		if loop is SceneTree:
+			cloud_sync = loop.root.get_node_or_null("CityCloudSync")
 		if cloud_sync != null and bool(cloud_sync.call("is_configured")):
 			cloud_sync.call("sync_pending")
 	return {
