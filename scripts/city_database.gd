@@ -154,7 +154,10 @@ func resolve_conflict(conflict_id: String, chosen_payload: Dictionary, save_vers
 	if not _query("BEGIN IMMEDIATE;"):
 		return {"ok": false, "error": _db_error()}
 	var encoded := JSON.stringify(chosen_payload)
-	var save_ok := _query_with_bindings(
+	# The chosen resolution is a complete city snapshot. Older queued snapshots for
+	# this slot are superseded and must not be replayed against the new cloud version.
+	var cleared_queue := _query_with_bindings("DELETE FROM sync_outbox WHERE slot=?;", [slot])
+	var save_ok := cleared_queue and _query_with_bindings(
 		"INSERT INTO city_saves(slot,payload,save_version,updated_at,cloud_version) VALUES(?,?,?,?,?) ON CONFLICT(slot) DO UPDATE SET payload=excluded.payload,save_version=excluded.save_version,updated_at=excluded.updated_at,cloud_version=excluded.cloud_version;",
 		[slot, encoded, save_version, timestamp, remote_version]
 	)
