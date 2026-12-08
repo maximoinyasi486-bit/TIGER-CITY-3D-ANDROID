@@ -6,8 +6,8 @@
   "last_verification_run_id": 46241225197,
   "last_verification_conclusion": "success",
   "pending_run_ids": [
-    48020813792,
-    48020813687
+    48021108422,
+    48021108389
   ],
   "retry_policy": {
     "max_attempts": 2,
@@ -15,9 +15,9 @@
   },
   "next_milestone": "sqlite-supabase-offline-first-persistence",
   "next_actions": [
-    "Inspect PR #57 gameplay validation run 48020813792 on current head 8a5e03e148b0849bd7c5e02db004604f9e593a3b; wait for terminal result, inspect Godot logs and fix any parser/runtime/database regression.",
+    "Inspect gameplay validation run 48021108422 on current PR #57 head 22392fd7898fcfa167e709293c19a957eee33bd6; confirm the lazy-init/test-path fix clears the earlier stalled city-save regression step, then inspect SQLite/cloud tests and remaining gameplay steps.",
     "Verify the Godot-SQLite v4.5 bootstrap, SQLite save/load, JSON migration/reconciliation, ordered offline outbox, idempotent conflict snapshots and explicit conflict resolution tests.",
-    "Inspect PR #57 Android export run 48020813687; verify Android arm64 GDExtension is packaged in the APK and rerun after any code change.",
+    "Inspect Android export run 48021108389; verify both Android debug and release SQLite arm64 native libraries are packaged, then run physical-device arm64 validation.",
     "Apply cloud/supabase/migrations/001_city_sync.sql to a real Supabase project, configure HTTPS project URL and public anon key, sign in with a real test account, and validate authenticated RPC sync, retries, cloud backups and conflicts.",
     "Implement player-facing cloud sign-in/status/backup/conflict-resolution UI after the core storage tests pass.",
     "Keep JSON v6 primary and backup intact. Do not merge to main until CI, Android export, and real cloud integration checks pass."
@@ -45,9 +45,10 @@
     "Current pending validation: gameplay run 48019894487 and Android export run 48019665262. Earlier save regression runs stalled before lazy SQLite initialization and test-path isolation were added; latest queued run must be observed to terminal completion.",
     "Cloud credentials/project are not present. The Supabase schema and client are implemented but live cloud sync, authenticated RPC, cloud backup and conflict behavior are not verified until a real Supabase project and player account are configured.",
     "Player-facing cloud settings/status and conflict resolution UI remain unfinished. No PR merge, APK release, or physical Android device test is claimed.",
-    "Draft PR #57 is open and unmerged. Current PR head at checkpoint time: 8a5e03e148b0849bd7c5e02db004604f9e593a3b. Pull-request gameplay validation 48020813792 and Android export 48020813687 are queued/pending."
+    "Draft PR #57 is open and unmerged. Current PR head at checkpoint time: 8a5e03e148b0849bd7c5e02db004604f9e593a3b. Pull-request gameplay validation 48020813792 and Android export 48020813687 are queued/pending.",
+    "Latest branch source head for PR #57: 22392fd7898fcfa167e709293c19a957eee33bd6. Latest gameplay validation 48021108422 and Android build 48021108389 are pending. The installer now verifies both Android debug and release arm64 SQLite libraries."
   ],
-  "pending_verification_sha": "8a5e03e148b0849bd7c5e02db004604f9e593a3b",
+  "pending_verification_sha": "22392fd7898fcfa167e709293c19a957eee33bd6",
   "last_verification_sha": "6323f7ffdd8eaba9f883d57bccdd0d644d9f38a8",
   "last_run_attempt": 1,
   "last_successful_verification": "2026-11-29T08:13:08.815Z",
@@ -64,5 +65,5 @@
   },
   "last_observed_at": "2026-11-29T07:30:08Z",
   "failed_jobs": [],
-  "last_implementation_sha": "8a5e03e148b0849bd7c5e02db004604f9e593a3b"
+  "last_implementation_sha": "22392fd7898fcfa167e709293c19a957eee33bd6"
 }
