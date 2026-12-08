@@ -43,7 +43,7 @@ jobs:
   validate:
     name: Import assets and smoke-test gameplay
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 120
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -84,6 +84,16 @@ jobs:
           else
             git reset
           fi
+
+      - name: Restore incremental Godot import cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            .godot/imported
+            .godot/editor
+          key: tiger-city-godot-import-${{ runner.os }}-4.4.1-${{ hashFiles('project.godot', '**/*.import', 'assets/**/*') }}
+          restore-keys: |
+            tiger-city-godot-import-${{ runner.os }}-4.4.1-
 
       - name: Validate literal Godot resource paths
         run: python scripts/validate_resource_paths.py
@@ -179,12 +189,19 @@ jobs:
           sudo apt-get install -y xvfb
 
       - name: Import project and validate scripts and GLB assets
+        timeout-minutes: 90
         run: |
+          set -euo pipefail
           godot --version
-          # Wait for Godot's complete import pass. --quit aborts the asynchronous
-          # editor filesystem scan and leaves JPG/GLB resources unavailable to
-          # the following runtime and visual-audit processes.
-          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --editor --path . --import
+          # Asset import is a data-processing task: run the editor headlessly so
+          # it does not depend on X11/Vulkan surface initialization. Visual QA
+          # below still uses Xvfb and the real compatibility renderer.
+          log_file="${RUNNER_TEMP}/godot-import.log"
+          if ! timeout --signal=TERM --kill-after=30s 5100s godot --headless --editor --path . --import --verbose 2>&1 | tee "$log_file"; then
+            status=$?
+            echo "Godot headless import failed or exceeded its 85-minute safety limit (status=$status)."
+            exit "$status"
+          fi
           # Fail early if the import pass did not create Godot sidecar metadata
           # for the runtime-critical source assets.
           for file in \
@@ -203,6 +220,15 @@ jobs:
             [ -f "$file" ] || continue
             test -s "$file.import" || { echo "Missing Godot import metadata: $file.import"; exit 1; }
           done
+
+      - name: Upload Godot import diagnostic log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tiger-city-godot-import-log
+          path: ${{ runner.temp }}/godot-import.log
+          if-no-files-found: warn
+          retention-days: 14
 
       - name: Run SimCity building catalogue and progression tests
         run: |
