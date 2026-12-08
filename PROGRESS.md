@@ -172,3 +172,20 @@ Active branch: `autonomous/production-roadmap`
 - Changed files: scripts/main.gd. Latest implementation commits: 9110b1d, 2865e4b, 430ef7c, 3d28040.
 - Pending: Godot parser/gameplay CI, screenshot audit, legacy save regression and Android aspect-ratio review. No merge or APK/device verification claimed.
 - Remaining planned scope: true utility/service network overlays, move-building mode, mission-gated land unlocking and fresh empty-map career start with progressive tutorial tasks.
+
+
+## 2026-12-08 — SQLite + Supabase offline-first save integration (implementation in progress; verification pending)
+
+- Created dedicated branch `feature/sqlite-cloud-offline-sync` from `main`; all changes remain isolated from `main`.
+- Added `scripts/city_database.gd`: SQLite schema/version setup, transactional city saves, durable sync outbox, idempotent operation IDs, pending-operation retrieval, cloud version acknowledgements, conflict snapshots and explicit conflict resolution.
+- Added `scripts/city_cloud_sync.gd`: HTTPS-only Supabase RPC transport, per-user password sign-in, persisted access/refresh session tokens, automatic token refresh, bounded exponential retry and conflict stop/preserve behavior. Service-role keys are rejected.
+- Integrated SQLite into `scripts/city_save_store.gd` only for the production save paths. Existing JSON v6 primary and `.bak` remain intact; validated JSON migrates/reconciles into SQLite, every successful JSON save is mirrored to SQLite, and SQLite can recover the production city if both JSON generations are unusable. JSON remains the first-write safety layer during rollout.
+- Added `cloud/supabase/migrations/001_city_sync.sql`: per-player RLS, idempotent sync RPC, optimistic version checks and versioned cloud save backup history.
+- Added `scripts/install_godot_sqlite.py` to fetch the upstream MIT Godot-SQLite v4.5 demo package built for Godot 4.4.1, validate its Linux x86_64 and Android arm64 libraries, and install it into ignored generated addon files. Added upstream MIT license notice.
+- Updated gameplay-validation and Android export workflows to bootstrap the pinned SQLite addon. Added SQLite and Supabase client regression tests.
+- Added `DATABASE_INTEGRATION.md` with setup, migration, security, conflict and verification notes. Updated `AGENTS.md` to record the owner's narrow Supabase save-sync authorization.
+- First two CI attempts exposed installer path/ABI checks that were incorrect; the package source and exact manifest keys were inspected and corrected. The addon bootstrap step subsequently completed successfully in workflow run `48018865321`. Full Godot save/database tests are still pending; earlier validation jobs stalled at the legacy save test before the lazy-init and test-path isolation corrections.
+- Latest gameplay validation run: [48019894487](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/48019894487), queued on `3af914d02def3bf4ea8206a635eb28a969ed3e36`. Android export validation: [48019665262](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/48019665262), pending on `47498e205e4f2038ecea9e3560490708370a82f7`.
+- **Not yet verified:** Godot SQLite regression suite, full gameplay validation, Android APK export, physical Android arm64 runtime, live Supabase RPC/authentication, and conflict-resolution UI.
+- **External blocker:** no Supabase project URL/anon key or live player account has been supplied/configured. The client and schema are implemented, but cloud sync must not be called live/verified until real credentials and an end-to-end authenticated RPC test exist.
+- No PR merge or direct change to `main` has been made.
