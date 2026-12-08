@@ -12,11 +12,6 @@ var database_path := DB_PATH
 var available := false
 var last_error := ""
 
-func _ready() -> void:
-	var result := initialize()
-	if not bool(result.get("ok", false)):
-		push_warning("TIGER CITY SQLite is unavailable; legacy JSON save remains active: " + str(result.get("error", "")))
-
 func _exit_tree() -> void:
 	shutdown()
 
