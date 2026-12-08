@@ -1273,6 +1273,271 @@ func _setup_ui() -> void:
 	happiness_label.text = "HAPPINESS 100%"
 	bottom_row.add_child(happiness_label)
 
+	_apply_reference_dashboard_layout(layer, top, side, bottom)
+
+
+func _dashboard_panel_style() -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.018, 0.075, 0.14, 0.94)
+	style.border_color = Color(0.12, 0.48, 0.78, 0.95)
+	style.set_border_width_all(2)
+	style.set_corner_radius_all(13)
+	style.content_margin_left = 10.0
+	style.content_margin_right = 10.0
+	style.content_margin_top = 8.0
+	style.content_margin_bottom = 8.0
+	return style
+
+
+func _dashboard_label(text_value: String, font_size: int = 14, color_value: Color = Color(0.94, 0.97, 1.0)) -> Label:
+	var label := Label.new()
+	label.text = text_value
+	label.add_theme_font_size_override("font_size", font_size)
+	label.add_theme_color_override("font_color", color_value)
+	return label
+
+
+func _apply_reference_dashboard_layout(layer: CanvasLayer, legacy_top: Control, legacy_side: Control, legacy_bottom: Control) -> void:
+	# Recompose the existing live controls into the approved 16:9 reference layout.
+	# The legacy panels are hidden only after their functional controls are reparented.
+	legacy_top.visible = false
+	legacy_side.visible = false
+	legacy_bottom.visible = false
+
+	var top_panel := PanelContainer.new()
+	top_panel.name = "ReferenceDashboardTopBar"
+	top_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	top_panel.offset_left = 10
+	top_panel.offset_top = 8
+	top_panel.offset_right = -10
+	top_panel.offset_bottom = 82
+	top_panel.add_theme_stylebox_override("panel", _dashboard_panel_style())
+	layer.add_child(top_panel)
+	var top_row := HBoxContainer.new()
+	top_row.add_theme_constant_override("separation", 12)
+	top_panel.add_child(top_row)
+	var brand := _dashboard_label("TIGER CITY 3D", 21)
+	brand.custom_minimum_size.x = 205
+	top_row.add_child(brand)
+	var metrics := [
+		{"name":"DashboardMoney","title":"TREASURY","value":"$ 25,000","color":Color(0.45,1.0,0.55)},
+		{"name":"DashboardPopulation","title":"POPULATION","value":"0","color":Color(0.35,0.75,1.0)},
+		{"name":"DashboardIncome","title":"INCOME","value":"$ 0","color":Color(0.45,1.0,0.55)},
+		{"name":"DashboardExpenses","title":"EXPENSES","value":"$ 0","color":Color(1.0,0.45,0.42)},
+		{"name":"DashboardHappiness","title":"HAPPINESS","value":"100%","color":Color(1.0,0.83,0.25)},
+		{"name":"DashboardLevel","title":"CITY LEVEL","value":"LVL 1","color":Color(0.35,0.75,1.0)}
+	]
+	for metric in metrics:
+		var metric_box := VBoxContainer.new()
+		metric_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		metric_box.add_theme_constant_override("separation", 0)
+		var heading := _dashboard_label(str(metric.title), 9, Color(0.68,0.81,0.93))
+		metric_box.add_child(heading)
+		var value := _dashboard_label(str(metric.value), 16, metric.color)
+		value.name = str(metric.name)
+		metric_box.add_child(value)
+		top_row.add_child(metric_box)
+	var settings_button := Button.new()
+	settings_button.text = "⚙"
+	settings_button.custom_minimum_size = Vector2(48, 48)
+	settings_button.tooltip_text = "City settings"
+	top_row.add_child(settings_button)
+	var pause_button := Button.new()
+	pause_button.text = "Ⅱ"
+	pause_button.custom_minimum_size = Vector2(48, 48)
+	pause_button.tooltip_text = "Pause / resume"
+	pause_button.pressed.connect(func(): get_tree().paused = not get_tree().paused)
+	top_row.add_child(pause_button)
+
+	var left_panel := PanelContainer.new()
+	left_panel.name = "ReferenceDashboardNavigation"
+	left_panel.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
+	left_panel.offset_left = 10
+	left_panel.offset_top = 96
+	left_panel.offset_right = 190
+	left_panel.offset_bottom = -250
+	left_panel.add_theme_stylebox_override("panel", _dashboard_panel_style())
+	layer.add_child(left_panel)
+	var left_list := VBoxContainer.new()
+	left_list.add_theme_constant_override("separation", 5)
+	left_panel.add_child(left_list)
+	var nav_title := _dashboard_label("CITY MANAGEMENT", 12, Color(0.45,0.82,1.0))
+	left_list.add_child(nav_title)
+	if is_instance_valid(mission_label):
+		mission_label.reparent(left_list)
+	if is_instance_valid(mission_claim_button):
+		mission_claim_button.text = "CLAIM MISSION"
+		mission_claim_button.reparent(left_list)
+	var creative_toggle := find_child("CreativeBuildToggle", true, false) as Button
+	if is_instance_valid(creative_toggle):
+		creative_toggle.custom_minimum_size = Vector2(0, 36)
+		creative_toggle.reparent(left_list)
+	var nav_items := [
+		["CITY OVERVIEW","⌂",Callable(self,"_update_control_center_report")],
+		["BUILDINGS","▦",Callable(self,"_show_all_buildings_catalogue")],
+		["ROADS","▤",Callable(self,"_on_build_tool_selected").bind("road")],
+		["TRANSPORT","▣",Callable(self,"_on_build_tool_selected").bind("rail")],
+		["ELECTRICITY","ϟ",Callable(self,"_on_build_tool_selected").bind("power")],
+		["WATER","♢",Callable(self,"_on_build_tool_selected").bind("water")],
+		["HEALTH","✚",Callable(self,"_on_build_tool_selected").bind("hospital")],
+		["EDUCATION","◇",Callable(self,"_on_build_tool_selected").bind("school")],
+		["POLICE","★",Callable(self,"_on_build_tool_selected").bind("police")],
+		["MISSIONS","⚑",Callable(self,"_show_tigress_mission")]
+	]
+	for item in nav_items:
+		var nav_button := Button.new()
+		nav_button.text = str(item[1]) + "  " + str(item[0])
+		nav_button.custom_minimum_size = Vector2(0, 37)
+		nav_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		nav_button.pressed.connect(item[2])
+		left_list.add_child(nav_button)
+
+	var right_panel := PanelContainer.new()
+	right_panel.name = "ReferenceSelectedBuildingPanel"
+	right_panel.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
+	right_panel.offset_left = -278
+	right_panel.offset_top = 96
+	right_panel.offset_right = -10
+	right_panel.offset_bottom = -250
+	right_panel.add_theme_stylebox_override("panel", _dashboard_panel_style())
+	layer.add_child(right_panel)
+	var right_col := VBoxContainer.new()
+	right_col.add_theme_constant_override("separation", 7)
+	right_panel.add_child(right_col)
+	right_col.add_child(_dashboard_label("SELECTED BUILDING", 15, Color(0.45,0.82,1.0)))
+	var selected_info := find_child("SelectedBuildingDetails", true, false) as Control
+	if is_instance_valid(selected_info):
+		selected_info.reparent(right_col)
+	var preview_title := asset_preview_title
+	if is_instance_valid(preview_title):
+		preview_title.reparent(right_col)
+	if is_instance_valid(preview_subviewport):
+		var preview_container := preview_subviewport.get_parent()
+		if preview_container is Control:
+			preview_container.custom_minimum_size = Vector2(0, 145)
+			preview_container.reparent(right_col)
+	var move_button := find_child("MoveSelectedBuilding", true, false) as Button
+	var upgrade_button := find_child("UpgradeSelectedBuilding", true, false) as Button
+	var demolish_button := find_child("DemolishSelectedBuilding", true, false) as Button
+	for action_button in [upgrade_button, move_button, demolish_button]:
+		if is_instance_valid(action_button):
+			action_button.custom_minimum_size = Vector2(0, 42)
+			action_button.reparent(right_col)
+	var service_button := service_map_button
+	if is_instance_valid(service_button):
+		service_button.custom_minimum_size = Vector2(0, 40)
+		service_button.reparent(right_col)
+	var tax_label := tax_rate_label
+	var tax_slider := find_child("CityTaxRateSlider", true, false) as Control
+	if is_instance_valid(tax_label):
+		right_col.add_child(_dashboard_label("CITY TAX RATE", 11, Color(0.68,0.81,0.93)))
+		tax_label.reparent(right_col)
+	if is_instance_valid(tax_slider):
+		tax_slider.reparent(right_col)
+
+	var bottom_panel := PanelContainer.new()
+	bottom_panel.name = "ReferenceBuildingCatalogue"
+	bottom_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	bottom_panel.offset_left = 200
+	bottom_panel.offset_top = -238
+	bottom_panel.offset_right = -294
+	bottom_panel.offset_bottom = -10
+	bottom_panel.add_theme_stylebox_override("panel", _dashboard_panel_style())
+	layer.add_child(bottom_panel)
+	var catalogue_col := VBoxContainer.new()
+	catalogue_col.add_theme_constant_override("separation", 5)
+	bottom_panel.add_child(catalogue_col)
+	catalogue_col.add_child(_dashboard_label("BUILDING CATALOGUE", 15, Color(0.45,0.82,1.0)))
+	var category_row := HBoxContainer.new()
+	catalogue_col.add_child(category_row)
+	var category_buttons := [
+		["RESIDENTIAL",Callable(self,"_show_all_buildings_catalogue")],
+		["COMMERCIAL",Callable(self,"_show_all_buildings_catalogue")],
+		["INDUSTRIAL",Callable(self,"_show_industries_catalogue")],
+		["SERVICES",Callable(self,"_show_all_buildings_catalogue")],
+		["MILITARY",Callable(self,"_show_military_catalogue")],
+		["SHIPS",Callable(self,"_show_ships_catalogue")]
+	]
+	for item in category_buttons:
+		var category_button := Button.new()
+		category_button.text = str(item[0])
+		category_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		category_button.pressed.connect(item[1])
+		category_row.add_child(category_button)
+	if is_instance_valid(build_scroll):
+		build_scroll.custom_minimum_size = Vector2(0, 145)
+		build_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		build_grid.columns = 6
+		build_scroll.reparent(catalogue_col)
+
+	var map_panel := PanelContainer.new()
+	map_panel.name = "ReferenceMiniMapPanel"
+	map_panel.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	map_panel.offset_left = -284
+	map_panel.offset_top = -230
+	map_panel.offset_right = -10
+	map_panel.offset_bottom = -10
+	map_panel.add_theme_stylebox_override("panel", _dashboard_panel_style())
+	layer.add_child(map_panel)
+	var map_col := VBoxContainer.new()
+	map_panel.add_child(map_col)
+	map_col.add_child(_dashboard_label("CITY MAP", 12, Color(0.45,0.82,1.0)))
+	var map_hint := _dashboard_label("REGIONAL VIEW  •  SELECT A SERVICE MAP TO INSPECT COVERAGE", 9, Color(0.68,0.81,0.93))
+	map_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	map_col.add_child(map_hint)
+	var map_button := Button.new()
+	map_button.text = "SERVICE COVERAGE MAP"
+	map_button.pressed.connect(_cycle_service_map)
+	map_col.add_child(map_button)
+
+	var status_bar := PanelContainer.new()
+	status_bar.name = "ReferenceDashboardStatus"
+	status_bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	status_bar.offset_left = 10
+	status_bar.offset_top = -44
+	status_bar.offset_right = -10
+	status_bar.offset_bottom = -6
+	status_bar.add_theme_stylebox_override("panel", _dashboard_panel_style())
+	layer.add_child(status_bar)
+	var status_row := HBoxContainer.new()
+	status_bar.add_child(status_row)
+	var new_status := status_label
+	if is_instance_valid(new_status):
+		new_status.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		new_status.reparent(status_row)
+	status_row.add_child(_dashboard_label("14:30  •  28°C  ☀", 12, Color(1.0,0.83,0.25)))
+	_update_reference_dashboard_metrics()
+
+
+func _update_reference_dashboard_metrics() -> void:
+	var money_node := find_child("DashboardMoney", true, false) as Label
+	var population_node := find_child("DashboardPopulation", true, false) as Label
+	var income_node := find_child("DashboardIncome", true, false) as Label
+	var expenses_node := find_child("DashboardExpenses", true, false) as Label
+	var happiness_node := find_child("DashboardHappiness", true, false) as Label
+	var level_node := find_child("DashboardLevel", true, false) as Label
+	if is_instance_valid(money_node):
+		money_node.text = "$ " + _format_compact_number(money)
+	if is_instance_valid(population_node):
+		population_node.text = _format_compact_number(population)
+	if is_instance_valid(income_node):
+		income_node.text = "$ " + _format_compact_number(income_per_minute) + "/hr"
+	if is_instance_valid(expenses_node):
+		expenses_node.text = "$ " + _format_compact_number(expenses_per_minute)
+	if is_instance_valid(happiness_node):
+		happiness_node.text = str(city_happiness) + "%"
+	if is_instance_valid(level_node):
+		level_node.text = "LVL " + str(player_level)
+
+
+func _format_compact_number(value: int) -> String:
+	if abs(value) >= 1000000:
+		return "%.2fM" % (float(value) / 1000000.0)
+	if abs(value) >= 1000:
+		return "%.1fK" % (float(value) / 1000.0)
+	return str(value)
+
+
 func _catalogue_stylebox(fill: Color, border_color: Color, border_width: int = 1) -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = fill
@@ -5057,6 +5322,7 @@ func _refresh_stats() -> void:
 		service_label.text = "POWER %d%% | WATER %d%% | SEWER %d%% | TRANSIT %d%% | HEALTH %d%% | SCHOOL %d%% | SAFETY %d%% | WASTE %d%% | HAPPINESS %d%%" % [power_coverage, water_coverage, sewer_coverage, transit_coverage, mini(100, int(float(_count_kind("clinic") * 100) / float(maxi(1, population)))), mini(100, int(float(_count_kind("school") * 100) / float(maxi(1, population)))), mini(100, int(float(_count_kind("police") * 120) / float(maxi(1, population)))), mini(100, int(float(_count_kind("waste") * 120) / float(maxi(1, population)))), city_happiness]
 	if money_label:
 		money_label.text = "  COINS: " + str(money) + "  |  TAX +%d/min  |  UPKEEP -%d/min" % [income_per_minute, expenses_per_minute]
+	_update_reference_dashboard_metrics()
 	if population_label:
 		population_label.text = "  PEOPLE: %d | JOBS: %d/%d | JOBLESS: %d" % [population, employed_citizens, jobs_available, unemployed_citizens]
 	var happiness_node := find_child("HappinessStatus", true, false)

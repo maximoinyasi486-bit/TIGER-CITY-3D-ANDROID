@@ -15,12 +15,15 @@ func _capture_dashboard() -> void:
 	for frame_index in range(8):
 		await process_frame
 		await RenderingServer.frame_post_draw
-	var panel := game.get("city_control_panel") as Control
-	if panel == null or not panel.visible:
-		push_error("DASHBOARD_UI_AUDIT_FAIL: City Control Center is not visible at startup")
+	var panel := game.find_child("ReferenceDashboardTopBar", true, false) as Control
+	var catalogue := game.find_child("ReferenceBuildingCatalogue", true, false) as Control
+	var navigation := game.find_child("ReferenceDashboardNavigation", true, false) as Control
+	var selected_panel := game.find_child("ReferenceSelectedBuildingPanel", true, false) as Control
+	if panel == null or not panel.visible or catalogue == null or not catalogue.visible or navigation == null or selected_panel == null:
+		push_error("DASHBOARD_UI_AUDIT_FAIL: approved dashboard panels are missing or hidden")
 		quit(1)
 		return
-	var icon_count := _count_icon_buttons(panel)
+	var icon_count := _count_icon_buttons(game)
 	print("DASHBOARD_UI_ICON_BUTTONS=", icon_count)
 	if icon_count < 8:
 		push_error("DASHBOARD_UI_AUDIT_FAIL: expected at least 8 dashboard/catalogue buttons with imported SVG icons")
