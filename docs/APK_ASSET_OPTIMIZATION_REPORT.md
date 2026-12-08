@@ -37,7 +37,7 @@ Hash audit imepata **duplicate groups 13**, zenye **27 files** byte-for-byte zin
 
 ## Assets zinazoweza kuwa source-only
 
-Kuna takriban **2.63 MiB ya `.blend`**, **2.15 MiB za `.fbx`**, na **7.57 MiB ya `.zip`** ndani ya assets. Hizi ni source/archive files na si lazima ziingie kwenye APK ya runtime. Pia kuna README, LICENSE, manifest na provenance files. Zimehifadhiwa kwenye repository; export profile inaweza kuziacha nje bila kuzifuta, lakini hilo linapaswa kuthibitishwa kwa export ya Godot kabla ya release.
+Kuna takriban **2.63 MiB ya `.blend`**, **2.15 MiB za `.fbx`**, na **7.57 MiB ya `.zip`** ndani ya assets. Hizi ni source/archive files na si lazima ziingie kwenye APK ya runtime. Pia kuna README, LICENSE, manifest na provenance files. Source/archive files zimehifadhiwa kwenye `assets/source_archive/` pamoja na `.gdignore`, hivyo zimebaki kwenye Git lakini Godot hazifanyi import wakati wa build. Hakuna faili iliyofutwa.
 
 ## Mipangilio ya Android iliyopo
 
