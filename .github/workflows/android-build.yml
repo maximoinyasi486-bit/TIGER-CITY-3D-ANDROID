@@ -108,6 +108,11 @@ jobs:
           timeout 20m godot --headless --audio-driver Dummy --verbose --path . --export-debug "Android" build/TIGER-CITY-3D-debug.apk
           test -s build/TIGER-CITY-3D-debug.apk
 
+      - name: Report APK size
+        run: |
+          bytes=$(stat -c%s build/TIGER-CITY-3D-debug.apk)
+          python3 -c "print(f'APK_BYTES={int($bytes)} APK_MIB={int($bytes)/1024/1024:.2f}')"
+
       - name: Upload Android APK
         uses: actions/upload-artifact@v4
         with:
