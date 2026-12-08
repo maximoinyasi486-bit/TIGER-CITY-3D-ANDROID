@@ -74,6 +74,26 @@ For every model and reusable scene intended for gameplay:
 3. Load every intended model and reusable `.tscn` through Godot's resource loader as a `PackedScene`; instantiate it and verify a valid `Node3D` root and usable mesh/material resources.
 4. Record the result against the corresponding catalogue entry in the per-building model map.
 
+
+
+### 3A. Resumable imports and failure recovery (mandatory)
+
+A failed or interrupted asset import must **resume from the last successful checkpoint**. It must never restart the entire catalogue/import batch from the beginning just because one item failed. For example, if 50 of the 76 catalogue assets imported successfully and the next asset fails, the next run must retain and verify those 50 successful results, then continue with the failed and not-yet-processed items only.
+
+- Persist a checkpoint after each successfully imported and validated asset. The checkpoint must record the catalogue ID, asset/source path, content hash or equivalent change fingerprint, import/validation status, tool/Godot version, and timestamp.
+- Use explicit states such as `pending`, `importing`, `imported`, `validated`, and `failed`. Mark an item successful only after its import and required resource-load validation have completed.
+- On restart, read and validate the checkpoint. Skip assets already marked `validated` when their source fingerprint and relevant import settings have not changed. Do not re-import successful assets unnecessarily.
+- Continue with pending assets and retry only failed assets (plus any asset whose source or relevant dependency actually changed). If a shared dependency changes, invalidate only the affected dependent assets, not the entire batch.
+- Preserve valid Godot import cache and generated outputs between retries. Never delete the whole cache or clear all imported assets as a default recovery action. A full clean import is allowed only when a specific diagnosis proves it is necessary, and it must be a separately documented recovery path.
+- When an item fails, capture and report the exact catalogue ID, asset path, import stage, error/exit code, relevant log excerpt, and whether the failure is reproducible. Do not report only a generic message such as "import failed".
+- For every failure, explain the diagnosed cause (or clearly state that the cause is still unknown), why it caused the failure, and the concrete corrective action required. Examples include a missing source file, unsupported/corrupt model, invalid resource reference, importer/plugin problem, insufficient disk or memory, timeout, or dependency failure. These are diagnostic categories, not assumptions about the actual cause.
+- After applying a fix, rerun the failed item first and validate it. Then continue with the remaining failed/pending items. Do not restart from item 1 or repeat already validated items.
+- Use safe retry limits and distinguish transient failures from deterministic asset/data errors. Avoid infinite retry loops; retain the original failure log and each retry result.
+- Make the import process idempotent: running it again with unchanged inputs must not duplicate resources, overwrite valid outputs incorrectly, or reset completed statuses.
+- Produce a resumable summary after every run: total items, validated successes, failures, pending/not-yet-run items, skipped verified items, retries, and checkpoint location/version.
+
+**Required recovery test:** deliberately cause one item to fail after earlier items have succeeded (for example, fail after 50 of 76), stop and restart the import workflow, and prove from logs/checkpoint that the earlier validated items were skipped and only failed/pending items were processed. Then fix the deliberately failing item and prove that the retry succeeds without re-importing the successful 50. Attach the checkpoint and before/after logs as PR evidence.
+
 ### 3. Verify catalogue presentation
 
 - Render actual in-game catalogue thumbnails for all 76 entries, not placeholder images or procedural stand-ins presented as imported models.
