@@ -1012,7 +1012,7 @@ func _setup_ui() -> void:
 	sound_button.toggled.connect(_toggle_sound)
 	top_row.add_child(sound_button)
 
-	# City Control Center opens on demand so the city remains visible.
+	# City Control Center is the primary dashboard and opens automatically on every new/load session.
 	var center_button := Button.new()
 	center_button.text = "☰  CITY CONTROL CENTER"
 	center_button.custom_minimum_size = Vector2(224, 48)
@@ -1031,7 +1031,7 @@ func _setup_ui() -> void:
 	side.offset_top = 140
 	side.offset_right = -10
 	side.offset_bottom = -76
-	side.visible = false
+	side.visible = true
 	layer.add_child(side)
 	center_button.pressed.connect(_toggle_city_control_center)
 	var side_col := VBoxContainer.new()
