@@ -6,6 +6,8 @@ extends Node
 signal sync_finished(processed: int)
 signal conflict_detected(slot: String, local_payload: Dictionary, remote_payload: Dictionary)
 signal sync_error(message: String)
+signal authentication_completed(user_id: String)
+signal authentication_error(message: String)
 
 const CONFIG_PATH := "user://tiger_city_cloud.cfg"
 const RPC_PATH := "/rest/v1/rpc/sync_city_save"
@@ -13,7 +15,11 @@ const RPC_PATH := "/rest/v1/rpc/sync_city_save"
 var project_url := ""
 var anon_key := ""
 var access_token := ""
+var refresh_token := ""
 var _request: HTTPRequest
+var _auth_request: HTTPRequest
+var _auth_action := ""
+var _token_timer: Timer
 var _database: Node
 var _syncing := false
 var _processed := 0
@@ -26,11 +32,77 @@ func _ready() -> void:
 	_request.timeout = 25.0
 	add_child(_request)
 	_request.request_completed.connect(_on_request_completed)
+	_auth_request = HTTPRequest.new()
+	_auth_request.timeout = 25.0
+	add_child(_auth_request)
+	_auth_request.request_completed.connect(_on_auth_request_completed)
+	_token_timer = Timer.new()
+	_token_timer.one_shot = true
+	add_child(_token_timer)
+	_token_timer.timeout.connect(refresh_session)
 	_retry_timer = Timer.new()
 	_retry_timer.one_shot = true
 	add_child(_retry_timer)
 	_retry_timer.timeout.connect(sync_pending)
 	_load_config()
+	if not refresh_token.is_empty() and not project_url.is_empty():
+		call_deferred("refresh_session")
+
+func configure_project(url: String, public_anon_key: String, persist := true) -> Dictionary:
+	var normalized := url.strip_edges().trim_suffix("/")
+	if not normalized.begins_with("https://") or public_anon_key.strip_edges().is_empty():
+		return {"ok": false, "error": "A valid HTTPS Supabase URL and anon/publishable key are required"}
+	if public_anon_key.to_lower().contains("service_role"):
+		return {"ok": false, "error": "Service-role keys are forbidden in the game client"}
+	project_url = normalized
+	anon_key = public_anon_key.strip_edges()
+	if persist:
+		_save_config()
+	return {"ok": true}
+
+func sign_in_with_password(email: String, password: String) -> Dictionary:
+	if not project_url.begins_with("https://") or anon_key.is_empty():
+		return {"ok": false, "error": "Configure the Supabase project before signing in"}
+	if email.strip_edges().is_empty() or password.is_empty():
+		return {"ok": false, "error": "Email and password are required"}
+	_auth_action = "sign_in"
+	var headers := PackedStringArray(["apikey: " + anon_key, "Content-Type: application/json"])
+	var error := _auth_request.request(project_url + "/auth/v1/token?grant_type=password", headers, HTTPClient.METHOD_POST, JSON.stringify({"email": email.strip_edges(), "password": password}))
+	if error != OK:
+		_auth_action = ""
+		return {"ok": false, "error": error_string(error)}
+	return {"ok": true, "pending": true}
+
+func refresh_session() -> void:
+	if project_url.is_empty() or anon_key.is_empty() or refresh_token.is_empty() or _auth_request == null:
+		return
+	_auth_action = "refresh"
+	var headers := PackedStringArray(["apikey: " + anon_key, "Content-Type: application/json"])
+	var error := _auth_request.request(project_url + "/auth/v1/token?grant_type=refresh_token", headers, HTTPClient.METHOD_POST, JSON.stringify({"refresh_token": refresh_token}))
+	if error != OK:
+		_auth_action = ""
+		authentication_error.emit("Could not refresh Supabase session: " + error_string(error))
+
+func _on_auth_request_completed(result: int, response_code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	var action := _auth_action
+	_auth_action = ""
+	if result != HTTPRequest.RESULT_SUCCESS or response_code < 200 or response_code >= 300:
+		var message := body.get_string_from_utf8()
+		authentication_error.emit("Supabase authentication failed (HTTP %d): %s" % [response_code, message])
+		return
+	var response = JSON.parse_string(body.get_string_from_utf8())
+	if typeof(response) != TYPE_DICTIONARY or str(response.get("access_token", "")).is_empty():
+		authentication_error.emit("Supabase returned an invalid authentication response")
+		return
+	access_token = str(response.get("access_token", ""))
+	refresh_token = str(response.get("refresh_token", refresh_token))
+	_save_config()
+	var expires_in := maxi(120, int(response.get("expires_in", 3600)))
+	_token_timer.start(maxf(60.0, float(expires_in - 120)))
+	var user: Dictionary = response.get("user", {})
+	authentication_completed.emit(str(user.get("id", "")))
+	if action == "refresh" or action == "sign_in":
+		sync_pending()
 
 func configure(url: String, public_anon_key: String, user_access_token: String, persist := true) -> Dictionary:
 	var normalized := url.strip_edges().trim_suffix("/")
@@ -48,6 +120,7 @@ func configure(url: String, public_anon_key: String, user_access_token: String, 
 		config.set_value("supabase", "project_url", project_url)
 		config.set_value("supabase", "anon_key", anon_key)
 		config.set_value("supabase", "access_token", access_token)
+		config.set_value("supabase", "refresh_token", refresh_token)
 		var save_error := config.save(CONFIG_PATH)
 		if save_error != OK:
 			return {"ok": false, "error": "Could not save cloud configuration: " + error_string(save_error)}
@@ -57,9 +130,13 @@ func configure(url: String, public_anon_key: String, user_access_token: String, 
 
 func clear_session() -> void:
 	access_token = ""
+	refresh_token = ""
+	if _token_timer != null:
+		_token_timer.stop()
 	var config := ConfigFile.new()
 	if config.load(CONFIG_PATH) == OK:
 		config.set_value("supabase", "access_token", "")
+		config.set_value("supabase", "refresh_token", "")
 		config.save(CONFIG_PATH)
 
 func is_configured() -> bool:
@@ -162,6 +239,16 @@ func _schedule_retry() -> void:
 	_retry_timer.wait_time = minf(300.0, 5.0 * pow(2.0, minf(float(attempts), 6.0)))
 	_retry_timer.start()
 
+func _save_config() -> void:
+	var config := ConfigFile.new()
+	config.set_value("supabase", "project_url", project_url)
+	config.set_value("supabase", "anon_key", anon_key)
+	config.set_value("supabase", "access_token", access_token)
+	config.set_value("supabase", "refresh_token", refresh_token)
+	var error := config.save(CONFIG_PATH)
+	if error != OK:
+		sync_error.emit("Could not persist cloud session: " + error_string(error))
+
 func _load_config() -> void:
 	var config := ConfigFile.new()
 	if config.load(CONFIG_PATH) != OK:
@@ -169,5 +256,6 @@ func _load_config() -> void:
 	project_url = str(config.get_value("supabase", "project_url", "")).trim_suffix("/")
 	anon_key = str(config.get_value("supabase", "anon_key", ""))
 	access_token = str(config.get_value("supabase", "access_token", ""))
+	refresh_token = str(config.get_value("supabase", "refresh_token", ""))
 	if not project_url.begins_with("https://"):
 		project_url = ""
