@@ -65,10 +65,11 @@ static func fit_model(model: Node3D, target_extent: float) -> float:
 	model.position += Vector3(-bounds.get_center().x * factor, -bounds.position.y * factor, -bounds.get_center().z * factor)
 	return factor
 
-static func add_asset(parent: Node3D, kind: String, target_extent: float, vertical_offset: float = 0.0) -> Node3D:
+static func add_asset(parent: Node3D, kind: String, target_extent: float, vertical_offset: float = 0.0, rotation_y: float = 0.0) -> Node3D:
 	var model := instantiate_asset(kind)
 	if model == null:
 		return null
+	model.rotation.y = rotation_y
 	if fit_model(model, target_extent) <= 0.0:
 		model.free()
 		push_error("Coastal asset has no usable horizontal mesh bounds: " + kind)

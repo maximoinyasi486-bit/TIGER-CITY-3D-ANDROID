@@ -94,6 +94,7 @@ var rail_station_waiting: Dictionary = {}
 var rail_fare_revenue: int = 0
 var trains: Array[Node3D] = []
 var ships: Array[Node3D] = []
+var coastal_buoy: Node3D
 var ship_navigation: ShipNavigation
 var street_lights: Array[SpotLight3D] = []
 var surface_texture_cache: Dictionary = {}
@@ -228,8 +229,9 @@ func _setup_world() -> void:
 	add_child(city_items)
 	_create_terrain_mesh()
 	_create_ocean_water()
-	var coastal_assets := CoastalAssetFactory.create_coastal_set()
+	var coastal_assets := CoastalAssetFactory.create_coastal_set(Callable(self, "_coastline_z"))
 	city_items.add_child(coastal_assets)
+	coastal_buoy = coastal_assets.get_node_or_null("Coastal_ocean_buoy") as Node3D
 	_create_terrain_rock_assets()
 	_create_terrain_vegetation()
 	# Do not place a fixed-height curb along the city perimeter: the terrain
@@ -5070,6 +5072,14 @@ func _process(delta: float) -> void:
 	_update_traffic(delta)
 	_update_trains(delta)
 	_animate_city(delta)
+	if is_instance_valid(coastal_buoy):
+		_apply_waterborne_motion(
+			coastal_buoy,
+			float(coastal_buoy.get_meta("water_base_y", coastal_buoy.position.y)),
+			float(coastal_buoy.get_meta("water_hull_length", 1.2)),
+			float(coastal_buoy.get_meta("water_hull_beam", 1.0)),
+			0.0
+		)
 	for index in ships.size():
 		var ship := ships[index]
 		if is_instance_valid(ship):

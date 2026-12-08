@@ -1,9 +1,15 @@
 extends RefCounted
-## Text-authored, deterministic coastal props for TIGER CITY 3D.
-## These are procedural stand-ins authored entirely in GDScript; they do not
-## replace or claim to be the original GLB/FBX source models from the ZIP.
+## Deterministic coastal layout for TIGER CITY 3D. Landmark and vegetation
+## pieces remain procedural; the pier and buoy use the source Coastal_Area models.
 
-static func create_coastal_set() -> Node3D:
+const CoastalAssetLibrary = preload("res://scripts/coastal_asset_library.gd")
+const PIER_X := 168.0
+const PIER_EXTENT := 20.0
+const BUOY_X := 174.0
+const BUOY_EXTENT := 1.2
+const OCEAN_SURFACE_Y := -0.105
+
+static func create_coastal_set(coastline_at_x: Callable) -> Node3D:
 	var root := Node3D.new()
 	root.name = "CoastalAssetSet_Phase1"
 	var sand := _mat(Color(0.82, 0.70, 0.49), 0.92)
@@ -50,6 +56,24 @@ static func create_coastal_set() -> Node3D:
 	foam_node.mesh = foam_mesh
 	foam_node.material_override = foam
 	root.add_child(foam_node)
+	# The source pier's long local axis is Z. Turn its shore-facing end toward
+	# land, fit before placement so normalization offsets are retained, and run
+	# its 20 m length from the terrain cut to the open-ocean edge.
+	var pier_shore_z := float(coastline_at_x.call(PIER_X))
+	var pier := CoastalAssetLibrary.add_asset(root, "wooden_pier", PIER_EXTENT, OCEAN_SURFACE_Y, PI)
+	if pier != null:
+		pier.position.x += PIER_X
+		pier.position.z += pier_shore_z + PIER_EXTENT * 0.5
+	# The buoy sits beyond the surf edge and is animated by the same wave field
+	# as ships in main.gd. Keep the fitted model's vertical normalization offset.
+	var buoy_shore_z := float(coastline_at_x.call(BUOY_X))
+	var buoy := CoastalAssetLibrary.add_asset(root, "ocean_buoy", BUOY_EXTENT, OCEAN_SURFACE_Y - 0.72)
+	if buoy != null:
+		buoy.position.x += BUOY_X
+		buoy.position.z += buoy_shore_z + 20.0
+		buoy.set_meta("water_base_y", buoy.position.y)
+		buoy.set_meta("water_hull_length", 1.2)
+		buoy.set_meta("water_hull_beam", 1.0)
 	return root
 
 

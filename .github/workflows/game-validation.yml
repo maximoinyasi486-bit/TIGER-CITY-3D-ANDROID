@@ -199,10 +199,34 @@ jobs:
             assets/models/military/vehicles/type_phl03.glb \
             assets/models/military/vehicles/type_pac3.glb \
             assets/models/military/vehicles/type_m777.glb \
-            assets/models/military/vehicles/type_m109a6.glb; do
+            assets/models/military/vehicles/type_m109a6.glb \
+            assets/models/coastal_assets/TIGER_CITY_3D_Assets/Coastal_Area/Harbor/modular_wooden_pier/modular_wooden_pier_1k.gltf \
+            assets/models/coastal_assets/TIGER_CITY_3D_Assets/Coastal_Area/Harbor/ocean_buoy/ocean_buoy_1k.gltf; do
             [ -f "$file" ] || continue
             test -s "$file.import" || { echo "Missing Godot import metadata: $file.import"; exit 1; }
           done
+
+      - name: Run Coastal_Area source model loading and bounds tests
+        run: |
+          set -euo pipefail
+          log_file="$(mktemp)"
+          timeout --signal=TERM --kill-after=10s 180s godot --headless --path . --script res://scripts/tests/test_coastal_asset_library.gd 2>&1 | tee "$log_file"
+          if grep -E 'SCRIPT ERROR:|Assertion failed|ASSERTION FAILED|Parse Error:|Compile Error:|Failed to load script|ERROR:' "$log_file"; then
+            echo "Coastal source model regression reported an error."
+            exit 1
+          fi
+          grep -q 'COASTAL ASSET TESTS: PASS' "$log_file" || { echo "Coastal source model regression did not report success."; exit 1; }
+
+      - name: Run coastal pier and buoy gameplay placement tests
+        run: |
+          set -euo pipefail
+          log_file="$(mktemp)"
+          timeout --signal=TERM --kill-after=10s 180s godot --headless --path . --script res://scripts/tests/test_coastal_asset_placement.gd 2>&1 | tee "$log_file"
+          if grep -E 'SCRIPT ERROR:|Assertion failed|ASSERTION FAILED|Parse Error:|Compile Error:|Failed to load script|ERROR:' "$log_file"; then
+            echo "Coastal gameplay placement regression reported an error."
+            exit 1
+          fi
+          grep -q 'COASTAL_ASSET_PLACEMENT_TESTS_PASSED' "$log_file" || { echo "Coastal gameplay placement regression did not report success."; exit 1; }
 
       - name: Run SimCity building catalogue and progression tests
         run: |
