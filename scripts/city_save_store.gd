@@ -121,6 +121,9 @@ static func write_atomic(payload: Dictionary, primary_path: String, temp_path: S
 	var database := _ensure_sqlite()
 	if database != null:
 		sqlite_result = database.call("save_city", payload, int(payload.get("version", 0)))
+		var cloud_sync := Engine.get_main_loop().root.get_node_or_null("CityCloudSync") if Engine.get_main_loop() is SceneTree else null
+		if cloud_sync != null and bool(cloud_sync.call("is_configured")):
+			cloud_sync.call("sync_pending")
 	return {
 		"ok": true,
 		"error": "",
