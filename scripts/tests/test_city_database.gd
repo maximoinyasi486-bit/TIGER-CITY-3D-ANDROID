@@ -45,6 +45,8 @@ func _run() -> void:
 	var remote_city := {"version": 6, "money": 9999, "items": []}
 	var conflict: Dictionary = store.record_conflict("primary", next_city, remote_city, 2, 3)
 	_check(bool(conflict.get("ok", false)), "conflicting snapshots must be preserved")
+	var duplicate_conflict: Dictionary = store.record_conflict("primary", next_city, remote_city, 2, 3)
+	_check(str(duplicate_conflict.get("conflict_id", "")) == str(conflict.get("conflict_id", "")), "repeated conflict detection must reuse the unresolved snapshot")
 	var conflicts: Array = store.list_unresolved_conflicts()
 	_check(conflicts.size() == 1, "unresolved conflict must be queryable")
 	if not conflicts.is_empty():
