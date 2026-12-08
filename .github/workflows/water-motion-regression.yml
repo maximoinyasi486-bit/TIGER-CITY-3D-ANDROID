@@ -20,6 +20,7 @@ jobs:
   water-motion:
     name: Verify multi-frame ocean waves and vessel rocking
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -30,6 +31,6 @@ jobs:
           use-dotnet: false
           include-templates: false
       - name: Import project resources
-        run: godot --headless --editor --path . --quit
+        run: timeout --signal=TERM --kill-after=10s 600s godot --headless --path . --import
       - name: Compare vessel poses across five wave times
         run: godot --headless --path . --script tests/water_motion_regression.gd
