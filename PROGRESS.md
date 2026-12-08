@@ -188,4 +188,4 @@ Active branch: `autonomous/production-roadmap`
 - Latest gameplay validation run: [48019894487](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/48019894487), queued on `3af914d02def3bf4ea8206a635eb28a969ed3e36`. Android export validation: [48019665262](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/48019665262), pending on `47498e205e4f2038ecea9e3560490708370a82f7`.
 - **Not yet verified:** Godot SQLite regression suite, full gameplay validation, Android APK export, physical Android arm64 runtime, live Supabase RPC/authentication, and conflict-resolution UI.
 - **External blocker:** no Supabase project URL/anon key or live player account has been supplied/configured. The client and schema are implemented, but cloud sync must not be called live/verified until real credentials and an end-to-end authenticated RPC test exist.
-- No PR merge or direct change to `main` has been made.
+- Opened draft PR #57 for review: https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/pull/57. It remains draft and unmerged; no direct change to `main` has been made.
