@@ -45,8 +45,12 @@ Kuna takriban **2.63 MiB ya `.blend`**, **2.15 MiB za `.fbx`**, na **7.57 MiB ya
 
 Kwa release optimization, hatua inayopendekezwa ni kuunda preset ya pili ya QA/release inayotumia resource allow-list inayotokana na runtime audit, huku preset ya sasa ikibaki kama fallback. Allow-list lazima ijumuishwe na dependencies za GLB/GLTF na paths zote za catalogue, coastal, ship, military, road, train, vehicle, terrain na UI. Hii inazuia kuondoa kwa bahati mbaya assets zinazopakiwa dynamically.
 
-## Hatua iliyofuata ya build comparison
+## Matokeo ya build ya Android
 
-Kwenye mashine yenye Godot 4.4 export templates na Android SDK, jenga APK ya baseline kwanza, hifadhi `stat -c%s build/TIGER-CITY-3D-debug.apk`, kisha jenga release/optimized preset na linganisha bytes. Baada ya hapo pima startup, scene loading, catalogue thumbnails, roads, trains, military vehicles, coastal assets, touch input, memory na FPS kwenye kifaa cha Android.
+GitHub Actions build ya tawi `optimization/android-asset-export` imefaulu kwenye run `48119759763`. APK optimized ina ukubwa wa **1,018,794,767 bytes**, sawa na **971.60 MiB**. Artifact imehifadhiwa GitHub Actions kwa siku 14.
 
-**Hitimisho:** asset library imechambuliwa, marudio yameorodheshwa, Android compression/ARM64 settings zimehakikiwa, na hakuna asset iliyofutwa. APK size-before/after bado inahitaji Android toolchain; haipaswi kudaiwa kuwa imepimwa mpaka APK halisi itoke kwenye CI au mashine yenye templates na SDK.
+Baseline ya `main` haikufika hatua ya export kwa sababu Godot ilikwama wakati wa ku-import source `.blend` na `.fbx` files. Kwa sababu hiyo hakuna asilimia ya before/after iliyohesabiwa; namba hiyo ingekuwa ya kubahatisha. Build inayofuata inapaswa kutumia branch iliyorekebishwa yenye `assets/source_archive/.gdignore` au kuandaa baseline mpya yenye import rules zilezile.
+
+Baada ya APK kupakuliwa kwenye kifaa, pima startup, scene loading, catalogue thumbnails, roads, trains, military vehicles, coastal assets, touch input, memory na FPS.
+
+**Hitimisho:** asset library imechambuliwa, marudio yameorodheshwa, Android compression/ARM64 settings zimehakikiwa, na hakuna asset iliyofutwa. Build ya optimized imethibitishwa kwenye CI kwa ukubwa wa 971.60 MiB.
