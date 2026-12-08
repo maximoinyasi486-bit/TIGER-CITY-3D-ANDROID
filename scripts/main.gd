@@ -3731,9 +3731,9 @@ func _add_catalogue_identity_geometry(root: Node3D, kind: String, floors: int, p
 	var identity_hash := absi(kind.hash())
 	var marker := MeshInstance3D.new()
 	var marker_mesh := BoxMesh.new()
-	marker_mesh.size = Vector3(0.34 + float(identity_hash % 7) * 0.035, 0.24 + float((identity_hash / 7) % 9) * 0.025, 0.16 + float((identity_hash / 63) % 7) * 0.03)
+	marker_mesh.size = Vector3(0.34 + float(identity_hash % 7) * 0.035, 0.24 + float(identity_hash % 9) * 0.025, 0.16 + float(identity_hash % 7) * 0.03)
 	marker.mesh = marker_mesh
-	marker.position = Vector3(-2.35 + float((identity_hash / 441) % 6) * 0.94, 0.42 + float((identity_hash / 2646) % 5) * 0.22, -2.92)
+	marker.position = Vector3(-2.35 + float(identity_hash % 6) * 0.94, 0.42 + float(identity_hash % 5) * 0.22, -2.92)
 	var marker_material := StandardMaterial3D.new()
 	marker_material.albedo_color = Color.from_hsv(float(identity_hash % 360) / 360.0, 0.72, 0.92)
 	marker_material.roughness = 0.42
