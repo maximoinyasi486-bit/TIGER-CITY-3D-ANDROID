@@ -92,6 +92,8 @@ jobs:
         run: godot --headless --path . --script res://scripts/tests/test_city_save_store.gd
       - name: Run SQLite offline persistence regression tests
         run: godot --headless --path . --script res://scripts/tests/test_city_database.gd
+      - name: Run secure Supabase client configuration tests
+        run: godot --headless --path . --script res://scripts/tests/test_city_cloud_sync.gd
       - name: Run deterministic road routing regression tests
         run: godot --headless --path . --script res://scripts/tests/test_road_router.gd
 
