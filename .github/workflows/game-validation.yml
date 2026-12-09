@@ -197,7 +197,7 @@ jobs:
           # it does not depend on X11/Vulkan surface initialization. Visual QA
           # below still uses Xvfb and the real compatibility renderer.
           log_file="${RUNNER_TEMP}/godot-import.log"
-          if timeout --signal=TERM --kill-after=30s 5100s godot --headless --editor --path . --import --verbose 2>&1 | tee "$log_file"; then
+          if timeout --signal=TERM --kill-after=30s 5100s godot --headless --audio-driver Dummy --editor --path . --import --quit-after 5 --verbose 2>&1 | tee "$log_file"; then
             :
           else
             status=$?
