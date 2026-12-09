@@ -2,8 +2,8 @@
   "schema_version": 1,
   "pr": 58,
   "branch": "audit/asset-scene-catalog-placement",
-  "audited_head": "0e3e7d5",
-  "status": "audit_prepared_implementation_not_started",
+  "audited_head": "working-tree-ultra-import",
+  "status": "audit_prepared_incremental_import_implemented",
   "evidence_policy": "Only mark verified after a named test/workflow reaches success and its evidence is attached. Static presence is not runtime verification.",
   "tasks": [
     {
@@ -103,16 +103,23 @@
       "id": "PR58-07",
       "priority": "P1",
       "title": "Add resumable import and validation checkpoints",
-      "status": "not_started",
+      "status": "in_progress",
       "paths": [
         ".github/workflows/game-validation.yml",
-        "scripts/"
+        "scripts/ultra_import_checkpoint.py",
+        "scripts/resumable_resource_validation.gd",
+        "scripts/test_ultra_import_checkpoint.py"
       ],
       "depends_on": [
         "PR58-02"
       ],
       "test": "Interrupted partial import recovery test and cold/warm benchmark",
-      "expected": "Unchanged validated resources are skipped; only failures/dependents retry; no shared-cache race."
+      "expected": "Unchanged validated resources are skipped; only failures/dependents retry; no shared-cache race.",
+      "evidence": {
+        "resume_test": "PASS: one validated asset skipped; pending and failed assets resumed",
+        "inventory": "323 runtime assets fingerprinted in current tree",
+        "workflow": "conditional single-owner Godot import, cache preservation, per-asset checkpoint artifact"
+      }
     },
     {
       "id": "PR58-08",
@@ -133,9 +140,10 @@
       "evidence": {
         "commit": "0e3e7d5",
         "local_import": "passed_exit_0",
-        "github_validation": "pending_after_fix"
+        "github_validation": "pending_after_fix",
+        "local_ultra_import": "resume_test_passed; Godot validator executed locally; repository workflow evidence pending"
       },
-      "next": "Wait for GitHub Actions run 48231136018 to reach a terminal state; inspect logs and artifacts."
+      "next": "Push the implementation, wait for the PR workflow terminal state, then attach the checkpoint artifact and timing summary."
     }
   ],
   "blockers": [

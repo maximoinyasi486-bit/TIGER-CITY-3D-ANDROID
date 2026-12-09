@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "branch": "audit/asset-scene-catalog-placement",
-  "audited_head": "0e3e7d5",
+  "audited_head": "working-tree-ultra-import",
   "status_legend": [
     "known",
     "unverified",
@@ -26,14 +26,19 @@
     {
       "id": "RD-58-002",
       "readme_section": "3A/3B Resumable and high-throughput import",
-      "status": "unverified",
+      "status": "in_progress",
       "severity": "high",
       "summary": "No PR-specific evidence of resumable per-asset import checkpoints or measured cold/warm throughput",
       "evidence": [
-        ".github/workflows/game-validation.yml"
+        ".github/workflows/game-validation.yml",
+        "scripts/ultra_import_checkpoint.py",
+        "scripts/resumable_resource_validation.gd",
+        "scripts/test_ultra_import_checkpoint.py",
+        "local test: ULTRA_IMPORT_RESUME_TEST=PASS skipped=1 resumed=2",
+        "local inventory: 323 assets fingerprinted"
       ],
-      "root_cause": "not_yet_diagnosed",
-      "next": "Inspect existing import workflow and implement checkpointing only where missing."
+      "root_cause": "The prior workflow had no per-asset checkpoint, dependency fingerprint, interruption recovery, or warm-cache evidence.",
+      "next": "Run the PR workflow and attach terminal cold/warm timing and validation artifacts."
     },
     {
       "id": "RD-58-003",
@@ -46,10 +51,12 @@
         "scripts/building_catalog_thumbnail_audit.gd",
         "commit:0e3e7d5",
         "local command: godot --headless --audio-driver Dummy --editor --path . --import --quit-after 5 --verbose (exit 0)",
-        "previous workflow run: https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/48070444350"
+        "previous workflow run: https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/48070444350",
+        "scripts/resumable_resource_validation.gd",
+        "workflow step: Validate imported resources with resumable checkpoint"
       ],
       "root_cause": "The CI import command used --import without an explicit editor exit; the headless process completed scanning but remained alive until timeout.",
-      "next": "Inspect the new PR workflow run to confirm terminal import success, then continue ResourceLoader/PackedScene validation."
+      "next": "Inspect the new PR workflow run to confirm terminal import and ResourceLoader/PackedScene validation success."
     },
     {
       "id": "RD-58-004",
