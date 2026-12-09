@@ -35,7 +35,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: tiger-city-validation-${{ github.ref }}-${{ github.sha }}
+  group: tiger-city-import-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -93,7 +93,7 @@ jobs:
             .godot/editor
             .godot/ultra-import-checkpoint.json
             .godot/ultra-import-manifest.json
-          key: tiger-city-godot-import-${{ runner.os }}-4.4.1-${{ hashFiles('project.godot', '**/*.import', 'assets/**/*', '.godotignore') }}
+          key: tiger-city-godot-import-${{ runner.os }}-4.4.1-${{ hashFiles('project.godot', '**/*.import', 'assets/**/*') }}
           restore-keys: |
             tiger-city-godot-import-${{ runner.os }}-4.4.1-
 
@@ -209,7 +209,7 @@ jobs:
           # below still uses Xvfb and the real compatibility renderer.
           log_file="${RUNNER_TEMP}/godot-import.log"
           import_started="$(date +%s)"
-          if timeout --signal=TERM --kill-after=30s 9600s godot --headless --audio-driver Dummy --editor --path . --import --quit-after 5 --verbose 2>&1 | tee "$log_file"; then
+          if timeout --signal=TERM --kill-after=30s 9600s godot --headless --audio-driver Dummy --editor --path . --import 2>&1 | tee "$log_file"; then
             :
           else
             status=$?
