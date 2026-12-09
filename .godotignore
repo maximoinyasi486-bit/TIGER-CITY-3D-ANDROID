@@ -1,0 +1,5 @@
+# Preserve these authoring/source files in Git, but do not import them into the runtime project.
+# Runtime uses the corresponding GLB/glTF assets and does not reference these formats.
+*.blend
+*.fbx
+*.obj

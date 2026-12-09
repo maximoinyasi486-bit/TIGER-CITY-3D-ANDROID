@@ -63,7 +63,7 @@ jobs:
           path: |
             .godot/imported
             .godot/editor
-          key: tiger-city-godot-import-${{ runner.os }}-4.4.1-${{ github.sha }}
+          key: tiger-city-godot-import-${{ runner.os }}-4.4.1-${{ hashFiles('project.godot', '**/*.import', 'assets/**/*', '.godotignore') }}
           restore-keys: |
             tiger-city-godot-import-${{ runner.os }}-4.4.1-
 
