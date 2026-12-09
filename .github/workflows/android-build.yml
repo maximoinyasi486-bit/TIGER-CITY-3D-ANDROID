@@ -61,7 +61,7 @@ jobs:
         run: |
           npm install --global @gltf-transform/cli
           set -e
-          for file in assets/models/transit_real/*.glb assets/models/vehicles_real/*.glb assets/models/military/vehicles/*.glb; do
+          for file in assets/models/transit_real/*.glb assets/models/vehicles_real/*.glb assets/models/military/vehicles/*.glb assets/models/maritime/*.glb; do
             [ -f "$file" ] || continue
             decoded="${file%.glb}.decoded.glb"
             temp="${file%.glb}.godot-ready.glb"

@@ -94,10 +94,10 @@ func _validate_asset(asset: Dictionary) -> Dictionary:
 		if not instance is Node3D:
 			instance.queue_free()
 			return {"ok": false, "error": "root is not Node3D: %s" % godot_path}
-		var mesh_count := _count_meshes(instance)
-		instance.queue_free()
-		if mesh_count == 0:
+		if kind in ["glb", "gltf"] and _count_meshes(instance) == 0:
+			instance.queue_free()
 			return {"ok": false, "error": "no MeshInstance3D descendants: %s" % godot_path}
+		instance.queue_free()
 	return {"ok": true}
 
 func _count_meshes(node: Node) -> int:
