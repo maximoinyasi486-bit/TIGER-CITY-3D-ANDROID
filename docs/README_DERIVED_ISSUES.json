@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "branch": "audit/asset-scene-catalog-placement",
-  "audited_head": "3bb82e5e50452a1e77e0e1fc35ce521bb9c02b4d",
+  "audited_head": "0e3e7d5",
   "status_legend": [
     "known",
     "unverified",
@@ -43,10 +43,13 @@
       "summary": "Static path inventory exists but actual ResourceLoader/PackedScene validation must be confirmed from completed workflow and logs",
       "evidence": [
         "docs/ASSET_SCENE_CATALOGUE_PLACEMENT_AUDIT.md",
-        "scripts/building_catalog_thumbnail_audit.gd"
+        "scripts/building_catalog_thumbnail_audit.gd",
+        "commit:0e3e7d5",
+        "local command: godot --headless --audio-driver Dummy --editor --path . --import --quit-after 5 --verbose (exit 0)",
+        "previous workflow run: https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/48070444350"
       ],
-      "root_cause": "runtime_validation_pending",
-      "next": "Wait for run 48043274491 terminal state; inspect import and resource audit logs/artifacts."
+      "root_cause": "The CI import command used --import without an explicit editor exit; the headless process completed scanning but remained alive until timeout.",
+      "next": "Inspect the new PR workflow run to confirm terminal import success, then continue ResourceLoader/PackedScene validation."
     },
     {
       "id": "RD-58-004",
@@ -97,10 +100,11 @@
       "evidence": [
         "docs/PR58_FULL_GAME_AUDIT.md",
         "docs/PR58_RECOMMENDATIONS.md",
-        "docs/PR58_EXECUTION_PLAN.json"
+        "docs/PR58_EXECUTION_PLAN.json",
+        "commit:0e3e7d5 — workflow import-exit fix pushed; CI confirmation pending"
       ],
       "root_cause": "runtime_evidence_pending",
-      "next": "Update findings from terminal CI logs and execute PR-scoped P0 tasks."
+      "next": "Inspect the current PR workflow terminal state and attach import/resource audit artifacts."
     }
   ]
 }

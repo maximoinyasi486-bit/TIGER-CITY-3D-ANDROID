@@ -2,7 +2,7 @@
   "schema_version": 1,
   "pr": 58,
   "branch": "audit/asset-scene-catalog-placement",
-  "audited_head": "3bb82e5e50452a1e77e0e1fc35ce521bb9c02b4d",
+  "audited_head": "0e3e7d5",
   "status": "audit_prepared_implementation_not_started",
   "evidence_policy": "Only mark verified after a named test/workflow reaches success and its evidence is attached. Static presence is not runtime verification.",
   "tasks": [
@@ -118,7 +118,7 @@
       "id": "PR58-08",
       "priority": "P0",
       "title": "Attach genuine PR evidence and confirm terminal workflow success",
-      "status": "blocked_pending_validation",
+      "status": "in_progress",
       "paths": [
         ".github/workflows/game-validation.yml",
         "docs/"
@@ -129,7 +129,13 @@
         "PR58-05"
       ],
       "test": "GitHub Actions terminal success and artifact inspection",
-      "expected": "Logs, machine report, 76-entry contact sheet and actual gameplay screenshots attached; no pending job described as passed."
+      "expected": "Logs, machine report, 76-entry contact sheet and actual gameplay screenshots attached; no pending job described as passed.",
+      "evidence": {
+        "commit": "0e3e7d5",
+        "local_import": "passed_exit_0",
+        "github_validation": "pending_after_fix"
+      },
+      "next": "Wait for GitHub Actions run 48231136018 to reach a terminal state; inspect logs and artifacts."
     }
   ],
   "blockers": [
