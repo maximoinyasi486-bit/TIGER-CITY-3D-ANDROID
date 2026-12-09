@@ -33,7 +33,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: tiger-city-android-${{ github.ref }}
+  group: tiger-city-import-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -52,10 +52,34 @@ jobs:
     name: Validate Godot project and export Android APK
     needs: runner-smoke
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 180
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Normalize compressed glTF assets for Godot
+        run: |
+          npm install --global @gltf-transform/cli
+          set -e
+          for file in assets/models/transit_real/*.glb assets/models/vehicles_real/*.glb assets/models/military/vehicles/*.glb assets/models/maritime/*.glb; do
+            [ -f "$file" ] || continue
+            decoded="${file%.glb}.decoded.glb"
+            temp="${file%.glb}.godot-ready.glb"
+            gltf-transform copy "$file" "$decoded"
+            gltf-transform dequantize "$decoded" "$temp"
+            mv "$temp" "$file"
+            rm -f "$decoded"
+          done
+
+      - name: Restore shared Godot import cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            .godot/imported
+            .godot/editor
+          key: tiger-city-godot-import-${{ runner.os }}-4.4.1-${{ hashFiles('project.godot', '**/*.import', 'assets/**/*') }}
+          restore-keys: |
+            tiger-city-godot-import-${{ runner.os }}-4.4.1-
 
       - name: Install Godot 4.4 and export templates
         uses: chickensoft-games/setup-godot@v1
@@ -104,7 +128,7 @@ jobs:
       - name: Import project and validate GDScript
         run: |
           godot --version
-          godot --headless --editor --path . --quit
+          timeout --signal=TERM --kill-after=30s 9600s godot --headless --audio-driver Dummy --editor --path . --import
 
       - name: Export Android debug APK
         run: |

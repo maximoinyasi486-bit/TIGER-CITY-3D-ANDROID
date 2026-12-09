@@ -31,3 +31,6 @@ theme/default_font_multichannel_signed_distance_field=true
 
 [autoload]
 PortVisualEnhancer="*res://scripts/port_visual_enhancer.gd"
+
+[filesystem]
+import/blender/enabled=false
