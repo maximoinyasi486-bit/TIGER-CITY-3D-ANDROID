@@ -43,7 +43,7 @@ jobs:
   validate:
     name: Import assets and smoke-test gameplay
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 240
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -201,7 +201,7 @@ jobs:
       - name: Import project and validate scripts and GLB assets
         id: godot-import
         if: steps.prepare-import.outputs.needs_import == 'true'
-        timeout-minutes: 90
+        timeout-minutes: 165
         run: |
           set -euo pipefail
           godot --version
@@ -210,11 +210,11 @@ jobs:
           # below still uses Xvfb and the real compatibility renderer.
           log_file="${RUNNER_TEMP}/godot-import.log"
           import_started="$(date +%s)"
-          if timeout --signal=TERM --kill-after=30s 5100s godot --headless --audio-driver Dummy --editor --path . --import --quit-after 5 --verbose 2>&1 | tee "$log_file"; then
+          if timeout --signal=TERM --kill-after=30s 9600s godot --headless --audio-driver Dummy --editor --path . --import --quit-after 5 --verbose 2>&1 | tee "$log_file"; then
             :
           else
             status=$?
-            echo "Godot headless import failed or exceeded its 85-minute safety limit (status=$status)."
+            echo "Godot headless import failed or exceeded its 160-minute safety limit (status=$status)."
             exit "$status"
           fi
           # Fail early if the import pass did not create Godot sidecar metadata

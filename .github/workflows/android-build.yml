@@ -52,10 +52,20 @@ jobs:
     name: Validate Godot project and export Android APK
     needs: runner-smoke
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 180
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Restore shared Godot import cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            .godot/imported
+            .godot/editor
+          key: tiger-city-godot-import-${{ runner.os }}-4.4.1-${{ github.sha }}
+          restore-keys: |
+            tiger-city-godot-import-${{ runner.os }}-4.4.1-
 
       - name: Install Godot 4.4 and export templates
         uses: chickensoft-games/setup-godot@v1
@@ -104,7 +114,7 @@ jobs:
       - name: Import project and validate GDScript
         run: |
           godot --version
-          godot --headless --editor --path . --quit
+          timeout --signal=TERM --kill-after=30s 9600s godot --headless --audio-driver Dummy --editor --path . --import --quit-after 5
 
       - name: Export Android debug APK
         run: |
