@@ -1,0 +1,95 @@
+name: TIGER 3D Engine V4.1-V10 Builder
+
+on:
+  push:
+    branches:
+      - development/tiger-3d-engine-v10
+  pull_request:
+    paths:
+      - "tools/tiger_3d_engine/**"
+      - ".github/workflows/tiger-3d-engine-v10.yml"
+  workflow_dispatch:
+
+jobs:
+  engine-foundation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install lightweight engine dependencies
+        run: python -m pip install --upgrade pip numpy pillow
+      - name: Build and test V4.1-V10 foundations
+        run: python tools/tiger_3d_engine/build_tiger_engine_v10.py
+      - name: Test V5 procedural PBR texture generation
+        run: python tools/tiger_3d_engine/test_pbr_texture_v5.py
+      - name: Test V5 embedded PBR GLB integration
+        run: python tools/tiger_3d_engine/test_pbr_glb_v5.py
+      - name: Test V6 skinned GLB export
+        run: python tools/tiger_3d_engine/test_skinning_glb_v6.py
+      - name: Test V7 vehicle dynamics and suspension
+        run: python tools/tiger_3d_engine/test_vehicle_dynamics_v7.py
+      - name: Test V8 procedural city geometry
+        run: python tools/tiger_3d_engine/test_procedural_city_v8.py
+      - name: Test V9 static mesh simplification
+        run: python tools/tiger_3d_engine/test_mesh_simplifier_v9.py
+      - name: Test V10 integrated PBR and LOD asset pipeline
+        run: python tools/tiger_3d_engine/test_asset_pipeline_v10.py
+      - name: Generate and validate V10 procedural sedan asset
+        run: python tools/tiger_3d_engine/test_vehicle_asset_v10.py
+      - name: Install Godot 4.4.1 headless
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip
+          unzip -q Godot_v4.4.1-stable_linux.x86_64.zip
+          chmod +x Godot_v4.4.1-stable_linux.x86_64
+          echo "GODOT_BIN=$PWD/Godot_v4.4.1-stable_linux.x86_64" >> "$GITHUB_ENV"
+      - name: Import and validate V6 GLB in Godot 4.4.1
+        run: |
+          set -e
+          cp assets/engine/TIGER_V6_Skinned_Test.glb tools/tiger_3d_engine/godot_v6_fixture/
+          "$GODOT_BIN" --headless --editor --path tools/tiger_3d_engine/godot_v6_fixture --import --quit
+          "$GODOT_BIN" --headless --path tools/tiger_3d_engine/godot_v6_fixture --script res://validate_v6.gd
+          cp assets/engine/TIGER_V8_City_Test.glb tools/tiger_3d_engine/godot_v6_fixture/
+          "$GODOT_BIN" --headless --editor --path tools/tiger_3d_engine/godot_v6_fixture --import --quit
+          "$GODOT_BIN" --headless --path tools/tiger_3d_engine/godot_v6_fixture --script res://validate_city_v8.gd
+          mkdir -p tools/tiger_3d_engine/godot_v6_fixture/v10_lod_bundle
+          cp assets/engine/v10_lod_bundle/*.glb tools/tiger_3d_engine/godot_v6_fixture/v10_lod_bundle/
+          "$GODOT_BIN" --headless --editor --path tools/tiger_3d_engine/godot_v6_fixture --import --quit
+          "$GODOT_BIN" --headless --path tools/tiger_3d_engine/godot_v6_fixture --script res://validate_lod_v10.gd
+          mkdir -p tools/tiger_3d_engine/godot_v6_fixture/v10_vehicle_sedan
+          cp assets/engine/v10_vehicle_sedan/*.glb tools/tiger_3d_engine/godot_v6_fixture/v10_vehicle_sedan/
+          "$GODOT_BIN" --headless --editor --path tools/tiger_3d_engine/godot_v6_fixture --import --quit
+          "$GODOT_BIN" --headless --path tools/tiger_3d_engine/godot_v6_fixture --script res://validate_vehicle_v10.gd
+      - name: Upload build evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tiger-3d-engine-v10-report
+          path: |
+            tools/tiger_3d_engine/V10_BUILD_REPORT.json
+            tools/tiger_3d_engine/engine_v4_1_v10.py
+            tools/tiger_3d_engine/test_engine_v4_1_v10.py
+            tools/tiger_3d_engine/skinning_glb_v6.py
+            tools/tiger_3d_engine/test_skinning_glb_v6.py
+            tools/tiger_3d_engine/vehicle_dynamics_v7.py
+            tools/tiger_3d_engine/test_vehicle_dynamics_v7.py
+            tools/tiger_3d_engine/procedural_city_v8.py
+            tools/tiger_3d_engine/test_procedural_city_v8.py
+            tools/tiger_3d_engine/mesh_simplifier_v9.py
+            tools/tiger_3d_engine/test_mesh_simplifier_v9.py
+            tools/tiger_3d_engine/asset_pipeline_v10.py
+            tools/tiger_3d_engine/test_asset_pipeline_v10.py
+            tools/tiger_3d_engine/vehicle_asset_v10.py
+            tools/tiger_3d_engine/test_vehicle_asset_v10.py
+            assets/engine/v10_vehicle_sedan/
+            assets/engine/TIGER_V6_Skinned_Test.glb
+            assets/engine/TIGER_V8_City_Test.glb
+            assets/engine/v10_lod_bundle/
+            tools/tiger_3d_engine/godot_v6_fixture/project.godot
+            tools/tiger_3d_engine/godot_v6_fixture/validate_v6.gd
+            tools/tiger_3d_engine/godot_v6_fixture/validate_city_v8.gd
+            tools/tiger_3d_engine/godot_v6_fixture/lod_group_v10.gd
+            tools/tiger_3d_engine/godot_v6_fixture/validate_lod_v10.gd
+            tools/tiger_3d_engine/godot_v6_fixture/validate_vehicle_v10.gd
+          if-no-files-found: warn
