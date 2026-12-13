@@ -1,0 +1,100 @@
+name: Import checksum-verified CC0 maritime GLB assets
+on:
+  push:
+    branches: [autonomous/production-roadmap]
+    paths:
+      - ".github/workflows/import-maritime-assets.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import-maritime:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout development branch
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+          ref: autonomous/production-roadmap
+      - name: Download pinned Kenney watercraft models and verify SHA-256
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE="https://raw.githubusercontent.com/OxyHQ/GoWay/4092a33b9ee3275d0e4823a4530152dc74310bbc/packages/frontend/public/models/library"
+          mkdir -p assets/models/maritime assets/model_licenses
+          fetch_model() {
+            local file="$1" expected="$2"
+            local destination="assets/models/maritime/$file"
+            curl --fail --location --silent --show-error --retry 3 --retry-all-errors "$BASE/$file" -o "$destination"
+            echo "$expected  $destination" | sha256sum --check -
+          }
+          fetch_model vessel.cargo.glb f6a297c5c90c60cdc23a0e3bea7d0d7164891ecbdbebaf1503df44f2a5851c72
+          fetch_model vessel.liner.glb 45d1a0d2055bf16cc5064b7024f622d99c4ec3c36b8c8524974d43b4f3fef672
+          fetch_model vessel.tug.glb 70f567dc6d2c19cde859040c1ba4e6e0f075c73cc4b3fefa9005767d4d35376a
+          fetch_model vessel.fishing.glb 2bbb5fa24ee68f2a64d08b049b080526a5a8c17421fb6ee9543dc74c648d19e2
+          fetch_model vessel.sailboat.glb c22e6f9e003886d472df8ce7e3ef4322bc627f9831cf5ee1b6cae1ae8692a19a
+          fetch_model vessel.motorboat.glb c005ce0402150710b9dc1c56da4163f546ba7ff77b64f77cea7a670a102f1747
+          fetch_model vessel.tallship.glb 249d09dd27048cc86a8db73f9a13608f16681b0c37abedd3ea62c8a46aae81bf
+      - name: Record maritime asset provenance and licence
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > assets/model_licenses/MARITIME-ASSET-SOURCES.md <<'EOF'
+          # Maritime GLB source and licence record
+
+          These seven watercraft models are imported from the GoWay model library at pinned commit
+          4092a33b9ee3275d0e4823a4530152dc74310bbc. GoWay's per-file model manifest identifies the
+          source models as Kenney Watercraft Kit 2.1, CC0-1.0. The files are copied without
+          modifying their geometry or embedded material data.
+
+          | Local model | Original model | SHA-256 |
+          |---|---|---|
+          | vessel.cargo.glb | ship-cargo-a.glb | f6a297c5c90c60cdc23a0e3bea7d0d7164891ecbdbebaf1503df44f2a5851c72 |
+          | vessel.liner.glb | ship-ocean-liner-small.glb | 45d1a0d2055bf16cc5064b7024f622d99c4ec3c36b8c8524974d43b4f3fef672 |
+          | vessel.tug.glb | boat-tug-a.glb | 70f567dc6d2c19cde859040c1ba4e6e0f075c73cc4b3fefa9005767d4d35376a |
+          | vessel.fishing.glb | boat-fishing-small.glb | 2bbb5fa24ee68f2a64d08b049b080526a5a8c17421fb6ee9543dc74c648d19e2 |
+          | vessel.sailboat.glb | boat-sail-a.glb | c22e6f9e003886d472df8ce7e3ef4322bc627f9831cf5ee1b6cae1ae8692a19a |
+          | vessel.motorboat.glb | boat-speed-a.glb | c005ce0402150710b9dc1c56da4163f546ba7ff77b64f77cea7a670a102f1747 |
+          | vessel.tallship.glb | ship-small.glb | 249d09dd27048cc86a8db73f9a13608f16681b0c37abedd3ea62c8a46aae81bf |
+
+          Source: https://github.com/OxyHQ/GoWay/tree/4092a33b9ee3275d0e4823a4530152dc74310bbc/packages/frontend/public/models/library
+          Original asset pack: https://kenney.nl/assets/watercraft-kit
+          Licence: https://creativecommons.org/publicdomain/zero/1.0/
+          EOF
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          path = Path("assets/model_licenses/ASSET_PROVENANCE_MANIFEST.json")
+          manifest = json.loads(path.read_text(encoding="utf-8"))
+          rules = [r for r in manifest["license_rules"] if r.get("pattern") not in ("assets/models/maritime/**", "assets/models/maritime/vessel.*.glb")]
+          rules.insert(0, {
+              "pattern": "assets/models/maritime/cargo_ship.glb",
+              "status": "review_required",
+              "spdx": "UNKNOWN",
+              "source": "",
+              "record": "assets/model_licenses/IMPORT_STATUS.md",
+              "notes": "Legacy cargo_ship.glb has no established file-level source. Do not redistribute."
+          })
+          rules.insert(1, {
+              "pattern": "assets/models/maritime/vessel.*.glb",
+              "status": "documented",
+              "spdx": "CC0-1.0",
+              "source": "https://github.com/OxyHQ/GoWay/tree/4092a33b9ee3275d0e4823a4530152dc74310bbc/packages/frontend/public/models/library",
+              "record": "assets/model_licenses/MARITIME-ASSET-SOURCES.md"
+          })
+          manifest["license_rules"] = rules
+          path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+          PY
+      - name: Commit imported maritime assets to development branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/models/maritime assets/model_licenses/MARITIME-ASSET-SOURCES.md assets/model_licenses/ASSET_PROVENANCE_MANIFEST.json
+          if git diff --cached --quiet; then
+            echo "Pinned maritime GLB assets are already present."
+          else
+            git commit -m "Import checksum-verified CC0 maritime GLB fleet"
+            git push origin HEAD:autonomous/production-roadmap
+          fi

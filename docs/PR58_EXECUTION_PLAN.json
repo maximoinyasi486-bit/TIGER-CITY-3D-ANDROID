@@ -1,0 +1,160 @@
+{
+  "schema_version": 1,
+  "pr": 58,
+  "branch": "audit/asset-scene-catalog-placement",
+  "audited_head": "working-tree-ultra-import",
+  "status": "audit_prepared_incremental_import_implemented",
+  "evidence_policy": "Only mark verified after a named test/workflow reaches success and its evidence is attached. Static presence is not runtime verification.",
+  "tasks": [
+    {
+      "id": "PR58-01",
+      "priority": "P0",
+      "title": "Create canonical 76-entry model/scene/thumbnail manifest",
+      "status": "not_started",
+      "paths": [
+        "scripts/building_catalog.gd",
+        "scripts/main.gd",
+        "assets/catalogue/building_asset_manifest.json"
+      ],
+      "depends_on": [],
+      "test": "Godot/Python manifest audit",
+      "expected": "Exactly 76 unique catalogue IDs; every item has a reviewed dedicated model, approved procedural exception or explicit blocker."
+    },
+    {
+      "id": "PR58-02",
+      "priority": "P0",
+      "title": "Trace and validate every required GLB/TSCN resource",
+      "status": "partially_implemented_unverified",
+      "paths": [
+        "scripts/main.gd",
+        "scripts/building_catalog_thumbnail_audit.gd",
+        "scripts/tests/"
+      ],
+      "depends_on": [
+        "PR58-01"
+      ],
+      "test": "Godot 4.4.1 headless import plus ResourceLoader/PackedScene instantiate audit",
+      "expected": "All required resources load, instantiate and have valid Node3D roots, meshes, finite bounds and dependencies."
+    },
+    {
+      "id": "PR58-03",
+      "priority": "P0",
+      "title": "Connect each catalogue item to its semantically correct model",
+      "status": "partially_implemented_unverified",
+      "paths": [
+        "scripts/building_catalog.gd",
+        "scripts/main.gd",
+        "assets/catalogue/building_asset_manifest.json"
+      ],
+      "depends_on": [
+        "PR58-01",
+        "PR58-02"
+      ],
+      "test": "Automated mapping consistency test plus human-reviewed model contact sheet",
+      "expected": "No wrong-category, generic fallback or accidental duplicate model assignment."
+    },
+    {
+      "id": "PR58-04",
+      "priority": "P0",
+      "title": "Render and audit all 76 model-specific thumbnails",
+      "status": "partially_implemented_unverified",
+      "paths": [
+        "scripts/building_catalog_thumbnail_audit.gd",
+        "scripts/tests/test_building_catalog.gd"
+      ],
+      "depends_on": [
+        "PR58-03"
+      ],
+      "test": "Godot thumbnail audit and contact-sheet review",
+      "expected": "76 named thumbnails, correct model identity, locked/unlocked visual states, no blank or unexplained duplicates."
+    },
+    {
+      "id": "PR58-05",
+      "priority": "P0",
+      "title": "Test placement geometry and save/reload for each distinct model family",
+      "status": "partially_implemented_unverified",
+      "paths": [
+        "scripts/main.gd",
+        "scripts/tests/"
+      ],
+      "depends_on": [
+        "PR58-03"
+      ],
+      "test": "Godot placement regression suite plus gameplay smoke test",
+      "expected": "Valid footprint/collision/ground contact/road clearance/orientation/move/bulldoze and persisted identity/transform."
+    },
+    {
+      "id": "PR58-06",
+      "priority": "P1",
+      "title": "Record asset provenance and Android resource budgets",
+      "status": "partially_implemented_unverified",
+      "paths": [
+        "assets/models/README.md",
+        "assets/model_licenses/",
+        "assets/catalogue/building_asset_manifest.json"
+      ],
+      "depends_on": [
+        "PR58-01"
+      ],
+      "test": "Manifest licence and size audit",
+      "expected": "Every externally sourced model has verified licence, attribution, source and measured size."
+    },
+    {
+      "id": "PR58-07",
+      "priority": "P1",
+      "title": "Add resumable import and validation checkpoints",
+      "status": "in_progress",
+      "paths": [
+        ".github/workflows/game-validation.yml",
+        "scripts/ultra_import_checkpoint.py",
+        "scripts/resumable_resource_validation.gd",
+        "scripts/test_ultra_import_checkpoint.py"
+      ],
+      "depends_on": [
+        "PR58-02"
+      ],
+      "test": "Interrupted partial import recovery test and cold/warm benchmark",
+      "expected": "Unchanged validated resources are skipped; only failures/dependents retry; no shared-cache race.",
+      "evidence": {
+        "resume_test": "PASS: one validated asset skipped; pending and failed assets resumed",
+        "inventory": "323 runtime assets fingerprinted in current tree",
+        "workflow": "conditional single-owner Godot import, cache preservation, per-asset checkpoint artifact"
+      }
+    },
+    {
+      "id": "PR58-08",
+      "priority": "P0",
+      "title": "Attach genuine PR evidence and confirm terminal workflow success",
+      "status": "in_progress",
+      "paths": [
+        ".github/workflows/game-validation.yml",
+        "docs/"
+      ],
+      "depends_on": [
+        "PR58-02",
+        "PR58-04",
+        "PR58-05"
+      ],
+      "test": "GitHub Actions terminal success and artifact inspection",
+      "expected": "Logs, machine report, 76-entry contact sheet and actual gameplay screenshots attached; no pending job described as passed.",
+      "evidence": {
+        "commit": "0e3e7d5",
+        "local_import": "passed_exit_0",
+        "github_validation": "pending_after_fix",
+        "local_ultra_import": "resume_test_passed; Godot validator executed locally; repository workflow evidence pending"
+      },
+      "next": "Push the implementation, wait for the PR workflow terminal state, then attach the checkpoint artifact and timing summary."
+    }
+  ],
+  "blockers": [
+    {
+      "id": "BLOCK-AGENT-01",
+      "detail": "Available GitHub integration exposes repository read/write and workflow inspection but no workflow_dispatch action. Existing Codex workflow is not PR-triggered, checks out autonomous/production-roadmap and requires OPENAI_API_KEY. Repository AGENTS.md prohibits paid API keys. No Codex task has been started."
+    },
+    {
+      "id": "BLOCK-RUNTIME-01",
+      "detail": "Godot runtime import/render/placement must be established from terminal GitHub Actions run and artifacts; static source review cannot prove it."
+    }
+  ],
+  "merge_gate": "Do not merge PR #58 to main until all P0 tasks are verified, evidence is attached, and user approval is explicit."
+}

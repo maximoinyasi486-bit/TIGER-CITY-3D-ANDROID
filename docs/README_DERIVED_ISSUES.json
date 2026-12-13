@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "branch": "audit/asset-scene-catalog-placement",
+  "audited_head": "working-tree-ultra-import",
+  "status_legend": [
+    "known",
+    "unverified",
+    "in_progress",
+    "blocked",
+    "verified_fixed"
+  ],
+  "issues": [
+    {
+      "id": "RD-58-001",
+      "readme_section": "3E One-to-one building-to-model assignment",
+      "status": "unverified",
+      "severity": "critical",
+      "summary": "76 catalogue entries do not yet have an audited one-to-one semantic model mapping",
+      "evidence": [
+        "scripts/building_catalog.gd",
+        "docs/ASSET_SCENE_CATALOGUE_PLACEMENT_AUDIT.md"
+      ],
+      "root_cause": "not_yet_diagnosed",
+      "next": "Create canonical mapping manifest and trace all 76 kinds through preview and placement."
+    },
+    {
+      "id": "RD-58-002",
+      "readme_section": "3A/3B Resumable and high-throughput import",
+      "status": "in_progress",
+      "severity": "high",
+      "summary": "No PR-specific evidence of resumable per-asset import checkpoints or measured cold/warm throughput",
+      "evidence": [
+        ".github/workflows/game-validation.yml",
+        "scripts/ultra_import_checkpoint.py",
+        "scripts/resumable_resource_validation.gd",
+        "scripts/test_ultra_import_checkpoint.py",
+        "local test: ULTRA_IMPORT_RESUME_TEST=PASS skipped=1 resumed=2",
+        "local inventory: 323 assets fingerprinted"
+      ],
+      "root_cause": "The prior workflow had no per-asset checkpoint, dependency fingerprint, interruption recovery, or warm-cache evidence.",
+      "next": "Run the PR workflow and attach terminal cold/warm timing and validation artifacts."
+    },
+    {
+      "id": "RD-58-003",
+      "readme_section": "3 Asset scene validity",
+      "status": "in_progress",
+      "severity": "critical",
+      "summary": "Static path inventory exists but actual ResourceLoader/PackedScene validation must be confirmed from completed workflow and logs",
+      "evidence": [
+        "docs/ASSET_SCENE_CATALOGUE_PLACEMENT_AUDIT.md",
+        "scripts/building_catalog_thumbnail_audit.gd",
+        "commit:0e3e7d5",
+        "local command: godot --headless --audio-driver Dummy --editor --path . --import --quit-after 5 --verbose (exit 0)",
+        "previous workflow run: https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/48070444350",
+        "scripts/resumable_resource_validation.gd",
+        "workflow step: Validate imported resources with resumable checkpoint"
+      ],
+      "root_cause": "The CI import command used --import without an explicit editor exit; the headless process completed scanning but remained alive until timeout.",
+      "next": "Inspect the new PR workflow run to confirm terminal import and ResourceLoader/PackedScene validation success."
+    },
+    {
+      "id": "RD-58-004",
+      "readme_section": "3D Unique model-specific thumbnails",
+      "status": "unverified",
+      "severity": "critical",
+      "summary": "Existing preview mesh test does not prove correct dedicated model identity for every rendered thumbnail",
+      "evidence": [
+        "scripts/tests/test_building_catalog.gd",
+        "scripts/building_catalog_thumbnail_audit.gd"
+      ],
+      "root_cause": "not_yet_diagnosed",
+      "next": "Render all 76 contact sheet thumbnails from canonical manifest and compare semantic identity."
+    },
+    {
+      "id": "RD-58-005",
+      "readme_section": "Asset/scene/catalogue/placement acceptance",
+      "status": "unverified",
+      "severity": "critical",
+      "summary": "Full catalogue placement, geometry and persistence matrix not demonstrated",
+      "evidence": [
+        "scripts/main.gd",
+        "scripts/tests/test_building_catalog.gd",
+        "scripts/military_deployment_visual_audit.gd"
+      ],
+      "root_cause": "not_yet_diagnosed",
+      "next": "Add family-based placement tests for footprint, collision, ground, rotation, move, bulldoze and save/reload."
+    },
+    {
+      "id": "RD-58-006",
+      "readme_section": "AI assistant and PR execution workflow",
+      "status": "blocked",
+      "severity": "high",
+      "summary": "Existing Codex workflow is not PR #58-targeted and depends on OPENAI_API_KEY contrary to repository no-paid-API rule",
+      "evidence": [
+        ".github/workflows/codex-autonomous-task-agent.yml",
+        "AGENTS.md"
+      ],
+      "root_cause": "workflow trigger/ref and policy mismatch",
+      "next": "Do not claim agent start; use direct audit/implementation or obtain explicit policy change for API-key agent."
+    },
+    {
+      "id": "RD-58-007",
+      "readme_section": "Full-repository production audit",
+      "status": "in_progress",
+      "severity": "high",
+      "summary": "Initial repository-wide static audit and PR-specific plan have been prepared; subsystem runtime and visual evidence remain incomplete",
+      "evidence": [
+        "docs/PR58_FULL_GAME_AUDIT.md",
+        "docs/PR58_RECOMMENDATIONS.md",
+        "docs/PR58_EXECUTION_PLAN.json",
+        "commit:0e3e7d5 — workflow import-exit fix pushed; CI confirmation pending"
+      ],
+      "root_cause": "runtime_evidence_pending",
+      "next": "Inspect the current PR workflow terminal state and attach import/resource audit artifacts."
+    }
+  ]
+}

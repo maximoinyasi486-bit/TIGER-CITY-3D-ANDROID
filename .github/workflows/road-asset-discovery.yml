@@ -1,0 +1,67 @@
+name: Road Asset Discovery
+
+on:
+  push:
+    branches:
+      - feature/road-asset-discovery
+    paths:
+      - .github/workflows/road-asset-discovery.yml
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/road-asset-discovery.yml
+
+permissions:
+  contents: read
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Discover public 3D model candidates
+        shell: bash
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from datetime import datetime, timezone
+          from urllib.request import Request, urlopen
+
+          api = 'https://api.polyhaven.com/assets?t=models'
+          req = Request(api, headers={'User-Agent': 'TigerCity3D-RoadAssetDiscovery/1.0'})
+          with urlopen(req, timeout=30) as response:
+              assets = json.load(response)
+
+          terms = ('road', 'street', 'highway', 'traffic', 'streetlight', 'street_light', 'lamp', 'rural', 'dirt', 'farm', 'asphalt', 'sidewalk', 'pavement')
+          matches = []
+          for asset_id, raw in assets.items():
+              meta = raw if isinstance(raw, dict) else {}
+              searchable = ' '.join([str(asset_id), str(meta.get('name', '')), ' '.join(map(str, meta.get('categories', []) or [])), ' '.join(map(str, meta.get('tags', []) or []))]).lower()
+              hits = [term for term in terms if term in searchable]
+              if hits:
+                  matches.append({'id': asset_id, 'name': meta.get('name', asset_id), 'categories': meta.get('categories', []), 'tags': meta.get('tags', []), 'matched_terms': hits, 'source': 'Poly Haven', 'license': 'CC0 - verify on asset page before use', 'asset_page': 'https://polyhaven.com/a/' + asset_id, 'api_metadata': 'https://api.polyhaven.com/info/' + asset_id})
+
+          matches.sort(key=lambda x: (0 if any(t in x['matched_terms'] for t in ('road', 'street', 'highway', 'asphalt', 'pavement')) else 1, x['name'].lower()))
+          report = {'generated_at_utc': datetime.now(timezone.utc).isoformat(), 'source': 'Poly Haven public model catalogue', 'source_api': api, 'total_model_records_scanned': len(assets), 'candidate_count': len(matches), 'candidates': matches}
+          Path('road-asset-candidates.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
+
+          lines = ['# TIGER CITY 3D - Road asset discovery', '', '- Generated (UTC): ' + report['generated_at_utc'], '- Catalogue scanned: ' + str(len(assets)) + ' model records', '- Keyword candidates: ' + str(len(matches)), '- Source: https://polyhaven.com/', '- Poly Haven assets are CC0; confirm each asset page and included files.', '', '## Candidate models', '', 'Keyword discovery only: a result may be a prop or scene asset, not a complete road system.', '']
+          if not matches:
+              lines += ['No matching road/street/rural model records were found in this catalogue.', 'This is not proof that no suitable free models exist; this workflow currently indexes Poly Haven only.']
+          else:
+              for item in matches:
+                  lines += ['### ' + item['name'] + ' (' + item['id'] + ')', '- Preview / asset page: ' + item['asset_page'], '- Matched terms: ' + ', '.join(item['matched_terms']), '- Categories: ' + ', '.join(map(str, item['categories'] or [])), '- Tags: ' + ', '.join(map(str, item['tags'] or [])), '- License: ' + item['license'], '- Metadata: ' + item['api_metadata'], '']
+          lines += ['', '## Required review before import', '', '- Four-lane road: two lanes per direction, median and roadside lighting, markings, and intersection signal props.', '- Rural candidate: visibly unpaved dirt/gravel road.', '- Inspect preview, downloadable formats, archive size, textures, scale, pivots, and license.', '- Check Godot 4.4.1 compatibility and Android material/texture cost.', '- Nothing is downloaded into the game or imported by this workflow.']
+          Path('road-asset-candidates.md').write_text('\n'.join(lines) + '\n', encoding='utf-8')
+          print('Scanned ' + str(len(assets)) + ' models; wrote ' + str(len(matches)) + ' keyword candidates.')
+          PY
+      - name: Upload discovery report
+        uses: actions/upload-artifact@v4
+        with:
+          name: road-asset-discovery
+          path: |
+            road-asset-candidates.md
+            road-asset-candidates.json
+          if-no-files-found: error
+          retention-days: 14

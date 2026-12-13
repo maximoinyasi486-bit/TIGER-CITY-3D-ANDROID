@@ -1,0 +1,52 @@
+name: Import Poly Haven terrain PBR textures
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/import-polyhaven-terrain.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import-textures:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download CC0 terrain texture maps
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p assets/textures/terrain
+          base="https://raw.githubusercontent.com/KunalSiyag/gridfall/main/textures/real"
+          for map in grass_albedo grass_normal dirt_albedo dirt_normal asphalt_albedo asphalt_normal; do
+            curl --fail --location --retry 3 "$base/${map}.jpg" -o "assets/textures/terrain/${map}.jpg"
+            test -s "assets/textures/terrain/${map}.jpg"
+          done
+          file assets/textures/terrain/*.jpg
+      - name: Record source and license
+        run: |
+          cat > assets/textures/terrain/SOURCES.md <<'EOF'
+          # Terrain PBR texture provenance
+
+          Imported from the Poly Haven CC0 texture set distributed in
+          https://github.com/KunalSiyag/gridfall/tree/main/textures/real
+
+          Maps: grass_albedo, grass_normal, dirt_albedo, dirt_normal,
+          asphalt_albedo, asphalt_normal. These are image-based texture files,
+          not procedural substitutes. The upstream project documents the
+          Poly Haven textures as CC0.
+          EOF
+      - name: Commit texture files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/textures/terrain
+          if git diff --cached --quiet; then
+            echo "Texture maps already present; no commit needed."
+            exit 0
+          fi
+          git commit -m "Import CC0 Poly Haven terrain albedo and normal maps"
+          git push

@@ -1,0 +1,145 @@
+name: Godot 4.4 Android build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - 'feature/**'
+      - 'autonomous/**'
+      - 'fix/**'
+    paths:
+      - 'scripts/**'
+      - 'scenes/**'
+      - 'assets/**'
+      - 'shaders/**'
+      - 'project.godot'
+      - 'export_presets.cfg'
+      - '.github/workflows/android-build.yml'
+  pull_request:
+    branches:
+      - main
+      - 'feature/**'
+    paths:
+      - 'scripts/**'
+      - 'scenes/**'
+      - 'assets/**'
+      - 'shaders/**'
+      - 'project.godot'
+      - 'export_presets.cfg'
+      - '.github/workflows/android-build.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tiger-city-import-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  runner-smoke:
+    name: Verify GitHub Actions runner
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Confirm runner startup
+        run: |
+          echo "GitHub Actions runner started successfully."
+          uname -a
+          df -h .
+
+  validate-and-export:
+    name: Validate Godot project and export Android APK
+    needs: runner-smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Normalize compressed glTF assets for Godot
+        run: |
+          npm install --global @gltf-transform/cli
+          set -e
+          for file in assets/models/transit_real/*.glb assets/models/vehicles_real/*.glb assets/models/military/vehicles/*.glb assets/models/maritime/*.glb; do
+            [ -f "$file" ] || continue
+            decoded="${file%.glb}.decoded.glb"
+            temp="${file%.glb}.godot-ready.glb"
+            gltf-transform copy "$file" "$decoded"
+            gltf-transform dequantize "$decoded" "$temp"
+            mv "$temp" "$file"
+            rm -f "$decoded"
+          done
+
+      - name: Restore shared Godot import cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            .godot/imported
+            .godot/editor
+          key: tiger-city-godot-import-${{ runner.os }}-4.4.1-${{ hashFiles('project.godot', '**/*.import', 'assets/**/*') }}
+          restore-keys: |
+            tiger-city-godot-import-${{ runner.os }}-4.4.1-
+
+      - name: Install Godot 4.4 and export templates
+        uses: chickensoft-games/setup-godot@v1
+        with:
+          version: 4.4.1
+          use-dotnet: false
+          include-templates: true
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Configure preinstalled Android SDK
+        run: |
+          echo "ANDROID_HOME=/usr/local/lib/android/sdk" >> "$GITHUB_ENV"
+          echo "/usr/local/lib/android/sdk/platform-tools" >> "$GITHUB_PATH"
+          echo "/usr/local/lib/android/sdk/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          yes | sdkmanager --licenses
+
+      - name: Configure Godot Android export paths and debug signing
+        run: |
+          mkdir -p "$HOME/.config/godot" "$HOME/.android"
+          keytool -genkeypair -v \
+            -keystore "$HOME/.android/debug.keystore" \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US"
+          cat > "$HOME/.config/godot/editor_settings-4.4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/debug_keystore = "$HOME/.android/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+
+      - name: Import project and validate GDScript
+        run: |
+          godot --version
+          timeout --signal=TERM --kill-after=30s 9600s godot --headless --audio-driver Dummy --editor --path . --import
+
+      - name: Export Android debug APK
+        run: |
+          mkdir -p build
+          godot --headless --verbose --path . --export-debug "Android" build/TIGER-CITY-3D-debug.apk
+          test -s build/TIGER-CITY-3D-debug.apk
+
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: TIGER-CITY-3D-Android-debug
+          path: build/TIGER-CITY-3D-debug.apk
+          if-no-files-found: error
+          retention-days: 14

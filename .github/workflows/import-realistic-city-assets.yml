@@ -1,0 +1,72 @@
+name: Import realistic residential and traffic fleet assets
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/import-realistic-city-assets.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  import-assets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Download pinned CC0 city models
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE="https://raw.githubusercontent.com/KunalSiyag/gridfall/97a546079c6368b6bc4623ac7fd2c331dbd39ec3/models/real"
+          mkdir -p assets/models/real_city/{houses,apartments,towers,vehicles} assets/model_licenses
+          fetch() {
+            local source_dir="$1" target_dir="$2" file="$3"
+            local target="assets/models/real_city/$target_dir/$file.glb"
+            local tmp="${target}.download"
+            mkdir -p "$(dirname "$target")"
+            echo "Downloading $source_dir/$file.glb -> $target"
+            curl --fail --location --silent --show-error --retry 3 --retry-all-errors \
+              "$BASE/$source_dir/$file.glb" --output "$tmp"
+            local bytes
+            bytes="$(stat -c%s "$tmp")"
+            if [ "$bytes" -le 10000 ]; then
+              echo "Invalid or truncated model: $target ($bytes bytes)" >&2
+              exit 1
+            fi
+            mv "$tmp" "$target"
+            echo "Verified $target ($bytes bytes)"
+          }
+          for model in house_bungalow house_cottage house_gable_white house_gable_yellow house_hip_brick house_modern; do fetch zones/r1 houses "$model"; done
+          for model in euro_apartment modern_midrise townhouse_row walkup_brick walkup_yellow; do fetch zones/r2 apartments "$model"; done
+          for model in tower_brick_point tower_glass_balcony tower_slab tower_twin; do fetch zones/r3 towers "$model"; done
+          for model in ambulance backhoe_yellow bicycle bus coupe_navy coupe_yellow firetruck garbage_truck hatchback_green hatchback_red hatchback_white pickup_grey pickup_red police scooter sedan_blue sedan_red sedan_silver sedan_white suv_beige suv_black suv_grey taxi truck van_minibus van_white; do fetch vehicles_v2 vehicles "$model"; done
+          echo "Downloaded model count:"
+          find assets/models/real_city -type f -name '*.glb' | wc -l
+          cat > assets/model_licenses/REAL-CITY-ASSET-SOURCES.md <<'EOF'
+          # Residential and road vehicle assets
+
+          Imported from KunalSiyag/gridfall at pinned commit 97a546079c6368b6bc4623ac7fd2c331dbd39ec3.
+          The upstream repository identifies these as procedural city meshes and vehicle models.
+          Building materials are attributed to Poly Haven CC0 textures. Vehicle geometry is
+          procedural and is not represented as scanned or manufacturer-branded geometry.
+
+          Source: https://github.com/KunalSiyag/gridfall/tree/97a546079c6368b6bc4623ac7fd2c331dbd39ec3/models/real
+          CC0 texture license: https://creativecommons.org/publicdomain/zero/1.0/
+          EOF
+      - name: Commit imported models
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/models/real_city assets/model_licenses/REAL-CITY-ASSET-SOURCES.md
+          if git diff --cached --quiet; then
+            echo "Realistic city assets already present."
+          else
+            git commit -m "Import detailed residential and road vehicle model library"
+            git push
+          fi

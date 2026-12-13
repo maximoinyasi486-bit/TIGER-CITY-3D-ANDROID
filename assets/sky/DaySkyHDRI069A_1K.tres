@@ -1,0 +1,9 @@
+[gd_resource type="Sky" load_steps=2 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sky/DaySkyHDRI069A_1K.jpg" id="1_panorama"]
+
+[sub_resource type="PanoramaSkyMaterial" id="PanoramaSkyMaterial_day"]
+panorama = ExtResource("1_panorama")
+
+[resource]
+sky_material = SubResource("PanoramaSkyMaterial_day")
