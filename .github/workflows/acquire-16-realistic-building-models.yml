@@ -30,7 +30,7 @@ jobs:
         run: |
           set -euo pipefail
           BASE="https://raw.githubusercontent.com/KunalSiyag/gridfall/97a546079c6368b6bc4623ac7fd2c331dbd39ec3/models/real/buildings"
-          OUT="assets/acquired_buildings/gridfall"
+          OUT="assets/models/buildings_hd/gridfall"
           mkdir -p "$OUT"
           fetch_glb() {
             local name="$1" expected_bytes="$2" expected_blob="$3"
@@ -92,12 +92,29 @@ jobs:
           the downloaded bytes' SHA-256 values. Passing download verification does not prove
           visual quality or Godot import; those are separate required validation gates.
           EOF
+      - name: Install Godot 4.4.1
+        uses: chickensoft-games/setup-godot@v1
+        with:
+          version: 4.4.1
+          use-dotnet: false
+          include-templates: false
+
+      - name: Import all assets and validate the 16 acquired building scenes
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --editor --path . --import --quit
+          godot --headless --path . --script res://scripts/tests/test_acquired_building_models.gd 2>&1 | tee /tmp/acquired-building-models.log
+          grep -q 'ACQUIRED_BUILDING_MODELS_VALIDATED=16' /tmp/acquired-building-models.log
       - name: Commit imported source assets to this branch
         shell: bash
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/acquired_buildings/gridfall
-          git commit -m "Acquire 16 pinned realistic city building models"
+          git rm -r assets/acquired_buildings/gridfall || true
+          git add assets/models/buildings_hd/gridfall
+          if ! git diff --cached --quiet; then
+            git commit -m "Acquire and validate 16 realistic city building models"
+          fi
           git push origin HEAD:feature/acquire-16-realistic-building-models
