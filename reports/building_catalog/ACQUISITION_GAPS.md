@@ -96,6 +96,34 @@ port_fish_market
 port_coast_guard
 ```
 
+
+## Follow-up: 16-model acquisition and first catalogue integration
+
+The acquisition workflow completed successfully on 2026-12-14 (Godot 4.4.1):
+- All 16 pinned GLB downloads passed the upstream Git blob SHA and byte-size checks.
+- The focused Godot test loaded and instantiated all 16 scenes and found renderable mesh surfaces and materials in every model.
+- The workflow committed the GLBs, their imported sidecars, referenced texture files, source/license notices and SHA-256 manifest to `assets/models/buildings_hd/gridfall/`.
+- Focused validation reported `ACQUIRED_BUILDING_MODELS_VALIDATED=16`. Per-model mesh/surface/material counts are preserved in the Actions log.
+
+Nine previously missing catalogue kinds now have one-to-one acquired GLB assignments in `scripts/main.gd`:
+| Catalogue kind | Acquired model |
+|---|---|
+| `park` | `park.glb` |
+| `stadium` | `stadium.glb` |
+| `university` | `university.glb` |
+| `station` | `train_station.glb` |
+| `airport` | `airport.glb` |
+| `public_cityhall` | `city_hall.glb` |
+| `utilities_landfill` | `landfill.glb` |
+| `solar_plant` | `solar_farm.glb` |
+| `wind_turbine` | `wind_farm.glb` |
+
+These nine assigned kinds now instantiate the acquired GLB directly for placed buildings and catalogue previews. The synthetic catalogue identity marker and the old procedural identity geometry are bypassed for these nine models. The other seven acquired GLBs remain in the repository but are not forced into unrelated catalogue roles.
+
+Important scope note: the acquisition workflow's full-project import log also contains errors for pre-existing compressed transit, vehicle and vessel GLBs requiring `EXT_meshopt_compression` and `KHR_mesh_quantization`. Those unrelated files did not prevent the focused 16-model validation from passing. They remain a separate import-compatibility issue; do not interpret the acquisition job's success as proof that every pre-existing project asset imports cleanly.
+
+The original baseline was 41 unique assigned GLB paths and 35 missing kinds. If the nine new assignments pass the complete catalogue uniqueness audit, the expected inventory becomes 50 assigned unique paths and 26 unresolved kinds. This is a calculated expectation, not yet a new full-audit result. The complete Godot catalogue tests, 76-thumbnail render audit, visual inspection, scale/footprint review and Android build are still required before calling this integration production-ready.
+
 ## Acquisition rules
 
 1. One catalogue kind must resolve to one distinct GLB file path. No shared GLB paths across kinds.
@@ -108,4 +136,4 @@ port_coast_guard
 
 ## Current decision
 
-No source code mappings are changed by this audit. The five in-repository candidates and external leads above are queued for provenance and visual validation. The 35 missing entries remain unresolved until qualifying, distinct models are acquired and verified.
+The first acquisition and focused Godot import gate passed for all 16 models. Nine missing catalogue kinds now use distinct acquired GLBs on the feature branch. The remaining seven acquired files are intentionally unassigned until a semantically correct catalogue need is identified. The complete 76-entry uniqueness and rendered-thumbnail audits, visual review, full-project import compatibility and Android build remain pending. Do not merge into `main` until all required gates pass.
