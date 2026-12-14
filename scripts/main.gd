@@ -18,6 +18,7 @@ const BusTransit = preload("res://scripts/bus_transit.gd")
 const RailOperations = preload("res://scripts/rail_operations.gd")
 const RailPassengers = preload("res://scripts/rail_passengers.gd")
 const RailTimetable = preload("res://scripts/rail_timetable.gd")
+const RailGeometry = preload("res://scripts/rail_geometry.gd")
 const BuildingCatalog = preload("res://scripts/building_catalog.gd")
 const ShipCatalog = preload("res://scripts/ship_catalog.gd")
 const MilitaryCatalog = preload("res://scripts/military_catalog.gd")
@@ -3398,30 +3399,18 @@ func _apply_player_rail_switch(point: Vector3) -> void:
 
 
 func _starter_rail_overpass_lift(point: Vector3) -> float:
-	# The starter line crosses the east-west road at x=12 m. Use one analytic
-	# smoothstep profile for rail tiles, station approaches and train movement.
-	if absf(point.x - 3.0 * GRID) > 0.1 or absf(point.z) > 90.0:
-		return 0.0
-	var t := clampf((90.0 - absf(point.z)) / 72.0, 0.0, 1.0)
-	var smooth := t * t * (3.0 - 2.0 * t)
-	return 4.4 * smooth
+	return RailGeometry.starter_overpass_lift(point, GRID)
 
 func _starter_rail_overpass_grade(point: Vector3) -> float:
-	# Exact dY/dZ derivative of the lift curve; zero on the crown and outside
-	# the 18..90 m transition, continuous at both ends.
-	if absf(point.x - 3.0 * GRID) > 0.1 or absf(point.z) <= 18.0 or absf(point.z) >= 90.0:
-		return 0.0
-	var t := (90.0 - absf(point.z)) / 72.0
-	return -4.4 * 6.0 * t * (1.0 - t) * signf(point.z) / 72.0
+	return RailGeometry.starter_overpass_grade(point, GRID)
 
 func _align_rail_to_terrain(rail_node: Node3D, point: Vector3, extra_grade_z: float = 0.0) -> void:
-	# Align local +Z to the combined terrain/overpass tangent. Applying the
-	# analytic grade prevents the railhead from becoming a staircase of slabs.
+	# Sample terrain locally, then use the same shared tangent implementation
+	# exercised by the rail geometry regression tests.
 	var sample := 0.8
 	var slope_x := (_terrain_height(point.x + sample, point.z) - _terrain_height(point.x - sample, point.z)) / (sample * 2.0)
 	var slope_z := (_terrain_height(point.x, point.z + sample) - _terrain_height(point.x, point.z - sample)) / (sample * 2.0)
-	var normal := Vector3(-slope_x, 1.0, -(slope_z + extra_grade_z)).normalized()
-	rail_node.basis = Basis(Quaternion(Vector3.UP, normal))
+	RailGeometry.align_rail_to_normal(rail_node, slope_x, slope_z, extra_grade_z)
 
 func _build_drainage(root: Node3D) -> void:
 	# Open concrete storm-water channel with a recessed dark wet bed.
