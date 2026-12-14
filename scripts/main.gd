@@ -23,6 +23,7 @@ const ShipCatalog = preload("res://scripts/ship_catalog.gd")
 const MilitaryCatalog = preload("res://scripts/military_catalog.gd")
 const ShipNavigation = preload("res://scripts/ship_navigation_service.gd")
 const CoastalAssetFactory = preload("res://scripts/coastal_asset_factory.gd")
+const CoastalAssetLibrary = preload("res://scripts/coastal_asset_library.gd")
 const PLOT_SIZE := 8.0
 const PLOT_PRICE := 3500
 
