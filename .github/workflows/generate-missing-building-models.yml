@@ -65,13 +65,16 @@ jobs:
           done
           echo "Normalized $count GLB files for Godot 4.4.1"
 
+      - name: Install Godot-compatible virtual display
+        run: |
+
       - name: Import project with Godot 4.4.1
         shell: bash
         run: |
           set -euo pipefail
-          godot --headless --editor --path . --import --quit 2>&1 | tee /tmp/godot-import.log
-          if grep -E '^ERROR:.*(Failed loading|Error importing|Parse Error|GLTF|glTF|texture_2d_get)' /tmp/godot-import.log; then
-            echo "Godot reported a model/resource import error" >&2
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --editor --path . --import --quit 2>&1 | tee /tmp/godot-import.log
+          if grep -E '^ERROR:|Resource file not found:|Can't open file from path|WARNING: FBX: Image index' /tmp/godot-import.log; then
+            echo "Godot import emitted renderer or unresolved external-resource errors" >&2
             exit 1
           fi
 
@@ -89,14 +92,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          godot --headless --path . --script res://scripts/tests/test_five_unique_missing_models.gd 2>&1 | tee /tmp/five-model-validation.log
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/tests/test_five_unique_missing_models.gd 2>&1 | tee /tmp/five-model-validation.log
           grep -q '^FIVE_UNIQUE_BUILDING_MODELS_VALIDATED=5$' /tmp/five-model-validation.log
 
       - name: Validate all 77 catalogue preview models
         shell: bash
         run: |
           set -euo pipefail
-          godot --headless --path . --script res://scripts/tests/test_building_catalog.gd 2>&1 | tee /tmp/building-catalog-test.log
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/tests/test_building_catalog.gd 2>&1 | tee /tmp/building-catalog-test.log
           grep -q '^BUILDING CATALOG AND FLAT TERRAIN TESTS PASSED$' /tmp/building-catalog-test.log
 
       - name: Render and verify all 77 unique catalogue thumbnails

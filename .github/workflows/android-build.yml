@@ -88,6 +88,11 @@ jobs:
           use-dotnet: false
           include-templates: true
 
+      - name: Install Godot-compatible virtual display
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb libgl1-mesa-dri libglx-mesa0
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
@@ -127,13 +132,25 @@ jobs:
 
       - name: Import project and validate GDScript
         run: |
+          set -euo pipefail
           godot --version
-          timeout --signal=TERM --kill-after=30s 9600s godot --headless --audio-driver Dummy --editor --path . --import
+          log_file="$(mktemp)"
+          timeout --signal=TERM --kill-after=30s 9600s env LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --editor --path . --import 2>&1 | tee "$log_file"
+          if grep -E '^ERROR:|Resource file not found:|Can't open file from path|WARNING: FBX: Image index' "$log_file"; then
+            echo "Godot Android import emitted renderer or unresolved external-resource errors."
+            exit 1
+          fi
 
       - name: Export Android debug APK
         run: |
+          set -euo pipefail
           mkdir -p build
-          godot --headless --verbose --path . --export-debug "Android" build/TIGER-CITY-3D-debug.apk
+          log_file="$(mktemp)"
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --verbose --path . --export-debug "Android" build/TIGER-CITY-3D-debug.apk 2>&1 | tee "$log_file"
+          if grep -E '^ERROR:|Resource file not found:|Can't open file from path|WARNING: FBX: Image index' "$log_file"; then
+            echo "Godot Android export emitted renderer or unresolved external-resource errors."
+            exit 1
+          fi
           test -s build/TIGER-CITY-3D-debug.apk
 
       - name: Upload Android APK
