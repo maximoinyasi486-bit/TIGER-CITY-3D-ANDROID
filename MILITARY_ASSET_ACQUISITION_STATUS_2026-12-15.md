@@ -8,14 +8,16 @@ Purpose: evidence-based separation of models present, source leads, and missing 
 
 | Measure | Verified status |
 |---|---:|
-| Existing military GLBs present in TIGER CITY | 8 |
+| Existing military GLBs present before this acquisition | 8 |
+| New licensed military GLBs copied into TIGER CITY | 1 |
 | Existing assets with fully rechecked provenance/licence in this audit | 0 confirmed (Military Post README contains a CC0 claim; independent recheck pending) |
 | External named candidate files inventoried | 34 |
-| External candidates cleared for redistribution into TIGER CITY | 0/34 |
-| External candidate binaries acquired into TIGER CITY in this phase | 0/34 |
+| Upstream 34 candidates cleared for redistribution into TIGER CITY | 0/34 |
+| New independently sourced candidate with documented CC BY 4.0 evidence copied into branch | 1 (BAMEN infantry) |
+| Upstream 34 candidate binaries acquired into TIGER CITY | 0/34 (all remain quarantined) |
 | New original GLBs generated in this phase | 0 |
 | Additional generic AoW3-benchmark deliverables mapped | 41 (29 units + 12 buildings/static defence) |
-| Source leads with a documented CC BY 4.0 claim for baseline infantry | 1; not independently cleared or acquired |
+| BAMEN infantry source with asset-specific CC BY 4.0 evidence copied | 1; binary copied and source Git blob SHA matched |
 
 ## A. Present in TIGER CITY — preserve, do not duplicate
 
@@ -34,9 +36,9 @@ These are confirmed repository inventory entries, not a statement that licensing
 
 Eight text scene wrappers exist on the branch, but have not yet been proven to load in Godot 4.4.1. No real thumbnails or turntable previews have been rendered.
 
-## B. Source located, but not acquired/approved
+## B. Acquired model with asset-specific license evidence
 
-### Infantry lead
+### Rifle Infantry base visual — acquired
 - Model: **FREE [Military Soldier] RIGGED**
 - Creator: **BAMEN**
 - Source page: https://sketchfab.com/3d-models/free-military-soldier-rigged-e9c56308a67d4a3db62e914fafa4d198
@@ -45,7 +47,7 @@ Eight text scene wrappers exist on the branch, but have not yet been proven to l
 - Attribution recorded there: “FREE [Military Soldier] RIGGED by BAMEN, licensed under CC BY 4.0.”
 - Proposed mapping: baseline Rifle Infantry visual only.
 - State: `source_located_license_evidence_pending_independent_review`.
-- Not yet obtained: original source file in TIGER CITY, its received-file SHA-256, independent review of the original source page/download terms, Godot import, unique preview.
+- Remaining: compute and record SHA-256 in the build environment; inspect the original source page independently; import in Godot 4.4.1; inspect rig/mesh/materials; generate a real thumbnail and turntable; integrate infantry animation/gameplay.
 - It does not satisfy separate Anti-Tank Infantry, Recon Sniper, Combat Engineer or Field Medic deliverables.
 
 ### Four additional source-located candidates (from prior inventory)
@@ -56,7 +58,7 @@ Eight text scene wrappers exist on the branch, but have not yet been proven to l
 | `type_j20.glb` | Fighter | Source URL located; exact license/version and redistribution not verified |
 | `type_m60a3.glb` | Main battle tank | Source URL located; exact license/version and redistribution not verified |
 
-These four are leads only. No binary is approved for copying.
+These four remain leads only. No binary is approved for copying.
 
 ## C. External candidates not acquired — 34 names
 
@@ -142,4 +144,4 @@ These are TIGER CITY generic RTS roles, not official/exhaustive Art of War 3 ros
 
 Start with the BAMEN infantry lead as a rights-review candidate, not as an acquired asset. In parallel continue lawful sourcing for IFV/APC/scout and missing RTS buildings. Keep the 34 upstream candidates quarantined until each individual license gate passes. Do not begin Godot 4.4.1 asset validation for missing models before actual binaries and their scene/preview preparation exist.
 
-No candidate binaries were downloaded/copied and no paid generation job was submitted in this phase.
+One BAMEN infantry GLB was copied from the pinned source revision with its CC BY 4.0 attribution record. No other candidate binary was acquired. No paid generation job was submitted.
