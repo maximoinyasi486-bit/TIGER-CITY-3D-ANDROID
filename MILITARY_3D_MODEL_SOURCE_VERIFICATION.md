@@ -3,7 +3,7 @@
 ## Result
 
 - Source repository: [lizilong1993/shenji_agent](https://github.com/lizilong1993/shenji_agent), branch `main`, tree commit `2315ee3d91ed88e74f59c3baf8471f807a1b2ab2`.
-- Recursive tree contains **0 GLB files**.
+- Recursive source tree contains **55 actual `.glb` files** (tree response was not truncated).
 - All **34/34** missing-candidate filenames from the TIGER CITY gap audit were found as actual `.glb` files in `situation3d/web/assets/models/`.
 - Claimed upstream license labels: 9 project-built, 24 CC Attribution, 1 Free Standard.
 - No model binary has been copied into TIGER CITY in this phase. This is deliberate: file existence is not proof of redistribution permission or visual quality.
@@ -75,10 +75,14 @@ Each GLB must pass all of these checks before it is considered a TIGER CITY asse
 
 **Recoverability:** 34/34 candidate GLB files exist in the source tree.
 
-**Approved to redistribute now:** 0/34. This conservative count reflects that source-level claims have not yet been independently verified against the original model pages/terms; it does not mean the models are necessarily unusable.
+**Approved to redistribute now:** 0/34. The source repository's code license is TBD; its credits table is a claim, not independent proof of each asset's redistribution rights. No binary is copied until original source-page license and provenance are verified.
 
-**Next action:** verify the original Sketchfab/source pages and rights in small batches, beginning with low-risk candidates with direct source URLs and excluding the flagged assets until their provenance is resolved. Then copy only approved binaries, preserving original existing assets, and run the full Godot 4.4.1 3D inspection/import pipeline.
+**First verification queue (not yet approved for download):** `type_055.glb`, `type_ah64e.glb`, `type_j20.glb`, and `type_m60a3.glb`. Each has a direct Sketchfab source URL in the source credits and no special provenance warning in the source manifest. The exact model page, author identity, license version, downloadable file terms, and redistribution permission still need independent confirmation.
+
+**Hold / exclude:** `type_052c.glb`, `type_kj2000.glb`, `type_kj500.glb` (game-origin risk); `type_ztd05.glb` (Free Standard redistribution restriction); `type_p3c.glb` (provenance chain unclear); `type_himars.glb` (credited uploader says it is not their model); `type_cm11.glb` (derivative requires both source rights and attribution). Nine project-internal models remain on hold until the generator/source ownership and permission are documented. Remaining CC Attribution claims without direct source URLs need exact source-page recovery first.
+
+**Next action:** verify the four first-queue Sketchfab pages and legal terms, then acquire only approved binaries. Preserve all eight existing TIGER CITY GLBs and run the full Godot 4.4.1 import/3D inspection pipeline.
 
 ## Scope limitations
 
-This phase inspected GitHub metadata and source manifests. It did not download or visually inspect the binary GLBs, run Blender, run Godot, create screenshots, or execute Android builds. Triangle and material figures are source-manifest claims only.
+This phase inspected GitHub metadata, source tree and source credits/manifests. It did not download or visually inspect the binary GLBs, run Blender, run Godot, create screenshots, or execute Android builds. The source inventory count is 55 GLBs; do not use the obsolete 0-GLB statement from earlier draft revisions. Triangle and material figures are source-manifest claims only.
