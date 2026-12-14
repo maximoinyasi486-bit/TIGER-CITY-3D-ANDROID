@@ -104,6 +104,11 @@ jobs:
             --godot-version 4.4.1 \
             --github-output "$GITHUB_OUTPUT"
 
+      - name: Install virtual display for real renderer validation
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb
+
       - name: Import project and validate scripts and GLB assets
         id: godot-import
         # Always run Godot's editor import scan. The resumable checkpoint can
@@ -118,12 +123,19 @@ jobs:
           # below still uses Xvfb and the real compatibility renderer.
           log_file="${RUNNER_TEMP}/godot-import.log"
           import_started="$(date +%s)"
-          if timeout --signal=TERM --kill-after=30s 9600s godot --headless --audio-driver Dummy --editor --path . --import 2>&1 | tee "$log_file"; then
+          if timeout --signal=TERM --kill-after=30s 9600s env LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --editor --path . --import 2>&1 | tee "$log_file"; then
             :
           else
             status=$?
             echo "Godot headless import failed or exceeded its 160-minute safety limit (status=$status)."
             exit "$status"
+          fi
+          # Import must use the real Compatibility renderer under Xvfb, not the
+          # headless Dummy renderer. Treat unresolved texture/material errors as
+          # import failures instead of allowing a broken asset cache downstream.
+          if grep -E '^ERROR:|Resource file not found:|Can't open file from path|WARNING: FBX: Image index' "$log_file"; then
+            echo "Godot import emitted renderer or unresolved external-resource errors."
+            exit 1
           fi
           # Fail early if the import pass did not create Godot sidecar metadata
           # for the runtime-critical source assets.
@@ -244,11 +256,6 @@ jobs:
           fi
           grep -q 'WATER_MOTION_AUDIT PASS' "$log_file" || { echo "Water motion regression did not report success."; exit 1; }
 
-      - name: Install virtual display for real renderer validation
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y xvfb
-
       - name: Validate imported resources with resumable checkpoint
         id: resource-validation
         timeout-minutes: 30
@@ -295,7 +302,7 @@ jobs:
         run: |
           set -euo pipefail
           log_file="$(mktemp)"
-          timeout --signal=TERM --kill-after=10s 180s godot --headless --path . --script res://scripts/tests/test_building_catalog.gd 2>&1 | tee "$log_file"
+          timeout --signal=TERM --kill-after=10s 180s env LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/tests/test_building_catalog.gd 2>&1 | tee "$log_file"
           if grep -E 'SCRIPT ERROR:|Assertion failed|ASSERTION FAILED|Parse Error:|Compile Error:|Failed to load script|Condition "!is_inside_tree\(\)"' "$log_file"; then
             echo "Building catalogue regression reported a test or script failure."
             exit 1
