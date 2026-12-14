@@ -137,7 +137,7 @@ jobs:
           export/android/debug_keystore_pass = "android"
           EOF
 
-      - name: Prove X11 OpenGL renderer is available
+      - name: Verify X11 OpenGL software renderer is available
         run: |
           set -euo pipefail
           glx_log="$RUNNER_TEMP/glxinfo.log"
@@ -146,25 +146,24 @@ jobs:
             echo "Xvfb did not expose a Mesa software OpenGL renderer."
             exit 1
           }
-          godot_log="$RUNNER_TEMP/godot-renderer-probe.log"
-          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --display-driver x11 --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --verbose --path . --quit-after 1 2>&1 | tee "$godot_log"
-          grep -Eiq 'OpenGL API|OpenGL renderer' "$godot_log" || {
-            echo "Godot did not initialize the requested OpenGL Compatibility renderer."
-            exit 1
-          }
-          if grep -E 'servers/rendering/dummy|Parameter "t" is null' "$godot_log"; then
-            echo "Godot renderer probe unexpectedly selected the Dummy renderer."
-            exit 1
-          fi
-
       - name: Import project and validate GDScript
         run: |
           set -euo pipefail
           godot --version
           log_file="$(mktemp)"
-          timeout --signal=TERM --kill-after=30s 9600s env LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --display-driver x11 --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --editor --path . --import --quit 2>&1 | tee "$log_file"
+          timeout --signal=TERM --kill-after=30s 9600s godot --headless --audio-driver Dummy --editor --path . --import --quit 2>&1 | tee "$log_file"
           if grep -E "^ERROR:|Resource file not found:|Can't open file from path|WARNING: FBX: Image index" "$log_file"; then
-            echo "Godot Android import emitted renderer or unresolved external-resource errors."
+            echo "Godot Android import emitted unresolved resource or asset errors."
+            exit 1
+          fi
+          godot_log="$RUNNER_TEMP/godot-renderer-probe.log"
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --display-driver x11 --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --verbose --editor --path . --quit-after 1 2>&1 | tee "$godot_log"
+          grep -Eiq 'OpenGL API|OpenGL renderer' "$godot_log" || {
+            echo "Godot did not initialize the requested OpenGL Compatibility renderer after import."
+            exit 1
+          }
+          if grep -E 'servers/rendering/dummy|Parameter "t" is null' "$godot_log"; then
+            echo "Godot renderer probe unexpectedly selected the Dummy renderer."
             exit 1
           fi
 

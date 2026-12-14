@@ -112,30 +112,29 @@ jobs:
         run: |
           set -euo pipefail
           godot --version
-          # GLB import resolves material textures and therefore must use a real renderer.
-          # Verify Xvfb/GLX and Godot's renderer before importing any assets.
+          log_file="${RUNNER_TEMP}/godot-import.log"
+          import_started="$(date +%s)"
+          # Import first without starting the game scene or a render device.
+          # This avoids treating not-yet-imported GLBs as missing at startup.
+          if timeout --signal=TERM --kill-after=30s 9600s godot --headless --audio-driver Dummy --editor --path . --import --quit 2>&1 | tee "$log_file"; then
+            :
+          else
+            status=$?
+            echo "Godot headless import failed or exceeded its 160-minute safety limit (status=$status)."
+            exit "$status"
+          fi
+          if grep -E "^ERROR:|Resource file not found:|Can't open file from path|WARNING: FBX: Image index" "$log_file"; then
+            echo "Godot import emitted unresolved resource or asset errors."
+            exit 1
+          fi
+          # Only probe the renderer after all project assets have been imported.
           glx_log="${RUNNER_TEMP}/glxinfo.log"
           xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 glxinfo -B 2>&1 | tee "$glx_log"
           grep -Eiq 'OpenGL renderer string:.*(llvmpipe|softpipe)' "$glx_log" || { echo "Xvfb did not expose Mesa software OpenGL."; exit 1; }
           renderer_log="${RUNNER_TEMP}/godot-renderer-probe.log"
-          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --display-driver x11 --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --verbose --path . --quit-after 1 2>&1 | tee "$renderer_log"
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --display-driver x11 --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --verbose --editor --path . --quit-after 1 2>&1 | tee "$renderer_log"
           grep -Eiq 'OpenGL API|OpenGL renderer' "$renderer_log" || { echo "Godot did not initialize OpenGL Compatibility."; exit 1; }
           if grep -E 'servers/rendering/dummy|Parameter "t" is null' "$renderer_log"; then echo "Godot renderer probe selected Dummy."; exit 1; fi
-          log_file="${RUNNER_TEMP}/godot-import.log"
-          import_started="$(date +%s)"
-          if timeout --signal=TERM --kill-after=30s 9600s env LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --display-driver x11 --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --editor --path . --import --quit 2>&1 | tee "$log_file"; then
-            :
-          else
-            status=$?
-            echo "Godot renderer-backed import failed or exceeded its 160-minute safety limit (status=$status)."
-            exit "$status"
-          fi
-          # Import and visual validation now share the explicitly selected
-          # OpenGL Compatibility renderer; do not fall back to Dummy headless mode.
-          if grep -E "^ERROR:|Resource file not found:|Can't open file from path|WARNING: FBX: Image index" "$log_file"; then
-            echo "Godot import emitted renderer or unresolved external-resource errors."
-            exit 1
-          fi
           # Fail early if the import pass did not create Godot sidecar metadata
           # for the runtime-critical source assets.
           for file in \
