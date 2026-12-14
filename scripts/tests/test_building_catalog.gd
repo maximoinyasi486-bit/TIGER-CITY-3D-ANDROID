@@ -47,7 +47,8 @@ func _test_acquired_catalogue_models() -> void:
 			"Acquired model must not use a synthetic thumbnail identity marker: " + kind)
 		preview.free()
 	# Keep this count aligned with the audited one-model-per-building catalogue.
-	# ACQUIRED_CATALOGUE_MODELS currently contains 48 independently mapped production assets.
+	# Run this scene/material check under the real Compatibility renderer in CI.
+# ACQUIRED_CATALOGUE_MODELS currently contains 48 independently mapped production assets.
 	assert(seen_paths.size() == 48, "Expected 48 unique acquired catalogue assignments, found %d." % seen_paths.size())
 	print("ACQUIRED_CATALOGUE_ASSIGNMENTS_VALIDATED=%d" % seen_paths.size())
 	world.free()
