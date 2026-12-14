@@ -1629,15 +1629,29 @@ func _add_catalog_tool(parent: Control, entry: Dictionary) -> void:
 	card.add_child(thumb_frame)
 	var thumb_view := SubViewport.new()
 	thumb_view.name = "BuildingThumbnailViewport"
-	thumb_view.size = Vector2i(112, 96)
+	thumb_view.size = Vector2i(224, 192)
 	thumb_view.transparent_bg = false
-	# Defer rendering until visible; avoid a 76-viewport startup spike.
+	# Isolate each preview from the live city world. Without a private World3D,
+	# the catalogue can inherit distant city geometry and produce muddy,
+	# near-identical silhouettes in the thumbnail grid.
+	thumb_view.own_world_3d = true
+	thumb_view.msaa_3d = Viewport.MSAA_2X
 	thumb_view.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	thumb_frame.add_child(thumb_view)
 
 	var preview_root := Node3D.new()
 	preview_root.name = "BuildingThumbnailRoot"
 	thumb_view.add_child(preview_root)
+	var preview_environment := Environment.new()
+	preview_environment.background_mode = Environment.BG_COLOR
+	preview_environment.background_color = Color(0.055, 0.085, 0.12, 1.0)
+	preview_environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	preview_environment.ambient_light_color = Color(0.72, 0.78, 0.86)
+	preview_environment.ambient_light_energy = 0.85
+	preview_environment.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	var preview_world_environment := WorldEnvironment.new()
+	preview_world_environment.environment = preview_environment
+	preview_root.add_child(preview_world_environment)
 	var preview_model := Node3D.new()
 	preview_model.name = "Preview_" + kind
 	_build_progression_building(preview_model, kind)
@@ -1649,17 +1663,23 @@ func _add_catalog_tool(parent: Control, entry: Dictionary) -> void:
 	var center := bounds.get_center()
 	var radius := maxf(bounds.size.length() * 0.5, 1.0)
 	var camera := Camera3D.new()
-	camera.position = center + Vector3(radius * 1.55, radius * 1.05, radius * 1.75)
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	camera.size = maxf(maxf(bounds.size.x, bounds.size.y), bounds.size.z) * 1.48
+	camera.position = center + Vector3(radius * 1.65, radius * 1.15, radius * 1.9)
 	camera.near = 0.01
 	camera.far = maxf(300.0, radius * 12.0)
-	camera.fov = 42.0
 	preview_root.add_child(camera)
 	camera.look_at(center, Vector3.UP)
 	camera.current = true
 	var light := DirectionalLight3D.new()
-	light.rotation_degrees = Vector3(-42.0, -28.0, 0.0)
-	light.light_energy = 1.35
+	light.rotation_degrees = Vector3(-48.0, -32.0, 0.0)
+	light.light_energy = 1.55
 	preview_root.add_child(light)
+	var fill_light := OmniLight3D.new()
+	fill_light.position = center + Vector3(-radius, radius * 1.1, radius)
+	fill_light.light_energy = 0.65
+	fill_light.omni_range = radius * 5.0
+	preview_root.add_child(fill_light)
 
 	var button := Button.new()
 	button.name = "Build_" + kind
