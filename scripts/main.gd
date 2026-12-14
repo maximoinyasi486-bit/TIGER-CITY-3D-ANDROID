@@ -3546,6 +3546,10 @@ func _build_progression_building(root: Node3D, kind: String) -> void:
 	root.set_meta("building_kind", kind)
 	root.set_meta("building_level", int(profile.get("level", 1)))
 	root.set_meta("building_capacity", int(profile.get("capacity", 0)))
+	if str(profile.get("category", "")) == "Maritime":
+		root.set_meta("port_facility", true)
+		root.set_meta("port_kind", kind)
+		root.set_meta("port_floor_area", 64.0 * float(floors))
 	if not ACQUIRED_CATALOGUE_MODELS.has(kind):
 		_add_catalogue_thumbnail_identity(root, kind)
 
