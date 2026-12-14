@@ -117,14 +117,26 @@ jobs:
           cat > normalize.mjs <<'EOF'
           import { NodeIO } from '@gltf-transform/core';
           import { dequantize } from '@gltf-transform/functions';
-          import { EXTMeshoptCompression, KHRMeshQuantization } from '@gltf-transform/extensions';
+          import {
+            EXTMeshoptCompression,
+            KHRMeshQuantization,
+            KHRMaterialsClearcoat,
+            KHRMaterialsEmissiveStrength,
+            KHRMaterialsSpecular,
+          } from '@gltf-transform/extensions';
           import { MeshoptDecoder } from 'meshoptimizer';
           import { readdir } from 'node:fs/promises';
           import path from 'node:path';
 
           await MeshoptDecoder.ready;
           const io = new NodeIO()
-            .registerExtensions([EXTMeshoptCompression, KHRMeshQuantization])
+            .registerExtensions([
+              EXTMeshoptCompression,
+              KHRMeshQuantization,
+              KHRMaterialsClearcoat,
+              KHRMaterialsEmissiveStrength,
+              KHRMaterialsSpecular,
+            ])
             .registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
           const dir = process.env.MODEL_DIR;
           const files = (await readdir(dir)).filter((name) => name.endsWith('.glb')).sort();
@@ -134,6 +146,19 @@ jobs:
             const file = path.join(dir, name);
             const document = await io.read(file);
             await document.transform(dequantize());
+
+            // NodeIO decodes meshopt-compressed bufferViews while reading. The
+            // extension metadata remains attached to the in-memory document,
+            // so explicitly dispose that metadata before writing plain GLB.
+            for (const extension of document.getRoot().listExtensionsUsed()) {
+              if ([
+                'EXT_meshopt_compression',
+                'KHR_mesh_quantization',
+              ].includes(extension.extensionName)) {
+                extension.dispose();
+              }
+            }
+
             const remaining = document.getRoot().listExtensionsUsed()
               .map((extension) => extension.extensionName);
             const unsupported = remaining.filter((name) =>
