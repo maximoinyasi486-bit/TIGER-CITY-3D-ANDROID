@@ -98,12 +98,24 @@ jobs:
           use-dotnet: false
           include-templates: false
 
-      - name: Import project and validate all five GLB scenes
+      - name: Import isolated five-model Godot project and validate all GLB scenes
         shell: bash
         run: |
           set -euo pipefail
-          godot --headless --editor --path . --import --quit
-          godot --headless --path . --script res://scripts/tests/test_five_unique_missing_models.gd 2>&1 | tee /tmp/five-model-validation.log
+          # Import only the five candidates. The full game currently contains unrelated
+          # vehicle GLBs requiring EXT_meshopt_compression/KHR_mesh_quantization; those
+          # must not mask the independent candidate-model validation.
+          TEST_ROOT="$RUNNER_TEMP/five-model-godot-project"
+          mkdir -p "$TEST_ROOT/assets/models/real_city/civic/unique_five" "$TEST_ROOT/scripts/tests"
+          cp project.godot "$TEST_ROOT/project.godot"
+          cp scripts/tests/test_five_unique_missing_models.gd "$TEST_ROOT/scripts/tests/"
+          cp assets/models/real_city/civic/unique_five/*.glb "$TEST_ROOT/assets/models/real_city/civic/unique_five/"
+          godot --headless --editor --path "$TEST_ROOT" --import --quit 2>&1 | tee /tmp/five-model-import.log
+          if grep -E 'ERROR:.*(Failed loading|Error importing|Parse Error)' /tmp/five-model-import.log; then
+            echo "Candidate GLB import reported errors" >&2
+            exit 1
+          fi
+          godot --headless --path "$TEST_ROOT" --script res://scripts/tests/test_five_unique_missing_models.gd 2>&1 | tee /tmp/five-model-validation.log
           grep -q 'FIVE_UNIQUE_BUILDING_MODELS_VALIDATED=5' /tmp/five-model-validation.log
 
       - name: Commit acquired models and provenance to feature branch only
