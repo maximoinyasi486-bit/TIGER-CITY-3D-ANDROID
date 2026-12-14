@@ -281,3 +281,5 @@ for kind in SPECS:
     generate(kind)
     print("GENERATED_UNIQUE_BUILDING_MODEL="+kind)
 print("GENERATED_UNIQUE_BUILDING_MODELS="+str(len(SPECS)))
+
+# This generator is pinned to the complete 76-entry mapping in the current feature branch.
