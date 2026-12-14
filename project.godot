@@ -5,6 +5,7 @@ config_version=5
 
 config/name="TIGER-CITY-3D"
 config/description="Build, manage and grow a living 3D city."
+config/icon="res://assets/ui/tabler/building-community.svg"
 run/main_scene="res://scenes/main.tscn"
 
 [display]
