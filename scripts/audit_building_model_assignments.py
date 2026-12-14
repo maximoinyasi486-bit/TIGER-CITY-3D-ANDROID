@@ -156,6 +156,14 @@ print(f"BUILDING_MODEL_AUDIT_UNIQUE={len(rows) - len(missing)}")
 print(f"BUILDING_MODEL_AUDIT_MISSING_OR_SHARED={len(missing)}")
 print(f"BUILDING_MODEL_AUDIT_DUPLICATE_SHA256_GROUPS={len(duplicate_hashes)}")
 print(f"BUILDING_MODEL_AUDIT_REPORT={manifest}")
+for row in missing:
+    print(
+        "BUILDING_MODEL_AUDIT_ISSUE="
+        + str(row["source"]) + "\\t"
+        + str(row["kind"]) + "\\t"
+        + str(row["name"]) + "\\t"
+        + str(row["model_path"] or "-")
+    )
 
 if len(rows) != 77:
     raise SystemExit(f"Expected 77 catalogue entries, found {len(rows)}")
