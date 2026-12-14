@@ -301,6 +301,11 @@ func _create_ocean_water() -> void:
 	var beach := MeshInstance3D.new()
 	beach.name = "NaturalSandyBeach"
 	beach.mesh = beach_surface.commit()
+	var imported_sand := CoastalAssetLibrary.beach_sand_material()
+if imported_sand != null:
+	beach.material_override = imported_sand
+else:
+	push_error("Imported beach sand material unavailable; retaining safe procedural sand fallback")
 	beach.material_override = _material(Color(0.86, 0.75, 0.55), 0.0, 0.98)
 	add_child(beach)
 
