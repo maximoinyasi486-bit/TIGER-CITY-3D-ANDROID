@@ -16,7 +16,9 @@ Purpose: evidence-based separation of models present, source leads, and missing 
 | New independently sourced candidate with documented CC BY 4.0 evidence copied into branch | 1 (BAMEN infantry) |
 | Upstream 34 candidate binaries acquired into TIGER CITY | 0/34 (all remain quarantined) |
 | New original GLBs generated in this phase | 0 |
-| Additional generic AoW3-benchmark deliverables mapped | 41 (29 units + 12 buildings/static defence) |
+| Additional generic AoW3-benchmark deliverables originally mapped | 41 (29 units + 12 buildings/static defence) |
+| Those deliverables now acquired as a real binary | 1 (Rifle Infantry base visual) |
+| Still-missing unique model deliverables | 40 (28 units + 12 buildings/static defence) |
 | BAMEN infantry source with asset-specific CC BY 4.0 evidence copied | 1; binary copied and source Git blob SHA matched |
 
 ## A. Present in TIGER CITY — preserve, do not duplicate
@@ -72,16 +74,15 @@ All were inventoried in the pinned upstream repository, not in TIGER CITY's acce
 
 Risk decisions retained in the acquisition ledger: upstream-game risk for `type_052c`, `type_kj2000`, `type_kj500`; Free Standard redistribution restriction for `type_ztd05`; unclear provenance for `type_p3c`; uploader disclaims ownership for `type_himars`; derivative-rights issue for `type_cm11`; and multiple candidates with missing source URLs or unsupported project-internal ownership claims.
 
-## D. Missing original model deliverables — Art of War 3 capability benchmark
+## D. Model deliverables — Art of War 3 capability benchmark
+
+Originally 41 unique deliverables were mapped. One Rifle Infantry base model is now acquired; **40 unique model deliverables remain missing**. The benchmark names below are TIGER CITY generic roles, not an official/exhaustive Art of War 3 roster claim.
 
 These are TIGER CITY generic RTS roles, not official/exhaustive Art of War 3 roster claims and not permission to copy Art of War 3 assets.
 
-### Infantry (5)
-1. Rifle Infantry
-2. Anti-Tank Infantry
-3. Recon Sniper
-4. Combat Engineer
-5. Field Medic
+### Infantry (5 roles total)
+- **Rifle Infantry:** acquired as a base visual from BAMEN; Godot import/visual/animation/gameplay gates remain pending.
+- Still missing: Anti-Tank Infantry, Recon Sniper, Combat Engineer, Field Medic.
 
 ### Ground and support vehicles (11)
 1. Scout Buggy
@@ -127,7 +128,7 @@ These are TIGER CITY generic RTS roles, not official/exhaustive Art of War 3 ros
 11. Coastal Defence Battery
 12. Defensive Turret
 
-**Total: 41 distinct missing deliverables.** Existing Military Post is not the RTS Headquarters. Existing M1A2/artillery/air-defence assets are not duplicated in this gap count.
+**Total: 40 distinct missing deliverables remain** (28 units + 12 buildings/static defence). Rifle Infantry is acquired but not yet validated/integrated. Existing Military Post is not the RTS Headquarters. Existing M1A2/artillery/air-defence assets are not duplicated in this gap count.
 
 ## E. Execution sequence and acceptance gates
 
