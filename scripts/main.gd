@@ -23,8 +23,20 @@ const ShipCatalog = preload("res://scripts/ship_catalog.gd")
 const MilitaryCatalog = preload("res://scripts/military_catalog.gd")
 const ShipNavigation = preload("res://scripts/ship_navigation_service.gd")
 const CoastalAssetFactory = preload("res://scripts/coastal_asset_factory.gd")
+const CoastalAssetLibrary = preload("res://scripts/coastal_asset_library.gd")
 const PLOT_SIZE := 8.0
 const PLOT_PRICE := 3500
+
+const ACQUIRED_CATALOGUE_MODELS := {
+	"harbor": "res://assets/models/buildings_hd/tiger_custom/harbor.glb",
+	"port_container_terminal": "res://assets/models/buildings_hd/tiger_custom/port_container_terminal.glb",
+	"port_passenger_terminal": "res://assets/models/buildings_hd/tiger_custom/port_passenger_terminal.glb",
+	"port_shipyard": "res://assets/models/buildings_hd/tiger_custom/port_shipyard.glb",
+	"port_customs": "res://assets/models/buildings_hd/tiger_custom/port_customs.glb",
+	"port_fish_market": "res://assets/models/buildings_hd/tiger_custom/port_fish_market.glb",
+	"port_coast_guard": "res://assets/models/buildings_hd/tiger_custom/port_coast_guard.glb",
+	"port_lighthouse": "res://assets/models/coastal_assets/TIGER_CITY_3D_Assets/Waterfront/Lighthouse/lighthouse.glb"
+}
 
 const ROAD_ASSET_PATHS := {
 	"four_lane": "res://assets/models/roads/four_lane/four-lane-divided-road.glb",
@@ -301,7 +313,12 @@ func _create_ocean_water() -> void:
 	var beach := MeshInstance3D.new()
 	beach.name = "NaturalSandyBeach"
 	beach.mesh = beach_surface.commit()
-	beach.material_override = _material(Color(0.86, 0.75, 0.55), 0.0, 0.98)
+	var imported_sand := CoastalAssetLibrary.beach_sand_material()
+	if imported_sand != null:
+		beach.material_override = imported_sand
+	else:
+		push_warning("Imported beach sand material unavailable; retaining safe procedural sand fallback")
+		beach.material_override = _material(Color(0.86, 0.75, 0.55), 0.0, 0.98)
 	add_child(beach)
 
 	var sea_surface := SurfaceTool.new()
@@ -3522,14 +3539,19 @@ func _build_progression_building(root: Node3D, kind: String) -> void:
 	var floors := int(profile.get("floors", 2))
 	var paint: Color = profile.get("color", Color(0.55, 0.58, 0.62))
 	var style := str(profile.get("style", "civic"))
-	if str(profile.get("category", "")) == "Maritime":
+	if str(profile.get("category", "")) == "Maritime" and not ACQUIRED_CATALOGUE_MODELS.has(kind):
 		_build_maritime_building(root, kind, floors, paint)
 	else:
 		_build_catalogue_building(root, kind, floors, paint, style)
 	root.set_meta("building_kind", kind)
 	root.set_meta("building_level", int(profile.get("level", 1)))
 	root.set_meta("building_capacity", int(profile.get("capacity", 0)))
-	_add_catalogue_thumbnail_identity(root, kind)
+	if str(profile.get("category", "")) == "Maritime":
+		root.set_meta("port_facility", true)
+		root.set_meta("port_kind", kind)
+		root.set_meta("port_floor_area", 64.0 * float(floors))
+	if not ACQUIRED_CATALOGUE_MODELS.has(kind):
+		_add_catalogue_thumbnail_identity(root, kind)
 
 
 func _add_catalogue_thumbnail_identity(root: Node3D, kind: String) -> void:
@@ -3558,8 +3580,26 @@ func _add_catalogue_thumbnail_identity(root: Node3D, kind: String) -> void:
 
 
 func _build_catalogue_building(root: Node3D, kind: String, floors: int, paint: Color, style: String) -> void:
-	# The placed building, card thumbnail and selected 3D preview all call this
-	# same builder. Resolve distinct authored architecture by catalogue identity.
+	# Port and harbor catalogue entries use their own authored, one-to-one GLBs.
+	# Preserve source geometry and PBR materials instead of procedural stand-ins.
+	var acquired_path := str(ACQUIRED_CATALOGUE_MODELS.get(kind, ""))
+	if not acquired_path.is_empty():
+		if not ResourceLoader.exists(acquired_path):
+			push_error("Required acquired catalogue model is missing for %s: %s" % [kind, acquired_path])
+			return
+		var acquired_scene := load(acquired_path) as PackedScene
+		if acquired_scene == null:
+			push_error("Required acquired catalogue model failed to load for %s: %s" % [kind, acquired_path])
+			return
+		var acquired_model := acquired_scene.instantiate() as Node3D
+		if acquired_model == null:
+			push_error("Required acquired catalogue model is not a Node3D scene: " + acquired_path)
+			return
+		_enhance_model_materials(acquired_model)
+		root.add_child(acquired_model)
+		_normalize_building_model(acquired_model, float(floors) * 2.35)
+		_ground_model_on_foundation(root, acquired_model)
+		return
 	var assets := {
 		"residential":"houses/house_bungalow", "residential_bungalow":"houses/house_modern",
 		"residential_cottage":"houses/house_cottage", "residential_villa":"houses/house_hip_brick",
