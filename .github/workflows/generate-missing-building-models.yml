@@ -1,0 +1,63 @@
+name: Generate and validate 25 missing unique building models
+
+on:
+  push:
+    branches: [feature/unique-model-per-building-76]
+    paths:
+      - "scripts/generate_missing_building_models.py"
+      - ".github/workflows/generate-missing-building-models.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tiger-city-missing-building-models
+  cancel-in-progress: false
+
+jobs:
+  generate-import-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/unique-model-per-building-76
+          persist-credentials: true
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+      - name: Generate distinct architecture and facility GLBs
+        run: |
+          set -euo pipefail
+          blender --background --factory-startup --python scripts/generate_missing_building_models.py | tee /tmp/model-generation.log
+          grep -q 'GENERATED_UNIQUE_BUILDING_MODELS=25' /tmp/model-generation.log
+          test "$(find assets/models/buildings_hd/tiger_custom -maxdepth 1 -name '*.glb' | wc -l)" -eq 25
+      - name: Install Godot 4.4.1
+        uses: chickensoft-games/setup-godot@v1
+        with:
+          version: 4.4.1
+          use-dotnet: false
+          include-templates: false
+      - name: Import and audit all 76 catalogue assignments
+        run: |
+          set -euo pipefail
+          godot --headless --editor --path . --import --quit 2>&1 | tee /tmp/godot-import.log
+          python3 scripts/audit_building_model_assignments.py | tee /tmp/catalogue-audit.log
+          grep -q 'BUILDING_MODEL_AUDIT_TOTAL=76' /tmp/catalogue-audit.log
+          grep -q 'BUILDING_MODEL_AUDIT_UNIQUE=76' /tmp/catalogue-audit.log
+          grep -q 'BUILDING_MODEL_AUDIT_MISSING_OR_SHARED=0' /tmp/catalogue-audit.log
+      - name: Verify all 25 generated GLBs load as scenes with visible mesh geometry
+        run: |
+          godot --headless --path . --script res://scripts/tests/test_missing_building_models.gd 2>&1 | tee /tmp/generated-model-test.log
+          grep -q 'GENERATED_BUILDING_MODELS_VALIDATED=25' /tmp/generated-model-test.log
+      - name: Commit generated GLBs and import metadata
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/models/buildings_hd/tiger_custom
+          git add .godot/imported || true
+          git commit -m "Add 25 unique generated catalogue building models"
+          git push origin HEAD:feature/unique-model-per-building-76
