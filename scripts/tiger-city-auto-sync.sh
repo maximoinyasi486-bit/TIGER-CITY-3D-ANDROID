@@ -43,7 +43,7 @@ while true; do
         continue
     fi
 
-    if ! git fetch "$REMOTE" "$BRANCH" >> "$LOG" 2>&1; then
+    if ! git fetch "$REMOTE" "+refs/heads/$BRANCH:refs/remotes/$REMOTE/$BRANCH" >> "$LOG" 2>&1; then
         log "FETCH imeshindwa."
         sleep 60
         continue
@@ -108,7 +108,7 @@ while true; do
 
     log "LOCAL CHECKPOINT imehifadhiwa."
 
-    if ! git fetch "$REMOTE" "$BRANCH" >> "$LOG" 2>&1; then
+    if ! git fetch "$REMOTE" "+refs/heads/$BRANCH:refs/remotes/$REMOTE/$BRANCH" >> "$LOG" 2>&1; then
         log "FETCH baada ya commit imeshindwa."
         sleep 60
         continue
