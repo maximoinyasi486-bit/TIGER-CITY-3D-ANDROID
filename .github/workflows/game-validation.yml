@@ -95,10 +95,12 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0 libvulkan1 mesa-vulkan-drivers vulkan-tools
-          export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.x86_64.json
-          test -s "$VK_ICD_FILENAMES"
+          VK_ICD_FILE="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp*.json' -print -quit)"
+          test -n "$VK_ICD_FILE" || { echo "Mesa lavapipe ICD manifest was not installed."; find /usr/share/vulkan/icd.d -maxdepth 1 -type f -print; exit 1; }
+          export VK_ICD_FILENAMES="$VK_ICD_FILE"
+          echo "Using Vulkan ICD: $VK_ICD_FILENAMES"
           vulkaninfo --summary | tee "$RUNNER_TEMP/vulkan-summary.txt"
-          grep -q 'VK_KHR_surface' "$RUNNER_TEMP/vulkan-summary.txt"
+          grep -q 'VK_KHR_surface' "$RUNNER_TEMP/vulkan-summary.txt" || { echo "Vulkan loader does not expose VK_KHR_surface."; exit 1; }
           echo "VK_ICD_FILENAMES=$VK_ICD_FILENAMES" >> "$GITHUB_ENV"
 
       - name: Import project and validate scripts and GLB assets
