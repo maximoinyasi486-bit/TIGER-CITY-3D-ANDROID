@@ -163,7 +163,7 @@ const ACQUIRED_CATALOGUE_MODELS := {
 	"clinic": "res://assets/catalogue_verified/models/services/hospital-building-mint.glb",
 	"police": "res://assets/models/buildings_hd/gridfall/police_station.glb",
 	"power": "res://assets/models/buildings_hd/gridfall/coal_plant.glb",
-        "industrial_grab3d": "res://assets/catalogue_verified/models/industrial/factory-grab3d.glb",
+	"industrial_grab3d": "res://assets/catalogue_verified/models/industrial/factory-grab3d.glb",
 	"water": "res://assets/models/buildings_hd/gridfall/water_pump.glb",
 	"sewage_plant": "res://assets/models/buildings_hd/gridfall/sewage_plant.glb",
 	"water_tower": "res://assets/catalogue_verified/models/utilities/water-tower-innerscene.glb",
@@ -194,10 +194,10 @@ const ACQUIRED_CATALOGUE_MODELS := {
 	"port_customs": "res://assets/models/buildings_hd/tiger_custom/port_customs.glb",
 	"port_fish_market": "res://assets/models/buildings_hd/tiger_custom/port_fish_market.glb",
 	"school": "res://assets/models/real_city/civic/unique_five/school.glb",
-        "education_secondary": "res://assets/models/real_city/civic/unique_five/education_secondary.glb",
-        "education_college": "res://assets/models/real_city/civic/unique_five/education_college.glb",
-        "university": "res://assets/models/real_city/civic/unique_five/university.glb",
-        "utilities_incinerator": "res://assets/models/real_city/civic/unique_five/utilities_incinerator.glb",
+	"education_secondary": "res://assets/models/real_city/civic/unique_five/education_secondary.glb",
+	"education_college": "res://assets/models/real_city/civic/unique_five/education_college.glb",
+	"university": "res://assets/models/real_city/civic/unique_five/university.glb",
+	"utilities_incinerator": "res://assets/models/real_city/civic/unique_five/utilities_incinerator.glb",
         "port_coast_guard": "res://assets/models/buildings_hd/tiger_custom/port_coast_guard.glb"
 }
 
@@ -1835,7 +1835,7 @@ func _show_industries_catalogue() -> void:
 		{"kind": "industrial_depot", "title": "INDUSTRIAL DEPOT", "description": "Freight and logistics", "level": 12},
 		{"kind": "industrial_steel", "title": "STEEL WORKS", "description": "Heavy industry", "level": 15},
 		{"kind": "industrial_workshop", "title": "ADVANCED WORKSHOP", "description": "Specialist manufacturing", "level": 18},
-                {"kind": "industrial_grab3d", "title": "GRAB3D FACTORY", "description": "Advanced industrial production", "level": 22}
+		{"kind": "industrial_grab3d", "title": "GRAB3D FACTORY", "description": "Advanced industrial production", "level": 22}
 	]
 	for entry in entries:
 		var kind := str(entry.kind)
@@ -2283,7 +2283,7 @@ func _asset_scene_path(kind: String) -> String:
 		"water_tower": return "res://assets/scenes/water_tower.tscn"
 		"commercial": return "res://assets/models/buildings/commercial.glb"
 		"industrial": return "res://assets/models/buildings/factory.glb"
-                "industrial_grab3d": return "res://assets/catalogue_verified/models/industrial/factory-grab3d.glb"
+		"industrial_grab3d": return "res://assets/catalogue_verified/models/industrial/factory-grab3d.glb"
 		"industrial_food": return "res://assets/models/real_city/industrial/plant_food.glb"
 		"industrial_brick": return "res://assets/models/real_city/industrial/factory_brick.glb"
 		"industrial_modern": return "res://assets/models/real_city/industrial/factory_modern.glb"
