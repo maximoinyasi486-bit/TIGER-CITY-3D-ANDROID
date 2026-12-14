@@ -35,7 +35,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: tiger-city-import-${{ github.ref }}
+  group: tiger-city-import-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
