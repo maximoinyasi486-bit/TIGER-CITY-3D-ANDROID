@@ -1,1 +1,24 @@
-Military_Post_Military_Post_Normal_Map.png.import\nMilitary_Post_Metallic.png\nMilitary_Post_Metallic.png.import\nMilitary_Post_Military_Post_Metallic.png.import\nLICENSE.txt\nMilitary_Post.fbx\nMilitary_Post_Basecolor.png.import\nMilitary_Post_Military_Post_Normal_Map.png\nMilitary_Post.fbx.import\nMilitary_Post_Normal_Map.png.import\nMilitary_Post_Military_Post_Metallic.png\nMilitary_Post_Basecolor.png\nREADME.md\nmilitary_base_preview.png.import\nMilitary_Post_Normal_Map.png\nMilitary_Post.glb\nmilitary_base_preview.png\nMilitary_Post.glb.import\nMilitary_Post_Military_Post_Basecolor.png\nMilitary_Post_Military_Post_Basecolor.png.import\n
+Military Post ZIP bytes: 7937221
+Extracted files: 20
+
+Extracted paths:
+LICENSE.txt
+Military_Post.fbx
+Military_Post.fbx.import
+Military_Post.glb
+Military_Post.glb.import
+Military_Post_Basecolor.png
+Military_Post_Basecolor.png.import
+Military_Post_Metallic.png
+Military_Post_Metallic.png.import
+Military_Post_Military_Post_Basecolor.png
+Military_Post_Military_Post_Basecolor.png.import
+Military_Post_Military_Post_Metallic.png
+Military_Post_Military_Post_Metallic.png.import
+Military_Post_Military_Post_Normal_Map.png
+Military_Post_Military_Post_Normal_Map.png.import
+Military_Post_Normal_Map.png
+Military_Post_Normal_Map.png.import
+README.md
+military_base_preview.png
+military_base_preview.png.import
