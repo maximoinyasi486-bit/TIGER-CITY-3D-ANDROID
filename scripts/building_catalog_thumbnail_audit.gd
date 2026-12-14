@@ -32,8 +32,8 @@ func _capture_catalogue_thumbnails() -> void:
 	for child in grid.get_children():
 		if child is Control and str(child.name).begins_with("BuildingCard_"):
 			cards.append(child as Control)
-	if cards.size() != 76 or cards.size() != BuildingCatalog.CATALOG.size():
-		_fail("Expected exactly 76 catalogue cards, found %d" % cards.size())
+	if cards.size() != 77 or cards.size() != BuildingCatalog.CATALOG.size():
+		_fail("Expected exactly 77 catalogue cards, found %d" % cards.size())
 		return
 
 	var images: Array[Image] = []
@@ -101,7 +101,7 @@ func _capture_catalogue_thumbnails() -> void:
 		await process_frame
 		await RenderingServer.frame_post_draw
 
-	if images.size() != 76:
+	if images.size() != 77:
 		_fail("Expected 76 captured images, got %d" % images.size())
 		return
 	if not duplicate_pairs.is_empty():
@@ -123,7 +123,7 @@ func _capture_catalogue_thumbnails() -> void:
 		_fail("Could not save thumbnail montage, error=%d" % save_result)
 		return
 	print("BUILDING_CATALOGUE_THUMBNAIL_AUDIT=PASS")
-	print("BUILDING_CATALOGUE_THUMBNAILS_RENDERED=76")
+	print("BUILDING_CATALOGUE_THUMBNAILS_RENDERED=77")
 	print("BUILDING_CATALOGUE_THUMBNAIL_SIZE=" + str(tile_size))
 	print("BUILDING_CATALOGUE_THUMBNAIL_MONTAGE=" + OUTPUT_PATH)
 	quit(0)
