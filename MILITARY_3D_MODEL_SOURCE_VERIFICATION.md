@@ -81,7 +81,9 @@ Each GLB must pass all of these checks before it is considered a TIGER CITY asse
 
 **Hold / exclude:** `type_052c.glb`, `type_kj2000.glb`, `type_kj500.glb` (game-origin risk); `type_ztd05.glb` (Free Standard redistribution restriction); `type_p3c.glb` (provenance chain unclear); `type_himars.glb` (credited uploader says it is not their model); `type_cm11.glb` (derivative requires both source rights and attribution). Nine project-internal models remain on hold until the generator/source ownership and permission are documented. Remaining CC Attribution claims without direct source URLs need exact source-page recovery first.
 
-**Next action:** verify the four first-queue Sketchfab pages and legal terms, then acquire only approved binaries. Preserve all eight existing TIGER CITY GLBs and run the full Godot 4.4.1 import/3D inspection pipeline.
+**First queue now pinned:** `type_055.glb` (hrd4588), `type_ah64e.glb` (MirzaArrafiERV_45), `type_j20.glb` (miopass), and `type_m60a3.glb` (jonathanto99). Exact Sketchfab URLs, source GLB SHA-1 values and byte sizes are recorded in `MILITARY_MODEL_DOWNLOAD_QUEUE.md` and the manifest. Upstream credits claim CC Attribution, but do not state a license version. The current Sketchfab pages/download terms could not be independently retrieved in this environment; these four remain **not license-cleared**.
+
+**Execution blocker:** the available GitHub connector does not download binary GLB blobs, and no general external-page browser is available in this execution path. No model was copied. Resume only after page/license evidence and a binary-capable download runner are available; do not infer redistribution rights from the upstream credits.
 
 ## Scope limitations
 
