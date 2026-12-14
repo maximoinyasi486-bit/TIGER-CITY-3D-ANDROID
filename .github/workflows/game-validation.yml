@@ -199,7 +199,9 @@ jobs:
 
       - name: Import project and validate scripts and GLB assets
         id: godot-import
-        if: steps.prepare-import.outputs.needs_import == 'true'
+        # Always run Godot's editor import scan. The resumable checkpoint can
+        # report unchanged source fingerprints even when cached .godot/imported
+        # sidecars are absent or stale; source hashes alone are not import proof.
         timeout-minutes: 165
         run: |
           set -euo pipefail
