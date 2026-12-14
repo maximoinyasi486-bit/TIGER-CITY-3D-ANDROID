@@ -165,3 +165,71 @@ A future model registry should expose at least: `asset_id`, `domain`, `role`, `m
 - Godot import, mesh inspection, unique previews and Android gameplay validation: **not yet evidenced**.
 
 **Critical limitation:** a “complete mapping” is not a complete asset set. This mapping deliberately keeps unavailable/unlicensed candidates and missing infantry/building models visible as gaps instead of silently assigning unrelated existing models.
+
+
+## 6. Art of War 3 capability-benchmark gap map (TIGER CITY original assets)
+
+This is a capability-breadth benchmark, not a claim of an authoritative complete Art of War 3 roster and not permission to copy its proprietary game assets. The following generic TIGER CITY model names represent distinct RTS roles to implement. They are not yet present/acquired unless explicitly listed in the existing-assets table above.
+
+### Missing unit models
+
+| Asset ID | Model name | Role | Scene target | Producer |
+|---|---|---|---|---|
+| rts_rifle_infantry | Rifle Infantry | Basic infantry | scenes/military/units/rifle_infantry.tscn | Barracks |
+| rts_anti_tank_infantry | Anti-Tank Infantry | Anti-armour infantry | scenes/military/units/anti_tank_infantry.tscn | Barracks |
+| rts_recon_sniper | Recon Sniper | Long-range reconnaissance | scenes/military/units/recon_sniper.tscn | Barracks |
+| rts_combat_engineer | Combat Engineer | Repair/build support | scenes/military/units/combat_engineer.tscn | Barracks |
+| rts_field_medic | Field Medic | Infantry healing support | scenes/military/units/field_medic.tscn | Barracks |
+| rts_scout_buggy | Scout Buggy | Fast ground recon | scenes/military/units/scout_buggy.tscn | Vehicle factory |
+| rts_ifv | Infantry Fighting Vehicle | Armoured infantry support | scenes/military/units/ifv.tscn | Vehicle factory |
+| rts_apc | Armoured Personnel Carrier | Infantry transport | scenes/military/units/apc.tscn | Vehicle factory |
+| rts_light_tank | Light Tank | Fast/light armour | scenes/military/units/light_tank.tscn | Vehicle factory |
+| rts_mbt_variant | Main Battle Tank Variant | Distinct opposing-team MBT | scenes/military/units/mbt_variant.tscn | Vehicle factory |
+| rts_mobile_rocket_artillery | Mobile Rocket Artillery | Rocket artillery variant | scenes/military/units/mobile_rocket_artillery.tscn | Artillery workshop |
+| rts_fuel_truck | Armoured Fuel Carrier | Fuel logistics | scenes/military/units/fuel_truck.tscn | Logistics depot |
+| rts_recovery_vehicle | Armoured Repair & Recovery Vehicle | Repair/recovery | scenes/military/units/recovery_vehicle.tscn | Logistics depot |
+| rts_mobile_command | Mobile Command Vehicle | Command/support | scenes/military/units/mobile_command.tscn | Logistics depot |
+| rts_radar_vehicle | Tactical Radar Vehicle | Mobile detection | scenes/military/units/radar_vehicle.tscn | Radar station |
+| rts_spaa | Self-Propelled Anti-Air Vehicle | Mobile air defence | scenes/military/units/spaa.tscn | Air-defence site |
+| rts_attack_helicopter | Attack Helicopter | Rotary-wing attack | scenes/military/units/attack_helicopter.tscn | Airfield |
+| rts_transport_helicopter | Transport Helicopter | Troop transport | scenes/military/units/transport_helicopter.tscn | Airfield |
+| rts_multirole_fighter | Multirole Fighter | Air superiority/multirole | scenes/military/units/multirole_fighter.tscn | Airfield |
+| rts_ground_attack_aircraft | Ground-Attack Aircraft | Close air support | scenes/military/units/ground_attack_aircraft.tscn | Airfield |
+| rts_recon_uav | Reconnaissance UAV | Aerial surveillance | scenes/military/units/recon_uav.tscn | UAV control station |
+| rts_bomber | Bomber | Strike aircraft | scenes/military/units/bomber.tscn | Airfield |
+| rts_patrol_boat | Coastal Patrol Craft | Naval patrol | scenes/military/units/patrol_boat.tscn | Shipyard |
+| rts_missile_corvette | Missile Corvette | Fast missile ship | scenes/military/units/missile_corvette.tscn | Shipyard |
+| rts_frigate | Frigate | Fleet escort | scenes/military/units/frigate.tscn | Shipyard |
+| rts_destroyer | Destroyer | Fleet combatant | scenes/military/units/destroyer.tscn | Shipyard |
+| rts_submarine | Submarine | Underwater naval unit | scenes/military/units/submarine.tscn | Shipyard |
+| rts_landing_craft | Landing Craft | Amphibious transport | scenes/military/units/landing_craft.tscn | Shipyard |
+| rts_supply_ship | Fleet Supply Ship | Naval resupply | scenes/military/units/supply_ship.tscn | Shipyard |
+
+### Missing production/defence building models
+
+| Asset ID | Model | Scene target |
+|---|---|---|
+| rts_headquarters | RTS Headquarters | scenes/military/buildings/rts_headquarters.tscn |
+| rts_barracks | Barracks | scenes/military/buildings/rts_barracks.tscn |
+| rts_vehicle_factory | Vehicle Factory | scenes/military/buildings/rts_vehicle_factory.tscn |
+| rts_artillery_workshop | Artillery Workshop | scenes/military/buildings/rts_artillery_workshop.tscn |
+| rts_airfield_hangar | Airfield & Hangar | scenes/military/buildings/rts_airfield_hangar.tscn |
+| rts_shipyard | Shipyard & Dry Dock | scenes/military/buildings/rts_shipyard.tscn |
+| rts_radar_station | Radar Station | scenes/military/buildings/rts_radar_station.tscn |
+| rts_air_defence_site | Air-Defence Battery | scenes/military/buildings/rts_air_defence_site.tscn |
+| rts_logistics_depot | Logistics Depot | scenes/military/buildings/rts_logistics_depot.tscn |
+| rts_training_facility | Training Facility | scenes/military/buildings/rts_training_facility.tscn |
+| rts_coastal_defence | Coastal Defence Battery | scenes/military/buildings/rts_coastal_defence.tscn |
+| rts_defence_turret | Defensive Turret | scenes/military/buildings/defence_turret.tscn |
+
+### Mapping and delivery sequence
+
+- **Mapping:** freeze asset IDs, team/faction variants, role, scale, rig/animation requirements, gameplay definition, producer, canonical model path, scene path and preview path.
+- **Manifestation:** obtain independently rights-cleared assets or create original models. Every row gets a unique mesh/model identity; infantry roles require rigged character models and animations. Do not extract or rename Art of War 3 game assets.
+- **Preparation:** verify GLB integrity, textures, geometry, normals, scale, pivot, forward axis, LOD, collision and selection bounds; record SHA-256 and provenance.
+- **Scene packaging:** create one PackedScene per asset ID and bind it to its actual gameplay role; render a unique thumbnail and turntable preview from the imported scene.
+- **Godot validation:** import and load in Godot 4.4.1; run automated resource/geometry/material checks and capture screenshots before claiming ready.
+- **Gameplay integration:** add producer queues, prerequisites, team ownership, selection, navigation, combat, special abilities, transport, repair/resupply, building placement and save/load tests.
+- **Android verification:** optimize and test large battles on Android landscape; attach APK, logs and screenshots.
+
+Status at insertion: all rows above are roadmap/mapping targets, not claims that model files exist. Existing 8 GLBs remain protected. No paid generation is authorized.
