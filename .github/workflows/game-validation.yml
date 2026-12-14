@@ -145,6 +145,17 @@ jobs:
           done
           echo "seconds=$(( $(date +%s) - import_started ))" >> "$GITHUB_OUTPUT"
 
+      - name: Directly parse and load the production main script
+        run: |
+          set -euo pipefail
+          log_file="$(mktemp)"
+          godot --headless --audio-driver Dummy --path . --script res://scripts/tests/test_main_script_load.gd 2>&1 | tee "$log_file"
+          if grep -E 'SCRIPT ERROR:|Parse Error:|Compile Error:|Failed to load script|MAIN_SCRIPT_LOAD_FAILED|MAIN_SCRIPT_NOT_INSTANTIABLE' "$log_file"; then
+            echo "Production main.gd failed direct parser/load validation."
+            exit 1
+          fi
+          grep -q 'MAIN_SCRIPT_PARSE_AND_LOAD_PASSED' "$log_file" || { echo "Production main.gd did not report a successful load."; exit 1; }
+
       - name: Validate literal Godot resource paths
         run: python scripts/validate_resource_paths.py
 
