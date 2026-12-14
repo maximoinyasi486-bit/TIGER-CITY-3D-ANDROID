@@ -29,6 +29,7 @@ const CATALOG := [
 	{"kind":"industrial_auto","name":"Automotive plant","category":"Industrial","level":16,"cost":9200,"floors":3,"style":"factory","color":Color(0.43,0.49,0.54),"capacity":100},
 	{"kind":"industrial_refinery","name":"Industrial refinery","category":"Industrial","level":20,"cost":12800,"floors":5,"style":"factory","color":Color(0.48,0.50,0.45),"capacity":120},
 	{"kind":"industrial_research","name":"Clean-tech factory","category":"Industrial","level":25,"cost":15600,"floors":5,"style":"civic","color":Color(0.36,0.58,0.55),"capacity":145},
+        {"kind":"industrial_grab3d","name":"Advanced Grab3D Factory","category":"Industrial","level":22,"cost":14200,"floors":4,"style":"factory","color":Color(0.48,0.55,0.59),"capacity":130},
 	{"kind":"park","name":"City park","category":"Leisure","level":1,"cost":650,"floors":1,"style":"civic","color":Color(0.30,0.52,0.30),"capacity":0,"mountain":true},
 	{"kind":"park_playground","name":"Playground","category":"Leisure","level":2,"cost":950,"floors":1,"style":"civic","color":Color(0.48,0.62,0.32),"capacity":0,"mountain":true},
 	{"kind":"park_botanical","name":"Botanical garden","category":"Leisure","level":6,"cost":2800,"floors":1,"style":"civic","color":Color(0.28,0.54,0.36),"capacity":0,"mountain":true},

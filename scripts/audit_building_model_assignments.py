@@ -1,13 +1,10 @@
 #!/usr/bin/env python3
-"""Audit one-to-one GLB model assignments for every building catalogue entry.
-
-This intentionally does not count procedural preview geometry or identity markers as
-building models. A model is valid only when its explicit GLB path exists in the repo.
-"""
 from __future__ import annotations
 
+import hashlib
 import json
 import re
+from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -19,69 +16,148 @@ OUT.mkdir(parents=True, exist_ok=True)
 catalog_text = CATALOG.read_text(encoding="utf-8")
 main_text = MAIN.read_text(encoding="utf-8")
 
-entries = re.findall(r'\{"kind":"([^"]+)","name":"([^"]+)","category":"([^"]+)"', catalog_text)
+entries = re.findall(
+    r'\{"kind":"([^"]+)","name":"([^"]+)","category":"([^"]+)"',
+    catalog_text
+)
 if not entries:
-    raise SystemExit("Could not parse building catalogue entries")
+    raise SystemExit("Catalogue parsing failed")
 
-def dictionary_block(start: str, end: str) -> str:
-    begin = main_text.find(start)
-    if begin < 0:
+def extract_dict(source, marker):
+    pos = source.find(marker)
+    if pos < 0:
         return ""
-    finish = main_text.find(end, begin)
-    return main_text[begin:finish if finish >= 0 else len(main_text)]
+    start = source.find("{", pos)
+    if start < 0:
+        return ""
+    depth = 0
+    quoted = False
+    escaped = False
+    for i in range(start, len(source)):
+        c = source[i]
+        if quoted:
+            if escaped:
+                escaped = False
+            elif c == "\\":
+                escaped = True
+            elif c == '"':
+                quoted = False
+        elif c == '"':
+            quoted = True
+        elif c == "{":
+            depth += 1
+        elif c == "}":
+            depth -= 1
+            if depth == 0:
+                return source[start:i + 1]
+    raise SystemExit("Unclosed dictionary: " + marker)
 
-acquired_block = dictionary_block("const ACQUIRED_CATALOGUE_MODELS := {", "\n}")
-legacy_block = dictionary_block("var assets := {", "\n\t}")
-acquired = dict(re.findall(r'"([^"]+)"\s*:\s*"([^"]+)"', acquired_block))
-legacy = dict(re.findall(r'"([^"]+)"\s*:\s*"([^"]+)"', legacy_block))
+def pairs(block):
+    return dict(re.findall(r'"([^"]+)"\s*:\s*"([^"]+)"', block))
+
+acquired = pairs(extract_dict(
+    main_text, "const ACQUIRED_CATALOGUE_MODELS :="
+))
+legacy = pairs(extract_dict(main_text, "var assets :="))
 
 rows = []
-path_owners: dict[str, list[str]] = {}
+hash_owners = defaultdict(list)
+path_owners = defaultdict(list)
+
 for kind, name, category in entries:
-    if kind in acquired:
-        model_path = acquired[kind].replace("res://", "")
+    acquired_path = acquired.get(kind, "").replace("res://", "", 1)
+    legacy_path = (
+        "assets/models/real_city/" + legacy[kind] + ".glb"
+        if kind in legacy else ""
+    )
+
+    # Match runtime fallback: use acquired if it exists, otherwise legacy.
+    if acquired_path and (ROOT / acquired_path).is_file():
+        model_path = acquired_path
         source = "acquired_glb"
-    elif kind in legacy:
-        model_path = "assets/models/real_city/" + legacy[kind] + ".glb"
+    elif legacy_path and (ROOT / legacy_path).is_file():
+        model_path = legacy_path
         source = "real_city_glb"
+    elif acquired_path:
+        model_path = acquired_path
+        source = "missing_acquired_glb"
+    elif legacy_path:
+        model_path = legacy_path
+        source = "missing_legacy_glb"
     else:
         model_path = ""
         source = "no_explicit_model"
-    exists = bool(model_path) and (ROOT / model_path).is_file()
+
+    file_path = ROOT / model_path if model_path else None
+    exists = bool(file_path and file_path.is_file())
+    digest = None
+
     if exists:
-        path_owners.setdefault(model_path, []).append(kind)
+        h = hashlib.sha256()
+        with file_path.open("rb") as f:
+            for chunk in iter(lambda: f.read(1024 * 1024), b""):
+                h.update(chunk)
+        digest = h.hexdigest()
+        hash_owners[digest].append(kind)
+        path_owners[model_path].append(kind)
+
     rows.append({
-        "kind": kind, "name": name, "category": category,
-        "model_path": model_path or None, "source": source,
+        "kind": kind,
+        "name": name,
+        "category": category,
+        "model_path": model_path or None,
+        "source": source,
         "file_exists": exists,
+        "sha256": digest,
     })
 
-duplicates = {path: kinds for path, kinds in path_owners.items() if len(kinds) > 1}
-for row in rows:
-    if row["model_path"] in duplicates:
-        row["source"] = "shared_model_not_unique"
+duplicate_hashes = {
+    digest: kinds for digest, kinds in hash_owners.items()
+    if len(kinds) > 1
+}
+duplicate_paths = {
+    path: kinds for path, kinds in path_owners.items()
+    if len(kinds) > 1
+}
 
-unique = sum(1 for row in rows if row["file_exists"] and row["source"] != "shared_model_not_unique")
-missing = [row for row in rows if not row["file_exists"] or row["source"] == "shared_model_not_unique"]
+for row in rows:
+    if row["sha256"] in duplicate_hashes:
+        row["source"] = "shared_model_content"
+
+missing = [
+    row for row in rows
+    if not row["file_exists"] or row["source"] == "shared_model_content"
+]
+
 report = {
     "catalogue_entries": len(rows),
-    "unique_existing_glb_models": unique,
+    "unique_existing_glb_models": len(rows) - len(missing),
     "missing_or_shared_models": len(missing),
-    "duplicate_model_paths": duplicates,
+    "duplicate_sha256_groups": duplicate_hashes,
+    "duplicate_model_paths": duplicate_paths,
     "entries": rows,
 }
-(OUT / "unique_model_manifest.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-with (OUT / "missing_building_models.txt").open("w", encoding="utf-8") as handle:
-    handle.write("BUILDINGS WITHOUT THEIR OWN EXISTING GLB MODEL\n")
-    handle.write(f"Total: {len(missing)} / {len(rows)}\n\n")
+
+manifest = OUT / "unique_model_manifest.audit.json"
+missing_file = OUT / "missing_building_models.audit.txt"
+
+manifest.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+
+with missing_file.open("w", encoding="utf-8") as f:
+    f.write(f"Missing/shared models: {len(missing)} / {len(rows)}\n\n")
     for row in missing:
-        reason = "SHARED MODEL" if row["source"] == "shared_model_not_unique" else "MISSING MODEL"
-        handle.write(f'{reason}\t{row["kind"]}\t{row["name"]}\t{row["model_path"] or "-"}\n')
+        f.write(
+            f'{row["source"]}\t{row["kind"]}\t'
+            f'{row["name"]}\t{row["model_path"] or "-"}\n'
+        )
 
 print(f"BUILDING_MODEL_AUDIT_TOTAL={len(rows)}")
-print(f"BUILDING_MODEL_AUDIT_UNIQUE={unique}")
+print(f"BUILDING_MODEL_AUDIT_UNIQUE={len(rows) - len(missing)}")
 print(f"BUILDING_MODEL_AUDIT_MISSING_OR_SHARED={len(missing)}")
-print(f"BUILDING_MODEL_AUDIT_DUPLICATE_PATHS={len(duplicates)}")
-print(f"BUILDING_MODEL_AUDIT_REPORT={OUT / 'unique_model_manifest.json'}")
-if len(rows) != 76:
-    raise SystemExit(f"Expected 76 catalogue entries, found {len(rows)}")
+print(f"BUILDING_MODEL_AUDIT_DUPLICATE_SHA256_GROUPS={len(duplicate_hashes)}")
+print(f"BUILDING_MODEL_AUDIT_REPORT={manifest}")
+
+if len(rows) != 77:
+    raise SystemExit(f"Expected 77 catalogue entries, found {len(rows)}")
+if missing:
+    raise SystemExit(f"Found {len(missing)} missing/shared assignments")

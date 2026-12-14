@@ -29,7 +29,12 @@ SPECS = {
 "port_shipyard":("Shipyard and Dry Dock", "port", (0.38,0.45,0.49), "shipyard"),
 "port_customs":("Port Customs House", "civic", (0.62,0.55,0.42), "customs"),
 "port_fish_market":("Fish Market and Cold Store", "industrial", (0.45,0.56,0.60), "fish"),
-"port_coast_guard":("Coast Guard Station", "port", (0.30,0.45,0.55), "coastguard")
+"port_coast_guard":("Coast Guard Station", "port", (0.30,0.45,0.55), "coastguard"),
+"school":("Primary School", "civic", (0.72,0.62,0.38), "primary_school"),
+"education_secondary":("Secondary School", "civic", (0.32,0.48,0.66), "secondary_school"),
+"education_college":("Technical College", "civic", (0.55,0.42,0.30), "technical_college"),
+"university":("University Campus", "civic", (0.68,0.62,0.48), "university_campus"),
+"utilities_incinerator":("Waste-to-Energy Incinerator", "industrial", (0.48,0.52,0.55), "incinerator")
 }
 
 def mat(name, color, metallic=0.0, rough=0.72):
@@ -259,6 +264,62 @@ def generate(kind):
             for x in [-5,5]: cyl("Aquarium curved support",(x,0,4),.22,7,metal,20)
             for x in [-4,4]:
                 sphere("Marine sculpture",(x,-8,1.5),(1.2,.5,.7),blue)
+    elif feature=="primary_school":
+        cube("Primary school campus apron",(0,0,.08),(23,19,.3),paving)
+        building_shell(2,14,10)
+        cube("Primary school entrance portico",(0,-7,3.0),(6,2.2,.35),red)
+        for x in [-2,2]:
+            cyl("School portico column",(x,-8,1.8),.18,3.5,white,20)
+        cube("Covered classroom wing",(8,2,2.5),(5,10,5),white)
+        cube("Outdoor assembly court",(0,8,.28),(10,5,.18),grass)
+        for x in [-8,8]:
+            tree(x,-7)
+    elif feature=="secondary_school":
+        cube("Secondary school campus base",(0,0,.08),(24,20,.3),paving)
+        building_shell(3,16,11)
+        cube("Science laboratory wing",(9,3,3),(5,9,6),glass)
+        cube("Sports hall",(0,9,3),(12,5,6),white)
+        for x in [-5,5]:
+            cyl("School clock tower",(x,-6,7),.7,5,concrete,24)
+            cone("Clock tower roof",(x,-6,10),1.0,.15,1.5,roofmat)
+        cube("Sports court",(0,-10,.25),(12,5,.15),blue)
+    elif feature=="technical_college":
+        cube("College industrial campus",(0,0,.08),(24,20,.3),paving)
+        building_shell(2,13,10)
+        cube("Engineering workshop",(8,3,3.5),(8,11,7),roofmat)
+        for x in [5,8,11]:
+            cube("Workshop roller door",(x,-2.58,2.1),(2.3,.1,3.8),metal)
+        cube("Mechanical training gantry",(8,3,8),(7,.25,.25),red)
+        for x in [5,11]:
+            beam("Gantry support",(x,3,4),(x,3,8),.12,metal)
+        cube("Technical demonstration yard",(-7,4,.25),(7,9,.15),grass)
+    elif feature=="university_campus":
+        cube("University landscaped campus",(0,0,.08),(27,23,.3),grass)
+        building_shell(3,13,10)
+        cube("University east academic wing",(9,1,4),(6,13,8),white)
+        cube("University west academic wing",(-9,1,4),(6,13,8),concrete)
+        cube("University glass atrium",(0,-6,4),(7,2,7),glass)
+        for x in [-3,3]:
+            cyl("University entrance column",(x,-8,3),.28,5.8,white,24)
+        cone("University central dome",(0,2,9),3.2,.35,2.2,metal)
+        cube("University library annex",(0,10,2.5),(10,5,5),roofmat)
+        for x in [-10,10]:
+            tree(x,-8)
+    elif feature=="incinerator":
+        cube("Incinerator industrial hardstand",(0,0,.08),(25,21,.35),paving)
+        cube("Waste reception hall",(0,-4,4),(15,9,8),concrete)
+        for x in [-5,0,5]:
+            cube("Waste intake shutter",(x,-8.58,2.8),(3.5,.12,5),metal)
+        cube("Combustion furnace block",(0,5,4),(10,8,8),roofmat)
+        for x in [-5,5]:
+            cyl("Incinerator exhaust stack",(x,7,12),.85,12,metal,32)
+            cyl("Stack emission collar",(x,7,17),1.05,.5,red,32)
+            cone("Stack rain cap",(x,7,18),1.25,.25,1.0,metal)
+        cube("Flue gas treatment building",(9,5,3.5),(6,8,7),white)
+        for x in [7,9,11]:
+            cyl("Gas scrubber vessel",(x,8,7),.7,5,metal,24)
+        beam("Waste feed conveyor",(-9,-3,1),(0,1,6),.65,metal)
+        cube("Control room glazing",(0,-8.7,6),(5,.12,1.8),glass)
     elif feature=="waste":
         cube("Waste depot hardstand",(0,0,.05),(22,18,.3),paving)
         cube("Sorting transfer hall",(0,4,4),(15,9,8),white)
@@ -274,7 +335,6 @@ def generate(kind):
     bpy.ops.object.select_all(action='SELECT')
     bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
     bpy.ops.export_scene.gltf(filepath=os.path.join(OUT,kind+".glb"),export_format='GLB',use_selection=False,export_apply=True)
-    bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
 
 def render_preview(kind):
     preview_dir = os.path.join(os.getcwd(), "reports", "building_catalog", "previews")
@@ -316,11 +376,37 @@ def render_preview(kind):
     bpy.data.objects.remove(light, do_unlink=True)
     scene.camera = None
 
+generated_count = 0
+preview_count = 0
+
 for kind in SPECS:
-    bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
-    generate(kind)
+    target = os.path.join(OUT, kind + ".glb")
+
+    bpy.ops.object.select_all(action='SELECT')
+    bpy.ops.object.delete(use_global=False)
+
+    if os.path.isfile(target):
+        print("EXISTING_MODEL_PRESERVED=" + kind)
+        bpy.ops.import_scene.gltf(filepath=target)
+    else:
+        generate(kind)
+        print("GENERATED_UNIQUE_BUILDING_MODEL=" + kind)
+        generated_count += 1
+
     render_preview(kind)
-    print("GENERATED_UNIQUE_BUILDING_MODEL="+kind)
-print("GENERATED_UNIQUE_BUILDING_MODELS="+str(len(SPECS)))
+    preview_count += 1
+
+    bpy.ops.object.select_all(action='SELECT')
+    bpy.ops.object.delete(use_global=False)
+
+print("GENERATED_UNIQUE_BUILDING_MODELS=" + str(generated_count))
+print("BUILDING_PREVIEWS_GENERATED=" + str(preview_count))
+
+if len(SPECS) != 30:
+    raise RuntimeError("Expected 30 model specifications")
+if generated_count != 5:
+    raise RuntimeError("Expected exactly 5 newly generated GLBs")
+if preview_count != 30:
+    raise RuntimeError("Expected 30 building previews")
 
 # This generator is pinned to the complete 76-entry mapping in the current feature branch.

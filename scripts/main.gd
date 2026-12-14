@@ -152,7 +152,6 @@ const MISSION_KINDS := ["residential", "road", "rail", "station", "commercial", 
 const ACQUIRED_CATALOGUE_MODELS := {
 	"park": "res://assets/models/buildings_hd/gridfall/park.glb",
 	"stadium": "res://assets/models/buildings_hd/gridfall/stadium.glb",
-	"university": "res://assets/models/buildings_hd/gridfall/university.glb",
 	"station": "res://assets/models/buildings_hd/gridfall/train_station.glb",
 	"airport": "res://assets/models/buildings_hd/gridfall/airport.glb",
 	"public_cityhall": "res://assets/models/buildings_hd/gridfall/city_hall.glb",
@@ -162,13 +161,12 @@ const ACQUIRED_CATALOGUE_MODELS := {
 	"hospital": "res://assets/models/buildings_hd/gridfall/hospital.glb",
 	"clinic": "res://assets/catalogue_verified/models/services/hospital-building-mint.glb",
 	"police": "res://assets/models/buildings_hd/gridfall/police_station.glb",
-	"education_secondary": "res://assets/models/buildings_hd/gridfall/school.glb",
 	"power": "res://assets/models/buildings_hd/gridfall/coal_plant.glb",
+        "industrial_grab3d": "res://assets/catalogue_verified/models/industrial/factory-grab3d.glb",
 	"water": "res://assets/models/buildings_hd/gridfall/water_pump.glb",
 	"sewage_plant": "res://assets/models/buildings_hd/gridfall/sewage_plant.glb",
 	"water_tower": "res://assets/catalogue_verified/models/utilities/water-tower-innerscene.glb",
 	"transport_logistics": "res://assets/catalogue_verified/models/industrial/warehouse-grab3d.glb",
-	"utilities_incinerator": "res://assets/catalogue_verified/models/utilities/power-plant-innerscene.glb",
 	"port_lighthouse": "res://assets/models/coastal_assets/TIGER_CITY_3D_Assets/Waterfront/Lighthouse/lighthouse.glb",
 	"park_playground": "res://assets/models/buildings_hd/tiger_custom/park_playground.glb",
 	"park_botanical": "res://assets/models/buildings_hd/tiger_custom/park_botanical.glb",
@@ -194,7 +192,12 @@ const ACQUIRED_CATALOGUE_MODELS := {
 	"port_shipyard": "res://assets/models/buildings_hd/tiger_custom/port_shipyard.glb",
 	"port_customs": "res://assets/models/buildings_hd/tiger_custom/port_customs.glb",
 	"port_fish_market": "res://assets/models/buildings_hd/tiger_custom/port_fish_market.glb",
-	"port_coast_guard": "res://assets/models/buildings_hd/tiger_custom/port_coast_guard.glb"
+	"school": "res://assets/models/buildings_hd/tiger_custom/school.glb",
+        "education_secondary": "res://assets/models/buildings_hd/tiger_custom/education_secondary.glb",
+        "education_college": "res://assets/models/buildings_hd/tiger_custom/education_college.glb",
+        "university": "res://assets/models/buildings_hd/tiger_custom/university.glb",
+        "utilities_incinerator": "res://assets/models/buildings_hd/tiger_custom/utilities_incinerator.glb",
+        "port_coast_guard": "res://assets/models/buildings_hd/tiger_custom/port_coast_guard.glb"
 }
 
 const CITY_ASSET_SCENES := {
@@ -1830,7 +1833,8 @@ func _show_industries_catalogue() -> void:
 		{"kind": "industrial_warehouse", "title": "WAREHOUSE", "description": "Storage and distribution", "level": 10},
 		{"kind": "industrial_depot", "title": "INDUSTRIAL DEPOT", "description": "Freight and logistics", "level": 12},
 		{"kind": "industrial_steel", "title": "STEEL WORKS", "description": "Heavy industry", "level": 15},
-		{"kind": "industrial_workshop", "title": "ADVANCED WORKSHOP", "description": "Specialist manufacturing", "level": 18}
+		{"kind": "industrial_workshop", "title": "ADVANCED WORKSHOP", "description": "Specialist manufacturing", "level": 18},
+                {"kind": "industrial_grab3d", "title": "GRAB3D FACTORY", "description": "Advanced industrial production", "level": 22}
 	]
 	for entry in entries:
 		var kind := str(entry.kind)
@@ -1909,7 +1913,7 @@ func _show_industries_catalogue() -> void:
 		details.add_child(select_button)
 		if not unlocked:
 			card.modulate = Color(0.48, 0.48, 0.48, 0.82)
-	_set_status("Industry catalogue: %d of %d factories unlocked at city level %d." % [mini(8, maxi(0, player_level - 1) / 2 + 1), 8, player_level])
+	_set_status("Industry catalogue: %d of %d factories unlocked at city level %d." % [mini(entries.size(), maxi(0, player_level - 1) / 2 + 1), entries.size(), player_level])
 
 
 func _show_military_catalogue() -> void:
@@ -2278,6 +2282,7 @@ func _asset_scene_path(kind: String) -> String:
 		"water_tower": return "res://assets/scenes/water_tower.tscn"
 		"commercial": return "res://assets/models/buildings/commercial.glb"
 		"industrial": return "res://assets/models/buildings/factory.glb"
+                "industrial_grab3d": return "res://assets/catalogue_verified/models/industrial/factory-grab3d.glb"
 		"industrial_food": return "res://assets/models/real_city/industrial/plant_food.glb"
 		"industrial_brick": return "res://assets/models/real_city/industrial/factory_brick.glb"
 		"industrial_modern": return "res://assets/models/real_city/industrial/factory_modern.glb"

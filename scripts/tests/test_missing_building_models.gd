@@ -7,6 +7,11 @@ const MODELS := [
 "public_ambulance","public_disaster","public_courthouse","waste","utilities_recycling",
 "port_container_terminal","port_passenger_terminal","port_shipyard","port_customs",
 "port_fish_market","port_coast_guard"
+    "school",
+    "education_secondary",
+    "education_college",
+    "university",
+    "utilities_incinerator",
 ]
 
 func _initialize() -> void:
@@ -44,6 +49,10 @@ func _run() -> void:
         passed += 1
         instance.free()
     print("GENERATED_BUILDING_MODELS_VALIDATED=" + str(passed))
+    if passed != 30:
+        push_error("Expected 30 validated building models")
+        quit(1)
+        return
     quit(0)
 
 func _collect_meshes(node: Node, out: Array) -> void:
