@@ -1,0 +1,807 @@
+{
+  "schema_version": 1,
+  "repository": "maximoinyasi486-bit/TIGER-CITY-3D-ANDROID",
+  "base_branch": "main",
+  "baseline_commit": "388cdb64fc8fb3e56b555531d07d27f2af9685d2",
+  "audit_branch": "feature/military-asset-gap-audit",
+  "scope": "repository tree and selected military catalogue/RTS/provenance/audit files",
+  "verification_note": "Repository inventory and upstream filename availability verified. Upstream candidate files are confirmed GLB files, but no binary has been copied; upstream license/provenance review, direct visual inspection, Godot import and Android validation remain pending.",
+  "counts": {
+    "repository_glb_files": 140,
+    "existing_military_glb_files": 8,
+    "upstream_credit_vehicle_glb_names": 41,
+    "upstream_credit_names_present": 7,
+    "upstream_credit_names_absent": 34
+  },
+  "existing_assets": [
+    {
+      "id": "military_post",
+      "file": "Military_Post.glb",
+      "role": "base",
+      "status": "present_catalogued",
+      "duplicate_policy": "do_not_redownload"
+    },
+    {
+      "id": "m1a2_abrams",
+      "file": "type_m1a2.glb",
+      "role": "main_battle_tank",
+      "status": "present_catalogued",
+      "duplicate_policy": "do_not_redownload"
+    },
+    {
+      "id": "m109a6_paladin",
+      "file": "type_m109a6.glb",
+      "role": "self_propelled_artillery",
+      "status": "present_catalogued",
+      "duplicate_policy": "do_not_redownload"
+    },
+    {
+      "id": "m777",
+      "file": "type_m777.glb",
+      "role": "towed_artillery",
+      "status": "present_catalogued",
+      "duplicate_policy": "do_not_redownload"
+    },
+    {
+      "id": "patriot_pac3",
+      "file": "type_pac3.glb",
+      "role": "air_defence",
+      "status": "present_catalogued",
+      "duplicate_policy": "do_not_redownload"
+    },
+    {
+      "id": "hq9",
+      "file": "type_hq9.glb",
+      "role": "air_defence",
+      "status": "present_catalogued",
+      "duplicate_policy": "do_not_redownload"
+    },
+    {
+      "id": "phl03",
+      "file": "type_phl03.glb",
+      "role": "rocket_artillery",
+      "status": "present_catalogued",
+      "duplicate_policy": "do_not_redownload"
+    },
+    {
+      "id": "plz05",
+      "file": "type_plz05.glb",
+      "role": "self_propelled_artillery",
+      "status": "present_catalogued",
+      "duplicate_policy": "do_not_redownload"
+    }
+  ],
+  "missing_upstream_candidates": {
+    "naval": [
+      "type_052c.glb",
+      "type_052d.glb",
+      "type_054a.glb",
+      "type_071.glb",
+      "type_perry.glb",
+      "type_056a.glb",
+      "type_903.glb",
+      "type_panshi.glb",
+      "type_tuochiang.glb",
+      "type_kidd.glb",
+      "type_075.glb",
+      "type_055.glb"
+    ],
+    "air": [
+      "type_j16.glb",
+      "type_f16c.glb",
+      "type_idf.glb",
+      "type_rafale.glb",
+      "type_e2d.glb",
+      "type_kj2000.glb",
+      "type_z10.glb",
+      "type_mq9.glb",
+      "type_kj500.glb",
+      "type_p3c.glb",
+      "type_ah64e.glb",
+      "type_j20.glb"
+    ],
+    "ground_support": [
+      "type_ztz99a.glb",
+      "type_m48a5.glb",
+      "type_ztd05.glb",
+      "type_eq240.glb",
+      "type_ztq15.glb",
+      "type_hq16.glb",
+      "type_yj62.glb",
+      "type_m60a3.glb",
+      "type_cm11.glb",
+      "type_himars.glb"
+    ]
+  },
+  "additional_asset_requirements": {
+    "infantry": [
+      "rifle_infantry",
+      "anti_tank_infantry",
+      "sniper_recon",
+      "engineer",
+      "medic"
+    ],
+    "ground_recon": [
+      "scout_vehicle",
+      "reconnaissance_drone"
+    ],
+    "mechanized": [
+      "infantry_fighting_vehicle",
+      "armored_personnel_carrier"
+    ],
+    "logistics": [
+      "supply_truck",
+      "fuel_truck",
+      "repair_recovery_vehicle",
+      "mobile_command_vehicle"
+    ],
+    "air": [
+      "transport_helicopter",
+      "fighter",
+      "attack_helicopter",
+      "reconnaissance_uav"
+    ],
+    "naval": [
+      "patrol_boat",
+      "submarine",
+      "landing_craft_or_ship"
+    ],
+    "defence": [
+      "radar_vehicle_or_station",
+      "defensive_turret",
+      "coastal_defence_launcher"
+    ]
+  },
+  "missing_building_requirements": [
+    "headquarters_command_centre",
+    "barracks",
+    "vehicle_factory",
+    "artillery_workshop",
+    "airfield_hangar",
+    "shipyard_naval_dock",
+    "radar_intelligence_station",
+    "air_defence_site_turret",
+    "repair_logistics_depot",
+    "training_facility"
+  ],
+  "acceptance_gates": [
+    "source_and_license_verified",
+    "file_integrity",
+    "godot_import_pass",
+    "packed_scene_load_pass",
+    "mesh_bounds_scale_pivot_review",
+    "unique_asset_id",
+    "unique_thumbnail_and_preview",
+    "normal_gameplay_spawn_test",
+    "collision_and_movement_test_when_applicable",
+    "android_performance_review",
+    "logs_and_screenshots_attached"
+  ],
+  "upstream_source_inventory": {
+    "source_repository": "lizilong1993/shenji_agent",
+    "source_default_branch": "main",
+    "source_commit": "2315ee3d91ed88e74f59c3baf8471f807a1b2ab2",
+    "source_tree_truncated": false,
+    "source_license_file_finding": "Shenji/LICENSE states code license is TBD and no open-source license has been selected. This does not itself grant rights to redistribute model assets.",
+    "upstream_glb_file_count": 55,
+    "candidate_files_verified_present": 34,
+    "candidate_files_missing": [],
+    "claimed_license_counts": {
+      "project_internal": 9,
+      "cc_attribution": 24,
+      "free_standard": 1
+    },
+    "binary_imported_into_tiger_city": false,
+    "visual_inspection": "not_performed",
+    "godot_import_validation": "not_performed",
+    "android_validation": "not_performed",
+    "candidates": [
+      {
+        "file": "type_052c.glb",
+        "upstream_path": "situation3d/web/assets/models/type_052c.glb",
+        "bytes": 1039244,
+        "license_claim": "CC Attribution",
+        "author": "KojfDiscord",
+        "source": "Type 052C Destroyer (DCS World)",
+        "source_url": null,
+        "risks": [
+          "upstream-game-asset"
+        ],
+        "triangles": 29413,
+        "materials": 8,
+        "images": 7,
+        "animations": 0
+      },
+      {
+        "file": "type_052d.glb",
+        "upstream_path": "situation3d/web/assets/models/type_052d.glb",
+        "bytes": 364076,
+        "license_claim": "项目内部",
+        "author": "本项目",
+        "source": "自建（tools/modelgen/build_custom.py）",
+        "source_url": null,
+        "risks": [],
+        "triangles": 11552,
+        "materials": 3,
+        "images": 4,
+        "animations": 0
+      },
+      {
+        "file": "type_054a.glb",
+        "upstream_path": "situation3d/web/assets/models/type_054a.glb",
+        "bytes": 987876,
+        "license_claim": "CC Attribution",
+        "author": "MirzaArrafiERV_45",
+        "source": "Type-054A Class Frigate",
+        "source_url": null,
+        "risks": [],
+        "triangles": 29907,
+        "materials": 6,
+        "images": 6,
+        "animations": 0
+      },
+      {
+        "file": "type_071.glb",
+        "upstream_path": "situation3d/web/assets/models/type_071.glb",
+        "bytes": 951664,
+        "license_claim": "CC Attribution",
+        "author": "42manako",
+        "source": "Yuzhao-class landing ship Kunlun Shan",
+        "source_url": null,
+        "risks": [],
+        "triangles": 29451,
+        "materials": 13,
+        "images": 12,
+        "animations": 0
+      },
+      {
+        "file": "type_perry.glb",
+        "upstream_path": "situation3d/web/assets/models/type_perry.glb",
+        "bytes": 1306008,
+        "license_claim": "CC Attribution",
+        "author": "MirzaArrafiERV_45",
+        "source": "USS Oliver Hazard Perry FFG-7",
+        "source_url": null,
+        "risks": [],
+        "triangles": 29395,
+        "materials": 9,
+        "images": 8,
+        "animations": 0
+      },
+      {
+        "file": "type_056a.glb",
+        "upstream_path": "situation3d/web/assets/models/type_056a.glb",
+        "bytes": 170168,
+        "license_claim": "项目内部",
+        "author": "本项目",
+        "source": "自建（tools/modelgen/build_custom.py）",
+        "source_url": null,
+        "risks": [],
+        "triangles": 1660,
+        "materials": 3,
+        "images": 4,
+        "animations": 0
+      },
+      {
+        "file": "type_903.glb",
+        "upstream_path": "situation3d/web/assets/models/type_903.glb",
+        "bytes": 175232,
+        "license_claim": "项目内部",
+        "author": "本项目",
+        "source": "自建（tools/modelgen/build_custom.py）",
+        "source_url": null,
+        "risks": [],
+        "triangles": 1976,
+        "materials": 3,
+        "images": 4,
+        "animations": 0
+      },
+      {
+        "file": "type_panshi.glb",
+        "upstream_path": "situation3d/web/assets/models/type_panshi.glb",
+        "bytes": 174916,
+        "license_claim": "项目内部",
+        "author": "本项目",
+        "source": "自建（tools/modelgen/build_custom.py）",
+        "source_url": null,
+        "risks": [],
+        "triangles": 1936,
+        "materials": 3,
+        "images": 4,
+        "animations": 0
+      },
+      {
+        "file": "type_tuochiang.glb",
+        "upstream_path": "situation3d/web/assets/models/type_tuochiang.glb",
+        "bytes": 183924,
+        "license_claim": "项目内部",
+        "author": "本项目",
+        "source": "自建（tools/modelgen/build_custom.py）",
+        "source_url": null,
+        "risks": [],
+        "triangles": 2336,
+        "materials": 3,
+        "images": 4,
+        "animations": 0
+      },
+      {
+        "file": "type_kidd.glb",
+        "upstream_path": "situation3d/web/assets/models/type_kidd.glb",
+        "bytes": 186528,
+        "license_claim": "项目内部",
+        "author": "本项目",
+        "source": "自建（tools/modelgen/build_custom.py）",
+        "source_url": null,
+        "risks": [],
+        "triangles": 2716,
+        "materials": 3,
+        "images": 4,
+        "animations": 0
+      },
+      {
+        "file": "type_075.glb",
+        "upstream_path": "situation3d/web/assets/models/type_075.glb",
+        "bytes": 179168,
+        "license_claim": "项目内部",
+        "author": "本项目",
+        "source": "自建（tools/modelgen/build_custom.py `build_075()`）",
+        "source_url": null,
+        "risks": [],
+        "triangles": 2216,
+        "materials": 6,
+        "images": 2,
+        "animations": 0
+      },
+      {
+        "file": "type_055.glb",
+        "upstream_path": "situation3d/web/assets/models/type_055.glb",
+        "bytes": 286796,
+        "license_claim": "CC Attribution",
+        "author": "hrd4588",
+        "source": "[Type-055 Destroyer](https://sketchfab.com/models/f0a96b2475da407eb6ea2b430ba9ea85)",
+        "source_url": "https://sketchfab.com/models/f0a96b2475da407eb6ea2b430ba9ea85",
+        "risks": [],
+        "triangles": 33958,
+        "materials": 5,
+        "images": 2,
+        "animations": 0
+      },
+      {
+        "file": "type_j16.glb",
+        "upstream_path": "situation3d/web/assets/models/type_j16.glb",
+        "bytes": 1575500,
+        "license_claim": "CC Attribution",
+        "author": "Jeyhun1985",
+        "source": "Su-30MKK with Kh-59M",
+        "source_url": null,
+        "risks": [],
+        "triangles": 19262,
+        "materials": 16,
+        "images": 34,
+        "animations": 0
+      },
+      {
+        "file": "type_f16c.glb",
+        "upstream_path": "situation3d/web/assets/models/type_f16c.glb",
+        "bytes": 1226940,
+        "license_claim": "CC Attribution",
+        "author": "Jeyhun1985",
+        "source": "F-16C Block 50 Custom #5",
+        "source_url": null,
+        "risks": [],
+        "triangles": 19263,
+        "materials": 10,
+        "images": 24,
+        "animations": 0
+      },
+      {
+        "file": "type_idf.glb",
+        "upstream_path": "situation3d/web/assets/models/type_idf.glb",
+        "bytes": 644840,
+        "license_claim": "CC Attribution",
+        "author": "jmadden64",
+        "source": "AIDC F-CK-1B \"Ching-Kuo\" IDF",
+        "source_url": null,
+        "risks": [],
+        "triangles": 20120,
+        "materials": 7,
+        "images": 6,
+        "animations": 0
+      },
+      {
+        "file": "type_rafale.glb",
+        "upstream_path": "situation3d/web/assets/models/type_rafale.glb",
+        "bytes": 696728,
+        "license_claim": "CC Attribution",
+        "author": "mbooo1",
+        "source": "Dassault Rafale",
+        "source_url": null,
+        "risks": [],
+        "triangles": 18891,
+        "materials": 5,
+        "images": 15,
+        "animations": 0
+      },
+      {
+        "file": "type_e2d.glb",
+        "upstream_path": "situation3d/web/assets/models/type_e2d.glb",
+        "bytes": 965052,
+        "license_claim": "CC Attribution",
+        "author": "MirzaArrafiERV_45",
+        "source": "Grumman E-2D Advanced Hawkeye",
+        "source_url": null,
+        "risks": [],
+        "triangles": 23079,
+        "materials": 4,
+        "images": 13,
+        "animations": 0
+      },
+      {
+        "file": "type_kj2000.glb",
+        "upstream_path": "situation3d/web/assets/models/type_kj2000.glb",
+        "bytes": 776556,
+        "license_claim": "CC Attribution",
+        "author": "KojfDiscord",
+        "source": "KJ-2000 (DCS World)",
+        "source_url": null,
+        "risks": [
+          "upstream-game-asset"
+        ],
+        "triangles": 23299,
+        "materials": 8,
+        "images": 7,
+        "animations": 0
+      },
+      {
+        "file": "type_z10.glb",
+        "upstream_path": "situation3d/web/assets/models/type_z10.glb",
+        "bytes": 903192,
+        "license_claim": "CC Attribution",
+        "author": "42manako",
+        "source": "Changhe Z-10W",
+        "source_url": null,
+        "risks": [],
+        "triangles": 22012,
+        "materials": 4,
+        "images": 1,
+        "animations": 0
+      },
+      {
+        "file": "type_mq9.glb",
+        "upstream_path": "situation3d/web/assets/models/type_mq9.glb",
+        "bytes": 434344,
+        "license_claim": "CC Attribution",
+        "author": "racingrevved",
+        "source": "MQ-9 Reaper Drone – Game Ready Military Asset",
+        "source_url": null,
+        "risks": [],
+        "triangles": 18868,
+        "materials": 1,
+        "images": 1,
+        "animations": 0
+      },
+      {
+        "file": "type_kj500.glb",
+        "upstream_path": "situation3d/web/assets/models/type_kj500.glb",
+        "bytes": 777052,
+        "license_claim": "CC Attribution",
+        "author": "KojfDiscord",
+        "source": "KJ-2000 (DCS World) 缩比近似",
+        "source_url": null,
+        "risks": [
+          "upstream-game-asset"
+        ],
+        "triangles": 23293,
+        "materials": 8,
+        "images": 7,
+        "animations": 0
+      },
+      {
+        "file": "type_p3c.glb",
+        "upstream_path": "situation3d/web/assets/models/type_p3c.glb",
+        "bytes": 245812,
+        "license_claim": "CC Attribution",
+        "author": "ammardhamiri1",
+        "source": "[Lockheed P-3C 2 \"Orion\"](https://sketchfab.com/models/be11ab6c970741d78e62c9d8ff2e33e8)（模型 by mandun/3D Warehouse，来源链待核）",
+        "source_url": "https://sketchfab.com/models/be11ab6c970741d78e62c9d8ff2e33e8",
+        "risks": [
+          "provenance-unclear"
+        ],
+        "triangles": 23096,
+        "materials": 2,
+        "images": 1,
+        "animations": 0
+      },
+      {
+        "file": "type_ah64e.glb",
+        "upstream_path": "situation3d/web/assets/models/type_ah64e.glb",
+        "bytes": 1257236,
+        "license_claim": "CC Attribution",
+        "author": "MirzaArrafiERV_45",
+        "source": "[Boeing AH-64D Apache Combat Helicopter](https://sketchfab.com/models/c3b58008c46b45048fdd7dd283a3c8c8)",
+        "source_url": "https://sketchfab.com/models/c3b58008c46b45048fdd7dd283a3c8c8",
+        "risks": [],
+        "triangles": 18029,
+        "materials": 6,
+        "images": 9,
+        "animations": 0
+      },
+      {
+        "file": "type_j20.glb",
+        "upstream_path": "situation3d/web/assets/models/type_j20.glb",
+        "bytes": 294400,
+        "license_claim": "CC Attribution",
+        "author": "miopass",
+        "source": "[Chengdu J-20 fighter](https://sketchfab.com/models/735da22f59d04542b5b33e5b8fd699b1)",
+        "source_url": "https://sketchfab.com/models/735da22f59d04542b5b33e5b8fd699b1",
+        "risks": [],
+        "triangles": 18885,
+        "materials": 1,
+        "images": 0,
+        "animations": 0
+      },
+      {
+        "file": "type_ztz99a.glb",
+        "upstream_path": "situation3d/web/assets/models/type_ztz99a.glb",
+        "bytes": 341348,
+        "license_claim": "CC Attribution",
+        "author": "philano",
+        "source": "Type 99 MBT",
+        "source_url": null,
+        "risks": [],
+        "triangles": 12513,
+        "materials": 2,
+        "images": 2,
+        "animations": 0
+      },
+      {
+        "file": "type_m48a5.glb",
+        "upstream_path": "situation3d/web/assets/models/type_m48a5.glb",
+        "bytes": 183332,
+        "license_claim": "CC Attribution",
+        "author": "MirzaArrafiERV_45",
+        "source": "M48A5 Patton Medium Tank",
+        "source_url": null,
+        "risks": [],
+        "triangles": 9448,
+        "materials": 2,
+        "images": 3,
+        "animations": 0
+      },
+      {
+        "file": "type_ztd05.glb",
+        "upstream_path": "situation3d/web/assets/models/type_ztd05.glb",
+        "bytes": 124188,
+        "license_claim": "Free Standard",
+        "author": "EXcalibur117",
+        "source": "[OD]ZTD-05AG AAV 05式改型两栖突击车",
+        "source_url": null,
+        "risks": [
+          "sketchfab-free-standard-redistribution"
+        ],
+        "triangles": 8868,
+        "materials": 2,
+        "images": 1,
+        "animations": 0
+      },
+      {
+        "file": "type_eq240.glb",
+        "upstream_path": "situation3d/web/assets/models/type_eq240.glb",
+        "bytes": 448500,
+        "license_claim": "CC Attribution",
+        "author": "42manako",
+        "source": "Dongfeng EQ240/EQ2081",
+        "source_url": null,
+        "risks": [],
+        "triangles": 8601,
+        "materials": 6,
+        "images": 11,
+        "animations": 0
+      },
+      {
+        "file": "type_ztq15.glb",
+        "upstream_path": "situation3d/web/assets/models/type_ztq15.glb",
+        "bytes": 341432,
+        "license_claim": "CC Attribution",
+        "author": "philano",
+        "source": "Type 99 MBT 缩比近似",
+        "source_url": null,
+        "risks": [],
+        "triangles": 12513,
+        "materials": 2,
+        "images": 2,
+        "animations": 0
+      },
+      {
+        "file": "type_hq16.glb",
+        "upstream_path": "situation3d/web/assets/models/type_hq16.glb",
+        "bytes": 108600,
+        "license_claim": "项目内部",
+        "author": "本项目",
+        "source": "自建（tools/modelgen/build_custom.py）",
+        "source_url": null,
+        "risks": [],
+        "triangles": 1172,
+        "materials": 5,
+        "images": 1,
+        "animations": 0
+      },
+      {
+        "file": "type_yj62.glb",
+        "upstream_path": "situation3d/web/assets/models/type_yj62.glb",
+        "bytes": 99348,
+        "license_claim": "项目内部",
+        "author": "本项目",
+        "source": "自建（tools/modelgen/build_custom.py）",
+        "source_url": null,
+        "risks": [],
+        "triangles": 1052,
+        "materials": 4,
+        "images": 1,
+        "animations": 0
+      },
+      {
+        "file": "type_m60a3.glb",
+        "upstream_path": "situation3d/web/assets/models/type_m60a3.glb",
+        "bytes": 201744,
+        "license_claim": "CC Attribution",
+        "author": "jonathanto99",
+        "source": "[M60A3 Patton Medium Tank - Toshueyi](https://sketchfab.com/models/3d298af87c2c4a0691e61ab8ee9ad803)",
+        "source_url": "https://sketchfab.com/models/3d298af87c2c4a0691e61ab8ee9ad803",
+        "risks": [],
+        "triangles": 9439,
+        "materials": 2,
+        "images": 1,
+        "animations": 0
+      },
+      {
+        "file": "type_cm11.glb",
+        "upstream_path": "situation3d/web/assets/models/type_cm11.glb",
+        "bytes": 416716,
+        "license_claim": "CC Attribution",
+        "author": "M48A5 与 M60A3 原作者（见 type_m48a5.glb / type_m60a3.glb 条目）",
+        "source": "派生件：M48A5 Patton Medium Tank（车体）+ M60A3 Patton Medium Tank - Toshueyi（炮塔）",
+        "source_url": "https://sketchfab.com/models/3d298af87c2c4a0691e61ab8ee9ad803",
+        "risks": [
+          "拼接件：两个 CC-BY 资产衍生，再分发时须同时署名两者"
+        ],
+        "triangles": 7093,
+        "materials": 2,
+        "images": 3,
+        "animations": 0
+      },
+      {
+        "file": "type_himars.glb",
+        "upstream_path": "situation3d/web/assets/models/type_himars.glb",
+        "bytes": 390516,
+        "license_claim": "CC Attribution",
+        "author": "42manako",
+        "source": "[Ukrainian M142 HIMARS](https://sketchfab.com/models/95d255cd685e4cc5afc35ba5f58679d4)（作者注明 Not my model）",
+        "source_url": "https://sketchfab.com/models/95d255cd685e4cc5afc35ba5f58679d4",
+        "risks": [
+          "provenance-unclear"
+        ],
+        "triangles": 7472,
+        "materials": 6,
+        "images": 4,
+        "animations": 0
+      }
+    ],
+    "download_decision": {
+      "approved_to_redistribute_now": [],
+      "first_verification_queue": [
+        {
+          "file": "type_055.glb",
+          "source_url": "https://sketchfab.com/models/f0a96b2475da407eb6ea2b430ba9ea85",
+          "author": "hrd4588",
+          "upstream_license_claim": "CC Attribution",
+          "license_version_verified": false,
+          "source_glb_sha": "769d5ddef1e537293bee37cb7f6186bb34a0a23a",
+          "source_glb_size_bytes": 286796,
+          "status": "source_located_license_not_cleared"
+        },
+        {
+          "file": "type_ah64e.glb",
+          "source_url": "https://sketchfab.com/models/c3b58008c46b45048fdd7dd283a3c8c8",
+          "author": "MirzaArrafiERV_45",
+          "upstream_license_claim": "CC Attribution",
+          "license_version_verified": false,
+          "source_glb_sha": "ec45ca3ae078c8bd886c54fd0d19e1fbb2ba67ff",
+          "source_glb_size_bytes": 1257236,
+          "status": "source_located_license_not_cleared"
+        },
+        {
+          "file": "type_j20.glb",
+          "source_url": "https://sketchfab.com/models/735da22f59d04542b5b33e5b8fd699b1",
+          "author": "miopass",
+          "upstream_license_claim": "CC Attribution",
+          "license_version_verified": false,
+          "source_glb_sha": "f4c39578d62d51d9e392055778076fa5b723983d",
+          "source_glb_size_bytes": 294400,
+          "status": "source_located_license_not_cleared"
+        },
+        {
+          "file": "type_m60a3.glb",
+          "source_url": "https://sketchfab.com/models/3d298af87c2c4a0691e61ab8ee9ad803",
+          "author": "jonathanto99",
+          "upstream_license_claim": "CC Attribution",
+          "license_version_verified": false,
+          "source_glb_sha": "1c860d7fac08b10469bb881353199322706ffa76",
+          "source_glb_size_bytes": 201744,
+          "status": "source_located_license_not_cleared"
+        }
+      ],
+      "hold": [
+        {
+          "files": [
+            "type_052c.glb",
+            "type_kj2000.glb",
+            "type_kj500.glb"
+          ],
+          "reason": "upstream-game-asset risk"
+        },
+        {
+          "files": [
+            "type_ztd05.glb"
+          ],
+          "reason": "Free Standard redistribution restriction"
+        },
+        {
+          "files": [
+            "type_p3c.glb"
+          ],
+          "reason": "unclear provenance chain"
+        },
+        {
+          "files": [
+            "type_himars.glb"
+          ],
+          "reason": "uploader says not their model"
+        },
+        {
+          "files": [
+            "type_cm11.glb"
+          ],
+          "reason": "derivative; both source rights and attribution need verification"
+        },
+        {
+          "files": [
+            "type_052d.glb",
+            "type_056a.glb",
+            "type_903.glb",
+            "type_panshi.glb",
+            "type_tuochiang.glb",
+            "type_kidd.glb",
+            "type_075.glb",
+            "type_hq16.glb",
+            "type_yj62.glb"
+          ],
+          "reason": "claimed project-internal; generator ownership and redistribution permission not independently established"
+        },
+        {
+          "files": [
+            "type_054a.glb",
+            "type_071.glb",
+            "type_perry.glb",
+            "type_j16.glb",
+            "type_f16c.glb",
+            "type_idf.glb",
+            "type_rafale.glb",
+            "type_e2d.glb",
+            "type_z10.glb",
+            "type_mq9.glb",
+            "type_ztz99a.glb",
+            "type_m48a5.glb",
+            "type_eq240.glb",
+            "type_ztq15.glb"
+          ],
+          "reason": "CC Attribution claim but exact original source URL/page not supplied in source credits"
+        }
+      ],
+      "binary_downloaded": false,
+      "godot_visual_validation": "not_performed",
+      "note": "Four exact Sketchfab URLs/authors and upstream GLB blob SHAs/sizes are now pinned. Upstream claims CC Attribution but omits license version; Sketchfab page terms/download permission have not been independently verified. No downloads or redistribution approval.",
+      "external_license_page_verification": "blocked_in_current_tool_environment"
+    }
+  }
+}
