@@ -1,0 +1,180 @@
+{
+  "schema_version": 1,
+  "repository": "maximoinyasi486-bit/TIGER-CITY-3D-ANDROID",
+  "base_branch": "main",
+  "baseline_commit": "388cdb64fc8fb3e56b555531d07d27f2af9685d2",
+  "audit_branch": "feature/military-asset-gap-audit",
+  "scope": "repository tree and selected military catalogue/RTS/provenance/audit files",
+  "verification_note": "Inventory only; Godot runtime, visual inspection of every GLB, external license checks and CI execution have not been performed.",
+  "counts": {
+    "repository_glb_files": 140,
+    "existing_military_glb_files": 8,
+    "upstream_credit_vehicle_glb_names": 41,
+    "upstream_credit_names_present": 7,
+    "upstream_credit_names_absent": 34
+  },
+  "existing_assets": [
+    {
+      "id": "military_post",
+      "file": "Military_Post.glb",
+      "role": "base",
+      "status": "present_catalogued",
+      "duplicate_policy": "do_not_redownload"
+    },
+    {
+      "id": "m1a2_abrams",
+      "file": "type_m1a2.glb",
+      "role": "main_battle_tank",
+      "status": "present_catalogued",
+      "duplicate_policy": "do_not_redownload"
+    },
+    {
+      "id": "m109a6_paladin",
+      "file": "type_m109a6.glb",
+      "role": "self_propelled_artillery",
+      "status": "present_catalogued",
+      "duplicate_policy": "do_not_redownload"
+    },
+    {
+      "id": "m777",
+      "file": "type_m777.glb",
+      "role": "towed_artillery",
+      "status": "present_catalogued",
+      "duplicate_policy": "do_not_redownload"
+    },
+    {
+      "id": "patriot_pac3",
+      "file": "type_pac3.glb",
+      "role": "air_defence",
+      "status": "present_catalogued",
+      "duplicate_policy": "do_not_redownload"
+    },
+    {
+      "id": "hq9",
+      "file": "type_hq9.glb",
+      "role": "air_defence",
+      "status": "present_catalogued",
+      "duplicate_policy": "do_not_redownload"
+    },
+    {
+      "id": "phl03",
+      "file": "type_phl03.glb",
+      "role": "rocket_artillery",
+      "status": "present_catalogued",
+      "duplicate_policy": "do_not_redownload"
+    },
+    {
+      "id": "plz05",
+      "file": "type_plz05.glb",
+      "role": "self_propelled_artillery",
+      "status": "present_catalogued",
+      "duplicate_policy": "do_not_redownload"
+    }
+  ],
+  "missing_upstream_candidates": {
+    "naval": [
+      "type_052c.glb",
+      "type_052d.glb",
+      "type_054a.glb",
+      "type_071.glb",
+      "type_perry.glb",
+      "type_056a.glb",
+      "type_903.glb",
+      "type_panshi.glb",
+      "type_tuochiang.glb",
+      "type_kidd.glb",
+      "type_075.glb",
+      "type_055.glb"
+    ],
+    "air": [
+      "type_j16.glb",
+      "type_f16c.glb",
+      "type_idf.glb",
+      "type_rafale.glb",
+      "type_e2d.glb",
+      "type_kj2000.glb",
+      "type_z10.glb",
+      "type_mq9.glb",
+      "type_kj500.glb",
+      "type_p3c.glb",
+      "type_ah64e.glb",
+      "type_j20.glb"
+    ],
+    "ground_support": [
+      "type_ztz99a.glb",
+      "type_m48a5.glb",
+      "type_ztd05.glb",
+      "type_eq240.glb",
+      "type_ztq15.glb",
+      "type_hq16.glb",
+      "type_yj62.glb",
+      "type_m60a3.glb",
+      "type_cm11.glb",
+      "type_himars.glb"
+    ]
+  },
+  "additional_asset_requirements": {
+    "infantry": [
+      "rifle_infantry",
+      "anti_tank_infantry",
+      "sniper_recon",
+      "engineer",
+      "medic"
+    ],
+    "ground_recon": [
+      "scout_vehicle",
+      "reconnaissance_drone"
+    ],
+    "mechanized": [
+      "infantry_fighting_vehicle",
+      "armored_personnel_carrier"
+    ],
+    "logistics": [
+      "supply_truck",
+      "fuel_truck",
+      "repair_recovery_vehicle",
+      "mobile_command_vehicle"
+    ],
+    "air": [
+      "transport_helicopter",
+      "fighter",
+      "attack_helicopter",
+      "reconnaissance_uav"
+    ],
+    "naval": [
+      "patrol_boat",
+      "submarine",
+      "landing_craft_or_ship"
+    ],
+    "defence": [
+      "radar_vehicle_or_station",
+      "defensive_turret",
+      "coastal_defence_launcher"
+    ]
+  },
+  "missing_building_requirements": [
+    "headquarters_command_centre",
+    "barracks",
+    "vehicle_factory",
+    "artillery_workshop",
+    "airfield_hangar",
+    "shipyard_naval_dock",
+    "radar_intelligence_station",
+    "air_defence_site_turret",
+    "repair_logistics_depot",
+    "training_facility"
+  ],
+  "acceptance_gates": [
+    "source_and_license_verified",
+    "file_integrity",
+    "godot_import_pass",
+    "packed_scene_load_pass",
+    "mesh_bounds_scale_pivot_review",
+    "unique_asset_id",
+    "unique_thumbnail_and_preview",
+    "normal_gameplay_spawn_test",
+    "collision_and_movement_test_when_applicable",
+    "android_performance_review",
+    "logs_and_screenshots_attached"
+  ]
+}
