@@ -418,3 +418,5 @@ if preview_count != len(SPECS):
 # Idempotent by design: reruns preserve existing GLBs and generate only missing files.
 
 # CI retrigger checkpoint: execute the resumable Blender generation and preview pass.
+
+# Blender generation trigger checkpoint.
