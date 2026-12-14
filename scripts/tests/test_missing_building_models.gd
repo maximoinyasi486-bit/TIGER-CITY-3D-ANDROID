@@ -6,7 +6,7 @@ const MODELS := [
 "transport_bus_depot","transport_metro","transport_airport","harbor","transport_tram_depot",
 "public_ambulance","public_disaster","public_courthouse","waste","utilities_recycling",
 "port_container_terminal","port_passenger_terminal","port_shipyard","port_customs",
-"port_fish_market","port_coast_guard"
+"port_fish_market","port_coast_guard",
     "school",
     "education_secondary",
     "education_college",
