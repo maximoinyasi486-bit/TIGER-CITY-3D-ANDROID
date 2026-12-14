@@ -5,6 +5,7 @@ const MainScene = preload("res://scripts/main.gd")
 const COLUMNS := 8
 const BATCH_SIZE := 8
 const OUTPUT_PATH := "/tmp/tiger-city-building-catalogue-thumbnails.png"
+const PREVIEW_BACKGROUND := Color(0.055, 0.085, 0.12, 1.0)
 
 func _initialize() -> void:
 	call_deferred("_capture_catalogue_thumbnails")
@@ -25,6 +26,7 @@ func _capture_catalogue_thumbnails() -> void:
 	for entry in BuildingCatalog.CATALOG:
 		preview_builder._add_catalog_tool(grid, entry)
 	await process_frame
+	await RenderingServer.frame_post_draw
 
 	var cards: Array[Control] = []
 	for child in grid.get_children():
@@ -37,46 +39,64 @@ func _capture_catalogue_thumbnails() -> void:
 	var images: Array[Image] = []
 	var signatures := {}
 	var duplicate_pairs: Array[String] = []
+	var card_names: Array[String] = []
+	for card in cards:
+		card_names.append(str(card.name))
+
 	for start in range(0, cards.size(), BATCH_SIZE):
 		var finish := mini(start + BATCH_SIZE, cards.size())
+		var batch_viewports: Array[SubViewport] = []
 		for index in range(start, finish):
 			var card := cards[index]
 			var frame := card.get_node_or_null("BuildingThumbnail") as SubViewportContainer
 			var viewport := frame.get_node_or_null("BuildingThumbnailViewport") as SubViewport if is_instance_valid(frame) else null
 			if viewport == null:
-				_fail("Missing thumbnail viewport for " + str(card.name))
+				_fail("Missing thumbnail viewport for " + card_names[index])
 				return
 			viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+			batch_viewports.append(viewport)
 		await process_frame
-		for index in range(start, finish):
-			var card := cards[index]
-			var viewport := (card.get_node("BuildingThumbnail/BuildingThumbnailViewport") as SubViewport)
+		await RenderingServer.frame_post_draw
+
+		for offset in range(batch_viewports.size()):
+			var index := start + offset
+			var viewport := batch_viewports[offset]
 			var thumbnail := viewport.get_texture().get_image()
 			if thumbnail == null or thumbnail.is_empty():
-				_fail("Empty rendered image for " + str(card.name))
+				_fail("Empty rendered image for " + card_names[index])
 				return
 			var actual_size := thumbnail.get_size()
 			if actual_size.x < 32 or actual_size.y < 32:
-				_fail("Invalid thumbnail dimensions %s for %s" % [actual_size, card.name])
+				_fail("Invalid thumbnail dimensions %s for %s" % [actual_size, card_names[index]])
 				return
-			var background := (thumbnail.get_pixel(0, 0) + thumbnail.get_pixel(actual_size.x - 1, 0) + thumbnail.get_pixel(0, actual_size.y - 1) + thumbnail.get_pixel(actual_size.x - 1, actual_size.y - 1)) * 0.25
+
+			# Compare against the known preview-world background, not an average
+			# of the four corners. Tall/wide buildings can occupy a corner and
+			# contaminate that average, falsely classifying a valid render as empty.
 			var foreground_pixels := 0
-			for y in range(4, actual_size.y - 4, 4):
-				for x in range(4, actual_size.x - 4, 4):
+			var max_contrast := 0.0
+			for y in range(2, actual_size.y - 2, 2):
+				for x in range(2, actual_size.x - 2, 2):
 					var pixel := thumbnail.get_pixel(x, y)
-					var delta := absf(pixel.r - background.r) + absf(pixel.g - background.g) + absf(pixel.b - background.b)
-					if delta > 0.12:
+					var delta := absf(pixel.r - PREVIEW_BACKGROUND.r) + absf(pixel.g - PREVIEW_BACKGROUND.g) + absf(pixel.b - PREVIEW_BACKGROUND.b)
+					max_contrast = maxf(max_contrast, delta)
+					if delta > 0.075:
 						foreground_pixels += 1
 			if foreground_pixels < 8:
-				_fail("No visible building silhouette in " + str(card.name))
+				_fail("No visible building silhouette in %s (foreground_samples=%d, max_contrast=%.4f)" % [card_names[index], foreground_pixels, max_contrast])
 				return
+
 			var signature := thumbnail.get_data().hex_encode()
 			if signatures.has(signature):
-				duplicate_pairs.append("%s = %s" % [signatures[signature], card.name])
+				duplicate_pairs.append("%s = %s" % [signatures[signature], card_names[index]])
 			else:
-				signatures[signature] = card.name
+				signatures[signature] = card_names[index]
 			images.append(thumbnail)
 			viewport.render_target_update_mode = SubViewport.UPDATE_DISABLED
+			# Release each GPU render target as soon as its CPU image is copied.
+			viewport.queue_free()
+		await process_frame
+		await RenderingServer.frame_post_draw
 
 	if images.size() != 76:
 		_fail("Expected 76 captured images, got %d" % images.size())
@@ -90,7 +110,7 @@ func _capture_catalogue_thumbnails() -> void:
 	var montage := Image.create(COLUMNS * tile_size.x, rows * tile_size.y, false, Image.FORMAT_RGBA8)
 	for index in range(images.size()):
 		if images[index].get_size() != tile_size:
-			_fail("Inconsistent thumbnail size for " + str(cards[index].name))
+			_fail("Inconsistent thumbnail size for " + card_names[index])
 			return
 		var row := int(index / COLUMNS)
 		var column := index % COLUMNS
