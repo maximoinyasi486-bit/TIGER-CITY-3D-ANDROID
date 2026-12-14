@@ -192,11 +192,11 @@ const ACQUIRED_CATALOGUE_MODELS := {
 	"port_shipyard": "res://assets/models/buildings_hd/tiger_custom/port_shipyard.glb",
 	"port_customs": "res://assets/models/buildings_hd/tiger_custom/port_customs.glb",
 	"port_fish_market": "res://assets/models/buildings_hd/tiger_custom/port_fish_market.glb",
-	"school": "res://assets/models/buildings_hd/tiger_custom/school.glb",
-        "education_secondary": "res://assets/models/buildings_hd/tiger_custom/education_secondary.glb",
-        "education_college": "res://assets/models/buildings_hd/tiger_custom/education_college.glb",
-        "university": "res://assets/models/buildings_hd/tiger_custom/university.glb",
-        "utilities_incinerator": "res://assets/models/buildings_hd/tiger_custom/utilities_incinerator.glb",
+	"school": "res://assets/models/real_city/civic/unique_five/school.glb",
+        "education_secondary": "res://assets/models/real_city/civic/unique_five/education_secondary.glb",
+        "education_college": "res://assets/models/real_city/civic/unique_five/education_college.glb",
+        "university": "res://assets/models/real_city/civic/unique_five/university.glb",
+        "utilities_incinerator": "res://assets/models/real_city/civic/unique_five/utilities_incinerator.glb",
         "port_coast_guard": "res://assets/models/buildings_hd/tiger_custom/port_coast_guard.glb"
 }
 
