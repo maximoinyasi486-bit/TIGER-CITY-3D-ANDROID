@@ -693,22 +693,42 @@
         {
           "file": "type_055.glb",
           "source_url": "https://sketchfab.com/models/f0a96b2475da407eb6ea2b430ba9ea85",
-          "status": "verify_source_page_license_before_download"
+          "author": "hrd4588",
+          "upstream_license_claim": "CC Attribution",
+          "license_version_verified": false,
+          "source_glb_sha": "769d5ddef1e537293bee37cb7f6186bb34a0a23a",
+          "source_glb_size_bytes": 286796,
+          "status": "source_located_license_not_cleared"
         },
         {
           "file": "type_ah64e.glb",
           "source_url": "https://sketchfab.com/models/c3b58008c46b45048fdd7dd283a3c8c8",
-          "status": "verify_source_page_license_before_download"
+          "author": "MirzaArrafiERV_45",
+          "upstream_license_claim": "CC Attribution",
+          "license_version_verified": false,
+          "source_glb_sha": "ec45ca3ae078c8bd886c54fd0d19e1fbb2ba67ff",
+          "source_glb_size_bytes": 1257236,
+          "status": "source_located_license_not_cleared"
         },
         {
           "file": "type_j20.glb",
           "source_url": "https://sketchfab.com/models/735da22f59d04542b5b33e5b8fd699b1",
-          "status": "verify_source_page_license_before_download"
+          "author": "miopass",
+          "upstream_license_claim": "CC Attribution",
+          "license_version_verified": false,
+          "source_glb_sha": "f4c39578d62d51d9e392055778076fa5b723983d",
+          "source_glb_size_bytes": 294400,
+          "status": "source_located_license_not_cleared"
         },
         {
           "file": "type_m60a3.glb",
           "source_url": "https://sketchfab.com/models/3d298af87c2c4a0691e61ab8ee9ad803",
-          "status": "verify_source_page_license_before_download"
+          "author": "jonathanto99",
+          "upstream_license_claim": "CC Attribution",
+          "license_version_verified": false,
+          "source_glb_sha": "1c860d7fac08b10469bb881353199322706ffa76",
+          "source_glb_size_bytes": 201744,
+          "status": "source_located_license_not_cleared"
         }
       ],
       "hold": [
@@ -780,7 +800,8 @@
       ],
       "binary_downloaded": false,
       "godot_visual_validation": "not_performed",
-      "note": "All 34 filenames exist upstream as GLB files. Source-level license claims have not been independently verified. Do not redistribute until verified."
+      "note": "Four exact Sketchfab URLs/authors and upstream GLB blob SHAs/sizes are now pinned. Upstream claims CC Attribution but omits license version; Sketchfab page terms/download permission have not been independently verified. No downloads or redistribution approval.",
+      "external_license_page_verification": "blocked_in_current_tool_environment"
     }
   }
 }
