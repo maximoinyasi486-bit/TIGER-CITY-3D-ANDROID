@@ -84,6 +84,26 @@ jobs:
             git reset
           fi
 
+      - name: Restore incremental Godot import cache
+        id: import-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            .godot/imported
+            .godot/editor
+            .godot/ultra-import-checkpoint.json
+            .godot/ultra-import-manifest.json
+          key: tiger-city-godot-import-${{ runner.os }}-4.4.1-${{ hashFiles('project.godot', '**/*.import', 'assets/**/*') }}
+          restore-keys: |
+            tiger-city-godot-import-${{ runner.os }}-4.4.1-
+
+      - name: Prepare resumable ultra-speed import checkpoint
+        id: prepare-import
+        run: |
+          python scripts/ultra_import_checkpoint.py prepare \
+            --godot-version 4.4.1 \
+            --github-output "$GITHUB_OUTPUT"
+
       - name: Import project and validate scripts and GLB assets
         id: godot-import
         # Always run Godot's editor import scan. The resumable checkpoint can
@@ -124,26 +144,6 @@ jobs:
             test -s "$file.import" || { echo "Missing Godot import metadata: $file.import"; exit 1; }
           done
           echo "seconds=$(( $(date +%s) - import_started ))" >> "$GITHUB_OUTPUT"
-
-      - name: Restore incremental Godot import cache
-        id: import-cache
-        uses: actions/cache@v4
-        with:
-          path: |
-            .godot/imported
-            .godot/editor
-            .godot/ultra-import-checkpoint.json
-            .godot/ultra-import-manifest.json
-          key: tiger-city-godot-import-${{ runner.os }}-4.4.1-${{ hashFiles('project.godot', '**/*.import', 'assets/**/*') }}
-          restore-keys: |
-            tiger-city-godot-import-${{ runner.os }}-4.4.1-
-
-      - name: Prepare resumable ultra-speed import checkpoint
-        id: prepare-import
-        run: |
-          python scripts/ultra_import_checkpoint.py prepare \
-            --godot-version 4.4.1 \
-            --github-output "$GITHUB_OUTPUT"
 
       - name: Validate literal Godot resource paths
         run: python scripts/validate_resource_paths.py
