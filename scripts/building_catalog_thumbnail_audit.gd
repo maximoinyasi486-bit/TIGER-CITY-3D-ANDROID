@@ -75,8 +75,11 @@ func _capture_catalogue_thumbnails() -> void:
 			# contaminate that average, falsely classifying a valid render as empty.
 			var foreground_pixels := 0
 			var max_contrast := 0.0
-			for y in range(2, actual_size.y - 2, 2):
-				for x in range(2, actual_size.x - 2, 2):
+			# Inspect every interior pixel. Sampling every second pixel can
+			# miss narrow tower silhouettes after the orthographic camera fit,
+			# especially on tall residential towers with a small projected width.
+			for y in range(2, actual_size.y - 2):
+				for x in range(2, actual_size.x - 2):
 					var pixel := thumbnail.get_pixel(x, y)
 					var delta := absf(pixel.r - PREVIEW_BACKGROUND.r) + absf(pixel.g - PREVIEW_BACKGROUND.g) + absf(pixel.b - PREVIEW_BACKGROUND.b)
 					max_contrast = maxf(max_contrast, delta)
