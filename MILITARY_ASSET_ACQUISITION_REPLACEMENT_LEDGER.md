@@ -101,3 +101,16 @@ Do not begin Godot validation until the binary acquisition/preparation checklist
 - No rendered thumbnails or turntable previews have been generated. Registry thumbnail paths remain null intentionally.
 - Candidate models independently license-cleared remain 0/34; no candidate binary has been copied or generated.
 - A text-to-3D generation route was identified (`fal-ai/hyper3d/rodin/v2.5/text-to-3d`) for original replacement assets. No generation job was submitted and no credits were spent because the generation service may incur charges and no spending budget/approval was supplied.
+
+
+## 9. Live generator free-use check (2026-12-15)
+
+A read-only check was made against the connected fal account's free-generation availability before choosing whether to generate replacements.
+
+- Availability response: `status: unavailable`, `free_use: limited`, `free_models: []`.
+- This means no free model was positively listed for this account at the time of the check. It does not prove that no free offer can ever become available.
+- The live text-to-3D routing check found mesh-output-capable candidates, but free-use eligibility was unknown; it did not authorize a paid submission.
+- No generation request was submitted, no credits were spent, and no generated GLB exists from this check.
+- Paid generation remains gated on explicit user approval and a confirmed per-model/batch estimate. Prefer independent CC0/CC BY 4.0 sources or original free assets while the gate is closed.
+
+Current acquisition decision: continue free/license-clear sourcing and provenance verification; do not run a paid generator yet.
