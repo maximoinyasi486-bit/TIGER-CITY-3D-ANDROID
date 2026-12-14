@@ -94,7 +94,7 @@ jobs:
       - name: Install virtual display for real renderer validation
         run: |
           sudo apt-get update
-          sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0 libvulkan1 mesa-vulkan-drivers vulkan-tools
+          sudo apt-get install -y xvfb mesa-utils libgl1-mesa-dri libglx-mesa0 libvulkan1 mesa-vulkan-drivers vulkan-tools
           VK_ICD_FILE="$(find /usr/share/vulkan/icd.d -maxdepth 1 -type f -name 'lvp*.json' -print -quit)"
           test -n "$VK_ICD_FILE" || { echo "Mesa lavapipe ICD manifest was not installed."; find /usr/share/vulkan/icd.d -maxdepth 1 -type f -print; exit 1; }
           export VK_ICD_FILENAMES="$VK_ICD_FILE"
@@ -113,11 +113,17 @@ jobs:
           set -euo pipefail
           godot --version
           # GLB import resolves material textures and therefore must use a real renderer.
-          # Xvfb supplies the OpenGL surface; lavapipe supplies Vulkan WSI for
-          # Godot texture-import paths that request a RenderingDevice.
+          # Verify Xvfb/GLX and Godot's renderer before importing any assets.
+          glx_log="${RUNNER_TEMP}/glxinfo.log"
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 glxinfo -B 2>&1 | tee "$glx_log"
+          grep -Eiq 'OpenGL renderer string:.*(llvmpipe|softpipe)' "$glx_log" || { echo "Xvfb did not expose Mesa software OpenGL."; exit 1; }
+          renderer_log="${RUNNER_TEMP}/godot-renderer-probe.log"
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --display-driver x11 --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --verbose --path . --quit-after 1 2>&1 | tee "$renderer_log"
+          grep -Eiq 'OpenGL API|OpenGL renderer' "$renderer_log" || { echo "Godot did not initialize OpenGL Compatibility."; exit 1; }
+          if grep -E 'servers/rendering/dummy|Parameter "t" is null' "$renderer_log"; then echo "Godot renderer probe selected Dummy."; exit 1; fi
           log_file="${RUNNER_TEMP}/godot-import.log"
           import_started="$(date +%s)"
-          if timeout --signal=TERM --kill-after=30s 9600s env LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --editor --path . --import --quit 2>&1 | tee "$log_file"; then
+          if timeout --signal=TERM --kill-after=30s 9600s env LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --display-driver x11 --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --editor --path . --import --quit 2>&1 | tee "$log_file"; then
             :
           else
             status=$?
