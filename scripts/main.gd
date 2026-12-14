@@ -169,7 +169,32 @@ const ACQUIRED_CATALOGUE_MODELS := {
 	"water_tower": "res://assets/catalogue_verified/models/utilities/water-tower-innerscene.glb",
 	"transport_logistics": "res://assets/catalogue_verified/models/industrial/warehouse-grab3d.glb",
 	"utilities_incinerator": "res://assets/catalogue_verified/models/utilities/power-plant-innerscene.glb",
-	"port_lighthouse": "res://assets/models/coastal_assets/TIGER_CITY_3D_Assets/Waterfront/Lighthouse/lighthouse.glb"
+	"port_lighthouse": "res://assets/models/coastal_assets/TIGER_CITY_3D_Assets/Waterfront/Lighthouse/lighthouse.glb",
+	"park_playground": "res://assets/models/buildings_hd/tiger_custom/park_playground.glb",
+	"park_botanical": "res://assets/models/buildings_hd/tiger_custom/park_botanical.glb",
+	"park_fountain": "res://assets/models/buildings_hd/tiger_custom/park_fountain.glb",
+	"museum": "res://assets/models/buildings_hd/tiger_custom/museum.glb",
+	"leisure_cinema": "res://assets/models/buildings_hd/tiger_custom/leisure_cinema.glb",
+	"leisure_aquarium": "res://assets/models/buildings_hd/tiger_custom/leisure_aquarium.glb",
+	"leisure_mountain_resort": "res://assets/models/buildings_hd/tiger_custom/leisure_mountain_resort.glb",
+	"education_library": "res://assets/models/buildings_hd/tiger_custom/education_library.glb",
+	"education_research": "res://assets/models/buildings_hd/tiger_custom/education_research.glb",
+	"transport_bus_depot": "res://assets/models/buildings_hd/tiger_custom/transport_bus_depot.glb",
+	"transport_metro": "res://assets/models/buildings_hd/tiger_custom/transport_metro.glb",
+	"transport_airport": "res://assets/models/buildings_hd/tiger_custom/transport_airport.glb",
+	"harbor": "res://assets/models/buildings_hd/tiger_custom/harbor.glb",
+	"transport_tram_depot": "res://assets/models/buildings_hd/tiger_custom/transport_tram_depot.glb",
+	"public_ambulance": "res://assets/models/buildings_hd/tiger_custom/public_ambulance.glb",
+	"public_disaster": "res://assets/models/buildings_hd/tiger_custom/public_disaster.glb",
+	"public_courthouse": "res://assets/models/buildings_hd/tiger_custom/public_courthouse.glb",
+	"waste": "res://assets/models/buildings_hd/tiger_custom/waste.glb",
+	"utilities_recycling": "res://assets/models/buildings_hd/tiger_custom/utilities_recycling.glb",
+	"port_container_terminal": "res://assets/models/buildings_hd/tiger_custom/port_container_terminal.glb",
+	"port_passenger_terminal": "res://assets/models/buildings_hd/tiger_custom/port_passenger_terminal.glb",
+	"port_shipyard": "res://assets/models/buildings_hd/tiger_custom/port_shipyard.glb",
+	"port_customs": "res://assets/models/buildings_hd/tiger_custom/port_customs.glb",
+	"port_fish_market": "res://assets/models/buildings_hd/tiger_custom/port_fish_market.glb",
+	"port_coast_guard": "res://assets/models/buildings_hd/tiger_custom/port_coast_guard.glb"
 }
 
 const CITY_ASSET_SCENES := {
