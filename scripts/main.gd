@@ -158,7 +158,15 @@ const ACQUIRED_CATALOGUE_MODELS := {
 	"public_cityhall": "res://assets/models/buildings_hd/gridfall/city_hall.glb",
 	"utilities_landfill": "res://assets/models/buildings_hd/gridfall/landfill.glb",
 	"solar_plant": "res://assets/models/buildings_hd/gridfall/solar_farm.glb",
-	"wind_turbine": "res://assets/models/buildings_hd/gridfall/wind_farm.glb"
+	"wind_turbine": "res://assets/models/buildings_hd/gridfall/wind_farm.glb",
+	"hospital": "res://assets/models/buildings_hd/gridfall/hospital.glb",
+	"clinic": "res://assets/catalogue_verified/models/services/hospital-building-mint.glb",
+	"police": "res://assets/models/buildings_hd/gridfall/police_station.glb",
+	"education_secondary": "res://assets/models/buildings_hd/gridfall/school.glb",
+	"power": "res://assets/models/buildings_hd/gridfall/coal_plant.glb",
+	"water": "res://assets/models/buildings_hd/gridfall/water_pump.glb",
+	"sewage_plant": "res://assets/models/buildings_hd/gridfall/sewage_plant.glb",
+	"water_tower": "res://assets/catalogue_verified/models/utilities/water-tower-innerscene.glb"
 }
 
 const CITY_ASSET_SCENES := {
