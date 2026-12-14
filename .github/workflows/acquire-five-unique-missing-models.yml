@@ -1,0 +1,243 @@
+name: Acquire five unique missing building models
+
+on:
+  push:
+    branches: [feature/acquire-five-unique-missing-models]
+    paths:
+      - ".github/workflows/acquire-five-unique-missing-models.yml"
+      - "scripts/tests/test_five_unique_missing_models.gd"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: acquire-five-unique-missing-models
+  cancel-in-progress: false
+
+jobs:
+  acquire-and-validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout isolated feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/acquire-five-unique-missing-models
+          persist-credentials: true
+
+      - name: Download five pinned CC0 GLBs and verify exact source blobs
+        shell: bash
+        run: |
+          set -euo pipefail
+          SOURCE_REPO="adrianeyre/city-builder"
+          SOURCE_COMMIT="3141c8f107e1e74415e1121d2188da8c1fb69aeb"
+          SOURCE_DIR="public/explore/models/buildings"
+          BASE="https://raw.githubusercontent.com/${SOURCE_REPO}/${SOURCE_COMMIT}/${SOURCE_DIR}"
+          OUT="assets/models/real_city/civic/unique_five"
+          mkdir -p "$OUT"
+          : > "$OUT/MODEL_MANIFEST.tsv"
+
+          fetch_model() {
+            local catalog_id="$1" source_file="$2" expected_bytes="$3" expected_blob="$4"
+            local tmp="$OUT/${catalog_id}.glb.download"
+            local target="$OUT/${catalog_id}.glb"
+            curl --fail --location --silent --show-error --retry 4 --retry-all-errors \
+              "$BASE/$source_file" --output "$tmp"
+            local actual_bytes actual_blob sha256
+            actual_bytes="$(stat -c%s "$tmp")"
+            test "$actual_bytes" = "$expected_bytes"
+            test "$(head -c 4 "$tmp")" = "glTF"
+            actual_blob="$(git hash-object "$tmp")"
+            if [ "$actual_blob" != "$expected_blob" ]; then
+              echo "Git blob SHA mismatch for $catalog_id: $actual_blob" >&2
+              exit 1
+            fi
+            sha256="$(sha256sum "$tmp" | awk '{print $1}')"
+            mv "$tmp" "$target"
+            printf '%s\t%s\t%s\t%s\t%s\n' "$catalog_id" "$source_file" "$actual_bytes" "$actual_blob" "$sha256" >> "$OUT/MODEL_MANIFEST.tsv"
+            echo "SOURCE_BLOB_VERIFIED $catalog_id $actual_bytes bytes SHA256=$sha256"
+          }
+
+          fetch_model school school_l1_3x3_a.glb 248624 97d548acedc759637db8968a7f75fadf3a2cc8b0
+          fetch_model education_secondary secondaryschool_l1_4x3_a.glb 778748 9cb0f20ea15640d5f62b784661a56d5f10d47e58
+          fetch_model education_college college_l1_3x3_a.glb 444244 9750d25b8f2db98354b451397eb3e85f1c2d2eb1
+          fetch_model university university_l1_5x5_a.glb 852216 ae08b1874f00f48fa0876743eb618c66d0bf083b
+          fetch_model utilities_incinerator wasteplant_l1_3x3_a.glb 456736 4bbc09df5f989bf9a34b28e4b212367f589fe1b4
+
+          test "$(find "$OUT" -maxdepth 1 -name '*.glb' | wc -l)" -eq 5
+          test "$(cut -f5 "$OUT/MODEL_MANIFEST.tsv" | sort -u | wc -l)" -eq 5
+          curl --fail --location --silent --show-error \
+            "https://raw.githubusercontent.com/${SOURCE_REPO}/${SOURCE_COMMIT}/docs/ASSETS.md" \
+            --output "$OUT/UPSTREAM-ASSET-LICENSE-AND-CREDITS.md"
+          curl --fail --location --silent --show-error \
+            "https://raw.githubusercontent.com/${SOURCE_REPO}/${SOURCE_COMMIT}/LICENSE" \
+            --output "$OUT/UPSTREAM-CODE-LICENSE-MIT.txt"
+          cat > "$OUT/ASSET-SOURCE.md" <<'EOF'
+          # Five unique civic/utility building models
+
+          Source repository: https://github.com/adrianeyre/city-builder
+          Immutable source commit: 3141c8f107e1e74415e1121d2188da8c1fb69aeb
+          Source directory: public/explore/models/buildings/
+
+          The upstream docs/ASSETS.md explicitly states that exported Explore GLB models are
+          original work dedicated to the public domain under CC0 1.0. The exact source commit,
+          source paths, byte sizes, Git blob SHA-1 values and downloaded SHA-256 values are
+          recorded in MODEL_MANIFEST.tsv. The upstream asset-credit document is preserved
+          beside the models. The upstream repository's MIT code license is included separately
+          and is not substituted for the stated CC0 asset dedication.
+
+          These five files are distinct source GLBs, not renamed copies. Godot 4.4.1 scene
+          loading and renderable geometry checks are a separate required CI gate.
+          EOF
+
+      - name: Install Godot 4.4.1
+        uses: chickensoft-games/setup-godot@v1
+        with:
+          version: 4.4.1
+          use-dotnet: false
+          include-templates: false
+
+      - name: Normalize source GLBs for Godot 4.4.1
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Keep the immutable upstream byte/hash evidence in MODEL_MANIFEST.tsv.
+          # Decode EXT_meshopt_compression and dequantize KHR_mesh_quantization
+          # into standard glTF accessors before Godot import.
+          NORMALIZER="$RUNNER_TEMP/gltf-normalizer"
+          mkdir -p "$NORMALIZER"
+          cd "$NORMALIZER"
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund --save-exact \
+            @gltf-transform/core@4.1.1 \
+            @gltf-transform/functions@4.1.1 \
+            @gltf-transform/extensions@4.1.1 \
+            meshoptimizer@0.22.0
+          cat > normalize.mjs <<'EOF'
+          import { NodeIO } from '@gltf-transform/core';
+          import { dequantize } from '@gltf-transform/functions';
+          import {
+            EXTMeshoptCompression,
+            KHRMeshQuantization,
+            KHRMaterialsClearcoat,
+            KHRMaterialsEmissiveStrength,
+            KHRMaterialsSpecular,
+          } from '@gltf-transform/extensions';
+          import { MeshoptDecoder } from 'meshoptimizer';
+          import { readdir } from 'node:fs/promises';
+          import path from 'node:path';
+
+          await MeshoptDecoder.ready;
+          const io = new NodeIO()
+            .registerExtensions([
+              EXTMeshoptCompression,
+              KHRMeshQuantization,
+              KHRMaterialsClearcoat,
+              KHRMaterialsEmissiveStrength,
+              KHRMaterialsSpecular,
+            ])
+            .registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
+          const dir = process.env.MODEL_DIR;
+          const files = (await readdir(dir)).filter((name) => name.endsWith('.glb')).sort();
+          if (files.length !== 5) throw new Error(`Expected exactly 5 source GLBs, found ${files.length}`);
+
+          for (const name of files) {
+            const file = path.join(dir, name);
+            const document = await io.read(file);
+            await document.transform(dequantize());
+
+            // NodeIO decodes meshopt-compressed bufferViews while reading. The
+            // extension metadata remains attached to the in-memory document,
+            // so explicitly dispose that metadata before writing plain GLB.
+            for (const extension of document.getRoot().listExtensionsUsed()) {
+              if ([
+                'EXT_meshopt_compression',
+                'KHR_mesh_quantization',
+              ].includes(extension.extensionName)) {
+                extension.dispose();
+              }
+            }
+
+            const remaining = document.getRoot().listExtensionsUsed()
+              .map((extension) => extension.extensionName);
+            const unsupported = remaining.filter((name) =>
+              name === 'EXT_meshopt_compression' || name === 'KHR_mesh_quantization');
+            if (unsupported.length) {
+              throw new Error(`${name}: unsupported extensions remain after normalization: ${unsupported.join(', ')}`);
+            }
+            await io.write(file, document);
+            // Re-read the emitted GLB to prove it is independently decodable.
+            await io.read(file);
+            console.log(`GLB_NORMALIZED_AND_REOPENED ${name}`);
+          }
+          console.log('FIVE_SOURCE_GLBS_NORMALIZED=5');
+          EOF
+          MODEL_DIR="$GITHUB_WORKSPACE/assets/models/real_city/civic/unique_five" node normalize.mjs
+          cd "$GITHUB_WORKSPACE"
+          cat > assets/models/real_city/civic/unique_five/NORMALIZATION.md <<'EOF'
+          # GLB normalization record
+
+          The upstream source GLBs are verified before transformation; their original byte
+          counts, Git blob hashes and SHA-256 hashes are retained in MODEL_MANIFEST.tsv.
+          The committed GLBs are normalized derivatives produced with glTF-Transform:
+          EXT_meshopt_compression is decoded and KHR_mesh_quantization is dequantized.
+          The normalization CI step reopens each output before Godot 4.4.1 import.
+          Upstream attribution and CC0 asset provenance remain in ASSET-SOURCE.md and
+          UPSTREAM-ASSET-LICENSE-AND-CREDITS.md.
+          EOF
+
+      - name: Import isolated five-model Godot project and validate all GLB scenes
+        shell: bash
+        run: |
+          set -euo pipefail
+          TEST_ROOT="$RUNNER_TEMP/five-model-godot-project"
+          mkdir -p "$TEST_ROOT/assets/models/real_city/civic/unique_five" "$TEST_ROOT/scripts/tests"
+          # Build a genuinely isolated Godot project. Do not copy the game's
+          # project.godot: it contains unrelated autoloads and a main scene that
+          # are intentionally absent from this five-asset validation sandbox.
+          cat > "$TEST_ROOT/project.godot" <<'PROJECT'
+          config_version=5
+
+          [application]
+          config/name="TIGER Five Model Validation"
+
+          [rendering]
+          renderer/rendering_method="gl_compatibility"
+          renderer/rendering_method.mobile="gl_compatibility"
+          PROJECT
+          cp scripts/tests/test_five_unique_missing_models.gd "$TEST_ROOT/scripts/tests/"
+          cp assets/models/real_city/civic/unique_five/*.glb "$TEST_ROOT/assets/models/real_city/civic/unique_five/"
+          # A headless Godot process selects the dummy renderer. GLTF scene
+          # import then emits "Parameter \"t\" is null" from dummy texture
+          # storage even when the GLBs are valid. Use a virtual X display and
+          # Mesa software OpenGL so the real Compatibility renderer can import
+          # textures/materials without requiring a physical GPU.
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb libgl1-mesa-dri libglx-mesa0
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --editor --path "$TEST_ROOT" --import --quit --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy 2>&1 | tee /tmp/five-model-import.log
+          # Fail on actual GLTF/resource import errors. Audio/Vulkan probe noise
+          # from hosted runners is avoided by pinning OpenGL + dummy audio above;
+          # warnings about V-Sync are harmless on a virtual display.
+          if grep -E '^ERROR:.*(Failed loading|Error importing|Parse Error|GLTF|glTF|texture_2d_get)' /tmp/five-model-import.log; then
+            echo "Candidate GLB import emitted resource errors" >&2
+            exit 1
+          fi
+          if grep -q 'Parameter "t" is null' /tmp/five-model-import.log; then
+            echo "Dummy texture storage error remains during GLB import" >&2
+            exit 1
+          fi
+          godot --headless --path "$TEST_ROOT" --script res://scripts/tests/test_five_unique_missing_models.gd 2>&1 | tee /tmp/five-model-validation.log
+          grep -q 'FIVE_UNIQUE_BUILDING_MODELS_VALIDATED=5' /tmp/five-model-validation.log
+
+      - name: Commit acquired models and provenance to feature branch only
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/models/real_city/civic/unique_five
+          if ! git diff --cached --quiet; then
+            git commit -m "Acquire five unique civic and utility building models"
+          fi
+          git push origin HEAD:feature/acquire-five-unique-missing-models
