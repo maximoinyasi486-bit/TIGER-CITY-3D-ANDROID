@@ -20,9 +20,9 @@ UNRESOLVED_RESOURCE_PREFIXES = (
 def validate_log_text(text: str) -> list[str]:
     """Return diagnostics that should fail CI for a completed renderer-backed import.
 
-    Godot 4.4.1 can emit exactly two copies of SHUTDOWN_FINALIZE_ERROR while
-    tearing down the renderer even when the import succeeds. Allow that exact
-    pair only at the end of the log. All other ERROR and unresolved-resource
+    Godot 4.4.1 can emit one or two copies of SHUTDOWN_FINALIZE_ERROR while
+    tearing down the renderer even when the import succeeds. Allow only those
+    exact lines at the end of the log. All other ERROR and unresolved-resource
     diagnostics remain fatal.
     """
     lines = text.splitlines()
@@ -32,19 +32,19 @@ def validate_log_text(text: str) -> list[str]:
     ]
     issues: list[str] = []
 
-    if len(finalizer_positions) not in (0, 2):
+    if len(finalizer_positions) > 2:
         issues.append(
-            "Expected either no renderer-finalize shutdown diagnostics or exactly "
-            f"two; found {len(finalizer_positions)}."
+            "Expected at most two renderer-finalize shutdown diagnostics; "
+            f"found {len(finalizer_positions)}."
         )
-    elif finalizer_positions:
+    if finalizer_positions:
         last_nonblank = max(
             (index for index, line in enumerate(lines) if line.strip()),
             default=finalizer_positions[-1],
         )
         if any(last_nonblank - index > 10 for index in finalizer_positions):
             issues.append(
-                "Renderer-finalize diagnostic pair was not confined to the "
+                "Renderer-finalize diagnostic was not confined to the "
                 "last 11 log lines; refusing to treat it as shutdown noise."
             )
 

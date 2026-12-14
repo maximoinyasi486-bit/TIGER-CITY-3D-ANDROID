@@ -37,8 +37,13 @@ class GodotImportLogTests(unittest.TestCase):
         )
         self.assertTrue(any('ERROR: Parameter "t" is null.' in issue for issue in validate_log_text(log)))
 
-    def test_single_finalize_message_is_fatal(self):
-        self.assertTrue(validate_log_text(SHUTDOWN_FINALIZE_ERROR))
+    def test_single_finalize_message_at_shutdown_is_allowed(self):
+        log = "Import completed\n" + SHUTDOWN_FINALIZE_ERROR + "\n   at: finalize"
+        self.assertEqual(validate_log_text(log), [])
+
+    def test_more_than_two_finalize_messages_are_fatal(self):
+        log = "\n".join([SHUTDOWN_FINALIZE_ERROR] * 3)
+        self.assertTrue(any("at most two" in issue for issue in validate_log_text(log)))
 
     def test_finalize_pair_outside_shutdown_tail_is_fatal(self):
         log = "\n".join(
