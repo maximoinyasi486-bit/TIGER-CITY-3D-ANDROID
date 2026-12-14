@@ -47,6 +47,7 @@ func _test_acquired_catalogue_models() -> void:
 			"Acquired model must not use a synthetic thumbnail identity marker: " + kind)
 		preview.free()
 	assert(seen_paths.size() == 9, "Expected nine unique acquired catalogue assignments.")
+	print("ACQUIRED_CATALOGUE_ASSIGNMENTS_VALIDATED=9")
 	world.free()
 
 
