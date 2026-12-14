@@ -1,6 +1,10 @@
 import bpy, math, os
 from mathutils import Vector
 
+# Legacy batch intentionally disabled: the catalogue now has five targeted, source-attributed replacements.
+# This guard also prevents already-queued legacy workflow runs from generating 30 unrelated assets.
+raise SystemExit("LEGACY_30_MODEL_GENERATION_DISABLED: use unique_five/ and the 77-entry validation workflow")
+
 OUT = os.path.join(os.getcwd(), "assets", "models", "buildings_hd", "tiger_custom")
 os.makedirs(OUT, exist_ok=True)
 
