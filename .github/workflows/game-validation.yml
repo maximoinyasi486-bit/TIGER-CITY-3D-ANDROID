@@ -261,8 +261,13 @@ jobs:
         timeout-minutes: 30
         run: |
           set -euo pipefail
-          godot --headless --audio-driver Dummy --path . \
-            --script res://scripts/resumable_resource_validation.gd
+          log_file="$(mktemp)"
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . \
+            --script res://scripts/resumable_resource_validation.gd 2>&1 | tee "$log_file"
+          if grep -E '^ERROR:|Resource file not found:|Can't open file from path' "$log_file"; then
+            echo "Resource validation emitted a renderer or unresolved resource error."
+            exit 1
+          fi
 
       - name: Summarize ultra-speed import checkpoint
         if: always()
