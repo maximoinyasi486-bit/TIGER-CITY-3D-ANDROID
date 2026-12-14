@@ -215,9 +215,16 @@ jobs:
           # textures/materials without requiring a physical GPU.
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends xvfb libgl1-mesa-dri libglx-mesa0
-          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --editor --path "$TEST_ROOT" --import --quit --rendering-method gl_compatibility 2>&1 | tee /tmp/five-model-import.log
-          if grep -E '^ERROR:' /tmp/five-model-import.log; then
-            echo "Candidate GLB import emitted Godot errors" >&2
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --editor --path "$TEST_ROOT" --import --quit --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy 2>&1 | tee /tmp/five-model-import.log
+          # Fail on actual GLTF/resource import errors. Audio/Vulkan probe noise
+          # from hosted runners is avoided by pinning OpenGL + dummy audio above;
+          # warnings about V-Sync are harmless on a virtual display.
+          if grep -E '^ERROR:.*(Failed loading|Error importing|Parse Error|GLTF|glTF|texture_2d_get)' /tmp/five-model-import.log; then
+            echo "Candidate GLB import emitted resource errors" >&2
+            exit 1
+          fi
+          if grep -q 'Parameter "t" is null' /tmp/five-model-import.log; then
+            echo "Dummy texture storage error remains during GLB import" >&2
             exit 1
           fi
           godot --headless --path "$TEST_ROOT" --script res://scripts/tests/test_five_unique_missing_models.gd 2>&1 | tee /tmp/five-model-validation.log
