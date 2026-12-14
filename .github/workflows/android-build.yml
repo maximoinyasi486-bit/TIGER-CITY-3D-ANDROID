@@ -170,17 +170,17 @@ jobs:
             exit 1
           fi
 
+      - name: Test Android export-log validator
+        run: python3 scripts/test_godot_android_export_log.py
+
       - name: Export Android debug APK
         run: |
           set -euo pipefail
           mkdir -p build
           log_file="$(mktemp)"
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --display-driver x11 --rendering-method gl_compatibility --rendering-driver opengl3 --render-thread safe --audio-driver Dummy --verbose --path . --export-debug "Android" build/TIGER-CITY-3D-debug.apk 2>&1 | tee "$log_file"
-          if grep -E "^ERROR:|Resource file not found:|Can't open file from path|WARNING: FBX: Image index" "$log_file"; then
-            echo "Godot Android export emitted renderer or unresolved external-resource errors."
-            exit 1
-          fi
           test -s build/TIGER-CITY-3D-debug.apk
+          python3 scripts/validate_godot_android_export_log.py "$log_file"
 
       - name: Upload Android APK
         uses: actions/upload-artifact@v4

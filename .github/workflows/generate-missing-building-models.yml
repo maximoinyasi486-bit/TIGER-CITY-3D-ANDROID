@@ -120,7 +120,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --path . --script res://scripts/tests/test_building_catalog.gd 2>&1 | tee /tmp/building-catalog-test.log
+          # This is a structural assertion; the following step performs the real OpenGL render audit.
+          godot --headless --audio-driver Dummy --path . --script res://scripts/tests/test_building_catalog.gd 2>&1 | tee /tmp/building-catalog-test.log
           if grep -E 'SCRIPT ERROR:|Assertion failed|ASSERTION FAILED|Parse Error:|Compile Error:|Failed to load script|ERROR:' /tmp/building-catalog-test.log; then
             echo "Catalogue regression reported a script, assertion, or renderer error."
             exit 1
