@@ -374,8 +374,10 @@ jobs:
         run: |
           set -euo pipefail
           branch="${GITHUB_HEAD_REF:-${GITHUB_REF_NAME}}"
-          git fetch origin main "${branch}"
-          git checkout -B "${branch}" "origin/${branch}"
+          # actions/checkout already placed this job at the tested PR commit.
+          # Do not switch branches after Godot import: .godot/imported contains
+          # generated untracked files and checkout can fail while overwriting them.
+          git fetch origin main
           archive='assets/buildings/military_post/TIGER_CITY_3D_Military_Post_Godot.zip'
           git show "origin/main:${archive}" > /tmp/military-post.zip
           test -s /tmp/military-post.zip
