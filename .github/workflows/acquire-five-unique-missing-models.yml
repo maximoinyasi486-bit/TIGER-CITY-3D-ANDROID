@@ -193,7 +193,19 @@ jobs:
           set -euo pipefail
           TEST_ROOT="$RUNNER_TEMP/five-model-godot-project"
           mkdir -p "$TEST_ROOT/assets/models/real_city/civic/unique_five" "$TEST_ROOT/scripts/tests"
-          cp project.godot "$TEST_ROOT/project.godot"
+          # Build a genuinely isolated Godot project. Do not copy the game's
+          # project.godot: it contains unrelated autoloads and a main scene that
+          # are intentionally absent from this five-asset validation sandbox.
+          cat > "$TEST_ROOT/project.godot" <<'PROJECT'
+          config_version=5
+
+          [application]
+          config/name="TIGER Five Model Validation"
+
+          [rendering]
+          renderer/rendering_method="gl_compatibility"
+          renderer/rendering_method.mobile="gl_compatibility"
+          PROJECT
           cp scripts/tests/test_five_unique_missing_models.gd "$TEST_ROOT/scripts/tests/"
           cp assets/models/real_city/civic/unique_five/*.glb "$TEST_ROOT/assets/models/real_city/civic/unique_five/"
           godot --headless --editor --path "$TEST_ROOT" --import --quit 2>&1 | tee /tmp/five-model-import.log
