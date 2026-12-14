@@ -15,6 +15,42 @@ const ASSET_PATHS := {
 	"shoreline_rocks": "res://assets/models/coastal_assets/TIGER_CITY_3D_Assets/Coastal_Area/Shoreline/sand_rocks_small_01/sand_rocks_small_01_1k.gltf"
 }
 
+## Returns only the imported beach-sand PBR material. Water, foam and vegetation
+## meshes from the source GLB are deliberately never added to the live scene.
+static func beach_sand_material() -> Material:
+	var path := str(ASSET_PATHS.get("beach_strip", ""))
+	if path.is_empty() or not ResourceLoader.exists(path):
+		push_error("Beach sand source model is missing: " + path)
+		return null
+	var packed := load(path) as PackedScene
+	if packed == null:
+		push_error("Beach sand source did not import as a PackedScene: " + path)
+		return null
+	var instance := packed.instantiate()
+	if instance == null:
+		push_error("Beach sand source could not be instantiated")
+		return null
+	var material := _find_beach_sand_material(instance)
+	instance.free()
+	if material == null:
+		push_error("Beach sand mesh/material was not found in the coastal GLB")
+		return null
+	return material.duplicate(true) as Material
+
+static func _find_beach_sand_material(node: Node) -> Material:
+	if node is MeshInstance3D:
+		var mesh_instance := node as MeshInstance3D
+		if str(mesh_instance.name).to_lower() == "beach sand" and mesh_instance.mesh != null:
+			if mesh_instance.material_override != null:
+				return mesh_instance.material_override
+			if mesh_instance.mesh.get_surface_count() > 0:
+				return mesh_instance.get_active_material(0)
+	for child in node.get_children():
+		var found := _find_beach_sand_material(child)
+		if found != null:
+			return found
+	return null
+
 static func has_asset(kind: String) -> bool:
 	var path := str(ASSET_PATHS.get(kind, ""))
 	return not path.is_empty() and ResourceLoader.exists(path)
