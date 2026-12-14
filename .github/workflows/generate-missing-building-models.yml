@@ -10,6 +10,8 @@ on:
       - "scripts/tests/test_five_unique_missing_models.gd"
       - "scripts/tests/test_building_catalog.gd"
       - "scripts/building_catalog_thumbnail_audit.gd"
+      - "scripts/validate_godot_import_log.py"
+      - "scripts/test_godot_import_log.py"
       - ".github/workflows/generate-missing-building-models.yml"
   pull_request:
     branches: [main]
@@ -20,6 +22,8 @@ on:
       - "scripts/tests/test_five_unique_missing_models.gd"
       - "scripts/tests/test_building_catalog.gd"
       - "scripts/building_catalog_thumbnail_audit.gd"
+      - "scripts/validate_godot_import_log.py"
+      - "scripts/test_godot_import_log.py"
       - ".github/workflows/generate-missing-building-models.yml"
   workflow_dispatch:
 
