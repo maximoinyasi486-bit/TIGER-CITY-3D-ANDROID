@@ -47,6 +47,24 @@ jobs:
           use-dotnet: false
           include-templates: false
 
+      - name: Decode compressed GLB extensions for Godot 4.4.1
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --global @gltf-transform/cli
+          shopt -s nullglob
+          count=0
+          for file in assets/models/transit_real/*.glb assets/models/vehicles_real/*.glb assets/models/military/vehicles/*.glb assets/models/maritime/*.glb assets/models/real_city/civic/unique_five/*.glb; do
+            decoded="${file%.glb}.decoded.glb"
+            temp="${file%.glb}.godot-ready.glb"
+            gltf-transform copy "$file" "$decoded"
+            gltf-transform dequantize "$decoded" "$temp"
+            mv "$temp" "$file"
+            rm -f "$decoded"
+            count=$((count + 1))
+          done
+          echo "Normalized $count GLB files for Godot 4.4.1"
+
       - name: Import project with Godot 4.4.1
         shell: bash
         run: |
