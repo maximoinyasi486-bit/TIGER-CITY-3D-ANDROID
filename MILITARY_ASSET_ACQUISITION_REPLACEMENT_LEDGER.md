@@ -114,3 +114,19 @@ A read-only check was made against the connected fal account's free-generation a
 - Paid generation remains gated on explicit user approval and a confirmed per-model/batch estimate. Prefer independent CC0/CC BY 4.0 sources or original free assets while the gate is closed.
 
 Current acquisition decision: continue free/license-clear sourcing and provenance verification; do not run a paid generator yet.
+
+
+## 10. Additional infantry source located (2026-12-15)
+
+A GitHub code search located a separate project that documents a military soldier mesh and its upstream license evidence:
+
+- Candidate: BAMEN "FREE [Military Soldier] RIGGED", creator handle `bamenwo05`.
+- Original source page: https://sketchfab.com/3d-models/free-military-soldier-rigged-e9c56308a67d4a3db62e914fafa4d198
+- Claimed license: Creative Commons Attribution 4.0 International (CC BY 4.0).
+- License evidence document found: https://github.com/AetherRadar/operation-steel-tide/blob/d6a33b932e00fb9016dea407eca3f909aeaf2dcb/assets/models/bamen_military_soldier/LICENSE.md
+- That document records an original FBX SHA-256 and a source archive SHA-256, plus the required attribution text. It also states that the original FBX is retained by that project and that its animated derivative combines Quaternius CC0 animation clips.
+- Candidate gameplay role: baseline rigged infantry visual only; it does not satisfy the distinct anti-tank, sniper/recon, engineer or medic models.
+
+Disposition: `source_located_license_evidence_pending_independent_review`. This is a promising lead, not yet accepted into TIGER CITY. Before copying any binary, independently verify the Sketchfab source page and license, confirm the precise model variant and rig/animation quality, obtain the original source file through a permitted route, hash the received file, and inspect it in a 3D viewer. The third-party project's license note is evidence to investigate, not a substitute for TIGER CITY's own source and binary verification.
+
+No binary was downloaded or copied, and no generator job was submitted.
