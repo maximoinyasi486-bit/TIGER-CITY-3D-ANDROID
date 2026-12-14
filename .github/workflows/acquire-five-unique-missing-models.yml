@@ -112,18 +112,20 @@ jobs:
           npm install --no-audit --no-fund --save-exact \
             @gltf-transform/core@4.1.1 \
             @gltf-transform/functions@4.1.1 \
+            @gltf-transform/extensions@4.1.1 \
             meshoptimizer@0.22.0
           cat > normalize.mjs <<'EOF'
           import { NodeIO } from '@gltf-transform/core';
           import { dequantize } from '@gltf-transform/functions';
+          import { EXTMeshoptCompression } from '@gltf-transform/extensions';
           import { MeshoptDecoder } from 'meshoptimizer';
-          import { readdir, mkdir } from 'node:fs/promises';
+          import { readdir } from 'node:fs/promises';
           import path from 'node:path';
 
           await MeshoptDecoder.ready;
-          const io = new NodeIO().registerDependencies({
-            'meshopt.decoder': MeshoptDecoder,
-          });
+          const io = new NodeIO()
+            .registerExtensions([EXTMeshoptCompression])
+            .registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
           const dir = process.env.MODEL_DIR;
           const files = (await readdir(dir)).filter((name) => name.endsWith('.glb')).sort();
           if (files.length !== 5) throw new Error(`Expected exactly 5 source GLBs, found ${files.length}`);
