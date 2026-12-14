@@ -5,6 +5,7 @@ const MainScene = preload("res://scripts/main.gd")
 
 func _initialize() -> void:
 	_test_catalog_integrity()
+	_test_acquired_catalogue_models()
 	_test_progression_unlocks()
 	_test_building_profiles()
 	_test_all_catalogue_thumbnail_models()
@@ -26,6 +27,28 @@ func _test_catalog_integrity() -> void:
 		assert(int(entry.get("cost", -1)) >= 0)
 		assert(int(entry.get("floors", 0)) >= 1)
 		assert(not str(entry.get("category", "")).is_empty())
+
+func _test_acquired_catalogue_models() -> void:
+	var world := MainScene.new()
+	var seen_paths := {}
+	for kind_variant in MainScene.ACQUIRED_CATALOGUE_MODELS:
+		var kind := str(kind_variant)
+		var path := str(MainScene.ACQUIRED_CATALOGUE_MODELS[kind])
+		assert(BuildingCatalog.is_building(kind), "Acquired model maps to unknown catalogue kind: " + kind)
+		assert(not seen_paths.has(path), "Acquired catalogue kinds must not share GLB paths: " + path)
+		seen_paths[path] = kind
+		assert(ResourceLoader.exists(path), "Acquired catalogue GLB is missing: " + path)
+		var packed := load(path) as PackedScene
+		assert(packed != null, "Acquired catalogue GLB did not import as PackedScene: " + path)
+		var preview := Node3D.new()
+		world._build_progression_building(preview, kind)
+		assert(_count_mesh_instances(preview) > 0, "Acquired catalogue model has no visible mesh: " + kind)
+		assert(preview.find_child("CatalogueIdentity_" + kind, true, false) == null,
+			"Acquired model must not use a synthetic thumbnail identity marker: " + kind)
+		preview.free()
+	assert(seen_paths.size() == 9, "Expected nine unique acquired catalogue assignments.")
+	world.free()
+
 
 func _test_progression_unlocks() -> void:
 	assert(BuildingCatalog.required_level("residential") == 1)
