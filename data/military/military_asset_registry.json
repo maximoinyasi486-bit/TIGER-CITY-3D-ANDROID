@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "one_new_license_documented_infantry_glb_acquired_import_pending",
+  "status": "two_infantry_glb_binaries_acquired_import_and_visual_review_pending",
   "engine_target": "Godot 4.4.1",
   "main_branch_modified": false,
   "assets": [
@@ -130,6 +130,21 @@
       "import_status": "pending_godot_4_4_1",
       "visual_review_status": "pending",
       "gameplay_binding": "rts_rifle_infantry_visual_only_no_animation_or_gameplay_validation"
+    },
+    {
+      "asset_id": "quaternius_female_infantry_candidate",
+      "domain": "infantry",
+      "role": "additional_rifle_infantry_visual_candidate",
+      "model_path": "res://assets/models/military/candidates/quaternius_female_operator.glb",
+      "scene_path": null,
+      "thumbnail_path": null,
+      "preview_scene_path": null,
+      "provenance_path": "res://assets/models/military/candidates/QUATERNIUS_FEMALE_OPERATOR_LICENSE.md",
+      "source_status": "official_pack_source_and_asset_specific_license_record_documented_at_pinned_upstream_revision",
+      "license_status": "cc0_1_0_public_domain_dedication_documented",
+      "import_status": "pending_godot_4_4_1",
+      "visual_review_status": "pending_style_and_mesh_review",
+      "gameplay_binding": "candidate_only_not_a_distinct_anti_tank_recon_engineer_or_medic_role"
     }
   ],
   "rules": [
@@ -138,7 +153,8 @@
     "Do not mark a scene wrapper as an imported or visually validated model.",
     "A null thumbnail means no actual rendered thumbnail has been generated.",
     "New candidate models remain blocked until their exact source and redistribution license are approved.",
-    "BAMEN soldier is a single base rifle-infantry visual; it does not satisfy anti-tank, recon, engineer or medic model gaps."
+    "BAMEN soldier is a single base rifle-infantry visual; it does not satisfy anti-tank, recon, engineer or medic model gaps.",
+    "Quaternius female field operator is a CC0 candidate visual only; do not count it as a separate specialist infantry role until mesh, animation and role suitability are reviewed."
   ],
   "pending_candidates": {
     "source_located_not_license_cleared": [

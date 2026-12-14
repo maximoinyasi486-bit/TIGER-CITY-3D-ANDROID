@@ -150,3 +150,19 @@ These are TIGER CITY generic RTS roles, not official/exhaustive Art of War 3 ros
 Start with the BAMEN infantry lead as a rights-review candidate, not as an acquired asset. In parallel continue lawful sourcing for IFV/APC/scout and missing RTS buildings. Keep the 34 upstream candidates quarantined until each individual license gate passes. Do not begin Godot 4.4.1 asset validation for missing models before actual binaries and their scene/preview preparation exist.
 
 One BAMEN infantry GLB was copied from the pinned source revision with its CC BY 4.0 attribution record. No other candidate binary was acquired. No paid generation job was submitted.
+
+
+## Additional infantry candidate acquired — Quaternius Female Field Operator
+
+- Creator: Quaternius (@Quaternius).
+- Pack: Ultimate Modular Women; source page: https://quaternius.com/packs/ultimatemodularwomen.html
+- License: CC0 1.0 Universal, as documented in the pinned upstream asset-specific record.
+- License evidence: https://github.com/AetherRadar/operation-steel-tide/blob/d6a33b932e00fb9016dea407eca3f909aeaf2dcb/assets/models/quaternius_female_operator/LICENSE.md
+- Pinned upstream revision: AetherRadar/operation-steel-tide@d6a33b932e00fb9016dea407eca3f909aeaf2dcb.
+- Upstream file: assets/models/quaternius_female_operator/quaternius_female_operator.glb.
+- Target file: assets/models/military/candidates/quaternius_female_operator.glb.
+- Source and target Git blob SHA-1: aa15077523efb88115b5390ce9d415b26355ed9a (byte-identical Git object).
+- GLB signature prefix: Z2xURgIAAAC8, decoding to glTF binary magic; this is a header check, not a full parser/import test.
+- Upstream record describes 25 locomotion/combat/incapacitation/revive actions.
+- Assessment: useful as a second infantry visual candidate with animation potential; stylized Quaternius aesthetics may not meet TIGER CITY realism target. Kept under candidates/, not promoted to a production scene.
+- Pending: visual inspection, Godot 4.4.1 import, animation inventory, scale/rig checks and final style decision. No specialist role is credited.
