@@ -276,9 +276,50 @@ def generate(kind):
     bpy.ops.export_scene.gltf(filepath=os.path.join(OUT,kind+".glb"),export_format='GLB',use_selection=False,export_apply=True)
     bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
 
+def render_preview(kind):
+    preview_dir = os.path.join(os.getcwd(), "reports", "building_catalog", "previews")
+    os.makedirs(preview_dir, exist_ok=True)
+    meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
+    if not meshes:
+        raise RuntimeError("No mesh geometry available for preview: " + kind)
+    corners = [o.matrix_world @ Vector(corner) for o in meshes for corner in o.bound_box]
+    lo = Vector((min(v.x for v in corners), min(v.y for v in corners), min(v.z for v in corners)))
+    hi = Vector((max(v.x for v in corners), max(v.y for v in corners), max(v.z for v in corners)))
+    center = (lo + hi) * 0.5
+    span = max(hi.x-lo.x, hi.y-lo.y, hi.z-lo.z, 1.0)
+    scene = bpy.context.scene
+    scene.render.engine = "BLENDER_EEVEE_NEXT"
+    scene.render.resolution_x = 640
+    scene.render.resolution_y = 480
+    scene.render.resolution_percentage = 100
+    scene.render.image_settings.file_format = "PNG"
+    scene.render.film_transparent = False
+    scene.world.color = (0.055, 0.065, 0.075)
+    camera_data = bpy.data.cameras.new("PreviewCamera")
+    camera = bpy.data.objects.new("PreviewCamera", camera_data)
+    scene.collection.objects.link(camera)
+    camera.location = center + Vector((1.35, -1.65, 1.15)) * span
+    camera.rotation_euler = (center - camera.location).to_track_quat("-Z", "Y").to_euler()
+    camera_data.type = "ORTHO"
+    camera_data.ortho_scale = span * 1.9
+    scene.camera = camera
+    light_data = bpy.data.lights.new("PreviewKey", "AREA")
+    light = bpy.data.objects.new("PreviewKey", light_data)
+    scene.collection.objects.link(light)
+    light.location = center + Vector((0, -span, span * 1.8))
+    light_data.energy = 2200
+    light_data.shape = "DISK"
+    light_data.size = span * 1.4
+    scene.render.filepath = os.path.join(preview_dir, kind + ".png")
+    bpy.ops.render.render(write_still=True)
+    bpy.data.objects.remove(camera, do_unlink=True)
+    bpy.data.objects.remove(light, do_unlink=True)
+    scene.camera = None
+
 for kind in SPECS:
     bpy.ops.object.select_all(action='SELECT');bpy.ops.object.delete(use_global=False)
     generate(kind)
+    render_preview(kind)
     print("GENERATED_UNIQUE_BUILDING_MODEL="+kind)
 print("GENERATED_UNIQUE_BUILDING_MODELS="+str(len(SPECS)))
 
