@@ -198,7 +198,7 @@ const ACQUIRED_CATALOGUE_MODELS := {
 	"education_college": "res://assets/models/real_city/civic/unique_five/education_college.glb",
 	"university": "res://assets/models/real_city/civic/unique_five/university.glb",
 	"utilities_incinerator": "res://assets/models/real_city/civic/unique_five/utilities_incinerator.glb",
-        "port_coast_guard": "res://assets/models/buildings_hd/tiger_custom/port_coast_guard.glb"
+	"port_coast_guard": "res://assets/models/buildings_hd/tiger_custom/port_coast_guard.glb"
 }
 
 const CITY_ASSET_SCENES := {
