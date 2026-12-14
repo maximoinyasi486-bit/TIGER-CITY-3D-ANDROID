@@ -139,7 +139,7 @@ Use evidence links/logs for every completed state. Never infer a later state fro
 
 ## 7. Art of War 3 capability-benchmark model gap plan
 
-**Interpretation:** use *Art of War 3* as a gameplay breadth/reference benchmark, not as a request to copy its proprietary meshes, textures, names, UI, faction branding or extracted game files. This repository does not currently contain a verified, authoritative complete AoW3 unit roster/source catalogue. Therefore the names below are TIGER CITY's original generic model deliverables mapped to comparable RTS roles, not a claim that each is an exact official AoW3 unit name.
+**Interpretation:** use *Art of War 3* as a gameplay breadth/reference benchmark, not as a request to copy its proprietary meshes, textures, names, UI, faction branding or extracted game files. This repository does not currently contain a verified, authoritative complete AoW3 unit roster/source catalogue. Therefore the names below are TIGER CITY's original generic model deliverables mapped to comparable RTS roles, not a claim that each is an exact official AoW3 unit name. Status update: 1 of the 41 mapped deliverables (Rifle Infantry base visual) is now acquired; 40 still need distinct model assets. Acquisition does not mean engine or gameplay validation.
 
 ### 7.1 Existing roles already represented (do not create duplicates)
 
@@ -158,7 +158,7 @@ All entries below are **missing unique model deliverables** in the current regis
 
 | Priority | New model name / asset_id | Domain | Gameplay role and required visible identity | Production / spawn |
 |---|---|---|---|---|
-| P1 | Rifle Infantry / `rts_rifle_infantry` | Infantry | Rigged soldier with rifle; walk/run/idle/attack/death animations | Barracks |
+| P1 | Rifle Infantry / `rts_rifle_infantry` | Infantry | BAMEN base GLB acquired; rig/animation inspection, Godot import and gameplay binding pending | Barracks |
 | P1 | Anti-Tank Infantry / `rts_anti_tank_infantry` | Infantry | Distinct soldier carrying shoulder-fired anti-armour weapon | Barracks |
 | P1 | Recon Sniper / `rts_recon_sniper` | Infantry | Distinct long-range scout/sniper silhouette and optics | Barracks |
 | P1 | Combat Engineer / `rts_combat_engineer` | Infantry | Engineer with tool/repair kit; repair and build animations | Barracks |
@@ -232,3 +232,6 @@ The detailed dated status matrix is maintained in [`MILITARY_ASSET_ACQUISITION_S
 - Added registry entry `bamen_rifle_infantry` with `license_status=cc_by_4_0_attribution_required`; import and visual review remain pending.
 - The copied binary's Git blob SHA-1 matches the pinned source blob SHA-1 (`da4e28cb97b77abaa3a683bd7224106c634ae0b9`), and GitHub read-back confirms the GLB magic bytes (`glTF`).
 - This is one base infantry visual, not five unique infantry roles. No thumbnail or gameplay behavior is claimed.
+
+
+Current gap count after first acquisition: **40 missing unique models/buildings**. The BAMEN Rifle Infantry GLB is present with a CC BY 4.0 attribution record; import, animation, preview, visual review and RTS integration remain open gates.
