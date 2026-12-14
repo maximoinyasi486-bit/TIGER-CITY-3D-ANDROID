@@ -92,3 +92,12 @@ The connected GitHub capability can read/write text and repository metadata, but
 - Godot/Android validation: intentionally not started.
 
 Do not begin Godot validation until the binary acquisition/preparation checklist is complete for the accepted batch. Do not mark this ledger as proof that the models are ready.
+
+## 8. Follow-up work recorded after the initial ledger
+
+- Created eight reusable Godot text scene wrappers on this feature branch: seven vehicle scenes and one Military Post scene. They reference the existing GLB paths and do not duplicate or modify the source binaries.
+- Added `data/military/military_asset_registry.json` to record model paths, scene paths, roles and explicit pending states.
+- These are scene wrappers only. They have not yet been opened/imported in Godot 4.4.1; no successful PackedScene load is claimed.
+- No rendered thumbnails or turntable previews have been generated. Registry thumbnail paths remain null intentionally.
+- Candidate models independently license-cleared remain 0/34; no candidate binary has been copied or generated.
+- A text-to-3D generation route was identified (`fal-ai/hyper3d/rodin/v2.5/text-to-3d`) for original replacement assets. No generation job was submitted and no credits were spent because the generation service may incur charges and no spending budget/approval was supplied.
