@@ -74,8 +74,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --editor --path . --import --quit 2>&1 | tee /tmp/godot-import.log
-          if grep -E '^ERROR:|Resource file not found:|Can't open file from path|WARNING: FBX: Image index' /tmp/godot-import.log; then
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --editor --path . --import --quit 2>&1 | tee /tmp/godot-import.log
+          if grep -E "^ERROR:|Resource file not found:|Can't open file from path|WARNING: FBX: Image index" /tmp/godot-import.log; then
             echo "Godot import emitted renderer or unresolved external-resource errors" >&2
             exit 1
           fi
@@ -94,7 +94,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/tests/test_five_unique_missing_models.gd 2>&1 | tee /tmp/five-model-validation.log
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --path . --script res://scripts/tests/test_five_unique_missing_models.gd 2>&1 | tee /tmp/five-model-validation.log
           if grep -E 'SCRIPT ERROR:|Assertion failed|ASSERTION FAILED|Parse Error:|Compile Error:|Failed to load script|ERROR:' /tmp/five-model-validation.log; then
             echo "Five-model scene validation reported a script, assertion, or renderer error."
             exit 1
@@ -105,7 +105,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/tests/test_building_catalog.gd 2>&1 | tee /tmp/building-catalog-test.log
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --path . --script res://scripts/tests/test_building_catalog.gd 2>&1 | tee /tmp/building-catalog-test.log
           if grep -E 'SCRIPT ERROR:|Assertion failed|ASSERTION FAILED|Parse Error:|Compile Error:|Failed to load script|ERROR:' /tmp/building-catalog-test.log; then
             echo "Catalogue regression reported a script, assertion, or renderer error."
             exit 1
@@ -117,7 +117,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/building_catalog_thumbnail_audit.gd 2>&1 | tee /tmp/building-catalog-thumbnail-audit.log
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --path . --script res://scripts/building_catalog_thumbnail_audit.gd 2>&1 | tee /tmp/building-catalog-thumbnail-audit.log
           grep -q '^BUILDING_CATALOGUE_THUMBNAIL_AUDIT=PASS$' /tmp/building-catalog-thumbnail-audit.log
           grep -q '^BUILDING_CATALOGUE_THUMBNAILS_RENDERED=77$' /tmp/building-catalog-thumbnail-audit.log
           test -s /tmp/tiger-city-building-catalogue-thumbnails.png

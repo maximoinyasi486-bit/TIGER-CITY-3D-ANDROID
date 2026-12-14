@@ -68,21 +68,8 @@ jobs:
             mv "$temp" "$file"
             rm -f "$decoded"
           done
-          # Persist Godot 4.4-compatible military models so the game imports them
-          # on developer machines and Android exports, not only inside this CI run.
-          # Pull requests must remain read-only: pushing normalized assets here
-          # retriggers this workflow and can create an endless bot-commit loop.
-          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add assets/models/military/vehicles/*.glb
-            if ! git diff --cached --quiet; then
-              git commit -m "Normalize military GLB assets for Godot 4.4"
-              git push origin "HEAD:${GITHUB_REF_NAME}"
-            fi
-          else
-            git reset
-          fi
+          # Keep normalized GLBs local to this CI job. Validation must never
+          # commit or push to a branch; asset persistence is handled separately.
 
       - name: Restore incremental Godot import cache
         id: import-cache
@@ -123,7 +110,7 @@ jobs:
           # below still uses Xvfb and the real compatibility renderer.
           log_file="${RUNNER_TEMP}/godot-import.log"
           import_started="$(date +%s)"
-          if timeout --signal=TERM --kill-after=30s 9600s env LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --editor --path . --import 2>&1 | tee "$log_file"; then
+          if timeout --signal=TERM --kill-after=30s 9600s env LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --editor --path . --import 2>&1 | tee "$log_file"; then
             :
           else
             status=$?
@@ -133,7 +120,7 @@ jobs:
           # Import must use the real Compatibility renderer under Xvfb, not the
           # headless Dummy renderer. Treat unresolved texture/material errors as
           # import failures instead of allowing a broken asset cache downstream.
-          if grep -E '^ERROR:|Resource file not found:|Can't open file from path|WARNING: FBX: Image index' "$log_file"; then
+          if grep -E "^ERROR:|Resource file not found:|Can't open file from path|WARNING: FBX: Image index" "$log_file"; then
             echo "Godot import emitted renderer or unresolved external-resource errors."
             exit 1
           fi
@@ -262,9 +249,9 @@ jobs:
         run: |
           set -euo pipefail
           log_file="$(mktemp)"
-          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . \
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --path . \
             --script res://scripts/resumable_resource_validation.gd 2>&1 | tee "$log_file"
-          if grep -E '^ERROR:|Resource file not found:|Can't open file from path' "$log_file"; then
+          if grep -E "^ERROR:|Resource file not found:|Can't open file from path" "$log_file"; then
             echo "Resource validation emitted a renderer or unresolved resource error."
             exit 1
           fi
@@ -307,7 +294,7 @@ jobs:
         run: |
           set -euo pipefail
           log_file="$(mktemp)"
-          timeout --signal=TERM --kill-after=10s 180s env LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/tests/test_building_catalog.gd 2>&1 | tee "$log_file"
+          timeout --signal=TERM --kill-after=10s 180s env LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --path . --script res://scripts/tests/test_building_catalog.gd 2>&1 | tee "$log_file"
           if grep -E 'SCRIPT ERROR:|Assertion failed|ASSERTION FAILED|Parse Error:|Compile Error:|Failed to load script|Condition "!is_inside_tree\(\)"' "$log_file"; then
             echo "Building catalogue regression reported a test or script failure."
             exit 1
@@ -319,7 +306,7 @@ jobs:
         run: |
           set -euo pipefail
           log_file="$(mktemp)"
-          timeout --signal=TERM --kill-after=15s 600s env LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/building_catalog_thumbnail_audit.gd 2>&1 | tee "$log_file"
+          timeout --signal=TERM --kill-after=15s 600s env LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --path . --script res://scripts/building_catalog_thumbnail_audit.gd 2>&1 | tee "$log_file"
           if grep -E 'SCRIPT ERROR:|Assertion failed|Parse Error:|Compile Error:|Failed to load script|Condition "!is_inside_tree\(\)"|BUILDING_CATALOGUE_THUMBNAIL_AUDIT_FAILED' "$log_file"; then
             echo "Catalogue thumbnail renderer reported an error."
             exit 1
@@ -331,7 +318,7 @@ jobs:
         run: |
           set -euo pipefail
           log_file="$(mktemp)"
-          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/dashboard_ui_visual_audit.gd 2>&1 | tee "$log_file"
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --path . --script res://scripts/dashboard_ui_visual_audit.gd 2>&1 | tee "$log_file"
           grep -q 'DASHBOARD_UI_AUDIT_PASS' "$log_file" || { echo "Dashboard UI visual audit did not report success."; exit 1; }
 
       - name: Upload approved dashboard screenshot
@@ -345,42 +332,42 @@ jobs:
 
       - name: Launch gameplay smoke test
         run: |
-          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --quit-after 5
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --path . --quit-after 5
 
       - name: Capture 3D visual audit screenshot
         run: |
-          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/visual_audit_capture.gd
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --path . --script res://scripts/visual_audit_capture.gd
 
       - name: Capture all seven real military catalogue previews
         run: |
           set -euo pipefail
           log_file="$(mktemp)"
-          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/military_catalog_visual_audit.gd 2>&1 | tee "$log_file"
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --path . --script res://scripts/military_catalog_visual_audit.gd 2>&1 | tee "$log_file"
           grep -q 'MILITARY_AUDIT_PASS models=8' "$log_file" || { echo "Military catalogue did not prove the base plus all seven vehicle previews."; exit 1; }
 
       - name: Select and deploy all seven military vehicles in gameplay
         run: |
           set -euo pipefail
           log_file="$(mktemp)"
-          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/military_deployment_visual_audit.gd 2>&1 | tee "$log_file"
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --path . --script res://scripts/military_deployment_visual_audit.gd 2>&1 | tee "$log_file"
           grep -q 'MILITARY_DEPLOY_AUDIT_PASS deployed=7' "$log_file" || { echo "Military deployment audit did not prove all seven vehicles were placed."; exit 1; }
 
       - name: Place Military Post on flat terrain and verify parked M1A2
         run: |
           set -euo pipefail
           log_file="$(mktemp)"
-          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/military_post_placement_audit.gd 2>&1 | tee "$log_file"
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --path . --script res://scripts/military_post_placement_audit.gd 2>&1 | tee "$log_file"
           grep -q 'MILITARY_POST_AUDIT_PASS' "$log_file" || { echo "Military Post placement and parked M1A2 audit did not pass."; exit 1; }
           test -s /tmp/tiger-city-visual-audit-military-post.png
           test -s /tmp/tiger-city-visual-audit-military-post-m1a2.png
 
       - name: Capture focused seaport facilities screenshot
         run: |
-          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/port_visual_audit_capture.gd
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --path . --script res://scripts/port_visual_audit_capture.gd
 
       - name: Capture and verify full ship voyage with save/load
         run: |
-          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/ship_voyage_visual_audit.gd
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --path . --script res://scripts/ship_voyage_visual_audit.gd
 
       - name: Analyze screenshot integrity and render sanity
         run: |
@@ -451,19 +438,8 @@ jobs:
             test -s "assets/models/military/vehicles/${model}.glb"
           done
           find assets/buildings/military_post/runtime -type f -printf '%P\\n' | sort > assets/buildings/military_post/EXTRACTION_MANIFEST.txt
-          # Do not mutate a pull-request branch from validation. The extracted
-          # runtime is audited in-place; a bot push would retrigger all checks.
-          if [ "${GITHUB_EVENT_NAME}" != "pull_request" ]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add assets/buildings/military_post/runtime assets/buildings/military_post/EXTRACTION_MANIFEST.txt
-            if ! git diff --cached --quiet; then
-              git commit -m "Extract Military Post model and dependencies"
-              git push origin "HEAD:${branch}"
-            fi
-          else
-            git reset
-          fi
+          # Keep extracted runtime files local to this job and publish them only
+          # as validation artifacts; do not push from a validation workflow.
 
       - name: Upload visual audit evidence and machine report
         uses: actions/upload-artifact@v4
