@@ -208,9 +208,16 @@ jobs:
           PROJECT
           cp scripts/tests/test_five_unique_missing_models.gd "$TEST_ROOT/scripts/tests/"
           cp assets/models/real_city/civic/unique_five/*.glb "$TEST_ROOT/assets/models/real_city/civic/unique_five/"
-          godot --headless --editor --path "$TEST_ROOT" --import --quit 2>&1 | tee /tmp/five-model-import.log
-          if grep -E 'ERROR:.*(Failed loading|Error importing|Parse Error)' /tmp/five-model-import.log; then
-            echo "Candidate GLB import reported errors" >&2
+          # A headless Godot process selects the dummy renderer. GLTF scene
+          # import then emits "Parameter \"t\" is null" from dummy texture
+          # storage even when the GLBs are valid. Use a virtual X display and
+          # Mesa software OpenGL so the real Compatibility renderer can import
+          # textures/materials without requiring a physical GPU.
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb libgl1-mesa-dri libglx-mesa0
+          xvfb-run -a env LIBGL_ALWAYS_SOFTWARE=1 godot --editor --path "$TEST_ROOT" --import --quit --rendering-method gl_compatibility 2>&1 | tee /tmp/five-model-import.log
+          if grep -E '^ERROR:' /tmp/five-model-import.log; then
+            echo "Candidate GLB import emitted Godot errors" >&2
             exit 1
           fi
           godot --headless --path "$TEST_ROOT" --script res://scripts/tests/test_five_unique_missing_models.gd 2>&1 | tee /tmp/five-model-validation.log
