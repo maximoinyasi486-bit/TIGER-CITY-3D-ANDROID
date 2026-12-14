@@ -403,10 +403,16 @@ print("GENERATED_UNIQUE_BUILDING_MODELS=" + str(generated_count))
 print("BUILDING_PREVIEWS_GENERATED=" + str(preview_count))
 
 if len(SPECS) != 30:
-    raise RuntimeError("Expected 30 model specifications")
-if generated_count != 5:
-    raise RuntimeError("Expected exactly 5 newly generated GLBs")
-if preview_count != 30:
-    raise RuntimeError("Expected 30 building previews")
+    raise RuntimeError(f"Expected 30 model specifications, found {len(SPECS)}")
+missing_outputs = [
+    kind for kind in SPECS
+    if not os.path.isfile(os.path.join(OUT, kind + ".glb"))
+]
+if missing_outputs:
+    raise RuntimeError("Missing generated GLB outputs: " + ", ".join(missing_outputs))
+if preview_count != len(SPECS):
+    raise RuntimeError(
+        f"Expected {len(SPECS)} previews, generated {preview_count}"
+    )
 
-# This generator is pinned to the complete 76-entry mapping in the current feature branch.
+# Idempotent by design: reruns preserve existing GLBs and generate only missing files.
