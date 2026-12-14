@@ -149,6 +149,18 @@ var mission_claim_button: Button
 const MAX_LEVEL := 50
 const MISSION_KINDS := ["residential", "road", "rail", "station", "commercial", "industrial", "park", "hospital", "freight_delivery", "road_4lane", "water_pipe", "sewer", "harbor", "bridge", "school", "fire_station", "skyscraper"]
 
+const ACQUIRED_CATALOGUE_MODELS := {
+	"park": "res://assets/models/buildings_hd/gridfall/park.glb",
+	"stadium": "res://assets/models/buildings_hd/gridfall/stadium.glb",
+	"university": "res://assets/models/buildings_hd/gridfall/university.glb",
+	"station": "res://assets/models/buildings_hd/gridfall/train_station.glb",
+	"airport": "res://assets/models/buildings_hd/gridfall/airport.glb",
+	"public_cityhall": "res://assets/models/buildings_hd/gridfall/city_hall.glb",
+	"utilities_landfill": "res://assets/models/buildings_hd/gridfall/landfill.glb",
+	"solar_plant": "res://assets/models/buildings_hd/gridfall/solar_farm.glb",
+	"wind_turbine": "res://assets/models/buildings_hd/gridfall/wind_farm.glb"
+}
+
 const CITY_ASSET_SCENES := {
 	"hospital": preload("res://assets/scenes/hospital.tscn"),
 	"school": preload("res://assets/scenes/school.tscn"),
@@ -3529,7 +3541,8 @@ func _build_progression_building(root: Node3D, kind: String) -> void:
 	root.set_meta("building_kind", kind)
 	root.set_meta("building_level", int(profile.get("level", 1)))
 	root.set_meta("building_capacity", int(profile.get("capacity", 0)))
-	_add_catalogue_thumbnail_identity(root, kind)
+	if not ACQUIRED_CATALOGUE_MODELS.has(kind):
+		_add_catalogue_thumbnail_identity(root, kind)
 
 
 func _add_catalogue_thumbnail_identity(root: Node3D, kind: String) -> void:
@@ -3558,8 +3571,30 @@ func _add_catalogue_thumbnail_identity(root: Node3D, kind: String) -> void:
 
 
 func _build_catalogue_building(root: Node3D, kind: String, floors: int, paint: Color, style: String) -> void:
-	# The placed building, card thumbnail and selected 3D preview all call this
-	# same builder. Resolve distinct authored architecture by catalogue identity.
+	# Newly acquired source GLBs take precedence for catalogue kinds with a
+	# verified one-to-one model assignment. Preserve their authored PBR materials
+	# and geometry; do not add synthetic identity markers or substitute boxes.
+	var acquired_path := str(ACQUIRED_CATALOGUE_MODELS.get(kind, ""))
+	if not acquired_path.is_empty():
+		if not ResourceLoader.exists(acquired_path):
+			push_error("Required acquired catalogue model is missing for %s: %s" % [kind, acquired_path])
+			return
+		var acquired_scene := load(acquired_path) as PackedScene
+		if acquired_scene == null:
+			push_error("Required acquired catalogue model failed to load for %s: %s" % [kind, acquired_path])
+			return
+		var acquired_model := acquired_scene.instantiate() as Node3D
+		if acquired_model == null:
+			push_error("Required acquired catalogue model is not a Node3D scene: " + acquired_path)
+			return
+		_enhance_model_materials(acquired_model)
+		root.add_child(acquired_model)
+		_normalize_building_model(acquired_model, float(floors) * 2.35)
+		_ground_model_on_foundation(root, acquired_model)
+		return
+
+	# Existing model assignments remain unchanged until their replacement has
+	# passed source, geometry, import and visual review.
 	var assets := {
 		"residential":"houses/house_bungalow", "residential_bungalow":"houses/house_modern",
 		"residential_cottage":"houses/house_cottage", "residential_villa":"houses/house_hip_brick",

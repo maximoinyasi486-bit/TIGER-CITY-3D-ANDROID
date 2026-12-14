@@ -1,0 +1,120 @@
+name: Acquire 16 realistic city building models
+
+on:
+  push:
+    branches: [feature/acquire-16-realistic-building-models]
+    paths:
+      - ".github/workflows/acquire-16-realistic-building-models.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: acquire-16-realistic-building-models
+  cancel-in-progress: false
+
+jobs:
+  acquire:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout acquisition branch only
+        uses: actions/checkout@v4
+        with:
+          ref: feature/acquire-16-realistic-building-models
+          persist-credentials: true
+
+      - name: Download pinned GLB assets and verify Git object hashes
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE="https://raw.githubusercontent.com/KunalSiyag/gridfall/97a546079c6368b6bc4623ac7fd2c331dbd39ec3/models/real/buildings"
+          OUT="assets/models/buildings_hd/gridfall"
+          mkdir -p "$OUT"
+          fetch_glb() {
+            local name="$1" expected_bytes="$2" expected_blob="$3"
+            local target="$OUT/$name.glb" tmp="$OUT/$name.glb.download"
+            curl --fail --location --silent --show-error --retry 4 --retry-all-errors \
+              "$BASE/$name.glb" --output "$tmp"
+            local actual_bytes actual_blob
+            actual_bytes="$(stat -c%s "$tmp")"
+            test "$actual_bytes" = "$expected_bytes"
+            test "$(head -c 4 "$tmp")" = "glTF"
+            actual_blob="$( (printf 'blob %s\0' "$actual_bytes"; cat "$tmp") | sha1sum | awk '{print $1}')"
+            if [ "$actual_blob" != "$expected_blob" ]; then
+              echo "Git blob SHA mismatch for $name: $actual_blob" >&2
+              exit 1
+            fi
+            mv "$tmp" "$target"
+            printf '%s\t%s\t%s\t%s\n' "$name" "$actual_bytes" "$actual_blob" "$(sha256sum "$target" | awk '{print $1}')" >> "$OUT/MODEL_SHA256.tsv"
+            echo "VERIFIED $name.glb ($actual_bytes bytes)"
+          }
+          : > "$OUT/MODEL_SHA256.tsv"
+          fetch_glb airport 1224072 48c1b752daca93b79c008c358f98463126ec300e
+          fetch_glb city_hall 1621912 de521228a569429d8a2e140de66a8d7004cc28bd
+          fetch_glb coal_plant 1490736 fdc971d049fe34798941e741cf8f23642475b53c
+          fetch_glb fire_station 1417988 3cbc0dd5fbd3ad11c135cdb619ac9ce249ea98ff
+          fetch_glb hospital 2139904 a6fca6c1c1479b27057f0fb13224641a6d6f1281
+          fetch_glb landfill 2347476 d37500a19f09304e57cabf15667029a9373e44f6
+          fetch_glb park 1973728 3882e20a31e349b818bc54e6d3697a88d803bcf4
+          fetch_glb police_station 1842292 2ed8424763d05bdd6b7046924961598992735136
+          fetch_glb school 2135224 9ef68b5c4bf63712c3d1b084e1de794a1f16999a
+          fetch_glb sewage_plant 1368452 93b910b0c1b7989dee6fc4e3a826ce891234f408
+          fetch_glb solar_farm 1179120 751fc4fd73d454ae2d4899e5455762462dec4150
+          fetch_glb stadium 935484 6fc50cd134a2e5e8ba2694f511a7ca5daef40aa6
+          fetch_glb train_station 1931420 3773ec528312b601e9d3c1728c2fe51fb8c4db6e
+          fetch_glb university 2263068 3bf1fe44b1754feccf88bd549fd91ff560719caf
+          fetch_glb water_pump 1766892 bc1813b81d02a3f380db37d5ffe471bbf413c3a3
+          fetch_glb wind_farm 1001652 2ed36db4f753a0994818ba083b00feeb9565a9ca
+          test "$(find "$OUT" -maxdepth 1 -name '*.glb' | wc -l)" -eq 16
+          curl --fail --location --silent --show-error \
+            "https://raw.githubusercontent.com/KunalSiyag/gridfall/97a546079c6368b6bc4623ac7fd2c331dbd39ec3/LICENSE" \
+            --output "$OUT/UPSTREAM-MIT-LICENSE.txt"
+          curl --fail --location --silent --show-error \
+            "https://raw.githubusercontent.com/KunalSiyag/gridfall/97a546079c6368b6bc4623ac7fd2c331dbd39ec3/models/real/LICENSES/polyhaven.txt" \
+            --output "$OUT/POLYHAVEN-ASSET-PROVENANCE.txt"
+          cat > "$OUT/ASSET-SOURCE.md" <<'EOF'
+          # GridFall realistic building model source
+
+          Source repository: https://github.com/KunalSiyag/gridfall
+          Pinned source commit: 97a546079c6368b6bc4623ac7fd2c331dbd39ec3
+          Model directory: models/real/buildings/
+          Source README: https://github.com/KunalSiyag/gridfall/blob/97a546079c6368b6bc4623ac7fd2c331dbd39ec3/README.md
+
+          The source README identifies the realistic building set as procedural Blender geometry.
+          Its asset credits identify the building/zone meshes as procedural and the listed
+          Poly Haven textures as CC0 1.0. The source repository is distributed under MIT;
+          the upstream MIT license and its asset provenance statement are copied alongside
+          these files. Preserve both notices when redistributing.
+
+          This import pins each upstream Git blob SHA and byte size. MODEL_SHA256.tsv records
+          the downloaded bytes' SHA-256 values. Passing download verification does not prove
+          visual quality or Godot import; those are separate required validation gates.
+          EOF
+      - name: Install Godot 4.4.1
+        uses: chickensoft-games/setup-godot@v1
+        with:
+          version: 4.4.1
+          use-dotnet: false
+          include-templates: false
+
+      - name: Import all assets and validate the 16 acquired building scenes
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --editor --path . --import --quit
+          godot --headless --path . --script res://scripts/tests/test_acquired_building_models.gd 2>&1 | tee /tmp/acquired-building-models.log
+          grep -q 'ACQUIRED_BUILDING_MODELS_VALIDATED=16' /tmp/acquired-building-models.log
+      - name: Commit imported source assets to this branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rm -r assets/acquired_buildings/gridfall || true
+          git add assets/models/buildings_hd/gridfall
+          if ! git diff --cached --quiet; then
+            git commit -m "Acquire and validate 16 realistic city building models"
+          fi
+          git push origin HEAD:feature/acquire-16-realistic-building-models
