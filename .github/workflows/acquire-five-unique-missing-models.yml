@@ -117,14 +117,14 @@ jobs:
           cat > normalize.mjs <<'EOF'
           import { NodeIO } from '@gltf-transform/core';
           import { dequantize } from '@gltf-transform/functions';
-          import { EXTMeshoptCompression } from '@gltf-transform/extensions';
+          import { EXTMeshoptCompression, KHRMeshQuantization } from '@gltf-transform/extensions';
           import { MeshoptDecoder } from 'meshoptimizer';
           import { readdir } from 'node:fs/promises';
           import path from 'node:path';
 
           await MeshoptDecoder.ready;
           const io = new NodeIO()
-            .registerExtensions([EXTMeshoptCompression])
+            .registerExtensions([EXTMeshoptCompression, KHRMeshQuantization])
             .registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
           const dir = process.env.MODEL_DIR;
           const files = (await readdir(dir)).filter((name) => name.endsWith('.glb')).sort();
