@@ -12,7 +12,7 @@ on:
       - "scripts/building_catalog_thumbnail_audit.gd"
       - "scripts/validate_godot_import_log.py"
       - "scripts/test_godot_import_log.py"
-      - ".github/workflows/generate-missing-building-models.yml"
+      - ".github/workflows/**"
   pull_request:
     branches: [main]
     paths:
@@ -24,7 +24,7 @@ on:
       - "scripts/building_catalog_thumbnail_audit.gd"
       - "scripts/validate_godot_import_log.py"
       - "scripts/test_godot_import_log.py"
-      - ".github/workflows/generate-missing-building-models.yml"
+      - ".github/workflows/**"
   workflow_dispatch:
 
 permissions:

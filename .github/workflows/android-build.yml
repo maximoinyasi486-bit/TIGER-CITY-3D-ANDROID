@@ -15,7 +15,7 @@ on:
       - 'shaders/**'
       - 'project.godot'
       - 'export_presets.cfg'
-      - '.github/workflows/android-build.yml'
+      - '.github/workflows/**'
   pull_request:
     branches:
       - main
@@ -27,7 +27,7 @@ on:
       - 'shaders/**'
       - 'project.godot'
       - 'export_presets.cfg'
-      - '.github/workflows/android-build.yml'
+      - '.github/workflows/**'
 
 permissions:
   contents: read
