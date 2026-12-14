@@ -18,12 +18,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Audit all 76 catalogue entries against unique existing GLB files
+      - name: Audit all 77 catalogue entries against unique existing GLB files
         run: python3 scripts/audit_building_model_assignments.py
-      - name: Upload complete building model audit
+      - name: Upload complete building model audit, including failures
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: tiger-city-building-model-audit
           path: |
-            reports/building_catalog/unique_model_manifest.json
-            reports/building_catalog/missing_building_models.txt
+            reports/building_catalog/unique_model_manifest.audit.json
+            reports/building_catalog/missing_building_models.audit.txt
+          if-no-files-found: warn
