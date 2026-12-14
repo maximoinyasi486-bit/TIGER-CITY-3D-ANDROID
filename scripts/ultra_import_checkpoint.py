@@ -174,8 +174,7 @@ def summary(args: argparse.Namespace) -> int:
         counts[status] = counts.get(status, 0) + 1
     output = {"updated_at": data.get("updated_at"), "total": len(entries), "statuses": counts}
     print(json.dumps(output, indent=2, sort_keys=True))
-    return 0 if counts.get("failed", 0) == 0 and counts.get("pending", 0) == 0 else 1
-
+    # This command is diagnostic and runs under `if: always()` in CI. Pending or\n    # failed assets must be reported in the summary, but must not mask the\n    # original failing validation step with a second, misleading failure.\n    return 0\n
 
 def main() -> int:
     parser = argparse.ArgumentParser()
