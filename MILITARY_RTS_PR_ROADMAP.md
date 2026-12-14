@@ -132,3 +132,86 @@ For each asset, report separate states:
 `inventoried` → `license_cleared` → `acquired` → `integrity_checked` → `godot_imported` → `visually_reviewed` → `scene_ready` → `gameplay_integrated` → `android_verified`.
 
 Use evidence links/logs for every completed state. Never infer a later state from an earlier one.
+
+
+## 7. Art of War 3 capability-benchmark model gap plan
+
+**Interpretation:** use *Art of War 3* as a gameplay breadth/reference benchmark, not as a request to copy its proprietary meshes, textures, names, UI, faction branding or extracted game files. This repository does not currently contain a verified, authoritative complete AoW3 unit roster/source catalogue. Therefore the names below are TIGER CITY's original generic model deliverables mapped to comparable RTS roles, not a claim that each is an exact official AoW3 unit name.
+
+### 7.1 Existing roles already represented (do not create duplicates)
+
+| TIGER CITY model | Covered role | State |
+|---|---|---|
+| M1A2 Abrams | Main battle tank | Existing GLB; import/visual/gameplay checks pending |
+| M109A6 Paladin, PLZ05 | Self-propelled artillery | Existing GLBs; separate identities retained |
+| M777 | Towed artillery | Existing GLB; towing/deployment behavior pending |
+| PHL03 | Rocket artillery | Existing GLB; area-fire behavior pending |
+| Patriot PAC-3, HQ-9 | Ground-based air defence | Existing GLBs; separate model identities retained |
+| Military Post | City military outpost visual | Existing building; does not replace the RTS HQ |
+
+### 7.2 Missing unit models — implementation queue
+
+All entries below are **missing unique model deliverables** in the current registry baseline, not models already acquired. Every row requires its own GLB, PackedScene, thumbnail, turntable, provenance and gameplay binding.
+
+| Priority | New model name / asset_id | Domain | Gameplay role and required visible identity | Production / spawn |
+|---|---|---|---|---|
+| P1 | Rifle Infantry / `rts_rifle_infantry` | Infantry | Rigged soldier with rifle; walk/run/idle/attack/death animations | Barracks |
+| P1 | Anti-Tank Infantry / `rts_anti_tank_infantry` | Infantry | Distinct soldier carrying shoulder-fired anti-armour weapon | Barracks |
+| P1 | Recon Sniper / `rts_recon_sniper` | Infantry | Distinct long-range scout/sniper silhouette and optics | Barracks |
+| P1 | Combat Engineer / `rts_combat_engineer` | Infantry | Engineer with tool/repair kit; repair and build animations | Barracks |
+| P1 | Field Medic / `rts_field_medic` | Infantry | Medic with medical pack; healing support identity | Barracks |
+| P1 | Scout Buggy / `rts_scout_buggy` | Ground | Light fast reconnaissance vehicle | Vehicle factory |
+| P1 | Infantry Fighting Vehicle / `rts_ifv` | Ground | Tracked IFV with troop compartment and turret | Vehicle factory |
+| P1 | Armoured Personnel Carrier / `rts_apc` | Ground | APC transport silhouette, capacity for infantry | Vehicle factory |
+| P1 | Light Tank / `rts_light_tank` | Ground | Separate fast/light tank; not a reskin of M1A2 | Vehicle factory |
+| P1 | Mobile Rocket Artillery / `rts_mobile_rocket_artillery` | Ground | Distinct rocket-launcher carrier; do not reuse PHL03 mesh | Artillery workshop |
+| P2 | Main Battle Tank Variant / `rts_mbt_variant` | Ground | Second original MBT silhouette for opposing faction/team | Vehicle factory |
+| P2 | Armoured Fuel Carrier / `rts_fuel_truck` | Logistics | Fuel tanker truck with visible tank body | Logistics depot |
+| P2 | Armoured Repair & Recovery Vehicle / `rts_recovery_vehicle` | Logistics | Recovery crane/winch vehicle; repair support | Logistics depot |
+| P2 | Mobile Command Vehicle / `rts_mobile_command` | Support | Command van/truck with antenna/radar equipment | Logistics depot |
+| P2 | Tactical Radar Vehicle / `rts_radar_vehicle` | Support | Vehicle-mounted rotating radar | Radar station |
+| P2 | Self-Propelled Anti-Air Vehicle / `rts_spaa` | Defence | Mobile gun/missile anti-air platform; visually distinct from PAC-3/HQ-9 | Air-defence site |
+| P2 | Attack Helicopter / `rts_attack_helicopter` | Air | Armed helicopter with rotor/tail geometry and flight rig | Airfield |
+| P2 | Transport Helicopter / `rts_transport_helicopter` | Air | Troop transport helicopter with cargo capacity | Airfield |
+| P2 | Multirole Fighter / `rts_multirole_fighter` | Air | Fighter aircraft with landing gear and flight animation | Airfield |
+| P2 | Ground-Attack Aircraft / `rts_ground_attack_aircraft` | Air | Dedicated close-air-support aircraft | Airfield |
+| P2 | Reconnaissance UAV / `rts_recon_uav` | Air | Uncrewed surveillance aircraft/drone | UAV control station |
+| P2 | Bomber / `rts_bomber` | Air | Larger strike aircraft with bomb-bay/ordnance silhouette | Airfield |
+| P3 | Coastal Patrol Craft / `rts_patrol_boat` | Naval | Small armed patrol vessel | Shipyard |
+| P3 | Missile Corvette / `rts_missile_corvette` | Naval | Fast missile combat ship | Shipyard |
+| P3 | Frigate / `rts_frigate` | Naval | Multi-role escort ship | Shipyard |
+| P3 | Destroyer / `rts_destroyer` | Naval | Larger fleet combatant | Shipyard |
+| P3 | Submarine / `rts_submarine` | Naval | Submerged-capable hull; underwater movement state | Shipyard |
+| P3 | Landing Craft / `rts_landing_craft` | Naval | Beach-landing troop/vehicle transport | Shipyard |
+| P3 | Fleet Supply Ship / `rts_supply_ship` | Naval | Replenishment vessel with cargo deck | Shipyard |
+
+### 7.3 Missing RTS buildings and static defence models
+
+| Priority | New model / asset_id | Purpose | Required visual components |
+|---|---|---|---|
+| P1 | RTS Headquarters / `rts_headquarters` | Team command, tech unlocks and defeat condition | Unique command building, antenna/command centre |
+| P1 | Barracks / `rts_barracks` | Infantry production | Building, entry/exit, training-yard props |
+| P1 | Vehicle Factory / `rts_vehicle_factory` | Ground vehicle production | Large doors, assembly bay, vehicle exit |
+| P1 | Artillery Workshop / `rts_artillery_workshop` | Artillery production | Workshop, storage and loading area |
+| P2 | Airfield & Hangar / `rts_airfield_hangar` | Aircraft production/rearm | Runway, hangar, taxi apron |
+| P2 | Shipyard & Dry Dock / `rts_shipyard` | Naval production | Dry dock directly connected to navigable water |
+| P2 | Radar Station / `rts_radar_station` | Detection and fog-of-war | Radar mast/dish and control building |
+| P2 | Air-Defence Battery / `rts_air_defence_site` | Static air defence | Separate launcher pads, radar and command unit |
+| P2 | Logistics Depot / `rts_logistics_depot` | Fuel, repair and supply | Warehouse, loading bay, storage props |
+| P2 | Training Facility / `rts_training_facility` | Infantry upgrades/advanced training | Training building and drill yard |
+| P3 | Coastal Defence Battery / `rts_coastal_defence` | Shoreline defence | Launcher emplacement and control/radar shelter |
+| P3 | Defensive Turret / `rts_defence_turret` | Local perimeter defence | Rotating turret, base and firing arc |
+
+### 7.4 Execution order: mapping → lawful acquisition/creation → manifestation → integration
+
+1. **Roster freeze and gap mapping:** assign each row a permanent `asset_id`, faction/team variant, dimensions, gameplay stats contract, producer building, animation needs and canonical GLB/scene/preview paths. Mark existing roles as covered; no duplicate tank/artillery/SAM acquisitions.
+2. **Source and rights gate:** find the original creator page and exact license; permit commercial use, modification and redistribution in the packaged game. Prefer CC0/CC BY 4.0 with complete attribution or independently authored assets. Reject game extracts and unclear derivatives.
+3. **Manifestation / model production:** acquire the approved source or create an original model. Produce each infantry role separately with a rig/animation set; each vehicle/ship/aircraft/building gets its own distinct geometry, materials and silhouette. Do not create fake coverage by renaming one GLB or using a box placeholder. Paid generation remains blocked until the user explicitly approves a budget.
+4. **Asset preparation:** validate GLB buffers/textures, hash source, inspect mesh topology/normals/materials, normalize scale/pivot/forward axis, create LOD/collision/selection bounds, and store provenance.
+5. **Godot scene mapping:** create one PackedScene per `asset_id`; bind to the matching unit/building definition and producer; add faction/team visual variants only when they are genuinely distinct assets. Render a unique thumbnail and turntable from the actual scene.
+6. **Godot 4.4.1 validation:** batch import, load all PackedScenes, run geometry/material/bounds checks and capture screenshots. Resume only failed batches; report exact errors.
+7. **Gameplay integration:** implement production prerequisites/queues, selection, movement, pathfinding, combat, health, targeting, cooldowns, transport capacity, aircraft/naval movement, repairs, resupply, building placement and save/load tests.
+8. **Android integration:** optimize texture/mesh/LOD budgets, test large battles, export landscape APK and attach logs/screenshots/device performance evidence.
+
+**Completion rule:** a model is not "manifested" because its name exists in a roadmap. Track each asset through `mapped → rights_cleared → acquired_or_created → integrity_checked → scene_created → Godot_imported → visually_verified → gameplay_integrated → Android_verified`. Godot validation begins only after the selected asset batch has actual binaries, scenes and previews ready.
+
