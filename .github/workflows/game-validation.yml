@@ -94,7 +94,12 @@ jobs:
       - name: Install virtual display for real renderer validation
         run: |
           sudo apt-get update
-          sudo apt-get install -y xvfb
+          sudo apt-get install -y xvfb libgl1-mesa-dri libglx-mesa0 libvulkan1 mesa-vulkan-drivers vulkan-tools
+          export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.x86_64.json
+          test -s "$VK_ICD_FILENAMES"
+          vulkaninfo --summary | tee "$RUNNER_TEMP/vulkan-summary.txt"
+          grep -q 'VK_KHR_surface' "$RUNNER_TEMP/vulkan-summary.txt"
+          echo "VK_ICD_FILENAMES=$VK_ICD_FILENAMES" >> "$GITHUB_ENV"
 
       - name: Import project and validate scripts and GLB assets
         id: godot-import
@@ -105,21 +110,20 @@ jobs:
         run: |
           set -euo pipefail
           godot --version
-          # Asset import is non-visual: force Godot headless so no display or Vulkan
-          # surface can be initialized. All screenshot/gameplay QA remains on
-          # separate Xvfb + OpenGL Compatibility steps below.
+          # GLB import resolves material textures and therefore must use a real renderer.
+          # Xvfb supplies the OpenGL surface; lavapipe supplies Vulkan WSI for
+          # Godot texture-import paths that request a RenderingDevice.
           log_file="${RUNNER_TEMP}/godot-import.log"
           import_started="$(date +%s)"
-          if timeout --signal=TERM --kill-after=30s 9600s godot --headless --audio-driver Dummy --editor --path . --import --quit 2>&1 | tee "$log_file"; then
+          if timeout --signal=TERM --kill-after=30s 9600s env LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --editor --path . --import --quit 2>&1 | tee "$log_file"; then
             :
           else
             status=$?
-            echo "Godot headless import failed or exceeded its 160-minute safety limit (status=$status)."
+            echo "Godot renderer-backed import failed or exceeded its 160-minute safety limit (status=$status)."
             exit "$status"
           fi
-          # This is a non-visual import pass and must remain headless. The
-          # subsequent resource, screenshot and gameplay checks explicitly use
-          # Xvfb + OpenGL Compatibility to exercise the real renderer.
+          # Import and visual validation now share the explicitly selected
+          # OpenGL Compatibility renderer; do not fall back to Dummy headless mode.
           if grep -E "^ERROR:|Resource file not found:|Can't open file from path|WARNING: FBX: Image index" "$log_file"; then
             echo "Godot import emitted renderer or unresolved external-resource errors."
             exit 1
