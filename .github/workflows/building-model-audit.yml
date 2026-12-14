@@ -1,0 +1,29 @@
+name: Audit one-to-one building GLB assignments
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/building_catalog.gd'
+      - 'scripts/main.gd'
+      - 'scripts/audit_building_model_assignments.py'
+      - '.github/workflows/building-model-audit.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Audit all 76 catalogue entries against unique existing GLB files
+        run: python3 scripts/audit_building_model_assignments.py
+      - name: Upload complete building model audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: tiger-city-building-model-audit
+          path: |
+            reports/building_catalog/unique_model_manifest.json
+            reports/building_catalog/missing_building_models.txt
