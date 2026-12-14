@@ -98,13 +98,72 @@ jobs:
           use-dotnet: false
           include-templates: false
 
+      - name: Normalize source GLBs for Godot 4.4.1
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Keep the immutable upstream byte/hash evidence in MODEL_MANIFEST.tsv.
+          # Decode EXT_meshopt_compression and dequantize KHR_mesh_quantization
+          # into standard glTF accessors before Godot import.
+          NORMALIZER="$RUNNER_TEMP/gltf-normalizer"
+          mkdir -p "$NORMALIZER"
+          cd "$NORMALIZER"
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund --save-exact \
+            @gltf-transform/core@4.1.1 \
+            @gltf-transform/functions@4.1.1 \
+            meshoptimizer@0.22.0
+          cat > normalize.mjs <<'EOF'
+          import { NodeIO } from '@gltf-transform/core';
+          import { dequantize } from '@gltf-transform/functions';
+          import { MeshoptDecoder } from 'meshoptimizer';
+          import { readdir, mkdir } from 'node:fs/promises';
+          import path from 'node:path';
+
+          await MeshoptDecoder.ready;
+          const io = new NodeIO().registerDependencies({
+            'meshopt.decoder': MeshoptDecoder,
+          });
+          const dir = process.env.MODEL_DIR;
+          const files = (await readdir(dir)).filter((name) => name.endsWith('.glb')).sort();
+          if (files.length !== 5) throw new Error(`Expected exactly 5 source GLBs, found ${files.length}`);
+
+          for (const name of files) {
+            const file = path.join(dir, name);
+            const document = await io.read(file);
+            await document.transform(dequantize());
+            const remaining = document.getRoot().listExtensionsUsed()
+              .map((extension) => extension.extensionName);
+            const unsupported = remaining.filter((name) =>
+              name === 'EXT_meshopt_compression' || name === 'KHR_mesh_quantization');
+            if (unsupported.length) {
+              throw new Error(`${name}: unsupported extensions remain after normalization: ${unsupported.join(', ')}`);
+            }
+            await io.write(file, document);
+            // Re-read the emitted GLB to prove it is independently decodable.
+            await io.read(file);
+            console.log(`GLB_NORMALIZED_AND_REOPENED ${name}`);
+          }
+          console.log('FIVE_SOURCE_GLBS_NORMALIZED=5');
+          EOF
+          MODEL_DIR="$GITHUB_WORKSPACE/assets/models/real_city/civic/unique_five" node normalize.mjs
+          cd "$GITHUB_WORKSPACE"
+          cat > assets/models/real_city/civic/unique_five/NORMALIZATION.md <<'EOF'
+          # GLB normalization record
+
+          The upstream source GLBs are verified before transformation; their original byte
+          counts, Git blob hashes and SHA-256 hashes are retained in MODEL_MANIFEST.tsv.
+          The committed GLBs are normalized derivatives produced with glTF-Transform:
+          EXT_meshopt_compression is decoded and KHR_mesh_quantization is dequantized.
+          The normalization CI step reopens each output before Godot 4.4.1 import.
+          Upstream attribution and CC0 asset provenance remain in ASSET-SOURCE.md and
+          UPSTREAM-ASSET-LICENSE-AND-CREDITS.md.
+          EOF
+
       - name: Import isolated five-model Godot project and validate all GLB scenes
         shell: bash
         run: |
           set -euo pipefail
-          # Import only the five candidates. The full game currently contains unrelated
-          # vehicle GLBs requiring EXT_meshopt_compression/KHR_mesh_quantization; those
-          # must not mask the independent candidate-model validation.
           TEST_ROOT="$RUNNER_TEMP/five-model-godot-project"
           mkdir -p "$TEST_ROOT/assets/models/real_city/civic/unique_five" "$TEST_ROOT/scripts/tests"
           cp project.godot "$TEST_ROOT/project.godot"
