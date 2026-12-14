@@ -36,7 +36,7 @@ These are confirmed repository inventory entries, not a statement that licensing
 | 7 | PHL03 | `assets/models/military/vehicles/type_phl03.glb` | Present; preserve; source/license and Godot checks pending |
 | 8 | PLZ05 | `assets/models/military/vehicles/type_plz05.glb` | Present; preserve; source/license and Godot checks pending |
 
-Eight text scene wrappers exist on the branch, but have not yet been proven to load in Godot 4.4.1. No real thumbnails or turntable previews have been rendered.
+Eight text scene wrappers exist on the branch, but have not yet been proven to load in Godot 4.4.1. No real thumbnails or turntable previews have been rendered for the eight baseline assets; the new BAMEN asset also has no rendered preview yet.
 
 ## B. Acquired model with asset-specific license evidence
 
@@ -48,7 +48,11 @@ Eight text scene wrappers exist on the branch, but have not yet been proven to l
 - Evidence note: https://github.com/AetherRadar/operation-steel-tide/blob/d6a33b932e00fb9016dea407eca3f909aeaf2dcb/assets/models/bamen_military_soldier/LICENSE.md
 - Attribution recorded there: “FREE [Military Soldier] RIGGED by BAMEN, licensed under CC BY 4.0.”
 - Proposed mapping: baseline Rifle Infantry visual only.
-- State: `source_located_license_evidence_pending_independent_review`.
+- State: `acquired_with_asset_specific_CC_BY_4_0_record; Godot_import_and_visual_review_pending`.
+- Target GLB: `assets/models/military/infantry/bamen_military_soldier.glb` (797,616 bytes).
+- Target Git blob SHA-1: `da4e28cb97b77abaa3a683bd7224106c634ae0b9`; this exactly matches the source Git blob SHA-1 at the pinned revision.
+- Dedicated scene: `scenes/military/infantry/bamen_military_soldier.tscn`.
+- Attribution record: `assets/models/military/infantry/BAMEN_LICENSE.md`.
 - Remaining: compute and record SHA-256 in the build environment; inspect the original source page independently; import in Godot 4.4.1; inspect rig/mesh/materials; generate a real thumbnail and turntable; integrate infantry animation/gameplay.
 - It does not satisfy separate Anti-Tank Infantry, Recon Sniper, Combat Engineer or Field Medic deliverables.
 
