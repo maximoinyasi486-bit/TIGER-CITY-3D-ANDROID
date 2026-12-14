@@ -57,6 +57,7 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git pull --rebase origin feature/unique-model-per-building-76
           git add assets/models/buildings_hd/tiger_custom
           git add .godot/imported || true
           git commit -m "Add 25 unique generated catalogue building models"
