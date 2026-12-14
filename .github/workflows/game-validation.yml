@@ -263,11 +263,11 @@ jobs:
           python scripts/ultra_import_checkpoint.py summary
           {
             echo "## Ultra-speed import evidence"
-            echo "- Cache hit: `${{ steps.import-cache.outputs.cache-hit || 'false' }}`"
-            echo "- Fingerprinted assets: `${{ steps.prepare-import.outputs.asset_count }}`"
-            echo "- Skipped validated assets: `${{ steps.prepare-import.outputs.skipped_validated }}`"
-            echo "- Pending before import: `${{ steps.prepare-import.outputs.pending }}`"
-            echo "- Godot import seconds (when run): `${{ steps.godot-import.outputs.seconds || '0' }}`"
+            echo "- Cache hit: ${{ steps.import-cache.outputs.cache-hit || 'false' }}"
+            echo "- Fingerprinted assets: ${{ steps.prepare-import.outputs.asset_count }}"
+            echo "- Skipped validated assets: ${{ steps.prepare-import.outputs.skipped_validated }}"
+            echo "- Pending before import: ${{ steps.prepare-import.outputs.pending }}"
+            echo "- Godot import seconds (when run): ${{ steps.godot-import.outputs.seconds || '0' }}"
             echo "- Resource validation: single Godot process with per-asset atomic checkpoints"
           } >> "$GITHUB_STEP_SUMMARY"
 
