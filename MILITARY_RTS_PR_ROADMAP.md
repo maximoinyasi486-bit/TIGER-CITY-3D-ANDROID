@@ -215,3 +215,8 @@ All entries below are **missing unique model deliverables** in the current regis
 
 **Completion rule:** a model is not "manifested" because its name exists in a roadmap. Track each asset through `mapped → rights_cleared → acquired_or_created → integrity_checked → scene_created → Godot_imported → visually_verified → gameplay_integrated → Android_verified`. Godot validation begins only after the selected asset batch has actual binaries, scenes and previews ready.
 
+
+
+## 8. Live acquisition status report
+
+The detailed dated status matrix is maintained in [`MILITARY_ASSET_ACQUISITION_STATUS_2026-12-15.md`](MILITARY_ASSET_ACQUISITION_STATUS_2026-12-15.md). It separates the eight repository-present GLBs from 34 external unapproved candidates, records one newly located BAMEN CC BY 4.0 infantry source lead (not yet independently cleared or acquired), and enumerates 41 distinct generic RTS model/building deliverables still missing. Do not count a source lead as an acquired model. Current accepted new candidate binaries remain 0; no paid generation has been authorized.
