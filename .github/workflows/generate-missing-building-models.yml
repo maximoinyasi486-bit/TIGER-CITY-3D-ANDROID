@@ -1,50 +1,40 @@
-name: Generate and validate 30 unique building models (resumable)
+name: Validate 77 unique building models (five targeted replacements)
 
 on:
   push:
     branches: [feature/unique-model-per-building-76]
     paths:
-      - "scripts/generate_missing_building_models.py"
       - "scripts/audit_building_model_assignments.py"
       - "scripts/main.gd"
       - "scripts/building_catalog.gd"
-      - "scripts/tests/test_missing_building_models.gd"
+      - "scripts/tests/test_five_unique_missing_models.gd"
+      - ".github/workflows/generate-missing-building-models.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/audit_building_model_assignments.py"
+      - "scripts/main.gd"
+      - "scripts/building_catalog.gd"
+      - "scripts/tests/test_five_unique_missing_models.gd"
       - ".github/workflows/generate-missing-building-models.yml"
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: tiger-city-unique-building-models
+  group: tiger-city-77-building-model-validation
   cancel-in-progress: false
 
 jobs:
-  generate-import-audit:
+  validate-77-unique-models:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout feature branch
+        uses: actions/checkout@v4
         with:
           ref: feature/unique-model-per-building-76
-          persist-credentials: true
-
-      - name: Synchronize feature branch
-        run: git pull --rebase origin feature/unique-model-per-building-76
-
-      - name: Install Blender
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y blender python3-numpy libegl1 libegl-mesa0 libgl1 libgl1-mesa-dri libgbm1
-
-      - name: Generate missing GLBs and 30 previews
-        run: |
-          set -euo pipefail
-          LIBGL_ALWAYS_SOFTWARE=1 blender --background --factory-startup --python scripts/generate_missing_building_models.py | tee /tmp/model-generation.log
-          grep -Eq '^GENERATED_UNIQUE_BUILDING_MODELS=[0-9]+$' /tmp/model-generation.log
-          grep -q '^BUILDING_PREVIEWS_GENERATED=30$' /tmp/model-generation.log
-          test "$(find assets/models/buildings_hd/tiger_custom -maxdepth 1 -name '*.glb' | wc -l)" -eq 30
-          test "$(find reports/building_catalog/previews -maxdepth 1 -name '*.png' | wc -l)" -eq 30
 
       - name: Install Godot 4.4.1
         uses: chickensoft-games/setup-godot@v1
@@ -53,44 +43,43 @@ jobs:
           use-dotnet: false
           include-templates: false
 
-      - name: Import and audit all 77 catalogue assignments
+      - name: Import project with Godot 4.4.1
+        shell: bash
         run: |
           set -euo pipefail
           godot --headless --editor --path . --import --quit 2>&1 | tee /tmp/godot-import.log
+          if grep -E '^ERROR:.*(Failed loading|Error importing|Parse Error|GLTF|glTF|texture_2d_get)' /tmp/godot-import.log; then
+            echo "Godot reported a model/resource import error" >&2
+            exit 1
+          fi
+
+      - name: Audit all 77 catalogue assignments
+        shell: bash
+        run: |
+          set -euo pipefail
           python3 scripts/audit_building_model_assignments.py | tee /tmp/catalogue-audit.log
           grep -q '^BUILDING_MODEL_AUDIT_TOTAL=77$' /tmp/catalogue-audit.log
           grep -q '^BUILDING_MODEL_AUDIT_UNIQUE=77$' /tmp/catalogue-audit.log
           grep -q '^BUILDING_MODEL_AUDIT_MISSING_OR_SHARED=0$' /tmp/catalogue-audit.log
           grep -q '^BUILDING_MODEL_AUDIT_DUPLICATE_SHA256_GROUPS=0$' /tmp/catalogue-audit.log
 
-      - name: Validate all 30 GLB scenes
+      - name: Validate the five targeted unique GLB scenes
+        shell: bash
         run: |
           set -euo pipefail
-          godot --headless --path . --script res://scripts/tests/test_missing_building_models.gd 2>&1 | tee /tmp/generated-model-test.log
-          grep -q '^GENERATED_BUILDING_MODELS_VALIDATED=30$' /tmp/generated-model-test.log
+          godot --headless --path . --script res://scripts/tests/test_five_unique_missing_models.gd 2>&1 | tee /tmp/five-model-validation.log
+          grep -q '^FIVE_UNIQUE_BUILDING_MODELS_VALIDATED=5$' /tmp/five-model-validation.log
 
-      - name: Upload previews and audit report
+      - name: Upload audit evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: tiger-city-building-visual-review
+          name: tiger-city-77-unique-building-audit
           path: |
-            reports/building_catalog/previews/*.png
             reports/building_catalog/unique_model_manifest.audit.json
             reports/building_catalog/missing_building_models.audit.txt
+            /tmp/godot-import.log
+            /tmp/catalogue-audit.log
+            /tmp/five-model-validation.log
           if-no-files-found: warn
           retention-days: 30
-
-      - name: Commit generated assets to feature branch
-        if: success()
-        run: |
-          set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/models/buildings_hd/tiger_custom reports/building_catalog/previews
-          if ! git diff --cached --quiet; then
-            git commit -m "Add missing unique building models and catalogue previews"
-            git push origin HEAD:feature/unique-model-per-building-76
-          else
-            echo "Generated assets already current."
-          fi
