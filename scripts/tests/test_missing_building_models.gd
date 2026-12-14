@@ -30,7 +30,7 @@ func _run() -> void:
             push_error("GLB_INSTANTIATION_FAILED: " + path)
             quit(1)
             return
-        var meshes := []
+        var meshes: Array = []
         _collect_meshes(instance, meshes)
         if meshes.is_empty():
             push_error("GLB_HAS_NO_VISIBLE_MESH: " + path)
