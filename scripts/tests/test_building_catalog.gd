@@ -46,8 +46,8 @@ func _test_acquired_catalogue_models() -> void:
 		assert(preview.find_child("CatalogueIdentity_" + kind, true, false) == null,
 			"Acquired model must not use a synthetic thumbnail identity marker: " + kind)
 		preview.free()
-	assert(seen_paths.size() == 17, "Expected seventeen unique acquired catalogue assignments.")
-	print("ACQUIRED_CATALOGUE_ASSIGNMENTS_VALIDATED=17")
+	assert(seen_paths.size() == 20, "Expected twenty unique acquired catalogue assignments.")
+	print("ACQUIRED_CATALOGUE_ASSIGNMENTS_VALIDATED=20")
 	world.free()
 
 
