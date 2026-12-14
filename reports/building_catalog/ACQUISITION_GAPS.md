@@ -41,6 +41,21 @@ Other unused `real_city` building models found by the inventory scan:
 
 These are genuine additional architecture variants, but they do not directly solve the outstanding park, education, civic, utility, leisure, airport, or port-facility gaps. Do not force them into unrelated catalogue roles.
 
+## External acquisition leads found during source research
+
+These links are research leads only. The repository evidence confirms the cited source/license claims as reported by the cataloguing repositories; it does not prove that each original download is still available, that every file is included in a free tier, or that the model meets TIGER CITY's visual target. Download and inspect the exact source archive and license before use.
+
+| Catalogue need | Source lead | Reported license / format | Fit and decision |
+|---|---|---|---|
+| Airport facilities | [Poly Pizza airport model collection](https://poly.pizza/) with per-model sources listed in [an example inventory](https://github.com/samuelkristen40-star/open-claw/blob/466f888f2c238d45197e4ca7b47137a7f1f06e08/models/airport/CREDITS.md) | Mixed CC0 1.0 and CC-BY 3.0; GLB | Includes cargo depots, hangar, radio tower and a shipping-port model. Individual credits are mandatory for CC-BY files. The collection is not a complete airport terminal; verify the individual Poly Pizza page/license and visual style. |
+| Port cargo buildings | [Poly Pizza cargo depot / shipping port leads](https://github.com/samuelkristen40-star/open-claw/blob/466f888f2c238d45197e4ca7b47137a7f1f06e08/models/airport/CREDITS.md) | Listed as CC0 1.0; GLB | Possible cargo-depot and port-facility candidates; not proof of a complete container terminal, passenger terminal, shipyard, customs or coast-guard complex. |
+| School and campus street | [3DAssets.dev Japanese School and City Street](https://3dassets.dev/packs/japanese-school-and-city-street) | A third-party catalog reports 46 GLB and CC0 | Promising school/campus source lead, but the same catalog reports AI-assisted geometry and missing colliders/navmesh. Verify the official page, exact license, files and quality; no assignment approved. |
+| Apartment facade modules | [Poly Haven Modular Urban Apartments Facade](https://polyhaven.com/a/modular_urban_apartments_facade) | CC0 per Poly Haven; glTF among listed formats | Realistic facade components, not a complete standalone apartment building. Useful only if a proper assembled building scene can be made and validated. |
+| Houses and shops | [Kenney City Kit Suburban](https://kenney.nl/assets/city-kit-suburban) and [Kenney City Kit Commercial](https://kenney.nl/assets/city-kit-commercial) | CC0 1.0; a third-party inventory lists 8 house GLBs and 6 shop GLBs | Clear license lead, but stylized/low-poly visual language is not approved for TIGER CITY's realistic SimCity target. Do not use merely to inflate the count. |
+| General buildings | [Quaternius Simple Buildings](https://quaternius.com/packs/simplebuildings.html), [Buildings Pack](https://quaternius.com/packs/buildings.html), [Ultimate Buildings Pack](https://quaternius.com/packs/ultimatetexturedbuildings.html) | Catalogued as free CC0; FBX/OBJ/Blend, conversion to GLB needed | Possible silhouette coverage, but visual style may not meet the realistic target. Confirm the official pack's current terms and inspect each model; no assignment approved. |
+
+A source index that records the leads above is [the third-party building asset catalog](https://github.com/longurara/Gun_game/blob/667359e942fde3019bdfc0d42fa97462cba1ff6c/docs/BUILDING_ASSET_CATALOG.md). It was written for another game, so its asset recommendations and license statements are not a substitute for checking the original publisher's page and downloaded license file.
+
 ## Missing catalogue kinds from the reported audit
 
 ```text
@@ -93,4 +108,4 @@ port_coast_guard
 
 ## Current decision
 
-No source code mappings are changed by this audit. The five candidates above are queued for provenance and visual validation. The 35 missing entries remain unresolved until qualifying, distinct models are acquired and verified.
+No source code mappings are changed by this audit. The five in-repository candidates and external leads above are queued for provenance and visual validation. The 35 missing entries remain unresolved until qualifying, distinct models are acquired and verified.
