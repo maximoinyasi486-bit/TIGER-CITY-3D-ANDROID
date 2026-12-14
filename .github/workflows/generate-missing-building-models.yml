@@ -97,7 +97,7 @@ jobs:
             echo "Five-model scene validation reported a script, assertion, or renderer error."
             exit 1
           fi
-          grep -q '^FIVE_UNIQUE_BUILDING_MODELS_VALIDATED=5
+          grep -q '^FIVE_UNIQUE_BUILDING_MODELS_VALIDATED=5$' /tmp/five-model-validation.log
 
       - name: Validate all 77 catalogue preview models
         shell: bash
@@ -108,7 +108,7 @@ jobs:
             echo "Catalogue regression reported a script, assertion, or renderer error."
             exit 1
           fi
-          grep -q '^BUILDING CATALOG AND FLAT TERRAIN TESTS PASSED
+          grep -q '^BUILDING CATALOG AND FLAT TERRAIN TESTS PASSED$' /tmp/building-catalog-test.log
 
       - name: Render and verify all 77 unique catalogue thumbnails
         timeout-minutes: 15
