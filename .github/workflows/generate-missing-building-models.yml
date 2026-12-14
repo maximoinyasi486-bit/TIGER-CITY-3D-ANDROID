@@ -54,6 +54,15 @@ jobs:
         run: |
           godot --headless --path . --script res://scripts/tests/test_missing_building_models.gd 2>&1 | tee /tmp/generated-model-test.log
           grep -q 'GENERATED_BUILDING_MODELS_VALIDATED=25' /tmp/generated-model-test.log
+      - name: Upload visual previews and audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: tiger-city-building-visual-review
+          path: |
+            reports/building_catalog/previews/*.png
+            reports/building_catalog/unique_model_manifest.json
+          if-no-files-found: error
+          retention-days: 30
       - name: Commit generated GLBs and import metadata
         run: |
           set -euo pipefail
