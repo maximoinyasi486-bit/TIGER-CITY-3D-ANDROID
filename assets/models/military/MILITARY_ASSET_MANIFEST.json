@@ -686,6 +686,101 @@
         "images": 4,
         "animations": 0
       }
-    ]
+    ],
+    "download_decision": {
+      "approved_to_redistribute_now": [],
+      "first_verification_queue": [
+        {
+          "file": "type_055.glb",
+          "source_url": "https://sketchfab.com/models/f0a96b2475da407eb6ea2b430ba9ea85",
+          "status": "verify_source_page_license_before_download"
+        },
+        {
+          "file": "type_ah64e.glb",
+          "source_url": "https://sketchfab.com/models/c3b58008c46b45048fdd7dd283a3c8c8",
+          "status": "verify_source_page_license_before_download"
+        },
+        {
+          "file": "type_j20.glb",
+          "source_url": "https://sketchfab.com/models/735da22f59d04542b5b33e5b8fd699b1",
+          "status": "verify_source_page_license_before_download"
+        },
+        {
+          "file": "type_m60a3.glb",
+          "source_url": "https://sketchfab.com/models/3d298af87c2c4a0691e61ab8ee9ad803",
+          "status": "verify_source_page_license_before_download"
+        }
+      ],
+      "hold": [
+        {
+          "files": [
+            "type_052c.glb",
+            "type_kj2000.glb",
+            "type_kj500.glb"
+          ],
+          "reason": "upstream-game-asset risk"
+        },
+        {
+          "files": [
+            "type_ztd05.glb"
+          ],
+          "reason": "Free Standard redistribution restriction"
+        },
+        {
+          "files": [
+            "type_p3c.glb"
+          ],
+          "reason": "unclear provenance chain"
+        },
+        {
+          "files": [
+            "type_himars.glb"
+          ],
+          "reason": "uploader says not their model"
+        },
+        {
+          "files": [
+            "type_cm11.glb"
+          ],
+          "reason": "derivative; both source rights and attribution need verification"
+        },
+        {
+          "files": [
+            "type_052d.glb",
+            "type_056a.glb",
+            "type_903.glb",
+            "type_panshi.glb",
+            "type_tuochiang.glb",
+            "type_kidd.glb",
+            "type_075.glb",
+            "type_hq16.glb",
+            "type_yj62.glb"
+          ],
+          "reason": "claimed project-internal; generator ownership and redistribution permission not independently established"
+        },
+        {
+          "files": [
+            "type_054a.glb",
+            "type_071.glb",
+            "type_perry.glb",
+            "type_j16.glb",
+            "type_f16c.glb",
+            "type_idf.glb",
+            "type_rafale.glb",
+            "type_e2d.glb",
+            "type_z10.glb",
+            "type_mq9.glb",
+            "type_ztz99a.glb",
+            "type_m48a5.glb",
+            "type_eq240.glb",
+            "type_ztq15.glb"
+          ],
+          "reason": "CC Attribution claim but exact original source URL/page not supplied in source credits"
+        }
+      ],
+      "binary_downloaded": false,
+      "godot_visual_validation": "not_performed",
+      "note": "All 34 filenames exist upstream as GLB files. Source-level license claims have not been independently verified. Do not redistribute until verified."
+    }
   }
 }
