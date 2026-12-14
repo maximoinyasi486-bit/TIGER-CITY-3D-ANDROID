@@ -29,3 +29,4 @@ secrets.json
 *.bak
 *.swp
 .DS_Store
+logs/
