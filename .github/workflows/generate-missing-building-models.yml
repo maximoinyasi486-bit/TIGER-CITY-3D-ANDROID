@@ -93,7 +93,119 @@ jobs:
         run: |
           set -euo pipefail
           LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/tests/test_five_unique_missing_models.gd 2>&1 | tee /tmp/five-model-validation.log
-          grep -q '^FIVE_UNIQUE_BUILDING_MODELS_VALIDATED=5$' /tmp/five-model-validation.log
+          if grep -E 'SCRIPT ERROR:|Assertion failed|ASSERTION FAILED|Parse Error:|Compile Error:|Failed to load script|ERROR:' /tmp/five-model-validation.log; then
+            echo "Five-model scene validation reported a script, assertion, or renderer error."
+            exit 1
+          fi
+          grep -q '^FIVE_UNIQUE_BUILDING_MODELS_VALIDATED=5
+
+      - name: Validate all 77 catalogue preview models
+        shell: bash
+        run: |
+          set -euo pipefail
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/tests/test_building_catalog.gd 2>&1 | tee /tmp/building-catalog-test.log
+          if grep -E 'SCRIPT ERROR:|Assertion failed|ASSERTION FAILED|Parse Error:|Compile Error:|Failed to load script|ERROR:' /tmp/building-catalog-test.log; then
+            echo "Catalogue regression reported a script, assertion, or renderer error."
+            exit 1
+          fi
+          grep -q '^BUILDING CATALOG AND FLAT TERRAIN TESTS PASSED
+
+      - name: Render and verify all 77 unique catalogue thumbnails
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb libgl1-mesa-dri libglx-mesa0
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/building_catalog_thumbnail_audit.gd 2>&1 | tee /tmp/building-catalog-thumbnail-audit.log
+          grep -q '^BUILDING_CATALOGUE_THUMBNAIL_AUDIT=PASS$' /tmp/building-catalog-thumbnail-audit.log
+          grep -q '^BUILDING_CATALOGUE_THUMBNAILS_RENDERED=77$' /tmp/building-catalog-thumbnail-audit.log
+          test -s /tmp/tiger-city-building-catalogue-thumbnails.png
+
+      - name: Upload audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tiger-city-77-unique-building-audit
+          path: |
+            reports/building_catalog/unique_model_manifest.audit.json
+            reports/building_catalog/missing_building_models.audit.txt
+            /tmp/godot-import.log
+            /tmp/catalogue-audit.log
+            /tmp/five-model-validation.log
+            /tmp/building-catalog-test.log
+            /tmp/building-catalog-thumbnail-audit.log
+            /tmp/tiger-city-building-catalogue-thumbnails.png
+          if-no-files-found: warn
+          retention-days: 30
+ /tmp/five-model-validation.log
+
+      - name: Validate all 77 catalogue preview models
+        shell: bash
+        run: |
+          set -euo pipefail
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/tests/test_building_catalog.gd 2>&1 | tee /tmp/building-catalog-test.log
+          grep -q '^BUILDING CATALOG AND FLAT TERRAIN TESTS PASSED$' /tmp/building-catalog-test.log
+
+      - name: Render and verify all 77 unique catalogue thumbnails
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb libgl1-mesa-dri libglx-mesa0
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/building_catalog_thumbnail_audit.gd 2>&1 | tee /tmp/building-catalog-thumbnail-audit.log
+          grep -q '^BUILDING_CATALOGUE_THUMBNAIL_AUDIT=PASS$' /tmp/building-catalog-thumbnail-audit.log
+          grep -q '^BUILDING_CATALOGUE_THUMBNAILS_RENDERED=77$' /tmp/building-catalog-thumbnail-audit.log
+          test -s /tmp/tiger-city-building-catalogue-thumbnails.png
+
+      - name: Upload audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tiger-city-77-unique-building-audit
+          path: |
+            reports/building_catalog/unique_model_manifest.audit.json
+            reports/building_catalog/missing_building_models.audit.txt
+            /tmp/godot-import.log
+            /tmp/catalogue-audit.log
+            /tmp/five-model-validation.log
+            /tmp/building-catalog-test.log
+            /tmp/building-catalog-thumbnail-audit.log
+            /tmp/tiger-city-building-catalogue-thumbnails.png
+          if-no-files-found: warn
+          retention-days: 30
+ /tmp/building-catalog-test.log
+
+      - name: Render and verify all 77 unique catalogue thumbnails
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb libgl1-mesa-dri libglx-mesa0
+          LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/building_catalog_thumbnail_audit.gd 2>&1 | tee /tmp/building-catalog-thumbnail-audit.log
+          grep -q '^BUILDING_CATALOGUE_THUMBNAIL_AUDIT=PASS$' /tmp/building-catalog-thumbnail-audit.log
+          grep -q '^BUILDING_CATALOGUE_THUMBNAILS_RENDERED=77$' /tmp/building-catalog-thumbnail-audit.log
+          test -s /tmp/tiger-city-building-catalogue-thumbnails.png
+
+      - name: Upload audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tiger-city-77-unique-building-audit
+          path: |
+            reports/building_catalog/unique_model_manifest.audit.json
+            reports/building_catalog/missing_building_models.audit.txt
+            /tmp/godot-import.log
+            /tmp/catalogue-audit.log
+            /tmp/five-model-validation.log
+            /tmp/building-catalog-test.log
+            /tmp/building-catalog-thumbnail-audit.log
+            /tmp/tiger-city-building-catalogue-thumbnails.png
+          if-no-files-found: warn
+          retention-days: 30
+ /tmp/five-model-validation.log
 
       - name: Validate all 77 catalogue preview models
         shell: bash
