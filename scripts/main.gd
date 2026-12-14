@@ -166,7 +166,10 @@ const ACQUIRED_CATALOGUE_MODELS := {
 	"power": "res://assets/models/buildings_hd/gridfall/coal_plant.glb",
 	"water": "res://assets/models/buildings_hd/gridfall/water_pump.glb",
 	"sewage_plant": "res://assets/models/buildings_hd/gridfall/sewage_plant.glb",
-	"water_tower": "res://assets/catalogue_verified/models/utilities/water-tower-innerscene.glb"
+	"water_tower": "res://assets/catalogue_verified/models/utilities/water-tower-innerscene.glb",
+	"transport_logistics": "res://assets/catalogue_verified/models/industrial/warehouse-grab3d.glb",
+	"utilities_incinerator": "res://assets/catalogue_verified/models/utilities/power-plant-innerscene.glb",
+	"port_lighthouse": "res://assets/models/coastal_assets/TIGER_CITY_3D_Assets/Waterfront/Lighthouse/lighthouse.glb"
 }
 
 const CITY_ASSET_SCENES := {
