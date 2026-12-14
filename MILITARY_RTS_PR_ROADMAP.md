@@ -13,12 +13,13 @@ Deliver a complete military RTS content pipeline inside TIGER CITY 3D: distinct 
 
 ## Current baseline (do not overstate)
 
-- 8 existing military GLBs are recorded and must be preserved (1 Military Post + 7 vehicle/weapon assets).
+- 8 baseline military GLBs are preserved (1 Military Post + 7 vehicle/weapon assets).
+- 1 additional infantry GLB (BAMEN FREE [Military Soldier] RIGGED) has now been copied into the feature branch with an asset-specific CC BY 4.0 provenance/attribution record; Godot import, rig/animation, visual review and gameplay integration remain pending.
 - 34 upstream candidate names have been inventoried and mapped; their binaries are not approved for copying.
 - 0/34 candidates are independently license-cleared at the last audit.
 - Eight scene wrappers have been written against the existing GLBs; they are not yet proven to load in Godot 4.4.1.
 - The live fal free-use check returned `status=unavailable`, `free_use=limited`, `free_models=[]`; no free generation was confirmed. No generation job was submitted and no credits were spent.
-- No new candidate GLB, unique rendered thumbnail, turntable preview, Godot validation result or Android test is claimed by this roadmap.
+- One new infantry GLB is present on the feature branch; no unique rendered thumbnail or turntable preview has yet been generated. Godot 4.4.1 validation has been triggered for the branch but has not yet produced a pass result. No Android test is claimed.
 
 ## Delivery phases and exit gates
 
@@ -41,12 +42,14 @@ For each candidate independently:
 4. Save a provenance record with source URL, creator, license, attribution text, restrictions, retrieval date, file SHA-256 and byte size.
 5. Acquire only assets that pass all checks. Prefer CC0 or CC BY 4.0 with clear source evidence, or independently authored assets.
 
+- [x] Acquire one infantry base model from BAMEN's Sketchfab asset under CC BY 4.0; preserve the creator attribution and pinned source revision in `assets/models/military/infantry/BAMEN_LICENSE.md`.
+- [ ] Complete independent source-page review and hash/metadata inspection for the BAMEN GLB.
 - [ ] Review the first source-located queue: `type_055`, `type_ah64e`, `type_j20`, `type_m60a3`.
 - [ ] Correct identity mismatches (the Apache credit identifies AH-64D, not AH-64E) before acceptance.
 - [ ] Find legal replacements for excluded/blocked candidates; do not copy their binaries.
 - [ ] Add an explicit provenance JSON record for every accepted asset.
 
-**Exit:** each accepted binary has complete evidence and hash; blocked assets have a documented lawful replacement plan. No model enters the game merely because its filename appears in an upstream repository.
+**Exit:** each accepted binary has complete evidence and hash; blocked assets have a documented lawful replacement plan. No model enters the game merely because its filename appears in an upstream repository. The BAMEN source is acquired with its CC BY 4.0 record; its engine/visual gates are still open.
 
 ### P2 — Complete missing-model coverage
 Acquire/create unique models for the gaps in the mapping:
@@ -220,3 +223,12 @@ All entries below are **missing unique model deliverables** in the current regis
 ## 8. Live acquisition status report
 
 The detailed dated status matrix is maintained in [`MILITARY_ASSET_ACQUISITION_STATUS_2026-12-15.md`](MILITARY_ASSET_ACQUISITION_STATUS_2026-12-15.md). It separates the eight repository-present GLBs from 34 external unapproved candidates, records one newly located BAMEN CC BY 4.0 infantry source lead (not yet independently cleared or acquired), and enumerates 41 distinct generic RTS model/building deliverables still missing. Do not count a source lead as an acquired model. Current accepted new candidate binaries remain 0; no paid generation has been authorized.
+
+
+## 9. First concrete acquisition delivered
+
+- Added `assets/models/military/infantry/bamen_military_soldier.glb` (797,616 bytes) from the pinned upstream revision recorded in `assets/models/military/infantry/BAMEN_LICENSE.md`.
+- Added the attribution/license record and a dedicated PackedScene wrapper at `scenes/military/infantry/bamen_military_soldier.tscn`.
+- Added registry entry `bamen_rifle_infantry` with `license_status=cc_by_4_0_attribution_required`; import and visual review remain pending.
+- The copied binary's Git blob SHA-1 matches the pinned source blob SHA-1 (`da4e28cb97b77abaa3a683bd7224106c634ae0b9`), and GitHub read-back confirms the GLB magic bytes (`glTF`).
+- This is one base infantry visual, not five unique infantry roles. No thumbnail or gameplay behavior is claimed.
