@@ -102,7 +102,7 @@ func _capture_catalogue_thumbnails() -> void:
 		await RenderingServer.frame_post_draw
 
 	if images.size() != 77:
-		_fail("Expected 76 captured images, got %d" % images.size())
+		_fail("Expected 77 captured images, got %d" % images.size())
 		return
 	if not duplicate_pairs.is_empty():
 		_fail("Pixel-identical rendered thumbnails: " + "; ".join(PackedStringArray(duplicate_pairs)))
