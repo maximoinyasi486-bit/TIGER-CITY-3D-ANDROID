@@ -117,9 +117,9 @@ jobs:
             echo "Godot headless import failed or exceeded its 160-minute safety limit (status=$status)."
             exit "$status"
           fi
-          # Import must use the real Compatibility renderer under Xvfb, not the
-          # headless Dummy renderer. Treat unresolved texture/material errors as
-          # import failures instead of allowing a broken asset cache downstream.
+          # This is a non-visual import pass and must remain headless. The
+          # subsequent resource, screenshot and gameplay checks explicitly use
+          # Xvfb + OpenGL Compatibility to exercise the real renderer.
           if grep -E "^ERROR:|Resource file not found:|Can't open file from path|WARNING: FBX: Image index" "$log_file"; then
             echo "Godot import emitted renderer or unresolved external-resource errors."
             exit 1
