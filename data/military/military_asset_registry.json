@@ -192,10 +192,10 @@
       "type_ztq15",
       "type_hq16",
       "type_yj62",
-      "type_m60a3",
       "type_cm11",
       "type_himars"
-    ]
+    ],
+    "notes": "Canonical mutually exclusive status: the four source-located candidates are not duplicated in blocked_or_hold. type_m60a3 is a first-review/source-located candidate only; its CC Attribution claim and redistribution rights remain unverified."
   },
   "missing_scene_categories": [
     "infantry",
