@@ -84,6 +84,47 @@ jobs:
             git reset
           fi
 
+      - name: Import project and validate scripts and GLB assets
+        id: godot-import
+        # Always run Godot's editor import scan. The resumable checkpoint can
+        # report unchanged source fingerprints even when cached .godot/imported
+        # sidecars are absent or stale; source hashes alone are not import proof.
+        timeout-minutes: 165
+        run: |
+          set -euo pipefail
+          godot --version
+          # Asset import is a data-processing task: run the editor headlessly so
+          # it does not depend on X11/Vulkan surface initialization. Visual QA
+          # below still uses Xvfb and the real compatibility renderer.
+          log_file="${RUNNER_TEMP}/godot-import.log"
+          import_started="$(date +%s)"
+          if timeout --signal=TERM --kill-after=30s 9600s godot --headless --audio-driver Dummy --editor --path . --import 2>&1 | tee "$log_file"; then
+            :
+          else
+            status=$?
+            echo "Godot headless import failed or exceeded its 160-minute safety limit (status=$status)."
+            exit "$status"
+          fi
+          # Fail early if the import pass did not create Godot sidecar metadata
+          # for the runtime-critical source assets.
+          for file in \
+            assets/textures/terrain/grass_albedo.jpg \
+            assets/textures/terrain/grass_normal.jpg \
+            assets/textures/terrain/dirt_albedo.jpg \
+            assets/textures/terrain/dirt_normal.jpg \
+            assets/textures/terrain/asphalt_normal.jpg \
+            assets/models/transit_real/train_coach.glb \
+            assets/models/transit_real/train_locomotive.glb \
+            assets/models/military/vehicles/type_plz05.glb \
+            assets/models/military/vehicles/type_phl03.glb \
+            assets/models/military/vehicles/type_pac3.glb \
+            assets/models/military/vehicles/type_m777.glb \
+            assets/models/military/vehicles/type_m109a6.glb; do
+            [ -f "$file" ] || continue
+            test -s "$file.import" || { echo "Missing Godot import metadata: $file.import"; exit 1; }
+          done
+          echo "seconds=$(( $(date +%s) - import_started ))" >> "$GITHUB_OUTPUT"
+
       - name: Restore incremental Godot import cache
         id: import-cache
         uses: actions/cache@v4
@@ -196,47 +237,6 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y xvfb
-
-      - name: Import project and validate scripts and GLB assets
-        id: godot-import
-        # Always run Godot's editor import scan. The resumable checkpoint can
-        # report unchanged source fingerprints even when cached .godot/imported
-        # sidecars are absent or stale; source hashes alone are not import proof.
-        timeout-minutes: 165
-        run: |
-          set -euo pipefail
-          godot --version
-          # Asset import is a data-processing task: run the editor headlessly so
-          # it does not depend on X11/Vulkan surface initialization. Visual QA
-          # below still uses Xvfb and the real compatibility renderer.
-          log_file="${RUNNER_TEMP}/godot-import.log"
-          import_started="$(date +%s)"
-          if timeout --signal=TERM --kill-after=30s 9600s godot --headless --audio-driver Dummy --editor --path . --import 2>&1 | tee "$log_file"; then
-            :
-          else
-            status=$?
-            echo "Godot headless import failed or exceeded its 160-minute safety limit (status=$status)."
-            exit "$status"
-          fi
-          # Fail early if the import pass did not create Godot sidecar metadata
-          # for the runtime-critical source assets.
-          for file in \
-            assets/textures/terrain/grass_albedo.jpg \
-            assets/textures/terrain/grass_normal.jpg \
-            assets/textures/terrain/dirt_albedo.jpg \
-            assets/textures/terrain/dirt_normal.jpg \
-            assets/textures/terrain/asphalt_normal.jpg \
-            assets/models/transit_real/train_coach.glb \
-            assets/models/transit_real/train_locomotive.glb \
-            assets/models/military/vehicles/type_plz05.glb \
-            assets/models/military/vehicles/type_phl03.glb \
-            assets/models/military/vehicles/type_pac3.glb \
-            assets/models/military/vehicles/type_m777.glb \
-            assets/models/military/vehicles/type_m109a6.glb; do
-            [ -f "$file" ] || continue
-            test -s "$file.import" || { echo "Missing Godot import metadata: $file.import"; exit 1; }
-          done
-          echo "seconds=$(( $(date +%s) - import_started ))" >> "$GITHUB_OUTPUT"
 
       - name: Validate imported resources with resumable checkpoint
         id: resource-validation
