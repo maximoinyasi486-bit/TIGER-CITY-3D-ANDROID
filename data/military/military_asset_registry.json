@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "status": "pre_validation_scene_wrappers_created",
+  "status": "one_new_license_documented_infantry_glb_acquired_import_pending",
   "engine_target": "Godot 4.4.1",
   "main_branch_modified": false,
   "assets": [
@@ -115,6 +115,21 @@
       "import_status": "pending_godot_4_4_1",
       "visual_review_status": "pending",
       "gameplay_binding": "self_propelled_artillery"
+    },
+    {
+      "asset_id": "bamen_rifle_infantry",
+      "domain": "infantry",
+      "role": "rifle_infantry_base_visual",
+      "model_path": "res://assets/models/military/infantry/bamen_military_soldier.glb",
+      "scene_path": "res://scenes/military/infantry/bamen_military_soldier.tscn",
+      "thumbnail_path": null,
+      "preview_scene_path": "res://scenes/military/infantry/bamen_military_soldier.tscn",
+      "provenance_path": "res://assets/models/military/infantry/BAMEN_LICENSE.md",
+      "source_status": "source_and_asset_specific_license_record_verified_at_pinned_upstream_revision",
+      "license_status": "cc_by_4_0_attribution_required",
+      "import_status": "pending_godot_4_4_1",
+      "visual_review_status": "pending",
+      "gameplay_binding": "rts_rifle_infantry_visual_only_no_animation_or_gameplay_validation"
     }
   ],
   "rules": [
@@ -122,7 +137,8 @@
     "Do not replace the seven existing vehicle GLBs.",
     "Do not mark a scene wrapper as an imported or visually validated model.",
     "A null thumbnail means no actual rendered thumbnail has been generated.",
-    "New candidate models remain blocked until their exact source and redistribution license are approved."
+    "New candidate models remain blocked until their exact source and redistribution license are approved.",
+    "BAMEN soldier is a single base rifle-infantry visual; it does not satisfy anti-tank, recon, engineer or medic model gaps."
   ],
   "pending_candidates": {
     "source_located_not_license_cleared": [
