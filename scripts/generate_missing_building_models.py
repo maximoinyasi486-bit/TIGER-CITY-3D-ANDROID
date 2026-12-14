@@ -348,7 +348,7 @@ def render_preview(kind):
     center = (lo + hi) * 0.5
     span = max(hi.x-lo.x, hi.y-lo.y, hi.z-lo.z, 1.0)
     scene = bpy.context.scene
-    scene.render.engine = "BLENDER_EEVEE_NEXT"
+    scene.render.engine = "BLENDER_EEVEE"
     scene.render.resolution_x = 640
     scene.render.resolution_y = 480
     scene.render.resolution_percentage = 100
