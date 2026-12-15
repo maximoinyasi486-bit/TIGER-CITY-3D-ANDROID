@@ -61,3 +61,10 @@ These are candidates for explicit assignment review, not automatically unused as
 ## Status
 
 All findings in this document are static trace findings. Model semantic identity, import success, preview rendering, placement visuals, and gameplay behaviour remain `NOT_VERIFIED` pending Godot 4.4.1 tests and screenshots.
+
+
+## Static divergence correction — registry now shared
+
+The eight preview/placement mismatches documented above have been addressed at the code-path level by the canonical registry. Both catalogue preview and world placement now call the same registry-backed progression builder. For hospital, school, police, fire_station, sewage_plant, water_tower, wind_turbine, and park_fountain, the active assignment deliberately uses the existing placement scene wrapper in both paths. The five civic GLB models remain candidates only; they were not substituted because their footprint/scale effects have not yet been verified. The scene-backed placement keeps its previous 0.34 scale and node name and does not receive the preview-only identity marker.
+
+This is a static implementation correction, not a runtime PASS. Godot 4.4.1 import, scene instantiation, thumbnail rendering, actual placement screenshots, save/reload, and Android export remain to be verified. See [REGISTRY_IMPLEMENTATION.md](REGISTRY_IMPLEMENTATION.md).
