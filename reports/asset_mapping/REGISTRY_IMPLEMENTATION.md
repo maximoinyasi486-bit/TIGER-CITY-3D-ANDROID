@@ -180,7 +180,7 @@ Latest application/test code commit under test: `01ea4f6df39ac7da7231d3da500fa50
 An earlier Android export on `0482e7c7b21fe7ecbb49ba98589d04fe829ffc0c` passed every step (Godot import, GDScript validation, APK export and upload), run [49524261702](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49524261702). The water-motion regression also passed on that earlier head, run [49524261636](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49524261636). Both runs predate the fail-closed changes and do not verify the current head.
 
 
-An earlier Godot gameplay run on commit `8bb0f4d0f3f81e97f7c210ff07a9bf0bd687dd82` has completed import, resource validation, the catalogue/progression regression, and the all-catalogue thumbnail render successfully. At the latest check it was still running later dashboard/gameplay/visual-audit steps. This is useful prior evidence, but it predates the latest exact-child-source assertion and thumbnail-marker isolation tests; those remain pending on the current code commit.
+An earlier Godot gameplay run on commit `8bb0f4d0f3f81e97f7c210ff07a9bf0bd687dd82` passed import, resource validation, catalogue/progression tests and the 76-item thumbnail render, then was cancelled during later dashboard/visual-audit steps. It predates the latest three-route, duplicate-path, supported-builder and explicit-branch assertions; no final gameplay/screenshot PASS is claimed from that run.
 
 Do not infer a Godot gameplay or latest-head Android PASS from the earlier successful run.
 
