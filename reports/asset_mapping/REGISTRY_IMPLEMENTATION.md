@@ -31,8 +31,7 @@ Seven GLB candidates are deliberately not active assignments: `clinic` and `wate
 The following kinds now resolve through the same registry-backed progression builder in catalogue preview and placement:
 
 - Legacy zone kinds: `residential`, `commercial`, `industrial`, and `skyscraper`.
-- Explicit GLB civic kinds: `hospital`, `school`, `police`, `fire_station`, and `sewage_plant`.
-- Scene-backed kinds: `water_tower`, `wind_turbine`, and `park_fountain`.
+- Scene-backed civic/service kinds: `hospital`, `school`, `police`, `fire_station`, `sewage_plant`, `water_tower`, `wind_turbine`, and `park_fountain`. Five corresponding GLBs remain candidates for later semantic and footprint review.
 - Service, park, station, harbor, maritime, industrial variants, and all remaining progression catalogue kinds.
 
 The legacy residential/commercial/industrial upgrade height arrays are retained and passed into the shared builder. Scene-backed placement does not receive the catalogue-only identity marker, preserving the existing placed scene visuals and node names. Non-catalogue items such as `school_campus`, `container_crane`, `excavator`, `bus_stop`, and `power_transformer` keep their existing dedicated scene route.
@@ -54,7 +53,7 @@ The existing Godot 4.4.1 workflow already runs this catalogue test and the 76-it
 ## Safety and remaining gates
 
 - No change was made to `main`; PR #69 remains Draft.
-- Registry paths are source assignments, not semantic identity proof. The 36 GLB mappings still require geometry inspection and visual confirmation.
-- The three scene wrappers and 37 non-GLB builder assignments are explicit compatibility decisions, not evidence that they meet the final authored-model quality requirement.
+- Registry paths are source assignments, not semantic identity proof. The 31 active GLB mappings still require geometry inspection and visual confirmation.
+- The eight scene wrappers and 37 non-GLB builder assignments are explicit compatibility decisions, not evidence that they meet the final authored-model quality requirement.
 - After Godot 4.4.1 tests pass, capture preview and placed-object screenshots, inspect representative and edge-case models, and run save/reload and gameplay regression checks.
 - Do not promote any registry status from `NOT_VERIFIED` until the corresponding evidence is attached.
