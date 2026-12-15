@@ -110,6 +110,18 @@ func _test_assignment_registry_and_placement_consistency() -> void:
 		placed.free()
 	assert(seen.size() == BuildingCatalog.CATALOG.size(),
 		"Every catalogue entry must have exactly one canonical registry assignment")
+	assert(AssetAssignmentRegistry.catalogue_kinds().size() == BuildingCatalog.CATALOG.size(),
+		"Registry must not contain missing or orphan catalogue keys")
+	var main_source := FileAccess.get_file_as_string("res://scripts/main.gd")
+	var placement_start := main_source.find("func _add_city_item(")
+	var placement_end := main_source.find("\nfunc ", placement_start + 10)
+	assert(placement_start >= 0 and placement_end > placement_start,
+		"Could not inspect the world-placement dispatch function")
+	var placement_source := main_source.substr(placement_start, placement_end - placement_start)
+	assert(placement_source.contains("_build_catalogue_placement_building(root, kind, item_level)"),
+		"World placement must route catalogue entries through the canonical assignment dispatcher")
+	assert(not placement_source.contains("_build_progression_building(root, kind)"),
+		"World placement must not bypass the canonical assignment dispatcher")
 	world.free()
 
 func _test_category_coverage() -> void:
