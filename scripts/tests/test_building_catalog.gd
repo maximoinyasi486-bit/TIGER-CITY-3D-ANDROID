@@ -1,5 +1,6 @@
 extends SceneTree
 const BuildingCatalog = preload("res://scripts/building_catalog.gd")
+const AssetAssignmentRegistry = preload("res://scripts/asset_assignment_registry.gd")
 const ShipCatalog = preload("res://scripts/ship_catalog.gd")
 const MainScene = preload("res://scripts/main.gd")
 
@@ -8,6 +9,7 @@ func _initialize() -> void:
 	_test_progression_unlocks()
 	_test_building_profiles()
 	_test_all_catalogue_thumbnail_models()
+	_test_assignment_registry_and_placement_consistency()
 	_test_category_coverage()
 	_test_maritime_catalogues()
 	_test_maritime_building_geometry()
@@ -66,6 +68,49 @@ func _test_all_catalogue_thumbnail_models() -> void:
 		"Every building must have a unique catalogue preview")
 	world.free()
 
+
+
+func _test_assignment_registry_and_placement_consistency() -> void:
+	var world := MainScene.new()
+	var seen := {}
+	for entry in BuildingCatalog.CATALOG:
+		var kind := str(entry.get("kind", ""))
+		var assignment := AssetAssignmentRegistry.get_assignment(kind)
+		assert(not assignment.is_empty(), "Catalogue kind missing from canonical assignment registry: " + kind)
+		assert(not seen.has(kind), "Duplicate registry key: " + kind)
+		seen[kind] = true
+		assert(str(assignment.get("verification_status", "")) == "NOT_VERIFIED",
+			"Registry must not claim semantic/runtime verification without evidence: " + kind)
+		var source_type := str(assignment.get("source_type", ""))
+		var source_path := str(assignment.get("source_path", ""))
+		assert(source_type in ["glb", "scene", "procedural"],
+			"Unsupported assignment source type for " + kind + ": " + source_type)
+		if source_type in ["glb", "scene"]:
+			assert(not source_path.is_empty(), "Assigned model/scene path is empty: " + kind)
+			assert(ResourceLoader.exists(source_path), "Assigned model/scene resource is missing: " + source_path)
+		else:
+			assert(not str(assignment.get("reason", "")).is_empty(),
+				"Procedural assignment must state why it remains a fallback: " + kind)
+		var preview := Node3D.new()
+		world._build_progression_building(preview, kind, 1)
+		var placed := Node3D.new()
+		assert(world._build_catalogue_placement_building(placed, kind, 1),
+			"Placement dispatcher rejected catalogue kind: " + kind)
+		assert(preview.get_meta("asset_assignment_kind", "") == placed.get_meta("asset_assignment_kind", ""),
+			"Preview and placement resolved different assignment keys: " + kind)
+		assert(preview.get_meta("asset_assignment_type", "") == placed.get_meta("asset_assignment_type", ""),
+			"Preview and placement resolved different source types: " + kind)
+		assert(preview.get_meta("asset_assignment_source", "") == placed.get_meta("asset_assignment_source", ""),
+			"Preview and placement resolved different source paths: " + kind)
+		assert(preview.get_meta("asset_assignment_builder", "") == placed.get_meta("asset_assignment_builder", ""),
+			"Preview and placement resolved different builder strategies: " + kind)
+		assert(_count_mesh_instances(preview) > 0, "Preview did not create renderable geometry: " + kind)
+		assert(_count_mesh_instances(placed) > 0, "Placement builder did not create renderable geometry: " + kind)
+		preview.free()
+		placed.free()
+	assert(seen.size() == BuildingCatalog.CATALOG.size(),
+		"Every catalogue entry must have exactly one canonical registry assignment")
+	world.free()
 
 func _test_category_coverage() -> void:
 	var minimums := {
