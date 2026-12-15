@@ -1622,11 +1622,11 @@ func _add_catalog_tool(parent: Control, entry: Dictionary) -> void:
 	button.add_theme_font_size_override("font_size", 9)
 	var locked := not creative_mode and player_level < level
 	button.disabled = locked or not preview_ok
-	if not preview_ok:
-		button.tooltip_text = display_name + " • Assigned 3D model failed to load; building is disabled."
-	elif locked:
+	if locked:
 		button.modulate = Color(0.58, 0.58, 0.58, 0.9)
 	button.tooltip_text = display_name + " • " + category + " • Unlock level " + str(level) + " • " + str(entry.get("cost", 0)) + " coins"
+	if not preview_ok:
+		button.tooltip_text += " • Assigned 3D model failed to load; building is disabled."
 	var category_icon_asset := "building-community"
 	if category == "Transport" or category == "Maritime":
 		category_icon_asset = "train"
