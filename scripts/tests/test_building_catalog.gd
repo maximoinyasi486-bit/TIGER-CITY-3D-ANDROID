@@ -43,6 +43,7 @@ func _test_acquired_catalogue_models() -> void:
 		var preview := Node3D.new()
 		world._build_progression_building(preview, kind)
 		assert(_count_mesh_instances(preview) > 0, "Acquired catalogue model has no visible mesh: " + kind)
+		_assert_no_null_surface_materials(preview, kind)
 		assert(preview.find_child("CatalogueIdentity_" + kind, true, false) == null,
 			"Acquired model must not use a synthetic thumbnail identity marker: " + kind)
 		preview.free()
@@ -88,6 +89,7 @@ func _test_all_catalogue_thumbnail_models() -> void:
 				"Catalogue preview lost building identity: " + kind)
 		assert(_count_mesh_instances(preview) > 0,
 			"Catalogue entry has no renderable 3D preview: " + kind)
+		_assert_no_null_surface_materials(preview, kind)
 		preview.free()
 	assert(seen.size() == BuildingCatalog.CATALOG.size(),
 		"Every building must have a unique catalogue preview")
@@ -149,6 +151,17 @@ func _test_maritime_building_geometry() -> void:
 		assert(_count_mesh_instances(facility) >= 24, "Port facility needs detailed geometry: " + kind)
 		facility.free()
 	world.free()
+
+
+func _assert_no_null_surface_materials(node: Node, context: String) -> void:
+	if node is MeshInstance3D:
+		var mesh_instance := node as MeshInstance3D
+		if mesh_instance.mesh != null:
+			for surface_index in range(mesh_instance.mesh.get_surface_count()):
+				assert(mesh_instance.get_active_material(surface_index) != null,
+					"Null surface material remains in catalogue preview %s (surface %d)" % [context, surface_index])
+	for child in node.get_children():
+		_assert_no_null_surface_materials(child, context)
 
 
 func _count_mesh_instances(node: Node) -> int:

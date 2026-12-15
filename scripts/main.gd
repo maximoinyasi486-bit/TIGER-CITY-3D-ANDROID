@@ -4375,6 +4375,19 @@ func _enhance_model_materials(node: Node) -> void:
 		if mesh_instance.mesh != null:
 			for surface_index in mesh_instance.mesh.get_surface_count():
 				var source_material := mesh_instance.get_active_material(surface_index)
+				# Some imported GLB surfaces legitimately omit a material. Leaving
+				# them null reaches the GLES3 renderer's material dependency callbacks
+				# and floods CI with "Parameter material is null" errors. Assign a
+				# neutral PBR fallback at import-preview time; authored materials remain
+				# untouched and are still tuned below.
+				if source_material == null:
+					var fallback := StandardMaterial3D.new()
+					fallback.albedo_color = Color(0.62, 0.64, 0.66, 1.0)
+					fallback.metallic = 0.0
+					fallback.roughness = 0.82
+					fallback.uv1_triplanar = true
+					mesh_instance.set_surface_override_material(surface_index, fallback)
+					continue
 				if source_material is StandardMaterial3D:
 					var tuned := (source_material as StandardMaterial3D).duplicate() as StandardMaterial3D
 					tuned.roughness = clampf(tuned.roughness, 0.28, 0.94)
