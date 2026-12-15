@@ -46,7 +46,7 @@ The following kinds now resolve through the same registry-backed progression bui
 
 The legacy residential/commercial/industrial upgrade height arrays are retained and passed into the shared builder. The synthetic catalogue identity marker remains a thumbnail-only aid and is never added to live city placements; scene-backed previews also omit it, preserving the existing scene silhouette. Scene placement retains the existing 0.34 scale and node names. Non-catalogue items such as `school_campus`, `container_crane`, `excavator`, `bus_stop`, and `power_transformer` keep their existing dedicated scene route.
 
-Per-kind assignments for all 76 catalogue entries are listed in [CATALOGUE_ASSIGNMENT_MATRIX.md](CATALOGUE_ASSIGNMENT_MATRIX.md). The matrix is checked against `BuildingCatalog.CATALOG`; every row remains `NOT_VERIFIED` for semantic/runtime acceptance.
+Per-kind assignments for all 76 catalogue entries are listed in [CATALOGUE_ASSIGNMENT_MATRIX.md](CATALOGUE_ASSIGNMENT_MATRIX.md). The matrix is checked against `BuildingCatalog.CATALOG` and cross-links active/candidate model paths to stable path-based asset IDs in the 152-model baseline; every row remains `NOT_VERIFIED` for semantic/runtime acceptance.
 
 ## Root-cause impact review
 
