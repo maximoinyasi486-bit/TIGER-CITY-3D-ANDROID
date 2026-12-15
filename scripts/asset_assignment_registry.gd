@@ -262,11 +262,12 @@ const ASSIGNMENTS := {
     "reason": "No approved source-model assignment yet; explicit procedural fallback retained to avoid guessing."
   },
   "school": {
-    "source_type": "glb",
-    "builder": "glb",
-    "source_path": "res://assets/models/real_city/civic/school.glb",
+    "source_type": "scene",
+    "builder": "scene",
+    "source_path": "res://assets/scenes/school.tscn",
     "verification_status": "NOT_VERIFIED",
-    "reason": "Existing catalogue GLB candidate; semantic identity and runtime manifestation still require validation."
+    "reason": "Preserve the current placed scene visual until the candidate GLB is semantically inspected and approved.",
+    "candidate_model_path": "res://assets/models/real_city/civic/school.glb"
   },
   "education_secondary": {
     "source_type": "glb",
@@ -360,11 +361,12 @@ const ASSIGNMENTS := {
     "reason": "No approved source-model assignment yet; explicit procedural fallback retained to avoid guessing."
   },
   "hospital": {
-    "source_type": "glb",
-    "builder": "glb",
-    "source_path": "res://assets/models/real_city/civic/hospital.glb",
+    "source_type": "scene",
+    "builder": "scene",
+    "source_path": "res://assets/scenes/hospital.tscn",
     "verification_status": "NOT_VERIFIED",
-    "reason": "Existing catalogue GLB candidate; semantic identity and runtime manifestation still require validation."
+    "reason": "Preserve the current placed scene visual until the candidate GLB is semantically inspected and approved.",
+    "candidate_model_path": "res://assets/models/real_city/civic/hospital.glb"
   },
   "clinic": {
     "source_type": "procedural",
@@ -375,18 +377,20 @@ const ASSIGNMENTS := {
     "candidate_model_path": "res://assets/models/real_city/civic/hospital.glb"
   },
   "police": {
-    "source_type": "glb",
-    "builder": "glb",
-    "source_path": "res://assets/models/real_city/civic/police_station.glb",
+    "source_type": "scene",
+    "builder": "scene",
+    "source_path": "res://assets/scenes/police.tscn",
     "verification_status": "NOT_VERIFIED",
-    "reason": "Existing catalogue GLB candidate; semantic identity and runtime manifestation still require validation."
+    "reason": "Preserve the current placed scene visual until the candidate GLB is semantically inspected and approved.",
+    "candidate_model_path": "res://assets/models/real_city/civic/police_station.glb"
   },
   "fire_station": {
-    "source_type": "glb",
-    "builder": "glb",
-    "source_path": "res://assets/models/real_city/civic/fire_station.glb",
+    "source_type": "scene",
+    "builder": "scene",
+    "source_path": "res://assets/scenes/fire_station.tscn",
     "verification_status": "NOT_VERIFIED",
-    "reason": "Existing catalogue GLB candidate; semantic identity and runtime manifestation still require validation."
+    "reason": "Preserve the current placed scene visual until the candidate GLB is semantically inspected and approved.",
+    "candidate_model_path": "res://assets/models/real_city/civic/fire_station.glb"
   },
   "public_ambulance": {
     "source_type": "legacy_builder",
@@ -453,11 +457,12 @@ const ASSIGNMENTS := {
     "reason": "Existing placement scene wrapper; procedural geometry until semantic GLB assignment is verified."
   },
   "sewage_plant": {
-    "source_type": "glb",
-    "builder": "glb",
-    "source_path": "res://assets/models/real_city/civic/sewage_plant.glb",
+    "source_type": "scene",
+    "builder": "scene",
+    "source_path": "res://assets/scenes/sewage_plant.tscn",
     "verification_status": "NOT_VERIFIED",
-    "reason": "Existing catalogue GLB candidate; semantic identity and runtime manifestation still require validation."
+    "reason": "Preserve the current placed scene visual until the candidate GLB is semantically inspected and approved.",
+    "candidate_model_path": "res://assets/models/real_city/civic/sewage_plant.glb"
   },
   "waste": {
     "source_type": "procedural",
