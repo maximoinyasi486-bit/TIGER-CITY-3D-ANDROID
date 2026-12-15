@@ -48,6 +48,10 @@ func _capture_catalogue_thumbnails() -> void:
 				return
 			viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
 		await process_frame
+		# process_frame fires before the renderer finishes this frame. Wait for
+		# the post-draw signal before reading SubViewport textures, otherwise
+		# a batch can contain stale/blank frames even when the model is valid.
+		await RenderingServer.frame_post_draw
 		for index in range(start, finish):
 			var card := cards[index]
 			var viewport := (card.get_node("BuildingThumbnail/BuildingThumbnailViewport") as SubViewport)
