@@ -542,7 +542,7 @@ const ASSIGNMENTS := {
 static func get_assignment(kind: String) -> Dictionary:
 	if not ASSIGNMENTS.has(kind):
 		return {}
-	return (ASSIGNMENTS[kind] as Dictionary).duplicate(true)
+	return ASSIGNMENTS[kind].duplicate(true)
 
 static func has_assignment(kind: String) -> bool:
 	return ASSIGNMENTS.has(kind)
