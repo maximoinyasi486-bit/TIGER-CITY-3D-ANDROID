@@ -2743,6 +2743,13 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 			else:
 				root.queue_free()
 				return
+	# A failed canonical catalogue builder must not leave an invisible, occupied,
+	# or saved city item behind. Assignment metadata is set only after a complete
+	# renderable visual has been constructed successfully.
+	if BuildingCatalog.is_building(kind) and str(root.get_meta("asset_assignment_kind", "")) != kind:
+		push_error("City placement aborted because catalogue assignment failed: " + kind)
+		root.queue_free()
+		return
 	occupied[_cell_key(point)] = true
 	if kind in ["road", "road_2lane", "road_4lane", "dirt_road", "bridge", "roundabout"]:
 		var road_key := _cell_key(point)
