@@ -171,11 +171,11 @@ An independent static parse of the current `_add_city_item()` match dispatch fou
 The Godot 4.4.1 gameplay workflow includes this catalogue test and the 76-item thumbnail rendering audit. The CI scheduling collision was corrected by giving gameplay validation and Android export separate concurrency groups.
 
 Latest application/test code commit under test: `ef40d256202e96a9114043ab40aeb73d4dd13886`. It adds failure-image and scene/bounds diagnostics to the catalogue thumbnail audit; the production placement code and 76-kind dispatch test are unchanged from `c0b2f9760d2d4fafb10b3af70b858e61491d2771`. Current PR head adds report documentation only.
-- Repository-wide 152-model inventory: **QUEUED**, PR run [49530333696](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49530333696); push run [49530636673](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49530636673) is queued.
-- General CI: **QUEUED**, PR run [49530644151](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49530644151) is queued for water regression; general CI is not yet listed for the latest head.
-- Godot gameplay validation, including three-route identity, off-tree scene-wrapper generation, all 76 catalogue assignments, fail-closed behavior, actual `_add_city_item()` dispatch and missing-assignment rejection and fail-closed dispatch: **QUEUED**, PR run [49530333647](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49530333647).
-- Android export: **QUEUED**, PR run [49530644093](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49530644093).
+- Repository-wide 152-model inventory: **QUEUED**, push run [49530636673](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49530636673).
+- Godot gameplay validation, including three-route identity, off-tree scene-wrapper generation, all 76 catalogue assignments, fail-closed behavior, actual `_add_city_item()` dispatch and missing-assignment rejection: **QUEUED**, push run [49530636587](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49530636587).
+- Android export: **QUEUED**, push run [49530636646](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49530636646) and PR run [49530644093](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49530644093).
 - Water-motion regression: **QUEUED**, PR run [49530644151](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49530644151).
+- A separate general-CI run has not yet been listed for this exact code head.
 
 Earlier Android export and water-motion PASS results on commit `0482e7c7b21fe7ecbb49ba98589d04fe829ffc0c` predate the fail-closed and full-dispatch tests; they do not verify the current code.
 
