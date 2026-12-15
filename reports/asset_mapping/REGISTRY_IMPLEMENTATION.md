@@ -105,12 +105,12 @@ All eight GLBs have valid GLB v2 headers and parseable JSON chunks in this inspe
 
 The Godot 4.4.1 gameplay workflow includes this catalogue test and the 76-item thumbnail rendering audit. The CI scheduling collision was corrected by giving gameplay validation and Android export separate concurrency groups.
 
-Latest code commit under test: `e9433a841a9a9a63eae052ad11f4a5b083fd2686` (current PR head adds documentation only).
-- Repository-wide 152-model inventory: **QUEUED**, run [49525165075](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49525165075).
-- General CI: **QUEUED**, run [49525165011](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49525165011).
-- Godot gameplay validation, including the three-route model identity regression: **PENDING**, run [49525155088](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49525155088).
-- Android export: **PENDING**, run [49525155100](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49525155100). An earlier Android export on `7173a710c078fa0c5d11f0fff1f3972492c560dce` passed all export steps, but predates the latest fail-closed and selected-preview tests; its debug artifact ZIP was 1,009,384,716 bytes.
-- Water-motion regression: **QUEUED**, run [49525165014](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49525165014).
+Latest code commit under test: `98497babfc0d6140f2da732433aed9d22b910d8e` (current PR head adds documentation only).
+- Repository-wide 152-model inventory: **QUEUED**, push run [49526176579](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49526176579).
+- General CI: **QUEUED**, PR run [49526153743](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49526153743).
+- Godot gameplay validation, including the three-route model identity and duplicate-assignment tests: **PENDING**, push run [49526176427](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49526176427).
+- Android export: **PENDING**, push run [49526176303](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49526176303). An earlier Android export on `7173a710c078fa0c5d11f0fff1f3972492c560dce` passed all export steps, but predates the latest fail-closed, selected-preview and duplicate-path tests; its debug artifact ZIP was 1,009,384,716 bytes.
+- Water-motion regression: **QUEUED**, PR run [49526153899](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49526153899). The same regression passed on earlier code commit `0482e7c7b21fe7ecbb49ba98589d04fe829ffc0c`, run [49524261636](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49524261636).
 
 
 
