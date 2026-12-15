@@ -105,7 +105,7 @@ const ASSIGNMENTS := {
     "builder": "glb",
     "source_path": "res://assets/models/real_city/commercial/office_ribbon.glb",
     "verification_status": "NOT_VERIFIED",
-    "reason": "Existing catalogue GLB candidate; semantic identity and runtime manifestation still require validation."
+    "reason": "Existing GLB has internal office_ribbon_body/foliage naming; not evidence of a mall-specific function. Retained provisionally pending visual/semantic replacement review."
   },
   "commercial_finance": {
     "source_type": "glb",
@@ -119,7 +119,7 @@ const ASSIGNMENTS := {
     "builder": "glb",
     "source_path": "res://assets/models/real_city/commercial/office_stone.glb",
     "verification_status": "NOT_VERIFIED",
-    "reason": "Existing catalogue GLB candidate; semantic identity and runtime manifestation still require validation."
+    "reason": "Existing GLB has internal office_stone_body/foliage naming; not evidence of a hotel-specific function. Retained provisionally pending visual/semantic replacement review."
   },
   "skyscraper": {
     "source_type": "glb",
@@ -133,14 +133,14 @@ const ASSIGNMENTS := {
     "builder": "glb",
     "source_path": "res://assets/models/real_city/skyscrapers/sky_grid.glb",
     "verification_status": "NOT_VERIFIED",
-    "reason": "Existing catalogue GLB candidate; semantic identity and runtime manifestation still require validation."
+    "reason": "Existing GLB has internal sky_grid_body/foliage naming; skyscraper form does not establish a convention-centre function. Retained provisionally pending visual/semantic replacement review."
   },
   "commercial_tech": {
     "source_type": "glb",
     "builder": "glb",
     "source_path": "res://assets/models/real_city/skyscrapers/sky_octagon.glb",
     "verification_status": "NOT_VERIFIED",
-    "reason": "Existing catalogue GLB candidate; semantic identity and runtime manifestation still require validation."
+    "reason": "Existing GLB has internal sky_octagon_body/foliage naming; skyscraper form does not establish a technology-campus function. Retained provisionally pending visual/semantic replacement review."
   },
   "industrial": {
     "source_type": "glb",
@@ -189,14 +189,14 @@ const ASSIGNMENTS := {
     "builder": "glb",
     "source_path": "res://assets/models/real_city/industrial/depot_cladded.glb",
     "verification_status": "NOT_VERIFIED",
-    "reason": "Existing catalogue GLB candidate; semantic identity and runtime manifestation still require validation."
+    "reason": "Existing GLB has internal depot_cladded_body/foliage naming; depot/shed structure does not establish refinery process-plant function. Retained provisionally pending visual/semantic replacement review."
   },
   "industrial_research": {
     "source_type": "glb",
     "builder": "glb",
     "source_path": "res://assets/models/real_city/industrial/storage_yard.glb",
     "verification_status": "NOT_VERIFIED",
-    "reason": "Existing catalogue GLB candidate; semantic identity and runtime manifestation still require validation."
+    "reason": "Existing GLB has internal storage_yard_body naming and container-yard materials; this does not establish a research facility. Retained provisionally pending visual/semantic replacement review."
   },
   "park": {
     "source_type": "procedural",
