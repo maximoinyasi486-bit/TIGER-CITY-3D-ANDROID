@@ -43,7 +43,7 @@ The legacy residential/commercial/industrial upgrade height arrays are retained 
 1. The registry has exactly the same 76 keys as the catalogue, with no missing or orphan entries.
 2. GLB and scene paths are present in the project resources.
 3. No assignment is marked semantically or runtime verified without evidence.
-4. Each catalogue kind's preview and placement dispatcher resolve the same assignment key, source type, source path, and builder.
+4. Each catalogue kind's preview and placement dispatcher resolve the same assignment key, source type, source path, and builder. For GLB/scene entries, the test also inspects metadata on the actual instantiated child node and requires its `asset_source_path` to equal the registry path in both preview and placement.
 5. Both builder paths produce model geometry or instantiate the assigned scene; the existing 76-item thumbnail renderer validates visible output for scene-backed previews.
 6. The placement dispatch function calls the canonical placement helper and does not bypass it with a direct progression-builder call.
 7. Existing maritime geometry assertions remain for port facilities; harbor is checked against its dedicated berth builder, which is now shared by preview and placement.
