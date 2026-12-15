@@ -2,21 +2,6 @@ name: Godot gameplay validation
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-      - 'feature/**'
-      - 'autonomous/**'
-      - 'fix/**'
-    paths:
-      - 'scripts/**'
-      - 'tests/**'
-      - 'scenes/**'
-      - 'assets/**'
-      - 'shaders/**'
-      - 'project.godot'
-      - 'export_presets.cfg'
-      - '.github/workflows/**'
   pull_request:
     branches:
       - main
@@ -32,7 +17,7 @@ on:
       - '.github/workflows/**'
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: tiger-city-import-${{ github.head_ref || github.ref_name }}
