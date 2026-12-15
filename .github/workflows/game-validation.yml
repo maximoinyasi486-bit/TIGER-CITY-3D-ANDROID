@@ -33,9 +33,8 @@ permissions:
   contents: write
 
 concurrency:
-  # Reuse the existing gameplay-validation group so stale runs created by the
-  # previous workflow version are cancelled; Android export remains independent.
-  group: tiger-city-game-validation-${{ github.ref }}
+  # PR events and source-branch pushes share one key; newer commits supersede stale runs.
+  group: tiger-city-game-validation-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
