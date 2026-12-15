@@ -2347,6 +2347,10 @@ func _show_asset_preview(kind: String) -> void:
 	if asset == null:
 		asset_preview_title.text = kind.replace("_", " ").to_upper() + " • NO MODEL PREVIEW"
 		return
+	# Direct scene/GLB previews bypass _build_progression_building(); apply the
+	# same per-instance surface completion used by catalogue thumbnails before
+	# the imported model enters the SubViewport render tree.
+	_enhance_model_materials(asset)
 	asset.name = "PreviewModel"
 	preview_root.add_child(asset)
 	var bounds := _collect_preview_bounds(asset)
@@ -4375,11 +4379,13 @@ func _enhance_model_materials(node: Node) -> void:
 		if mesh_instance.mesh != null:
 			for surface_index in mesh_instance.mesh.get_surface_count():
 				var source_material := mesh_instance.get_active_material(surface_index)
-				# Some imported GLB surfaces legitimately omit a material. Leaving
-				# them null reaches the GLES3 renderer's material dependency callbacks
-				# and floods CI with "Parameter material is null" errors. Assign a
-				# neutral PBR fallback at import-preview time; authored materials remain
-				# untouched and are still tuned below.
+				# A null surface reaches the GLES3 material dependency callbacks and
+				# produces "Parameter material is null" at render time. The source
+				# audit (scripts/tests/audit_source_surface_materials.gd) currently
+				# finds no material-less imported surface, so this is a defensive
+				# guard: it fires only when a surface truly has no material, never
+				# overrides an authored one, and writes the override to this instance
+				# rather than to the shared imported mesh.
 				if source_material == null:
 					var fallback := StandardMaterial3D.new()
 					fallback.albedo_color = Color(0.62, 0.64, 0.66, 1.0)

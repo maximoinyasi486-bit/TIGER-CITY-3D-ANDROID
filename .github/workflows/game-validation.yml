@@ -209,7 +209,7 @@ jobs:
           set -euo pipefail
           log_file="$(mktemp)"
           godot --headless --path . --script res://scripts/tests/test_port_visual_enhancer.gd 2>&1 | tee "$log_file"
-          if grep -E 'SCRIPT ERROR:|Parse Error:|Compile Error:|Failed to load script|Failed to instantiate an autoload' "$log_file"; then
+          if grep -E 'SCRIPT ERROR:|Parse Error:|Compile Error:|Failed to load script|Failed to instantiate an autoload|Cannot convert argument 1 from Object to Object' "$log_file"; then
             echo "Godot reported a script or autoload error during port validation."
             exit 1
           fi
@@ -291,7 +291,7 @@ jobs:
           set -euo pipefail
           log_file="$(mktemp)"
           timeout --signal=TERM --kill-after=10s 180s env LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --path . --script res://scripts/tests/test_building_catalog.gd 2>&1 | tee "$log_file"
-          if grep -E 'SCRIPT ERROR:|Assertion failed|ASSERTION FAILED|Parse Error:|Compile Error:|Failed to load script|Condition "!is_inside_tree\(\)"' "$log_file"; then
+          if grep -E 'SCRIPT ERROR:|Assertion failed|ASSERTION FAILED|Parse Error:|Compile Error:|Failed to load script|Condition "!is_inside_tree\(\)"|Parameter "material" is null|Parameter material is null' "$log_file"; then
             echo "Building catalogue regression reported a test or script failure."
             exit 1
           fi
@@ -303,12 +303,29 @@ jobs:
           set -euo pipefail
           log_file="$(mktemp)"
           timeout --signal=TERM --kill-after=15s 600s env LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --rendering-method gl_compatibility --rendering-driver opengl3 --audio-driver Dummy --path . --script res://scripts/building_catalog_thumbnail_audit.gd 2>&1 | tee "$log_file"
-          if grep -E 'SCRIPT ERROR:|Assertion failed|Parse Error:|Compile Error:|Failed to load script|Condition "!is_inside_tree\(\)"|BUILDING_CATALOGUE_THUMBNAIL_AUDIT_FAILED' "$log_file"; then
+          if grep -E 'SCRIPT ERROR:|Assertion failed|Parse Error:|Compile Error:|Failed to load script|Condition "!is_inside_tree\(\)"|Parameter "material" is null|Parameter material is null|BUILDING_CATALOGUE_THUMBNAIL_AUDIT_FAILED' "$log_file"; then
             echo "Catalogue thumbnail renderer reported an error."
             exit 1
           fi
           grep -q 'BUILDING_CATALOGUE_THUMBNAIL_AUDIT=PASS' "$log_file" || { echo "Catalogue thumbnail audit did not report success."; exit 1; }
           test -s /tmp/tiger-city-building-catalogue-thumbnails.png || { echo "Catalogue thumbnail montage was not created."; exit 1; }
+
+      - name: Audit imported GLB surfaces for genuinely missing materials
+        run: |
+          set -euo pipefail
+          log_file="$(mktemp)"
+          timeout --signal=TERM --kill-after=10s 300s godot --headless --audio-driver Dummy --path . --script res://scripts/tests/audit_source_surface_materials.gd 2>&1 | tee "$log_file"
+          if grep -E 'SCRIPT ERROR:|Parse Error:|Compile Error:|Failed to load script' "$log_file"; then
+            echo "Source material audit reported a script failure."
+            exit 1
+          fi
+          grep -q 'SOURCE_MATERIAL_AUDIT_SCENES=' "$log_file" || { echo "Source material audit did not run."; exit 1; }
+          null_surfaces="$(sed -n 's/^SOURCE_MATERIAL_AUDIT_NULL_SURFACES=//p' "$log_file" | tail -1)"
+          if [ "${null_surfaces:-unknown}" != "0" ]; then
+            echo "Imported GLB surfaces without an authored material: ${null_surfaces:-unknown}"
+            exit 1
+          fi
+          echo "Source material audit: every imported surface carries an authored material."
 
       - name: Capture and verify landscape dashboard UI and licensed SVG icons
         run: |

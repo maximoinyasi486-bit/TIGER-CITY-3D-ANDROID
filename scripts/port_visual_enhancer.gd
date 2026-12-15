@@ -1,8 +1,6 @@
 extends Node
 ## Adds a detailed working waterfront to the maritime catalogue using mobile-friendly batched materials.
 
-var _enhanced_nodes: Dictionary = {}
-
 func _ready() -> void:
 	get_tree().node_added.connect(_on_node_added)
 
@@ -18,8 +16,9 @@ func _try_enhance_port(candidate: Variant) -> void:
 	if not is_instance_valid(candidate) or not candidate is Node3D:
 		return
 	var port_root := candidate as Node3D
-	var instance_id := port_root.get_instance_id()
-	if _enhanced_nodes.has(instance_id):
+	# Deferred callbacks may run after the node has been detached or queued for
+	# deletion. Reject those before inspecting metadata or generating meshes.
+	if not port_root.is_inside_tree() or port_root.is_queued_for_deletion():
 		return
 	var kind := str(port_root.get_meta("port_kind", ""))
 	if kind.is_empty() and port_root.name == "Harbor":
@@ -33,9 +32,10 @@ func _try_enhance_port(candidate: Variant) -> void:
 	build_port_facility(port_root, kind)
 
 func build_port_facility(root: Node3D, kind: String) -> void:
-	if _enhanced_nodes.has(root.get_instance_id()):
+	# Keep idempotence on the node itself; instance IDs can be reused after a
+	# scene rebuild, while metadata is destroyed with its owning node.
+	if not is_instance_valid(root) or root.has_meta("port_visual_upgrade"):
 		return
-	_enhanced_nodes[root.get_instance_id()] = true
 	root.set_meta("port_visual_upgrade", "waterfront_detail_v2")
 	var concrete := _mat(Color(0.43, 0.47, 0.47), 0.04, 0.88)
 	var asphalt := _mat(Color(0.20, 0.23, 0.24), 0.0, 0.94)

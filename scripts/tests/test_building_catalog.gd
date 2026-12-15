@@ -2,17 +2,29 @@ extends SceneTree
 const BuildingCatalog = preload("res://scripts/building_catalog.gd")
 const ShipCatalog = preload("res://scripts/ship_catalog.gd")
 const MainScene = preload("res://scripts/main.gd")
+var _material_surface_count := 0
+var _material_fallback_count := 0
+var _material_fallback_surfaces: Dictionary = {}
 
 func _initialize() -> void:
+	call_deferred("_run_tests")
+
+func _run_tests() -> void:
 	_test_catalog_integrity()
 	_test_acquired_catalogue_models()
 	_test_progression_unlocks()
 	_test_building_profiles()
+	_test_surface_material_enhancement()
+	await _test_direct_asset_preview_material_enhancement()
 	_test_all_catalogue_thumbnail_models()
 	_test_category_coverage()
 	_test_maritime_catalogues()
 	_test_maritime_building_geometry()
 	_test_flat_terrain_across_world()
+	print("NULL_SURFACE_MATERIAL_AUDIT=PASS surfaces=%d instance_fallbacks=%d" % [
+		_material_surface_count, _material_fallback_count])
+	for diagnostic in _material_fallback_surfaces.keys():
+		print("SOURCE_NULL_SURFACE_FALLBACK=" + str(diagnostic))
 	print("BUILDING CATALOG AND FLAT TERRAIN TESTS PASSED")
 	quit()
 
@@ -67,6 +79,69 @@ func _test_building_profiles() -> void:
 	assert(BuildingCatalog.is_building("university"))
 	assert(not BuildingCatalog.is_building("road"))
 	assert(BuildingCatalog.profile("hotel").get("floors", 0) == 12)
+
+
+func _test_surface_material_enhancement() -> void:
+	var world := MainScene.new()
+	var shared_mesh := BoxMesh.new()
+	var missing_a := MeshInstance3D.new()
+	var missing_b := MeshInstance3D.new()
+	missing_a.mesh = shared_mesh
+	missing_b.mesh = shared_mesh
+	world._enhance_model_materials(missing_a)
+	var fallback := missing_a.get_active_material(0) as StandardMaterial3D
+	assert(fallback != null, "An unassigned mesh surface needs a local fallback material")
+	assert(is_equal_approx(fallback.roughness, 0.82), "Fallback PBR roughness should remain neutral/matte")
+	assert(shared_mesh.surface_get_material(0) == null,
+		"Fallback must not mutate a shared imported mesh resource")
+	assert(missing_b.get_active_material(0) == null,
+		"Fallback on one instance must not leak to another instance sharing the mesh")
+
+	var authored_texture := ImageTexture.create_from_image(Image.create(2, 2, false, Image.FORMAT_RGBA8))
+	var authored := StandardMaterial3D.new()
+	authored.albedo_texture = authored_texture
+	authored.metallic = 0.14
+	authored.roughness = 0.64
+	var textured_mesh := BoxMesh.new()
+	textured_mesh.material = authored
+	var textured_instance := MeshInstance3D.new()
+	textured_instance.mesh = textured_mesh
+	world._enhance_model_materials(textured_instance)
+	var tuned := textured_instance.get_active_material(0) as StandardMaterial3D
+	assert(tuned != null and tuned != authored,
+		"Authored StandardMaterial3D should be tuned on a duplicate, not mutated in place")
+	assert(tuned.albedo_texture == authored_texture,
+		"Enhancement must preserve the source albedo texture")
+	assert(is_equal_approx(tuned.metallic, 0.14) and is_equal_approx(tuned.roughness, 0.64),
+		"Valid authored PBR values in range must be preserved")
+	assert(is_equal_approx(authored.roughness, 0.64) and authored.albedo_texture == authored_texture,
+		"Shared authored material must remain unchanged")
+	world.free()
+
+
+func _test_direct_asset_preview_material_enhancement() -> void:
+	var preview_builder := MainScene.new()
+	var viewport := SubViewport.new()
+	viewport.size = Vector2i(128, 128)
+	viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	root.add_child(viewport)
+	preview_builder.preview_subviewport = viewport
+	preview_builder.asset_preview_title = Label.new()
+	preview_builder._show_asset_preview("industrial_grab3d")
+	var preview_root := viewport.get_node_or_null("AssetPreviewRoot") as Node3D
+	assert(preview_root != null, "Selected imported GLB preview should construct its isolated root")
+	var model := preview_root.get_node_or_null("PreviewModel") as Node3D
+	assert(model != null, "Selected acquired GLB model should be present in the preview")
+	_assert_no_null_surface_materials(model, "direct_asset_preview:industrial_grab3d")
+	await process_frame
+	await RenderingServer.frame_post_draw
+	var rendered_preview := viewport.get_texture().get_image()
+	assert(rendered_preview != null and not rendered_preview.is_empty(),
+		"Direct selected-asset preview must produce a real SubViewport image")
+	assert(rendered_preview.get_size() == Vector2i(128, 128),
+		"Direct asset preview image should retain the SubViewport dimensions")
+	viewport.queue_free()
+	preview_builder.free()
 
 
 func _test_all_catalogue_thumbnail_models() -> void:
@@ -158,10 +233,31 @@ func _assert_no_null_surface_materials(node: Node, context: String) -> void:
 		var mesh_instance := node as MeshInstance3D
 		if mesh_instance.mesh != null:
 			for surface_index in range(mesh_instance.mesh.get_surface_count()):
-				assert(mesh_instance.get_active_material(surface_index) != null,
-					"Null surface material remains in catalogue preview %s (surface %d)" % [context, surface_index])
+				var active_material := mesh_instance.get_active_material(surface_index)
+				assert(active_material != null,
+					"Null surface material remains in catalogue preview %s (node %s, mesh %s, surface %d)" % [
+						context, str(mesh_instance.get_path()), str(mesh_instance.mesh.resource_path), surface_index])
+				_material_surface_count += 1
+				if mesh_instance.mesh.surface_get_material(surface_index) == null and mesh_instance.get_surface_override_material(surface_index) != null:
+					_material_fallback_count += 1
+					var diagnostic := "preview=%s node=%s mesh=%s surface=%d" % [
+						context, _node_label(mesh_instance), str(mesh_instance.mesh.resource_path), surface_index]
+					_material_fallback_surfaces[diagnostic] = true
 	for child in node.get_children():
 		_assert_no_null_surface_materials(child, context)
+
+
+func _node_label(node: Node) -> String:
+	# Preview models are asserted before entering the tree, where get_path() is
+	# unavailable, so build the label from the node chain instead.
+	if node.is_inside_tree():
+		return str(node.get_path())
+	var chain := str(node.name)
+	var parent := node.get_parent()
+	while parent != null:
+		chain = str(parent.name) + "/" + chain
+		parent = parent.get_parent()
+	return chain
 
 
 func _count_mesh_instances(node: Node) -> int:
