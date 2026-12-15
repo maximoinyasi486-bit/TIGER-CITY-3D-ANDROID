@@ -104,6 +104,26 @@ The latest successful repository-wide inventory audit still found 25/152 source 
 | Transit models | `assets/models/transit/train.glb`, `transit_real/subway_train.glb`, `transit_real/tram.glb` | 3 | Current inspected runtime paths point to other train assets; confirm scenes, dynamic loaders and legacy use before classifying. |
 | **Total** | | **25** | **All remain NOT_VERIFIED.** |
 
+## Additional runtime assignment blocker found: ship catalogue
+
+A direct repository-tree check compared every `ShipCatalog.ENTRIES[].model` path with the tracked files. Only 2/9 entries resolve:
+
+| Ship kind | Current model path | File exists |
+|---|---|---|
+| `ship_container` | `assets/models/maritime/cargo_ship.glb` | YES |
+| `ship_tanker` | `assets/models/maritime/oil_tanker.glb` | NO |
+| `ship_cruise` | `assets/models/maritime/cruise_ship.glb` | NO |
+| `ship_ferry` | `assets/models/maritime/passenger_ferry.glb` | NO |
+| `ship_bulk` | `assets/models/maritime/bulk_carrier.glb` | NO |
+| `ship_fishing` | `assets/models/maritime/fishing_trawler.glb` | NO |
+| `ship_tug` | `assets/models/maritime/tugboat.glb` | NO |
+| `ship_yacht` | `assets/models/maritime/luxury_yacht.glb` | NO |
+| `ship_sailing` | `assets/models/maritime/dutch_ship_medium/dutch_ship_medium.gltf` | YES |
+
+The failure is observable in runtime code: `_build_ship_vessel()` queues the placement node for deletion when the assigned model path is missing, and the purchase handler refuses unavailable vessels. The existing maritime test only checks that model strings are non-empty and that the container ship exists, so it does not catch the other seven missing references.
+
+Seven generic `vessel.*.glb` files exist nearby, but binary inspection shows they are very small proxy-style models (two near/far nodes, four primitives, two untextured materials each). They are not accepted as production substitutes for tanker, ferry, bulk carrier or yacht without visual/semantic review. No ship model paths were changed in this registry task. This is a separate **FAIL / BLOCKED** item for the full 152-model mapping.
+
 ## Regression coverage added
 
 `scripts/tests/test_building_catalog.gd` now checks:
