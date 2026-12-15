@@ -178,7 +178,9 @@ func _test_assignment_registry_and_placement_consistency() -> void:
 	assert(preview_factory_start >= 0 and preview_factory_end > preview_factory_start,
 		"Could not inspect the selected 3D preview model factory")
 	var preview_factory_source := main_source.substr(preview_factory_start, preview_factory_end - preview_factory_start)
-	assert(preview_factory_source.find("if BuildingCatalog.is_building(kind)") < preview_factory_source.find("var asset_path := _asset_scene_path(kind)"),
+	var registry_dispatch_pos := preview_factory_source.find("if BuildingCatalog.is_building(kind)")
+	var legacy_scene_path_pos := preview_factory_source.find("var asset_path := _asset_scene_path(kind)")
+	assert(registry_dispatch_pos >= 0 and legacy_scene_path_pos > registry_dispatch_pos,
 		"Catalogue kinds must resolve through the registry before any legacy scene path lookup")
 	world.free()
 
