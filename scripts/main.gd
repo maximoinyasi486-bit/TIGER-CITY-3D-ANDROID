@@ -3713,6 +3713,11 @@ func _build_catalogue_building(root: Node3D, kind: String, floors: int, paint: C
 		scene_asset.scale = Vector3.ONE * 0.34
 		_enhance_model_materials(scene_asset)
 		root.add_child(scene_asset)
+		# Scene wrappers may generate their procedural mesh children in _ready().
+		# Headless catalogue tests and off-tree previews do not trigger _ready(),
+		# so explicitly invoke the wrapper's deterministic rebuild when needed.
+		if not scene_asset.is_inside_tree() and scene_asset.has_method("_rebuild"):
+			scene_asset.call("_rebuild")
 		return _has_renderable_mesh(scene_asset)
 	if source_type != "glb":
 		# Explicit legacy procedural fallback; never claim it is an authored GLB.
