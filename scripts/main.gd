@@ -928,8 +928,8 @@ func _create_starting_district() -> void:
 	for placement in placements:
 		var kind := str(placement.kind)
 		var point := Vector3(float(placement.x), 0.0, float(placement.z))
-		_add_city_item(kind, point, false)
-		placed_items.append({"kind": kind, "x": point.x, "z": point.z, "level": 1})
+		if _add_city_item(kind, point, false):
+			placed_items.append({"kind": kind, "x": point.x, "z": point.z, "level": 1})
 	population = _count_kind("residential") * 8
 
 func _setup_camera() -> void:
@@ -2563,7 +2563,12 @@ func _place_item(kind: String, point: Vector3) -> void:
 		_set_status("Not enough coins")
 		return
 	money -= cost
-	_add_city_item(kind, point, true)
+	if not _add_city_item(kind, point, true):
+		money += cost
+		_play_sound("error")
+		_refresh_stats()
+		_set_status(kind.capitalize() + " could not be built • no coins charged")
+		return
 	_play_sound("build")
 	_refresh_stats()
 	_set_status(kind.capitalize() + " built • -" + str(cost) + " coins")
@@ -2629,7 +2634,7 @@ func _required_level(kind: String) -> int:
 func _cell_key(point: Vector3) -> String:
 	return str(roundi(point.x / GRID)) + ":" + str(roundi(point.z / GRID))
 
-func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
+func _add_city_item(kind: String, point: Vector3, record: bool) -> bool:
 	var root := Node3D.new()
 	# Canal tiles need stable, unique names: Godot silently replaces duplicate
 	# sibling names with generated @Node3D@ names, hiding them from canal audits
@@ -2662,7 +2667,7 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 		"harbor":
 			if not _build_catalogue_placement_building(root, kind, item_level):
 				root.queue_free()
-				return
+				return false
 		"bridge":
 			_build_bridge(root)
 		"roundabout":
@@ -2678,7 +2683,7 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 		"station":
 			if not _build_catalogue_placement_building(root, kind, item_level):
 				root.queue_free()
-				return
+				return false
 		"military_post":
 			_build_military_post(root)
 		"military_m1a2", "military_m109a6", "military_m777", "military_pac3", "military_hq9", "military_phl03", "military_plz05":
@@ -2686,48 +2691,48 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 		"hospital", "school", "police", "fire_station", "water_tower", "sewage_plant", "wind_turbine", "park_fountain":
 			if not _build_catalogue_placement_building(root, kind, item_level):
 				root.queue_free()
-				return
+				return false
 		"school_campus", "container_crane", "excavator", "bus_stop", "power_transformer":
 			_build_city_asset(root, kind)
 		"residential":
 			if not _build_catalogue_placement_building(root, kind, item_level):
 				root.queue_free()
-				return
+				return false
 			root.scale = Vector3(1.0 + 0.06 * float(item_level - 1), 1.0, 1.0 + 0.06 * float(item_level - 1))
 		"commercial":
 			if not _build_catalogue_placement_building(root, kind, item_level):
 				root.queue_free()
-				return
+				return false
 			root.scale = Vector3(1.0 + 0.06 * float(item_level - 1), 1.0, 1.0 + 0.06 * float(item_level - 1))
 		"industrial":
 			if not _build_catalogue_placement_building(root, kind, item_level):
 				root.queue_free()
-				return
+				return false
 			root.scale = Vector3(1.0 + 0.05 * float(item_level - 1), 1.0, 1.0 + 0.05 * float(item_level - 1))
 		"industrial_food", "industrial_warehouse":
 			if not _build_catalogue_placement_building(root, kind, item_level):
 				root.queue_free()
-				return
+				return false
 		"industrial_brick", "industrial_modern", "industrial_steel", "industrial_depot", "industrial_workshop":
 			_build_industrial_model(root, kind)
 		"skyscraper":
 			if not _build_catalogue_placement_building(root, kind, item_level):
 				root.queue_free()
-				return
+				return false
 		"residential_midrise", "residential_highrise", "commercial_office", "mall", "industrial_advanced", "hotel", "stadium", "university", "museum", "airport", "solar_plant":
 			if not _build_catalogue_placement_building(root, kind, item_level):
 				root.queue_free()
-				return
+				return false
 		"park":
 			if not _build_catalogue_placement_building(root, kind, item_level):
 				root.queue_free()
-				return
+				return false
 		"tree":
 			_build_tree(root)
 		"power", "water", "clinic", "waste":
 			if not _build_catalogue_placement_building(root, kind, item_level):
 				root.queue_free()
-				return
+				return false
 		_:
 			if kind.begins_with("ship_"):
 				_build_ship_vessel(root, kind)
@@ -2741,17 +2746,17 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 			elif BuildingCatalog.is_building(kind):
 				if not _build_catalogue_placement_building(root, kind, item_level):
 					root.queue_free()
-					return
+					return false
 			else:
 				root.queue_free()
-				return
+				return false
 	# A failed canonical catalogue builder must not leave an invisible, occupied,
 	# or saved city item behind. Assignment metadata is set only after a complete
 	# renderable visual has been constructed successfully.
 	if BuildingCatalog.is_building(kind) and str(root.get_meta("asset_assignment_kind", "")) != kind:
 		push_error("City placement aborted because catalogue assignment failed: " + kind)
 		root.queue_free()
-		return
+		return false
 	occupied[_cell_key(point)] = true
 	if kind in ["road", "road_2lane", "road_4lane", "dirt_road", "bridge", "roundabout"]:
 		var road_key := _cell_key(point)
@@ -2788,6 +2793,7 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 	if record:
 		placed_items.append({"kind": kind, "x": point.x, "z": point.z})
 		_check_tigress_mission()
+	return true
 
 func _build_ship_vessel(root: Node3D, kind: String) -> void:
 	var entry := ShipCatalog.get_entry(kind)
