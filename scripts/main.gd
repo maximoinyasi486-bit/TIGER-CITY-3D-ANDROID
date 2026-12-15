@@ -2667,9 +2667,10 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 			_build_military_post(root)
 		"military_m1a2", "military_m109a6", "military_m777", "military_pac3", "military_hq9", "military_phl03", "military_plz05":
 			_build_military_vehicle(root, kind)
-		"hospital", "school", "school_campus", "police", "fire_station", "water_tower", "sewage_plant", "wind_turbine", "container_crane", "excavator", "bus_stop", "park_fountain", "power_transformer":
-			if not _build_catalogue_placement_building(root, kind, item_level):
-				_build_city_asset(root, kind)
+		"hospital", "school", "police", "fire_station", "water_tower", "sewage_plant", "wind_turbine", "park_fountain":
+			_build_catalogue_placement_building(root, kind, item_level)
+		"school_campus", "container_crane", "excavator", "bus_stop", "power_transformer":
+			_build_city_asset(root, kind)
 		"residential":
 			_build_catalogue_placement_building(root, kind, item_level)
 			root.scale = Vector3(1.0 + 0.06 * float(item_level - 1), 1.0, 1.0 + 0.06 * float(item_level - 1))
@@ -2679,9 +2680,10 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 		"industrial":
 			_build_catalogue_placement_building(root, kind, item_level)
 			root.scale = Vector3(1.0 + 0.05 * float(item_level - 1), 1.0, 1.0 + 0.05 * float(item_level - 1))
-		"industrial_food", "industrial_brick", "industrial_modern", "industrial_steel", "industrial_warehouse", "industrial_depot", "industrial_workshop":
-			if not _build_catalogue_placement_building(root, kind, item_level):
-				_build_industrial_model(root, kind)
+		"industrial_food", "industrial_warehouse":
+			_build_catalogue_placement_building(root, kind, item_level)
+		"industrial_brick", "industrial_modern", "industrial_steel", "industrial_depot", "industrial_workshop":
+			_build_industrial_model(root, kind)
 		"skyscraper":
 			_build_catalogue_placement_building(root, kind, item_level)
 		"residential_midrise", "residential_highrise", "commercial_office", "mall", "industrial_advanced", "hotel", "stadium", "university", "museum", "airport", "solar_plant":
