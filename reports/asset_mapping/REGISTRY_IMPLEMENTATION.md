@@ -1,0 +1,60 @@
+# Canonical Catalogue Assignment Registry
+
+## Implementation
+
+The catalogue now has one assignment source in `scripts/asset_assignment_registry.gd`. It contains exactly one entry for each of the 76 `BuildingCatalog.CATALOG` kinds.
+
+The preview path is:
+
+`_add_catalog_tool()` → `_build_progression_building()` → `AssetAssignmentRegistry.get_assignment()`.
+
+The world-placement path is:
+
+`_add_city_item()` → `_build_catalogue_placement_building()` → `_build_progression_building()` → the same registry entry.
+
+The registry records a stable catalogue kind, source type, source path where applicable, builder strategy, reason/candidate metadata, and `verification_status`. All entries deliberately remain `NOT_VERIFIED` until semantic identity and runtime evidence exist.
+
+## Assignment distribution
+
+| Registry source type | Count | Meaning |
+|---|---:|---|
+| `glb` | 36 | Existing explicit GLB candidate paths used by both preview and placement |
+| `scene` | 3 | Existing scene wrappers for water tower, wind turbine, and park fountain, used by both paths |
+| `procedural` | 14 | Explicit gameplay builders (service, park, station, harbor, and maritime facilities) |
+| `legacy_builder` | 23 | Existing generic builder fallback retained without inventing an authored model assignment |
+| **Total** | **76** | One registry record per catalogue kind |
+
+Two earlier GLB candidates (`clinic` and `water`) are not selected as active sources because actual placement uses the service builder. They are retained as `candidate_model_path` metadata for later semantic review, not silently substituted.
+
+## Placement paths unified
+
+The following kinds now resolve through the same registry-backed progression builder in catalogue preview and placement:
+
+- Legacy zone kinds: `residential`, `commercial`, `industrial`, and `skyscraper`.
+- Explicit GLB civic kinds: `hospital`, `school`, `police`, `fire_station`, and `sewage_plant`.
+- Scene-backed kinds: `water_tower`, `wind_turbine`, and `park_fountain`.
+- Service, park, station, harbor, maritime, industrial variants, and all remaining progression catalogue kinds.
+
+The legacy residential/commercial/industrial upgrade height arrays are retained and passed into the shared builder. Non-catalogue items such as `school_campus`, `container_crane`, `excavator`, `bus_stop`, and `power_transformer` keep their existing dedicated scene route.
+
+## Regression coverage added
+
+`scripts/tests/test_building_catalog.gd` now checks:
+
+1. The registry has exactly the same 76 keys as the catalogue, with no missing or orphan entries.
+2. GLB and scene paths are present in the project resources.
+3. No assignment is marked semantically or runtime verified without evidence.
+4. Each catalogue kind's preview and placement dispatcher resolve the same assignment key, source type, source path, and builder.
+5. Both builder paths produce renderable geometry.
+6. The placement dispatch function calls the canonical placement helper and does not bypass it with a direct progression-builder call.
+7. Existing maritime geometry assertions remain for port facilities; harbor is checked against its dedicated berth builder, which is now shared by preview and placement.
+
+The existing Godot 4.4.1 workflow already runs this catalogue test and the 76-item thumbnail rendering audit. The test changes have been committed, but **no Godot test result is claimed yet**: the latest gameplay workflow is awaiting execution. Android export is also not verified.
+
+## Safety and remaining gates
+
+- No change was made to `main`; PR #69 remains Draft.
+- Registry paths are source assignments, not semantic identity proof. The 36 GLB mappings still require geometry inspection and visual confirmation.
+- The three scene wrappers and 37 non-GLB builder assignments are explicit compatibility decisions, not evidence that they meet the final authored-model quality requirement.
+- After Godot 4.4.1 tests pass, capture preview and placed-object screenshots, inspect representative and edge-case models, and run save/reload and gameplay regression checks.
+- Do not promote any registry status from `NOT_VERIFIED` until the corresponding evidence is attached.
