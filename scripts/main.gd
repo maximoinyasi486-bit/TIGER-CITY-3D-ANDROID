@@ -2187,7 +2187,12 @@ func _spawn_catalog_ship(kind: String) -> void:
 		money -= cost
 	var lane_z := 350.0 + float(ships.size() % 3) * 18.0
 	var lane_x := -180.0 + float(ships.size() % 8) * 42.0
-	_add_city_item(kind, Vector3(lane_x, 0.0, lane_z), true)
+	if not _add_city_item(kind, Vector3(lane_x, 0.0, lane_z), true):
+		if not creative_mode:
+			money += cost
+			_refresh_stats()
+		_set_status("%s could not be deployed; no coins charged." % str(entry.get("name", kind)))
+		return
 	_set_status("%s deployed to the ocean shipping lane." % str(entry.get("name", kind)))
 	if not creative_mode:
 		_save_city(false)
