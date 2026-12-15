@@ -50,6 +50,12 @@ The registry now records the active runtime source and builder strategy that bot
 
 This is a routing-consistency correction, not a semantic sign-off for all 152 source models. It does not certify the candidate GLBs or the procedural/legacy geometry as production-quality final assets.
 
+## Duplicate and unresolved semantic assignments
+
+The registry currently has one active duplicate GLB assignment group: `education_secondary`, `education_college`, and `university` all resolve to `assets/models/real_city/civic/university.glb`. The kind-specific architectural additions make their thumbnails visually distinct, but they do not prove three different authored source models. This group remains semantically NOT_VERIFIED and is a priority for later candidate-model inspection.
+
+Seven candidate GLBs are retained as non-active metadata for civic/service kinds; they are not loaded by the current shared placement route. The remaining 23 `legacy_builder` entries still use the generic fallback, and 14 gameplay-specific procedural entries still lack an approved authored source model. The shared registry prevents preview/placement routing divergence; it does not yet satisfy the separate requirement that every buildable item have its own semantically correct authored model.
+
 ## Regression coverage added
 
 `scripts/tests/test_building_catalog.gd` now checks:
