@@ -81,7 +81,7 @@ func _capture_catalogue_thumbnails() -> void:
 					" bounds=", model_bounds,
 					" card_visible=", card.is_visible_in_tree(),
 					" frame_visible=", frame.is_visible_in_tree(),
-					" viewport_visible=", viewport.is_visible_in_tree(),
+					" viewport_inside_tree=", viewport.is_inside_tree(),
 					" foreground_pixels=", foreground_pixels,
 					" background=", background,
 					" image_size=", actual_size,
