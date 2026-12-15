@@ -74,6 +74,23 @@ The repository's `assets/catalogue_verified/ASSET_CREDITS.md` records these sepa
 
 These models must be visually inspected for correct identity, scale, origin, footprint, materials, dependencies and runtime behavior before replacing any active scene/builder. The existing credits file explicitly reports coverage gaps for residential, police, school/university, sewage/wastewater and supermarket/mall shells. No candidate is assigned to those gaps based on its filename alone.
 
+## Binary GLB candidate inspection (metadata only)
+
+The following unreferenced licensed candidates were decoded from their actual GLB v2 JSON chunks (not inferred from filenames). This is a structural/semantic pre-screen only; it is not a Godot import, rendered inspection, footprint approval, or runtime PASS. Bounds below are the union of POSITION accessor min/max values and do not include all node transforms.
+
+| Candidate | GLB nodes / meshes | Primitives | Materials / textures | POSITION bounds (X × Y × Z) | Preliminary finding |
+|---|---:|---:|---:|---:|---|
+| Hospital Mint | 1 / 1 | 1 | 1 / 3 | 1.90 × 1.64 × 1.42 | Node is named `Mesh`; very simple geometry. Scale and visual quality need inspection before replacing the current hospital scene. |
+| Fire station Innerscene | 15 / 14 | 22 | 13 / 20 | 20.00 × 19.60 × 27.85 | Named fire-station parts include apparatus doors, hose tower, louvres, roof and glazing; strong semantic candidate. |
+| Glass office Vinish | 1 / 1 | 19 | 19 / 6 | 52.00 × 22.30 × 38.00 | Detailed material/primitive separation; candidate for commercial office, but CC BY attribution must be retained. |
+| Factory Grab3D | 5 / 4 | 5 | 5 / 9 | 49.00 × 24.37 × 27.50 | Named factory body, facade, shell and yard slab; plausible factory candidate. |
+| Warehouse Grab3D | 5 / 4 | 5 | 5 / 6 | 44.00 × 14.28 × 39.30 | Named warehouse hall/body/roller door/yard slab; plausible warehouse candidate. |
+| Water tower Innerscene | 11 / 10 | 11 | 3 / 4 | 19.01 × 43.80 × 21.64 | Named tank, riser, columns, balcony, ladders and roof vent; strong water-tower candidate. |
+| Power plant Innerscene | 32 / 31 | 50 | 23 / 35 | 235.55 × 200.39 × 206.57 | Detailed power-plant components including cooling towers, turbine hall, boiler, chimney and transformers; far larger than a normal city tile and requires footprint/scale planning. |
+| Pad transformer Innerscene | 8 / 7 | 7 | 5 / 4 | 2.30 × 1.40 × 2.20 | Named pad-mounted transformer with cabinet, tank, radiator fins and concrete pad; candidate for the non-catalogue transformer placement. |
+
+All eight GLBs have valid GLB v2 headers and parseable JSON chunks in this inspection. Godot 4.4.1 import, actual visual inspection, collision/footprint, origin, PBR texture correctness and Android compatibility remain NOT_VERIFIED. No active assignment was changed by this metadata inspection.
+
 ## Regression coverage added
 
 `scripts/tests/test_building_catalog.gd` now checks:
