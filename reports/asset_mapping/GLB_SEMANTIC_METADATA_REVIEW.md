@@ -30,3 +30,39 @@
 ## Reproduction
 
 The GLB JSON chunk was parsed from each binary file. Mesh/node/material labels and POSITION accessor bounds were read directly from the model data; bounds quoted above are approximate local-space metadata and are not treated as final world-space bounds because node transforms may change them.
+
+## Active registry mapping cross-check
+
+The current registry was compared against internal GLB node/mesh/material labels for all 31 active GLB assignments (29 distinct source paths). This remains a structural semantic screen, not a visual approval.
+
+### Strongly consistent naming evidence
+
+The following model internals broadly support their current category:
+- Residential: `house_bungalow`, `house_modern`, `house_cottage`, `house_hip_brick`, `townhouse_row`, `modern_midrise`, `walkup_brick`, `tower_slab`, `tower_glass_balcony`, `tower_twin`.
+- Commercial: `corner_store`, `shop_row`, `mini_mart`, `office_loft`, `bank`.
+- Industrial: `factory_brick`, `warehouse_steel`, `plant_food`, `workshop_sawtooth`, `factory_modern`, `factory_steel`.
+- Skyscraper family: `sky_deco`, `sky_grid`, `sky_octagon`.
+- University family: `university_body` / `university_foliage`.
+
+### Assignment semantics needing explicit review
+
+| Catalogue kind | Current source model | Internal evidence | Finding |
+|---|---|---|---|
+| `mall` | `office_ribbon.glb` | Mesh/node names `office_ribbon_body`, `office_ribbon_foliage` | Office-form evidence, not a mall-specific identity. Do not mark as a verified mall. |
+| `hotel` | `office_stone.glb` | Mesh/node names `office_stone_body`, `office_stone_foliage` | Stone office evidence, not a hotel-specific identity. |
+| `commercial_convention` | `sky_grid.glb` | Mesh/node names `sky_grid_body`, `sky_grid_foliage` | Skyscraper-form evidence; convention-centre function not established. |
+| `commercial_tech` | `sky_octagon.glb` | Mesh/node names `sky_octagon_body`, `sky_octagon_foliage` | Skyscraper-form evidence; technology-campus function not established. |
+| `industrial_refinery` | `depot_cladded.glb` | Mesh/node names `depot_cladded_body`, `depot_cladded_foliage` | Depot/industrial shed evidence, not refinery process plant evidence. |
+| `industrial_research` | `storage_yard.glb` | Mesh/node name `storage_yard_body`; container-yard materials | Storage-yard evidence, not research facility evidence. |
+
+These six assignments remain unchanged for now to avoid an unreviewed visual/gameplay regression. They are explicitly **semantic mismatch risks**, not accepted model matches. The registry still reports all assignments as `NOT_VERIFIED`.
+
+### Shared GLB path
+
+The single repeated active GLB path is `university.glb`, assigned to `education_secondary`, `education_college`, and `university`. This may be acceptable only if the three entries intentionally represent the same university campus model at different progression/education levels. It is not evidence of three distinct assets. Keep the reuse visible until separate models or an approved reuse rationale are supplied.
+
+### Important limitations
+
+- The local POSITION accessor extents in the simple scan are not final object dimensions: glTF node transforms and scene hierarchy have not yet been applied. The reported extents must not be used as tile-footprint values.
+- Internal node/material names are evidence but can themselves be misleading. Final approval requires rendered visual inspection and a domain/function check.
+- No source assignment, model file, collision shape, grid footprint, progression level, save format or game mechanic was changed by this cross-check.
