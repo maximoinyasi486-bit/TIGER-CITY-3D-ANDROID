@@ -193,6 +193,8 @@ func _test_assignment_registry_and_placement_consistency() -> void:
 		"Catalogue card must capture canonical visual construction success")
 	assert(card_preview_source.contains("button.disabled = locked or not preview_ok"),
 		"Catalogue card must disable building when its assigned preview visual fails")
+	assert(card_preview_source.contains('if not preview_ok:') and card_preview_source.contains('button.tooltip_text += " • Assigned 3D model failed to load; building is disabled."'),
+		"Catalogue card must expose a failure reason when its assigned 3D preview is unavailable")
 	var placement_start := main_source.find("func _add_city_item(")
 	var placement_end := main_source.find("\nfunc ", placement_start + 10)
 	assert(placement_start >= 0 and placement_end > placement_start,
