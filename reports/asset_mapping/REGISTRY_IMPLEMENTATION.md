@@ -170,17 +170,14 @@ An independent static parse of the current `_add_city_item()` match dispatch fou
 
 The Godot 4.4.1 gameplay workflow includes this catalogue test and the 76-item thumbnail rendering audit. The CI scheduling collision was corrected by giving gameplay validation and Android export separate concurrency groups.
 
-Latest application code commit: `6f3672a4b6067935e5cb4deff080f3b3279f11fd`. Latest catalogue regression test commit: `3f2db0e371921b87fa0010c063c5dcf2a7fe3827`. Latest PR head: `8d135692cb74207fa0e6eb45b5bb5c5d239fc85a`; it adds only the generated Military Post extraction manifest after the application/test changes.
+Latest catalogue application/test code commit: `f38e9e0359cc96a32c0f54a40bb3a5274dd9361a`. Current PR head: `8f051f74d016acfa3c9e30de7d9ebe0b64dced8b`; subsequent changes are workflow concurrency and generated extraction-manifest updates, not catalogue application logic.
+- Repository-wide 152-model inventory: **PENDING**, push run [49532024331](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49532024331).
+- Godot gameplay validation, including all 76 actual world-dispatch cases, scene-wrapper off-tree rebuild, fail-closed model construction, missing-model failure injection, payment refund checks and post-draw thumbnail synchronization: **QUEUED**, push run [49532024333](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49532024333).
+- Android export: **QUEUED**, push run [49532031155](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49532031155).
+- Water-motion regression: **QUEUED**, PR run [49532031345](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49532031345).
+- PR-triggered workflows on the bot-generated manifest commit returned `action_required` with no jobs created; these are not test failures or passes. The push-triggered runs above are the verification route for the catalogue code.
 
-The current PR checks were created by the GitHub Actions bot after that generated manifest commit and were returned as `action_required` (not test failures and not passes):
-- Gameplay [49531143711](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49531143711): `action_required`.
-- Android export [49531143691](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49531143691): `action_required`.
-- Inventory [49531143732](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49531143732): `action_required`.
-- General CI [49531143725](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49531143725): `action_required`.
-- Water regression [49531143644](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49531143644): `action_required`.
-
-A user-originated follow-up commit is required to retrigger these workflows after the bot-generated commit; do not interpret `action_required` as a validation result. No latest-head Godot, thumbnail or Android PASS is claimed.
-
+Earlier Android export and water-motion PASS results on commit `0482e7c7b21fe7ecbb49ba98589d04fe829ffc0c` predate the fail-closed and full-dispatch tests; they do not verify the current code.
 
 
 Earlier Android export and water-motion PASS results on commit `0482e7c7b21fe7ecbb49ba98589d04fe829ffc0c` predate the fail-closed and full-dispatch tests; they do not verify the current code.
