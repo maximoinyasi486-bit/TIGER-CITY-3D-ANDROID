@@ -2286,7 +2286,9 @@ func _create_asset_preview_model(kind: String) -> Node3D:
 	# catalogue card and live placement. Do not let _asset_scene_path() override it.
 	if BuildingCatalog.is_building(kind):
 		var catalogue_asset := Node3D.new()
-		_build_progression_building(catalogue_asset, kind)
+		if not _build_progression_building(catalogue_asset, kind):
+			catalogue_asset.free()
+			return null
 		return catalogue_asset
 	var asset_path := _asset_scene_path(kind)
 	if asset_path != "" and ResourceLoader.exists(asset_path):
@@ -3526,12 +3528,12 @@ func _build_harbor(root: Node3D) -> void:
 	root.add_child(basin)
 	# The berth is kept clear: the live navigation-controlled cargo vessel docks here.
 
-func _build_progression_building(root: Node3D, kind: String, level_override: int = 1, add_identity_marker: bool = true) -> void:
+func _build_progression_building(root: Node3D, kind: String, level_override: int = 1, add_identity_marker: bool = true) -> bool:
 	var profile: Dictionary = BuildingCatalog.profile(kind)
 	var assignment := AssetAssignmentRegistry.get_assignment(kind)
 	if profile.is_empty() or assignment.is_empty():
 		push_error("Catalogue asset assignment missing for kind: " + kind)
-		return
+		return false
 	var floors := int(profile.get("floors", 2))
 	var level := clampi(level_override, 1, 3)
 	# Preserve established upgrade heights while resolving the same model source
@@ -3544,31 +3546,63 @@ func _build_progression_building(root: Node3D, kind: String, level_override: int
 		floors = [3, 4, 5][level - 1]
 	var paint: Color = profile.get("color", Color(0.55, 0.58, 0.62))
 	var style := str(profile.get("style", "civic"))
+	var builder := str(assignment.get("builder", ""))
+	var built := false
+	match builder:
+		"park":
+			_build_park(root)
+			built = _has_renderable_mesh(root)
+		"service":
+			_build_service(root, kind)
+			built = _has_renderable_mesh(root)
+		"station":
+			_build_station(root)
+			built = _has_renderable_mesh(root)
+		"harbor":
+			_build_harbor(root)
+			built = _has_renderable_mesh(root)
+		"maritime":
+			_build_maritime_building(root, kind, floors, paint)
+			built = _has_renderable_mesh(root)
+		"glb", "scene", "procedural_fallback":
+			built = _build_catalogue_building(root, kind, floors, paint, style)
+		_:
+			push_error("Unsupported catalogue builder for %s: %s" % [kind, builder])
+			return false
+	if not built:
+		push_error("Catalogue assignment failed to produce its required visual for: " + kind)
+		for child in root.get_children():
+			root.remove_child(child)
+			child.free()
+		return false
 	root.set_meta("asset_assignment_kind", kind)
 	root.set_meta("asset_assignment_type", str(assignment.get("source_type", "")))
 	root.set_meta("asset_assignment_source", str(assignment.get("source_path", "")))
-	root.set_meta("asset_assignment_builder", str(assignment.get("builder", "")))
-	match str(assignment.get("builder", "")):
-		"park":
-			_build_park(root)
-		"service":
-			_build_service(root, kind)
-		"station":
-			_build_station(root)
-		"harbor":
-			_build_harbor(root)
-		"maritime":
-			_build_maritime_building(root, kind, floors, paint)
-		"glb", "scene", "procedural_fallback":
-			_build_catalogue_building(root, kind, floors, paint, style)
-		_:
-			push_error("Unsupported catalogue builder for %s: %s" % [kind, str(assignment.get("builder", ""))])
-			return
+	root.set_meta("asset_assignment_builder", builder)
 	root.set_meta("building_kind", kind)
 	root.set_meta("building_level", int(profile.get("level", 1)))
 	root.set_meta("building_capacity", int(profile.get("capacity", 0)))
-	if add_identity_marker and str(assignment.get("builder", "")) != "scene":
+	if add_identity_marker and builder != "scene":
 		_add_catalogue_thumbnail_identity(root, kind)
+	return true
+
+
+func _has_renderable_mesh(node: Node) -> bool:
+	if node is MeshInstance3D and (node as MeshInstance3D).mesh != null:
+		return true
+	for child in node.get_children():
+		if _has_renderable_mesh(child):
+			return true
+	return false
+
+
+func _has_assignment_source(node: Node, expected_path: String) -> bool:
+	if node.has_meta("asset_source_path") and str(node.get_meta("asset_source_path")) == expected_path:
+		return true
+	for child in node.get_children():
+		if _has_assignment_source(child, expected_path):
+			return true
+	return false
 
 
 func _build_catalogue_placement_building(root: Node3D, kind: String, item_level: int) -> bool:
@@ -3586,7 +3620,9 @@ func _build_catalogue_placement_building(root: Node3D, kind: String, item_level:
 			return false
 	# The catalogue identity marker is a thumbnail-only aid. Never add it to
 	# the live city object; both paths still instantiate the same registered source.
-	_build_progression_building(root, kind, item_level, false)
+	if not _build_progression_building(root, kind, item_level, false):
+		push_error("Placement rejected because canonical assignment did not create a valid visual: " + kind)
+		return false
 	# Preserve the original node metadata for scene-backed assets and R/C/I upgrades.
 	if source_type == "scene" or kind in ["residential", "commercial", "industrial"]:
 		root.set_meta("building_level", clampi(item_level, 1, 3))
@@ -3618,7 +3654,7 @@ func _add_catalogue_thumbnail_identity(root: Node3D, kind: String) -> void:
 	root.add_child(marker)
 
 
-func _build_catalogue_building(root: Node3D, kind: String, floors: int, paint: Color, style: String) -> void:
+func _build_catalogue_building(root: Node3D, kind: String, floors: int, paint: Color, style: String) -> bool:
 	# The canonical registry drives both catalogue preview and world placement.
 	var assignment := AssetAssignmentRegistry.get_assignment(kind)
 	var source_type := str(assignment.get("source_type", ""))
@@ -3626,38 +3662,38 @@ func _build_catalogue_building(root: Node3D, kind: String, floors: int, paint: C
 	if source_type == "scene":
 		if asset_path.is_empty() or not ResourceLoader.exists(asset_path):
 			push_error("Missing assigned catalogue scene for %s: %s" % [kind, asset_path])
-			return
+			return false
 		var scene_pack := load(asset_path) as PackedScene
 		if scene_pack == null:
 			push_error("Assigned catalogue scene failed to load for %s: %s" % [kind, asset_path])
-			return
+			return false
 		var scene_asset := scene_pack.instantiate() as Node3D
 		if scene_asset == null:
 			push_error("Assigned catalogue scene is not Node3D for %s: %s" % [kind, asset_path])
-			return
+			return false
 		scene_asset.name = kind.capitalize()
 		scene_asset.set_meta("asset_source_path", asset_path)
 		scene_asset.set_meta("asset_assignment_kind", kind)
 		scene_asset.scale = Vector3.ONE * 0.34
 		_enhance_model_materials(scene_asset)
 		root.add_child(scene_asset)
-		return
+		return _has_renderable_mesh(scene_asset)
 	if source_type != "glb":
 		# Explicit legacy procedural fallback; never claim it is an authored GLB.
 		_build_building(root, floors, paint, style, kind)
 		_add_catalogue_identity_geometry(root, kind, floors, paint)
-		return
+		return _has_renderable_mesh(root)
 	if asset_path.is_empty() or not ResourceLoader.exists(asset_path):
 		push_error("Missing assigned catalogue GLB for %s: %s" % [kind, asset_path])
-		return
+		return false
 	var packed := load(asset_path) as PackedScene
 	if packed == null:
 		push_error("Assigned catalogue GLB failed to load for %s: %s" % [kind, asset_path])
-		return
+		return false
 	var model := packed.instantiate() as Node3D
 	if model == null:
 		push_error("Assigned catalogue GLB is not Node3D for %s: %s" % [kind, asset_path])
-		return
+		return false
 	model.name = "AssignedModel_" + kind
 	model.set_meta("asset_source_path", asset_path)
 	model.set_meta("asset_assignment_kind", kind)
@@ -3669,6 +3705,7 @@ func _build_catalogue_building(root: Node3D, kind: String, floors: int, paint: C
 	_ground_model_on_foundation(root, model)
 	_add_modern_building_finish(root, style, paint, _building_model_top_height(root, model))
 	_add_catalogue_identity_geometry(root, kind, floors, paint)
+	return _has_assignment_source(root, asset_path) and _has_renderable_mesh(model)
 
 
 func _add_catalogue_identity_geometry(root: Node3D, kind: String, floors: int, paint: Color) -> void:
