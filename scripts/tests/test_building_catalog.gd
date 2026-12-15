@@ -148,6 +148,8 @@ func _test_assignment_registry_and_placement_consistency() -> void:
 		"World placement must route catalogue entries through the canonical assignment dispatcher")
 	assert(not placement_source.contains("_build_progression_building(root, kind)"),
 		"World placement must not bypass the canonical assignment dispatcher")
+	assert(not placement_source.contains("if not _build_catalogue_placement_building"),
+		"Catalogue placement must fail closed instead of falling back to a different legacy builder")
 	world.free()
 
 func _test_category_coverage() -> void:
