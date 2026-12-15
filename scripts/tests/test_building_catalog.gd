@@ -10,6 +10,7 @@ func _initialize() -> void:
 	_test_building_profiles()
 	_test_all_catalogue_thumbnail_models()
 	_test_assignment_registry_and_placement_consistency()
+	_test_actual_catalogue_world_dispatch()
 	_test_category_coverage()
 	_test_maritime_catalogues()
 	_test_maritime_building_geometry()
@@ -234,6 +235,47 @@ func _test_assignment_registry_and_placement_consistency() -> void:
 	assert(registry_dispatch_pos >= 0 and legacy_scene_path_pos > registry_dispatch_pos,
 		"Catalogue kinds must resolve through the registry before any legacy scene path lookup")
 	world.free()
+
+func _test_actual_catalogue_world_dispatch() -> void:
+	# Exercise the real _add_city_item() match dispatch, not only its helper.
+	# This catches explicit legacy branches that might bypass the registry.
+	var world := MainScene.new()
+	world.city_items = Node3D.new()
+	world.add_child(world.city_items)
+	var index := 0
+	for entry in BuildingCatalog.CATALOG:
+		var kind := str(entry.get("kind", ""))
+		var assignment := AssetAssignmentRegistry.get_assignment(kind)
+		var before_count := world.city_items.get_child_count()
+		var point := Vector3(float(index % 8) * MainScene.GRID, 0.0, float(index / 8) * MainScene.GRID)
+		world._add_city_item(kind, point, false)
+		assert(world.city_items.get_child_count() == before_count + 1,
+			"Real world dispatch failed to create a placed node for catalogue kind: " + kind)
+		var placed := world.city_items.get_child(world.city_items.get_child_count() - 1) as Node3D
+		assert(placed != null, "Real world dispatch created a non-Node3D for " + kind)
+		assert(placed.get_meta("asset_assignment_kind", "") == kind,
+			"Real _add_city_item() dispatch bypassed registry assignment for " + kind)
+		assert(placed.get_meta("asset_assignment_type", "") == assignment.get("source_type", ""),
+			"Real world dispatch source type differs from registry for " + kind)
+		assert(placed.get_meta("asset_assignment_source", "") == assignment.get("source_path", ""),
+			"Real world dispatch source path differs from registry for " + kind)
+		assert(placed.get_meta("asset_assignment_builder", "") == assignment.get("builder", ""),
+			"Real world dispatch builder differs from registry for " + kind)
+		var source_type := str(assignment.get("source_type", ""))
+		var source_path := str(assignment.get("source_path", ""))
+		if source_type in ["glb", "scene"]:
+			assert(_find_asset_source(placed) == source_path,
+				"Actual placed city object did not instantiate the registry source: " + kind)
+		else:
+			assert(_count_mesh_instances(placed) > 0,
+				"Actual placed city object has no renderable geometry: " + kind)
+		assert(placed.find_child("CatalogueIdentity_" + kind, true, false) == null,
+			"Actual placed city object contains a thumbnail-only identity marker: " + kind)
+		index += 1
+	assert(index == BuildingCatalog.CATALOG.size(),
+		"Actual world-dispatch test did not cover all catalogue entries")
+	world.free()
+
 
 func _test_category_coverage() -> void:
 	var minimums := {
