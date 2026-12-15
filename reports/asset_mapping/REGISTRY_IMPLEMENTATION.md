@@ -104,6 +104,19 @@ The latest successful repository-wide inventory audit still found 25/152 source 
 | Transit models | `assets/models/transit/train.glb`, `transit_real/subway_train.glb`, `transit_real/tram.glb` | 3 | Current inspected runtime paths point to other train assets; confirm scenes, dynamic loaders and legacy use before classifying. |
 | **Total** | | **25** | **All remain NOT_VERIFIED.** |
 
+## Runtime source path existence sweep
+
+A separate literal-path existence sweep compared runtime script references against the tracked Git tree:
+
+| Runtime source | Unique model paths | Missing paths |
+|---|---:|---:|
+| `scripts/main.gd` | 83 | 0 |
+| `scripts/coastal_asset_library.gd` | 10 | 0 |
+| `scripts/military_catalog.gd` | 8 | 0 |
+| `scripts/ship_catalog.gd` | 9 | 7 |
+
+The only missing paths found in these four runtime sources are the seven ship catalogue entries listed below. This check proves tracked-path existence only; it does not prove that every literal reference is actually loaded or that the model is semantically correct.
+
 ## Additional runtime assignment blocker found: ship catalogue
 
 A direct repository-tree check compared every `ShipCatalog.ENTRIES[].model` path with the tracked files. Only 2/9 entries resolve:
