@@ -11,6 +11,7 @@ func _initialize() -> void:
 	_test_all_catalogue_thumbnail_models()
 	_test_assignment_registry_and_placement_consistency()
 	_test_actual_catalogue_world_dispatch()
+	_test_failed_catalogue_assignment_does_not_mutate_city_state()
 	_test_category_coverage()
 	_test_maritime_catalogues()
 	_test_maritime_building_geometry()
@@ -308,6 +309,28 @@ func _test_actual_catalogue_world_dispatch() -> void:
 		index += 1
 	assert(index == BuildingCatalog.CATALOG.size(),
 		"Actual world-dispatch test did not cover all catalogue entries")
+	world.free()
+
+
+func _test_failed_catalogue_assignment_does_not_mutate_city_state() -> void:
+	# Simulate a stale/missing GLB path and ensure _add_city_item() fails closed.
+	# Restore the registry entry immediately after the one controlled failure.
+	var kind := "residential_midrise"
+	var original_path := str(AssetAssignmentRegistry.ASSIGNMENTS[kind].get("source_path", ""))
+	assert(not original_path.is_empty(), "Failure-injection fixture must start with a registered GLB path")
+	var world := MainScene.new()
+	world.city_items = Node3D.new()
+	world.add_child(world.city_items)
+	var point := Vector3(240.0, 0.0, 240.0)
+	var cell := world._cell_key(point)
+	var saved_count := world.placed_items.size()
+	AssetAssignmentRegistry.ASSIGNMENTS[kind]["source_path"] = "res://__missing_registry_failure_fixture__.glb"
+	world._add_city_item(kind, point, true)
+	assert(not world.occupied.has(cell),
+		"Failed canonical placement must not mark its grid cell occupied")
+	assert(world.placed_items.size() == saved_count,
+		"Failed canonical placement must not append a saved city item")
+	AssetAssignmentRegistry.ASSIGNMENTS[kind]["source_path"] = original_path
 	world.free()
 
 
