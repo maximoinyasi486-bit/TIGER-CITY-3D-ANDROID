@@ -92,6 +92,9 @@ func _test_assignment_registry_and_placement_consistency() -> void:
 			"Registry must not claim semantic/runtime verification without evidence: " + kind)
 		var source_type := str(assignment.get("source_type", ""))
 		var source_path := str(assignment.get("source_path", ""))
+		var candidate_path := str(assignment.get("candidate_model_path", ""))
+		if not candidate_path.is_empty():
+			assert(ResourceLoader.exists(candidate_path), "Candidate model path is missing: " + kind + " -> " + candidate_path)
 		assert(source_type in ["glb", "scene", "procedural", "legacy_builder"],
 			"Unsupported assignment source type for " + kind + ": " + source_type)
 		if source_type in ["glb", "scene"]:
@@ -152,6 +155,25 @@ func _test_assignment_registry_and_placement_consistency() -> void:
 		"Every catalogue entry must have exactly one canonical registry assignment")
 	assert(AssetAssignmentRegistry.catalogue_kinds().size() == BuildingCatalog.CATALOG.size(),
 		"Registry must not contain missing or orphan catalogue keys")
+	var glb_owners_by_path := {}
+	for kind_variant in AssetAssignmentRegistry.catalogue_kinds():
+		var variant_assignment := AssetAssignmentRegistry.get_assignment(str(kind_variant))
+		if str(variant_assignment.get("source_type", "")) == "glb":
+			var variant_path := str(variant_assignment.get("source_path", ""))
+			if not glb_owners_by_path.has(variant_path):
+				glb_owners_by_path[variant_path] = []
+			glb_owners_by_path[variant_path].append(str(kind_variant))
+	var duplicate_glb_groups := {}
+	for variant_path in glb_owners_by_path:
+		if glb_owners_by_path[variant_path].size() > 1:
+			duplicate_glb_groups[variant_path] = glb_owners_by_path[variant_path]
+	assert(duplicate_glb_groups.size() == 1,
+		"Unexpected shared GLB assignment group; review semantic identity before allowing reuse: " + str(duplicate_glb_groups))
+	var known_university_path := "res://assets/models/real_city/civic/university.glb"
+	assert(duplicate_glb_groups.has(known_university_path),
+		"The only unresolved shared GLB assignment must remain the documented university family")
+	assert(duplicate_glb_groups[known_university_path].size() == 3,
+		"University GLB reuse group changed; update semantic review and acceptance criteria")
 	var main_source := FileAccess.get_file_as_string("res://scripts/main.gd")
 	var placement_start := main_source.find("func _add_city_item(")
 	var placement_end := main_source.find("\nfunc ", placement_start + 10)
