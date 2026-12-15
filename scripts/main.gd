@@ -3580,7 +3580,7 @@ func _build_catalogue_placement_building(root: Node3D, kind: String, item_level:
 	# the live city object; both paths still instantiate the same registered source.
 	_build_progression_building(root, kind, item_level, false)
 	# Preserve the original node metadata for scene-backed assets and R/C/I upgrades.
-	if is_scene_assignment or kind in ["residential", "commercial", "industrial"]:
+	if source_type == "scene" or kind in ["residential", "commercial", "industrial"]:
 		root.set_meta("building_level", clampi(item_level, 1, 3))
 	return true
 
