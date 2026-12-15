@@ -58,6 +58,19 @@ These are candidates for explicit assignment review, not automatically unused as
 - Add a Godot 4.4.1 test that instantiates the preview and placement paths for each catalogue kind and asserts they resolve to the same source asset ID and expected model resource.
 - Capture per-kind screenshots and placement evidence before marking any manifestation PASS.
 
+## Third divergence found and corrected — selected 3D preview
+
+A later trace of `_show_asset_preview()` found a third independent route: it previously called `_asset_scene_path(kind)` first and only used `_build_progression_building()` if no explicit scene path was found. This meant catalogue kinds such as `residential`, `commercial`, `industrial`, and `station` could show a different selected 3D preview from both the card and placed object even after the first two paths were unified.
+
+Correction:
+- `_show_asset_preview()` now delegates model creation to `_create_asset_preview_model()`.
+- `_create_asset_preview_model()` checks `BuildingCatalog.is_building(kind)` first and calls the registry-backed `_build_progression_building()` before considering legacy scene paths.
+- Non-catalogue vehicle and scene previews keep their existing routes.
+- The catalogue regression now instantiates all 76 kinds through card-preview, selected-3D-preview and placement builders, compares the registry key/type/path/builder, and checks actual instantiated GLB/scene child `asset_source_path` values across all three paths.
+- Static assertions guard the selected preview dispatch and ensure it cannot call the legacy path directly for catalogue kinds.
+
+This correction is implemented in the PR code, but the new three-route Godot test has not yet completed on the current head. Status remains NOT_VERIFIED pending Godot 4.4.1 execution and screenshot evidence.
+
 ## Status
 
 All findings in this document are static trace findings. Model semantic identity, import success, preview rendering, placement visuals, and gameplay behaviour remain `NOT_VERIFIED` pending Godot 4.4.1 tests and screenshots.
