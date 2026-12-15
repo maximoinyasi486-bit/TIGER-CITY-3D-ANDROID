@@ -2658,7 +2658,9 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 		"canal":
 			_build_canal(root)
 		"harbor":
-			_build_catalogue_placement_building(root, kind, item_level)
+			if not _build_catalogue_placement_building(root, kind, item_level):
+				root.queue_free()
+				return
 		"bridge":
 			_build_bridge(root)
 		"roundabout":
@@ -2672,38 +2674,58 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 		"culvert":
 			_build_culvert(root)
 		"station":
-			_build_catalogue_placement_building(root, kind, item_level)
+			if not _build_catalogue_placement_building(root, kind, item_level):
+				root.queue_free()
+				return
 		"military_post":
 			_build_military_post(root)
 		"military_m1a2", "military_m109a6", "military_m777", "military_pac3", "military_hq9", "military_phl03", "military_plz05":
 			_build_military_vehicle(root, kind)
 		"hospital", "school", "police", "fire_station", "water_tower", "sewage_plant", "wind_turbine", "park_fountain":
-			_build_catalogue_placement_building(root, kind, item_level)
+			if not _build_catalogue_placement_building(root, kind, item_level):
+				root.queue_free()
+				return
 		"school_campus", "container_crane", "excavator", "bus_stop", "power_transformer":
 			_build_city_asset(root, kind)
 		"residential":
-			_build_catalogue_placement_building(root, kind, item_level)
+			if not _build_catalogue_placement_building(root, kind, item_level):
+				root.queue_free()
+				return
 			root.scale = Vector3(1.0 + 0.06 * float(item_level - 1), 1.0, 1.0 + 0.06 * float(item_level - 1))
 		"commercial":
-			_build_catalogue_placement_building(root, kind, item_level)
+			if not _build_catalogue_placement_building(root, kind, item_level):
+				root.queue_free()
+				return
 			root.scale = Vector3(1.0 + 0.06 * float(item_level - 1), 1.0, 1.0 + 0.06 * float(item_level - 1))
 		"industrial":
-			_build_catalogue_placement_building(root, kind, item_level)
+			if not _build_catalogue_placement_building(root, kind, item_level):
+				root.queue_free()
+				return
 			root.scale = Vector3(1.0 + 0.05 * float(item_level - 1), 1.0, 1.0 + 0.05 * float(item_level - 1))
 		"industrial_food", "industrial_warehouse":
-			_build_catalogue_placement_building(root, kind, item_level)
+			if not _build_catalogue_placement_building(root, kind, item_level):
+				root.queue_free()
+				return
 		"industrial_brick", "industrial_modern", "industrial_steel", "industrial_depot", "industrial_workshop":
 			_build_industrial_model(root, kind)
 		"skyscraper":
-			_build_catalogue_placement_building(root, kind, item_level)
+			if not _build_catalogue_placement_building(root, kind, item_level):
+				root.queue_free()
+				return
 		"residential_midrise", "residential_highrise", "commercial_office", "mall", "industrial_advanced", "hotel", "stadium", "university", "museum", "airport", "solar_plant":
-			_build_catalogue_placement_building(root, kind, item_level)
+			if not _build_catalogue_placement_building(root, kind, item_level):
+				root.queue_free()
+				return
 		"park":
-			_build_catalogue_placement_building(root, kind, item_level)
+			if not _build_catalogue_placement_building(root, kind, item_level):
+				root.queue_free()
+				return
 		"tree":
 			_build_tree(root)
 		"power", "water", "clinic", "waste":
-			_build_catalogue_placement_building(root, kind, item_level)
+			if not _build_catalogue_placement_building(root, kind, item_level):
+				root.queue_free()
+				return
 		_:
 			if kind.begins_with("ship_"):
 				_build_ship_vessel(root, kind)
@@ -2715,7 +2737,9 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 				root.set_meta("water_hull_beam", 4.2)
 				ships.append(root)
 			elif BuildingCatalog.is_building(kind):
-				_build_catalogue_placement_building(root, kind, item_level)
+				if not _build_catalogue_placement_building(root, kind, item_level):
+					root.queue_free()
+					return
 			else:
 				root.queue_free()
 				return
