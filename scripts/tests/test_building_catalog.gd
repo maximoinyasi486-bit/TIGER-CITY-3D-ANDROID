@@ -186,6 +186,28 @@ func _test_assignment_registry_and_placement_consistency() -> void:
 		"World placement must not bypass the canonical assignment dispatcher")
 	assert(not placement_source.contains("if not _build_catalogue_placement_building"),
 		"Catalogue placement must fail closed instead of falling back to a different legacy builder")
+	assert(placement_source.contains("elif BuildingCatalog.is_building(kind)"),
+		"Unlisted catalogue kinds must reach the canonical placement dispatcher")
+	var dispatch_branch_label := ""
+	var dispatch_branch_body := ""
+	for dispatch_line in placement_source.split("\n"):
+		if dispatch_line.begins_with("\t\t\\\"") and dispatch_line.strip_edges().ends_with(":"):
+			if not dispatch_branch_label.is_empty():
+				for catalogue_entry in BuildingCatalog.CATALOG:
+					var catalogue_kind := str(catalogue_entry.get("kind", ""))
+					if dispatch_branch_label.contains("\\\"" + catalogue_kind + "\\\""):
+						assert(dispatch_branch_body.contains("_build_catalogue_placement_building(root, kind, item_level)"),
+							"Explicit placement branch bypasses canonical registry for catalogue kind: " + catalogue_kind)
+			dispatch_branch_label = dispatch_line
+			dispatch_branch_body = ""
+		elif not dispatch_branch_label.is_empty():
+			dispatch_branch_body += dispatch_line + "\n"
+	if not dispatch_branch_label.is_empty():
+		for catalogue_entry in BuildingCatalog.CATALOG:
+			var catalogue_kind := str(catalogue_entry.get("kind", ""))
+			if dispatch_branch_label.contains("\\\"" + catalogue_kind + "\\\""):
+				assert(dispatch_branch_body.contains("_build_catalogue_placement_building(root, kind, item_level)"),
+					"Final explicit placement branch bypasses canonical registry for catalogue kind: " + catalogue_kind)
 	var selected_preview_start := main_source.find("func _show_asset_preview(")
 	var selected_preview_end := main_source.find("\nfunc ", selected_preview_start + 10)
 	assert(selected_preview_start >= 0 and selected_preview_end > selected_preview_start,
