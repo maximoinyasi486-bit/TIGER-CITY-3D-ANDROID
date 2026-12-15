@@ -164,6 +164,22 @@ func _test_assignment_registry_and_placement_consistency() -> void:
 		"World placement must not bypass the canonical assignment dispatcher")
 	assert(not placement_source.contains("if not _build_catalogue_placement_building"),
 		"Catalogue placement must fail closed instead of falling back to a different legacy builder")
+	var selected_preview_start := main_source.find("func _show_asset_preview(")
+	var selected_preview_end := main_source.find("\nfunc ", selected_preview_start + 10)
+	assert(selected_preview_start >= 0 and selected_preview_end > selected_preview_start,
+		"Could not inspect the selected 3D preview dispatch function")
+	var selected_preview_source := main_source.substr(selected_preview_start, selected_preview_end - selected_preview_start)
+	assert(selected_preview_source.contains("_create_asset_preview_model(kind)"),
+		"Selected 3D preview must use the canonical catalogue preview factory")
+	assert(not selected_preview_source.contains("_asset_scene_path(kind)"),
+		"Selected 3D preview must not bypass the registry with a legacy scene path")
+	var preview_factory_start := main_source.find("func _create_asset_preview_model(")
+	var preview_factory_end := main_source.find("\nfunc ", preview_factory_start + 10)
+	assert(preview_factory_start >= 0 and preview_factory_end > preview_factory_start,
+		"Could not inspect the selected 3D preview model factory")
+	var preview_factory_source := main_source.substr(preview_factory_start, preview_factory_end - preview_factory_start)
+	assert(preview_factory_source.find("if BuildingCatalog.is_building(kind)") < preview_factory_source.find("var asset_path := _asset_scene_path(kind)"),
+		"Catalogue kinds must resolve through the registry before any legacy scene path lookup")
 	world.free()
 
 func _test_category_coverage() -> void:
