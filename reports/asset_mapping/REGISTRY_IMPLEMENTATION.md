@@ -88,12 +88,14 @@ These models must be visually inspected for correct identity, scale, origin, foo
 
 The Godot 4.4.1 gameplay workflow includes this catalogue test and the 76-item thumbnail rendering audit. The CI scheduling collision was corrected by giving gameplay validation and Android export separate concurrency groups.
 
-Latest code commit under test: `e78d03b914db628441f514d22ce0f7e36cf0db4f` (the current PR head adds documentation only).
-- Repository CI: **IN PROGRESS**, PR run [49524075737](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49524075737).
-- Repository-wide 152-model inventory: **PASS**, PR run [49524075767](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49524075767). 145 structural PASS, 7 format-specific NOT_VERIFIED, zero missing/new assets; semantic identity and manifestations remain NOT_VERIFIED for all 152.
-- Godot gameplay validation: **PENDING** on the code commit, push run [49524069072](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49524069072). Its PR-triggered duplicate was cancelled while waiting behind the push run.
-- Android export: **PENDING** on the code commit, push run [49524069110](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49524069110). Its PR-triggered duplicate was cancelled while waiting behind the push run. An earlier Android export on `7bb3ec0b68ff62fb6ad67a47bc92e9532c560dce` passed all export steps, but predates the latest registry tests; its debug artifact ZIP was 1,009,384,408 bytes.
-- Water-motion regression: **IN PROGRESS**, PR run [49524075801](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49524075801).
+Latest code commit under test: `0482e7c7b21fe7ecbb49ba98589d04fe829ffc0c` (current PR head).
+- Repository-wide 152-model inventory: **IN PROGRESS**, push run [49524262031](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49524262031).
+- General CI: **QUEUED**, PR run [49524271745](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49524271745).
+- Godot gameplay validation: **PENDING**, push run [49524261948](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49524261948).
+- Android export: **PENDING**, push run [49524261702](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49524261702). An earlier Android export on `7bb3ec0b68ff62fb6ad67a47bc92e9532c560dce` passed all export steps, but predates the latest registry tests; its debug artifact ZIP was 1,009,384,408 bytes.
+- Water-motion regression: **IN PROGRESS**, push run [49524261636](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49524261636).
+
+During static review of the fail-closed refactor, a stale local-variable reference was found in the R/C/I metadata guard before the latest verification run. It was corrected to use the registry's `source_type` in commit `0482e7c`. No Godot PASS is claimed until this exact head completes validation.
 
 
 
