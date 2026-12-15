@@ -207,14 +207,14 @@ const ASSIGNMENTS := {
     "reason": "Preserve existing park builder until an authored park asset is semantically verified."
   },
   "park_playground": {
-    "source_type": "procedural",
+    "source_type": "legacy_builder",
     "builder": "procedural_fallback",
     "source_path": "",
     "verification_status": "NOT_VERIFIED",
     "reason": "No approved source-model assignment yet; explicit procedural fallback retained to avoid guessing."
   },
   "park_botanical": {
-    "source_type": "procedural",
+    "source_type": "legacy_builder",
     "builder": "procedural_fallback",
     "source_path": "",
     "verification_status": "NOT_VERIFIED",
@@ -228,35 +228,35 @@ const ASSIGNMENTS := {
     "reason": "Existing placement scene wrapper; procedural geometry until semantic GLB assignment is verified."
   },
   "stadium": {
-    "source_type": "procedural",
+    "source_type": "legacy_builder",
     "builder": "procedural_fallback",
     "source_path": "",
     "verification_status": "NOT_VERIFIED",
     "reason": "No approved source-model assignment yet; explicit procedural fallback retained to avoid guessing."
   },
   "museum": {
-    "source_type": "procedural",
+    "source_type": "legacy_builder",
     "builder": "procedural_fallback",
     "source_path": "",
     "verification_status": "NOT_VERIFIED",
     "reason": "No approved source-model assignment yet; explicit procedural fallback retained to avoid guessing."
   },
   "leisure_cinema": {
-    "source_type": "procedural",
+    "source_type": "legacy_builder",
     "builder": "procedural_fallback",
     "source_path": "",
     "verification_status": "NOT_VERIFIED",
     "reason": "No approved source-model assignment yet; explicit procedural fallback retained to avoid guessing."
   },
   "leisure_aquarium": {
-    "source_type": "procedural",
+    "source_type": "legacy_builder",
     "builder": "procedural_fallback",
     "source_path": "",
     "verification_status": "NOT_VERIFIED",
     "reason": "No approved source-model assignment yet; explicit procedural fallback retained to avoid guessing."
   },
   "leisure_mountain_resort": {
-    "source_type": "procedural",
+    "source_type": "legacy_builder",
     "builder": "procedural_fallback",
     "source_path": "",
     "verification_status": "NOT_VERIFIED",
@@ -291,14 +291,14 @@ const ASSIGNMENTS := {
     "reason": "Existing catalogue GLB candidate; semantic identity and runtime manifestation still require validation."
   },
   "education_library": {
-    "source_type": "procedural",
+    "source_type": "legacy_builder",
     "builder": "procedural_fallback",
     "source_path": "",
     "verification_status": "NOT_VERIFIED",
     "reason": "No approved source-model assignment yet; explicit procedural fallback retained to avoid guessing."
   },
   "education_research": {
-    "source_type": "procedural",
+    "source_type": "legacy_builder",
     "builder": "procedural_fallback",
     "source_path": "",
     "verification_status": "NOT_VERIFIED",
@@ -312,28 +312,28 @@ const ASSIGNMENTS := {
     "reason": "Preserve existing station builder until an authored station asset is semantically verified."
   },
   "transport_bus_depot": {
-    "source_type": "procedural",
+    "source_type": "legacy_builder",
     "builder": "procedural_fallback",
     "source_path": "",
     "verification_status": "NOT_VERIFIED",
     "reason": "No approved source-model assignment yet; explicit procedural fallback retained to avoid guessing."
   },
   "transport_metro": {
-    "source_type": "procedural",
+    "source_type": "legacy_builder",
     "builder": "procedural_fallback",
     "source_path": "",
     "verification_status": "NOT_VERIFIED",
     "reason": "No approved source-model assignment yet; explicit procedural fallback retained to avoid guessing."
   },
   "transport_airport": {
-    "source_type": "procedural",
+    "source_type": "legacy_builder",
     "builder": "procedural_fallback",
     "source_path": "",
     "verification_status": "NOT_VERIFIED",
     "reason": "No approved source-model assignment yet; explicit procedural fallback retained to avoid guessing."
   },
   "airport": {
-    "source_type": "procedural",
+    "source_type": "legacy_builder",
     "builder": "procedural_fallback",
     "source_path": "",
     "verification_status": "NOT_VERIFIED",
@@ -347,14 +347,14 @@ const ASSIGNMENTS := {
     "reason": "Preserve existing harbor builder until an authored harbor asset is semantically verified."
   },
   "transport_tram_depot": {
-    "source_type": "procedural",
+    "source_type": "legacy_builder",
     "builder": "procedural_fallback",
     "source_path": "",
     "verification_status": "NOT_VERIFIED",
     "reason": "No approved source-model assignment yet; explicit procedural fallback retained to avoid guessing."
   },
   "transport_logistics": {
-    "source_type": "procedural",
+    "source_type": "legacy_builder",
     "builder": "procedural_fallback",
     "source_path": "",
     "verification_status": "NOT_VERIFIED",
@@ -390,28 +390,28 @@ const ASSIGNMENTS := {
     "reason": "Existing catalogue GLB candidate; semantic identity and runtime manifestation still require validation."
   },
   "public_ambulance": {
-    "source_type": "procedural",
+    "source_type": "legacy_builder",
     "builder": "procedural_fallback",
     "source_path": "",
     "verification_status": "NOT_VERIFIED",
     "reason": "No approved source-model assignment yet; explicit procedural fallback retained to avoid guessing."
   },
   "public_disaster": {
-    "source_type": "procedural",
+    "source_type": "legacy_builder",
     "builder": "procedural_fallback",
     "source_path": "",
     "verification_status": "NOT_VERIFIED",
     "reason": "No approved source-model assignment yet; explicit procedural fallback retained to avoid guessing."
   },
   "public_courthouse": {
-    "source_type": "procedural",
+    "source_type": "legacy_builder",
     "builder": "procedural_fallback",
     "source_path": "",
     "verification_status": "NOT_VERIFIED",
     "reason": "No approved source-model assignment yet; explicit procedural fallback retained to avoid guessing."
   },
   "public_cityhall": {
-    "source_type": "procedural",
+    "source_type": "legacy_builder",
     "builder": "procedural_fallback",
     "source_path": "",
     "verification_status": "NOT_VERIFIED",
@@ -425,7 +425,7 @@ const ASSIGNMENTS := {
     "reason": "Preserve existing service gameplay builder; candidate GLB is not yet approved for placement."
   },
   "solar_plant": {
-    "source_type": "procedural",
+    "source_type": "legacy_builder",
     "builder": "procedural_fallback",
     "source_path": "",
     "verification_status": "NOT_VERIFIED",
@@ -468,21 +468,21 @@ const ASSIGNMENTS := {
     "reason": "Preserve existing service gameplay builder; candidate GLB is not yet approved for placement."
   },
   "utilities_recycling": {
-    "source_type": "procedural",
+    "source_type": "legacy_builder",
     "builder": "procedural_fallback",
     "source_path": "",
     "verification_status": "NOT_VERIFIED",
     "reason": "No approved source-model assignment yet; explicit procedural fallback retained to avoid guessing."
   },
   "utilities_landfill": {
-    "source_type": "procedural",
+    "source_type": "legacy_builder",
     "builder": "procedural_fallback",
     "source_path": "",
     "verification_status": "NOT_VERIFIED",
     "reason": "No approved source-model assignment yet; explicit procedural fallback retained to avoid guessing."
   },
   "utilities_incinerator": {
-    "source_type": "procedural",
+    "source_type": "legacy_builder",
     "builder": "procedural_fallback",
     "source_path": "",
     "verification_status": "NOT_VERIFIED",
