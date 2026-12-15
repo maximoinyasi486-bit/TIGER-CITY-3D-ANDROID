@@ -99,7 +99,7 @@ All eight GLBs have valid GLB v2 headers and parseable JSON chunks in this inspe
 2. Active GLB/scene paths and all seven retained candidate-model paths are present in the project resources.
 3. No assignment is marked semantically or runtime verified without evidence.
 4. Each catalogue kind's card preview, selected 3D preview, and placement dispatcher resolve the same assignment key, source type, source path, and builder. For GLB/scene entries, the test also inspects metadata on the actual instantiated child node and requires its `asset_source_path` to equal the registry path in all three paths.
-5. Both builder paths produce model geometry or instantiate the assigned scene; the existing 76-item thumbnail renderer validates visible output for scene-backed previews.
+5. All three catalogue paths produce model geometry or instantiate the assigned scene; the existing 76-item thumbnail renderer validates visible output for catalogue cards.
 6. Live placement does not receive the thumbnail-only identity marker.\n7. The `_add_city_item()` catalogue branches fail closed and cannot silently route a rejected assignment to legacy scene/procedural builders.\n8. The placement dispatch function calls the canonical placement helper and does not bypass it with a direct progression-builder call.
 9. Existing maritime geometry assertions remain for port facilities; harbor is checked against its dedicated berth builder, which is now shared by preview and placement.
 
