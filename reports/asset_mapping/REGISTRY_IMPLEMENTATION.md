@@ -56,6 +56,24 @@ The registry currently has one active duplicate GLB assignment group: `education
 
 Seven candidate GLBs are retained as non-active metadata for civic/service kinds; they are not loaded by the current shared placement route. The remaining 23 `legacy_builder` entries still use the generic fallback, and 14 gameplay-specific procedural entries still lack an approved authored source model. The shared registry prevents preview/placement routing divergence; it does not yet satisfy the separate requirement that every buildable item have its own semantically correct authored model.
 
+## Existing licensed candidate pool (not yet activated)
+
+The repository's `assets/catalogue_verified/ASSET_CREDITS.md` records these separately sourced candidates with hashes and licenses. They are candidates for later semantic/geometry review, not current runtime assignments:
+
+| Potential role | Candidate model | Recorded license |
+|---|---|---|
+| Hospital | `hospital-building-mint.glb` | CC0 |
+| Fire station | `fire-station-innerscene.glb` | CC0 |
+| Commercial office | `glass-office-block-vinish.glb` | CC BY 4.0; attribution required |
+| Factory | `factory-grab3d.glb` | CC0 |
+| Warehouse | `warehouse-grab3d.glb` | CC0 |
+| Water tower | `water-tower-innerscene.glb` | CC0 |
+| Power plant | `power-plant-innerscene.glb` | CC0 |
+| Transformer (non-catalogue placement) | `pad-transformer-innerscene.glb` | CC0 |
+| City bus / semi truck / diesel locomotive | Corresponding transport GLBs | CC0 |
+
+These models must be visually inspected for correct identity, scale, origin, footprint, materials, dependencies and runtime behavior before replacing any active scene/builder. The existing credits file explicitly reports coverage gaps for residential, police, school/university, sewage/wastewater and supermarket/mall shells. No candidate is assigned to those gaps based on its filename alone.
+
 ## Regression coverage added
 
 `scripts/tests/test_building_catalog.gd` now checks:
