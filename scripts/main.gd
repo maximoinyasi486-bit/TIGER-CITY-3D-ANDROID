@@ -2255,22 +2255,7 @@ func _show_asset_preview(kind: String) -> void:
 	var preview_root := Node3D.new()
 	preview_root.name = "AssetPreviewRoot"
 	preview_subviewport.add_child(preview_root)
-	var asset: Node3D
-	var asset_path := _asset_scene_path(kind)
-	if asset_path != "" and ResourceLoader.exists(asset_path):
-		var packed := load(asset_path) as PackedScene
-		if packed:
-			asset = packed.instantiate() as Node3D
-	elif kind.begins_with("vehicle_"):
-		asset = Node3D.new()
-		var vehicle_kind := kind.replace("vehicle_", "")
-		var vehicle_paint := Color(0.12, 0.34, 0.62) if vehicle_kind == "bus" else (Color(0.12, 0.34, 0.52) if vehicle_kind == "truck" else Color(0.72, 0.08, 0.045))
-		_build_modern_vehicle(asset, vehicle_kind, vehicle_paint)
-	elif BuildingCatalog.is_building(kind):
-		asset = Node3D.new()
-		_build_progression_building(asset, kind)
-	elif CITY_ASSET_SCENES.has(kind):
-		asset = (CITY_ASSET_SCENES[kind] as PackedScene).instantiate() as Node3D
+	var asset := _create_asset_preview_model(kind)
 	if asset == null:
 		asset_preview_title.text = kind.replace("_", " ").to_upper() + " • NO MODEL PREVIEW"
 		return
@@ -2294,6 +2279,29 @@ func _show_asset_preview(kind: String) -> void:
 	light.light_energy = 1.4
 	preview_root.add_child(light)
 	asset_preview_title.text = kind.replace("_", " ").to_upper() + " • 3D MODEL PREVIEW"
+
+
+func _create_asset_preview_model(kind: String) -> Node3D:
+	# Catalogue 3D previews must use the same registry-backed builder as the
+	# catalogue card and live placement. Do not let _asset_scene_path() override it.
+	if BuildingCatalog.is_building(kind):
+		var catalogue_asset := Node3D.new()
+		_build_progression_building(catalogue_asset, kind)
+		return catalogue_asset
+	var asset_path := _asset_scene_path(kind)
+	if asset_path != "" and ResourceLoader.exists(asset_path):
+		var packed := load(asset_path) as PackedScene
+		if packed:
+			return packed.instantiate() as Node3D
+	if kind.begins_with("vehicle_"):
+		var vehicle_asset := Node3D.new()
+		var vehicle_kind := kind.replace("vehicle_", "")
+		var vehicle_paint := Color(0.12, 0.34, 0.62) if vehicle_kind == "bus" else (Color(0.12, 0.34, 0.52) if vehicle_kind == "truck" else Color(0.72, 0.08, 0.045))
+		_build_modern_vehicle(vehicle_asset, vehicle_kind, vehicle_paint)
+		return vehicle_asset
+	if CITY_ASSET_SCENES.has(kind):
+		return (CITY_ASSET_SCENES[kind] as PackedScene).instantiate() as Node3D
+	return null
 
 func _collect_preview_bounds(node: Node3D) -> AABB:
 	# Local transforms are valid before a preview model enters the SceneTree.
