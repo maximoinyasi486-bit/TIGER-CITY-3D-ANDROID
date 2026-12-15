@@ -1,8 +1,8 @@
 name: Repository-wide 3D asset inventory
 
 on:
-  push:
-    branches: [feature/full-repository-asset-mapping-rebuild]
+  # Pull requests provide the single validation event for feature branches.
+  # Use workflow_dispatch for an intentional standalone inventory run.
   pull_request:
     branches: [main]
     paths:
@@ -15,7 +15,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: tiger-city-asset-inventory-${{ github.ref_name }}
+  group: tiger-city-asset-inventory-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 jobs:
