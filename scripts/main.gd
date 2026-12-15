@@ -3657,6 +3657,9 @@ func _add_catalogue_thumbnail_identity(root: Node3D, kind: String) -> void:
 func _build_catalogue_building(root: Node3D, kind: String, floors: int, paint: Color, style: String) -> bool:
 	# The canonical registry drives both catalogue preview and world placement.
 	var assignment := AssetAssignmentRegistry.get_assignment(kind)
+	if assignment.is_empty():
+		push_error("Cannot build catalogue visual without registry assignment: " + kind)
+		return false
 	var source_type := str(assignment.get("source_type", ""))
 	var asset_path := str(assignment.get("source_path", ""))
 	if source_type == "scene":
