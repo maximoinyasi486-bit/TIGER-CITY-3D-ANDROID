@@ -170,17 +170,19 @@ An independent static parse of the current `_add_city_item()` match dispatch fou
 
 The Godot 4.4.1 gameplay workflow includes this catalogue test and the 76-item thumbnail rendering audit. The CI scheduling collision was corrected by giving gameplay validation and Android export separate concurrency groups.
 
-Latest application/test code commit under test: `21a296f1877b814545c5e239b4d7b36a16721345`. Current PR head `f403f1765000e17e1b8f0bc82ad82462649feb77` additionally updates workflow concurrency and retains diagnostic thumbnail artifacts; application/test code is unchanged.
-- Repository-wide 152-model inventory: **QUEUED**, PR run [49530333696](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49530333696); push run [49530325803](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49530325803) is queued.
-- General CI: **QUEUED**, PR run [49530333658](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49530333658).
-- Godot gameplay validation, including three-route identity, off-tree scene-wrapper generation, all 76 catalogue assignments, fail-closed behavior, actual `_add_city_item()` dispatch and missing-model failure injection: **QUEUED**, PR run [49530333647](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49530333647).
-- Android export: **QUEUED**, PR run [49530333648](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49530333648).
-- Water-motion regression: **QUEUED**, PR run [49530333705](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49530333705).
+Latest application/test code commit under test: `ef40d256202e96a9114043ab40aeb73d4dd13886`. It adds failure-image and scene/bounds diagnostics to the catalogue thumbnail audit; the production placement code and 76-kind dispatch test are unchanged from `c0b2f9760d2d4fafb10b3af70b858e61491d2771`. Current PR head adds report documentation only.
+- Repository-wide 152-model inventory: **QUEUED**, PR run [49530333696](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49530333696); push run [49530636673](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49530636673) is queued.
+- General CI: **QUEUED**, PR run [49530644151](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49530644151) is queued for water regression; general CI is not yet listed for the latest head.
+- Godot gameplay validation, including three-route identity, off-tree scene-wrapper generation, all 76 catalogue assignments, fail-closed behavior, actual `_add_city_item()` dispatch and missing-assignment rejection and fail-closed dispatch: **QUEUED**, PR run [49530333647](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49530333647).
+- Android export: **QUEUED**, PR run [49530644093](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49530644093).
+- Water-motion regression: **QUEUED**, PR run [49530644151](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49530644151).
 
 Earlier Android export and water-motion PASS results on commit `0482e7c7b21fe7ecbb49ba98589d04fe829ffc0c` predate the fail-closed and full-dispatch tests; they do not verify the current code.
 
 
 
+
+The later run [49528145161](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49528145161) on `b212ffb3c11f22951446a753228eb327e750893d` passed Godot import/resource validation and the catalogue/progression registry test, but **failed** the rendered thumbnail audit at `BuildingCard_police` (`No visible building silhouette`). A failure-image and mesh/bounds/viewport diagnostic was added to the audit; its rerun is queued on `ef40d256202e96a9114043ab40aeb73d4dd13886` as [49530636587](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49530636587). Do not mark thumbnail visuals PASS until this is resolved.
 
 An earlier Godot gameplay run on commit `8bb0f4d0f3f81e97f7c210ff07a9bf0bd687dd82` passed import, resource validation, catalogue/progression tests and the 76-item thumbnail render, then was cancelled during later dashboard/visual-audit steps. It predates the latest three-route, duplicate-path, supported-builder and explicit-branch assertions; no final gameplay/screenshot PASS is claimed from that run.
 
