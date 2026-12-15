@@ -50,6 +50,12 @@ func _test_all_catalogue_thumbnail_models() -> void:
 	var rejected := Node3D.new()
 	assert(not world._build_catalogue_placement_building(rejected, "not_a_catalogue_kind", 1),
 		"Placement dispatcher must reject unknown catalogue kinds")
+	assert(not world._build_progression_building(rejected, "not_a_catalogue_kind"),
+		"Catalogue preview builder must reject unknown registry keys")
+	assert(not world._build_catalogue_building(rejected, "not_a_catalogue_kind", 2, Color.WHITE, "civic"),
+		"Low-level catalogue builder must reject missing registry assignments instead of falling back")
+	assert(rejected.get_child_count() == 0,
+		"Rejected unknown assignment must not leave misleading preview geometry")
 	rejected.free()
 	var seen := {}
 	for entry in BuildingCatalog.CATALOG:
@@ -57,7 +63,8 @@ func _test_all_catalogue_thumbnail_models() -> void:
 		assert(not seen.has(kind), "Duplicate catalogue preview key: " + kind)
 		seen[kind] = true
 		var preview := Node3D.new()
-		world._build_progression_building(preview, kind)
+		assert(world._build_progression_building(preview, kind),
+			"Catalogue preview must fail closed if its assigned visual cannot be instantiated: " + kind)
 		if str(entry.get("category", "")) == "Maritime" and kind != "harbor":
 			assert(preview.get_meta("port_facility", false),
 				"Maritime catalogue preview did not use its dedicated facility geometry: " + kind)
@@ -105,7 +112,8 @@ func _test_assignment_registry_and_placement_consistency() -> void:
 			assert(not str(assignment.get("reason", "")).is_empty(),
 				"Procedural assignment must state why it remains a fallback: " + kind)
 		var preview := Node3D.new()
-		world._build_progression_building(preview, kind, 1)
+		assert(world._build_progression_building(preview, kind, 1),
+			"Canonical catalogue preview builder failed: " + kind)
 		var selected_preview := world._create_asset_preview_model(kind)
 		assert(selected_preview != null, "Selected 3D preview failed to instantiate catalogue kind: " + kind)
 		assert(selected_preview.get_meta("asset_assignment_kind", "") == preview.get_meta("asset_assignment_kind", ""),
@@ -118,7 +126,7 @@ func _test_assignment_registry_and_placement_consistency() -> void:
 			"Selected 3D preview resolved a different builder strategy: " + kind)
 		var placed := Node3D.new()
 		assert(world._build_catalogue_placement_building(placed, kind, 1),
-			"Placement dispatcher rejected catalogue kind: " + kind)
+			"Placement dispatcher rejected catalogue kind or falsely accepted a missing visual: " + kind)
 		assert(preview.get_meta("asset_assignment_kind", "") == placed.get_meta("asset_assignment_kind", ""),
 			"Preview and placement resolved different assignment keys: " + kind)
 		assert(preview.get_meta("asset_assignment_type", "") == placed.get_meta("asset_assignment_type", ""),
