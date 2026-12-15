@@ -109,9 +109,11 @@ func _test_assignment_registry_and_placement_consistency() -> void:
 			"Preview and placement resolved different source paths: " + kind)
 		assert(preview.get_meta("asset_assignment_builder", "") == placed.get_meta("asset_assignment_builder", ""),
 			"Preview and placement resolved different builder strategies: " + kind)
-		if source_type == "scene":
-			assert(preview.get_child_count() > 0, "Scene-backed preview did not instantiate its assigned scene: " + kind)
-			assert(placed.get_child_count() > 0, "Scene-backed placement did not instantiate its assigned scene: " + kind)
+		if source_type in ["glb", "scene"]:
+			assert(_find_asset_source(preview) == source_path,
+				"Preview did not instantiate the exact registered model/scene resource: " + kind)
+			assert(_find_asset_source(placed) == source_path,
+				"Placement did not instantiate the exact registered model/scene resource: " + kind)
 		else:
 			assert(_count_mesh_instances(preview) > 0, "Preview did not create renderable geometry: " + kind)
 			assert(_count_mesh_instances(placed) > 0, "Placement builder did not create renderable geometry: " + kind)
@@ -203,6 +205,16 @@ func _test_maritime_building_geometry() -> void:
 		assert(_count_mesh_instances(facility) >= 24, "Port facility needs detailed geometry: " + kind)
 		facility.free()
 	world.free()
+
+
+func _find_asset_source(node: Node) -> String:
+	if node.has_meta("asset_source_path"):
+		return str(node.get_meta("asset_source_path"))
+	for child in node.get_children():
+		var found := _find_asset_source(child)
+		if not found.is_empty():
+			return found
+	return ""
 
 
 func _count_mesh_instances(node: Node) -> int:
