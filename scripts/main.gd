@@ -3565,6 +3565,15 @@ func _build_catalogue_placement_building(root: Node3D, kind: String, item_level:
 	if not BuildingCatalog.is_building(kind):
 		return false
 	var assignment := AssetAssignmentRegistry.get_assignment(kind)
+	if assignment.is_empty():
+		push_error("Cannot place catalogue item without a canonical assignment: " + kind)
+		return false
+	var source_type := str(assignment.get("source_type", ""))
+	if source_type in ["glb", "scene"]:
+		var source_path := str(assignment.get("source_path", ""))
+		if source_path.is_empty() or not ResourceLoader.exists(source_path):
+			push_error("Cannot place catalogue item with missing assigned resource: %s (%s)" % [kind, source_path])
+			return false
 	var is_scene_assignment := str(assignment.get("builder", "")) == "scene"
 	_build_progression_building(root, kind, item_level, not is_scene_assignment)
 	# Preserve the original node metadata and avoid adding preview-only identity markers
