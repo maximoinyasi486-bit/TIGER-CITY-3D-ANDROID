@@ -68,6 +68,25 @@ func _capture_catalogue_thumbnails() -> void:
 					if delta > 0.12:
 						foreground_pixels += 1
 			if foreground_pixels < 8:
+				# Preserve the failing frame and scene diagnostics so a visual audit
+				# failure can be traced to construction, bounds, visibility or camera.
+				var kind := str(card.name).trim_prefix("BuildingCard_")
+				var model := viewport.get_node_or_null("BuildingThumbnailRoot/Preview_" + kind) as Node3D
+				var model_bounds := preview_builder._collect_preview_bounds(model) if model != null else AABB()
+				var mesh_count := _count_mesh_instances(model) if model != null else 0
+				var diagnostic_path := "/tmp/tiger-city-building-catalogue-failure-" + kind + ".png"
+				var diagnostic_save := thumbnail.save_png(diagnostic_path)
+				print("CATALOGUE_THUMBNAIL_DIAGNOSTIC kind=", kind,
+					" meshes=", mesh_count,
+					" bounds=", model_bounds,
+					" card_visible=", card.is_visible_in_tree(),
+					" frame_visible=", frame.is_visible_in_tree(),
+					" viewport_visible=", viewport.is_visible_in_tree(),
+					" foreground_pixels=", foreground_pixels,
+					" background=", background,
+					" image_size=", actual_size,
+					" save_result=", diagnostic_save,
+					" image=", diagnostic_path)
 				_fail("No visible building silhouette in " + str(card.name))
 				return
 			var signature := thumbnail.get_data().hex_encode()
@@ -104,6 +123,15 @@ func _capture_catalogue_thumbnails() -> void:
 	print("BUILDING_CATALOGUE_THUMBNAIL_SIZE=" + str(tile_size))
 	print("BUILDING_CATALOGUE_THUMBNAIL_MONTAGE=" + OUTPUT_PATH)
 	quit(0)
+
+
+func _count_mesh_instances(node: Node) -> int:
+	if node == null:
+		return 0
+	var total := 1 if node is MeshInstance3D and (node as MeshInstance3D).mesh != null else 0
+	for child in node.get_children():
+		total += _count_mesh_instances(child)
+	return total
 
 
 func _fail(message: String) -> void:
