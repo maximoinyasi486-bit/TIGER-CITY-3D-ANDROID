@@ -14,6 +14,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: tiger-city-asset-inventory-${{ github.ref_name }}
+  cancel-in-progress: true
+
 jobs:
   inventory:
     name: Inventory and structural audit
