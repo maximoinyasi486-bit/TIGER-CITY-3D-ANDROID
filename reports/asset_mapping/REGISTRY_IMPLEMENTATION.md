@@ -91,6 +91,19 @@ The following unreferenced licensed candidates were decoded from their actual GL
 
 All eight GLBs have valid GLB v2 headers and parseable JSON chunks in this inspection. Godot 4.4.1 import, actual visual inspection, collision/footprint, origin, PBR texture correctness and Android compatibility remain NOT_VERIFIED. No active assignment was changed by this metadata inspection.
 
+## Remaining repository-wide no-text-reference candidates
+
+The latest successful repository-wide inventory audit still found 25/152 source models with no literal full-path or basename reference in the scanned text files. These are not declared unused: Godot scene references, dynamic paths and generated/runtime loaders must still be checked.
+
+| Group | Source models | Count | Current interpretation |
+|---|---|---:|---|
+| Licensed catalogue candidate pool | 11 GLBs under `assets/catalogue_verified/models/` | 11 | Separately licensed candidates; some have been structurally inspected above, none activated by this registry. |
+| Canal bridge source package | `canal bridge.blend`, `canal bridge.fbx`, `canal bridge.obj` | 3 | Same named source package in three formats; check import settings and whether a derived runtime scene exists. |
+| Residential candidate | `assets/models/real_city/houses/house_gable_white.glb` | 1 | No literal reference found; requires semantic and scene review. |
+| Vehicle variants | `scooter.glb`, `sedan_red.glb`, `sedan_silver.glb`, `sedan_white.glb`, `suv_beige.glb`, `suv_grey.glb`, `van_white.glb` | 7 | The current traffic builder uses other explicit paths; these variants may be legacy/unwired, but require dynamic loader and scene-reference review. |
+| Transit models | `assets/models/transit/train.glb`, `transit_real/subway_train.glb`, `transit_real/tram.glb` | 3 | Current inspected runtime paths point to other train assets; confirm scenes, dynamic loaders and legacy use before classifying. |
+| **Total** | | **25** | **All remain NOT_VERIFIED.** |
+
 ## Regression coverage added
 
 `scripts/tests/test_building_catalog.gd` now checks:
