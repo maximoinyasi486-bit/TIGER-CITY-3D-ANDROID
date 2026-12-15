@@ -1,6 +1,8 @@
 name: Repository-wide 3D asset inventory
 
 on:
+  push:
+    branches: [feature/full-repository-asset-mapping-rebuild]
   pull_request:
     branches: [main]
     paths:
