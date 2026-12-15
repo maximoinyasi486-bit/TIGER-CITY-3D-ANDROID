@@ -3616,6 +3616,7 @@ func _build_catalogue_building(root: Node3D, kind: String, floors: int, paint: C
 		if scene_asset == null:
 			push_error("Assigned catalogue scene is not Node3D for %s: %s" % [kind, asset_path])
 			return
+		scene_asset.name = kind.capitalize()
 		scene_asset.scale = Vector3.ONE * 0.34
 		_enhance_model_materials(scene_asset)
 		root.add_child(scene_asset)
