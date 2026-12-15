@@ -83,8 +83,8 @@ These models must be visually inspected for correct identity, scale, origin, foo
 3. No assignment is marked semantically or runtime verified without evidence.
 4. Each catalogue kind's preview and placement dispatcher resolve the same assignment key, source type, source path, and builder. For GLB/scene entries, the test also inspects metadata on the actual instantiated child node and requires its `asset_source_path` to equal the registry path in both preview and placement.
 5. Both builder paths produce model geometry or instantiate the assigned scene; the existing 76-item thumbnail renderer validates visible output for scene-backed previews.
-6. Live placement does not receive the thumbnail-only identity marker.\n7. The placement dispatch function calls the canonical placement helper and does not bypass it with a direct progression-builder call.
-8. Existing maritime geometry assertions remain for port facilities; harbor is checked against its dedicated berth builder, which is now shared by preview and placement.
+6. Live placement does not receive the thumbnail-only identity marker.\n7. The `_add_city_item()` catalogue branches fail closed and cannot silently route a rejected assignment to legacy scene/procedural builders.\n8. The placement dispatch function calls the canonical placement helper and does not bypass it with a direct progression-builder call.
+9. Existing maritime geometry assertions remain for port facilities; harbor is checked against its dedicated berth builder, which is now shared by preview and placement.
 
 The Godot 4.4.1 gameplay workflow includes this catalogue test and the 76-item thumbnail rendering audit. The CI scheduling collision was corrected by giving gameplay validation and Android export separate concurrency groups.
 
