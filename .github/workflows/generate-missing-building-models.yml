@@ -1,18 +1,6 @@
 name: Validate 77 unique building models (five targeted replacements)
 
 on:
-  push:
-    branches: [feature/unique-model-per-building-76]
-    paths:
-      - "scripts/audit_building_model_assignments.py"
-      - "scripts/main.gd"
-      - "scripts/building_catalog.gd"
-      - "scripts/tests/test_five_unique_missing_models.gd"
-      - "scripts/tests/test_building_catalog.gd"
-      - "scripts/building_catalog_thumbnail_audit.gd"
-      - "scripts/validate_godot_import_log.py"
-      - "scripts/test_godot_import_log.py"
-      - ".github/workflows/**"
   pull_request:
     branches: [main]
     paths:
