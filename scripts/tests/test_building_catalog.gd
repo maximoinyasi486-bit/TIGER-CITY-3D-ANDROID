@@ -100,6 +100,18 @@ func _test_assignment_registry_and_placement_consistency() -> void:
 			"Registry must not claim semantic/runtime verification without evidence: " + kind)
 		var source_type := str(assignment.get("source_type", ""))
 		var source_path := str(assignment.get("source_path", ""))
+		var builder := str(assignment.get("builder", ""))
+		assert(builder in ["glb", "scene", "park", "station", "harbor", "service", "maritime", "procedural_fallback"],
+			"Registry contains an unsupported preview/placement builder: " + kind + " -> " + builder)
+		if source_type == "glb":
+			assert(builder == "glb", "GLB source must use the GLB instantiation builder: " + kind)
+		elif source_type == "scene":
+			assert(builder == "scene", "Scene source must use the scene instantiation builder: " + kind)
+		elif source_type == "legacy_builder":
+			assert(builder == "procedural_fallback", "Legacy fallback source has an inconsistent builder: " + kind)
+		else:
+			assert(builder in ["park", "station", "harbor", "service", "maritime"],
+				"Procedural assignment must use a documented gameplay builder: " + kind)
 		var candidate_path := str(assignment.get("candidate_model_path", ""))
 		if not candidate_path.is_empty():
 			assert(ResourceLoader.exists(candidate_path), "Candidate model path is missing: " + kind + " -> " + candidate_path)
