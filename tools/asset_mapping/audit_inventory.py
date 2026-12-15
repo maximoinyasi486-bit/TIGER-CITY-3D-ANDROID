@@ -17,7 +17,7 @@ BASELINE = ROOT / "assets/asset_mapping/ASSET_INVENTORY_BASELINE.json"
 OUT = ROOT / "reports/asset_mapping/ASSET_INVENTORY_AUDIT.json"
 SUMMARY = ROOT / "reports/asset_mapping/ASSET_INVENTORY_AUDIT.md"
 MODEL_EXTS = {".glb", ".gltf", ".fbx", ".obj", ".dae", ".blend", ".3ds", ".stl", ".ply", ".usd", ".usdz", ".abc"}
-TEXT_EXTS = {".gd", ".tscn", ".tres", ".res", ".json", ".cfg", ".godot", ".md", ".yml", ".yaml", ".csv", ".txt", ".import"}
+TEXT_EXTS = {".gd", ".tscn", ".tres", ".res", ".json", ".cfg", ".godot", ".cs", ".gdshader", ".shader", ".import"}
 SKIP_PARTS = {".git", ".godot", "__pycache__", ".venv", "venv"}
 
 def sha256(path: Path) -> str:
@@ -87,7 +87,7 @@ def main() -> int:
     for p in ROOT.rglob("*"):
         if p.is_file() and p.suffix.lower() in TEXT_EXTS:
             rel = p.relative_to(ROOT)
-            if not any(part in SKIP_PARTS for part in rel.parts):
+            if not any(part in SKIP_PARTS for part in rel.parts) and rel.as_posix() != "assets/asset_mapping/ASSET_INVENTORY_BASELINE.json":
                 text_files.append(p)
     text_cache = []
     for p in text_files:
