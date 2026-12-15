@@ -3617,6 +3617,8 @@ func _build_catalogue_building(root: Node3D, kind: String, floors: int, paint: C
 			push_error("Assigned catalogue scene is not Node3D for %s: %s" % [kind, asset_path])
 			return
 		scene_asset.name = kind.capitalize()
+		scene_asset.set_meta("asset_source_path", asset_path)
+		scene_asset.set_meta("asset_assignment_kind", kind)
 		scene_asset.scale = Vector3.ONE * 0.34
 		_enhance_model_materials(scene_asset)
 		root.add_child(scene_asset)
@@ -3637,6 +3639,9 @@ func _build_catalogue_building(root: Node3D, kind: String, floors: int, paint: C
 	if model == null:
 		push_error("Assigned catalogue GLB is not Node3D for %s: %s" % [kind, asset_path])
 		return
+	model.name = "AssignedModel_" + kind
+	model.set_meta("asset_source_path", asset_path)
+	model.set_meta("asset_assignment_kind", kind)
 	_enhance_model_materials(model)
 	_enhance_building_materials(model, paint)
 	_box(root, Vector3(5.35, 0.22, 5.35), Vector3(0, 0.11, 0), Color(0.38, 0.39, 0.37), 0.0, 0.9)
