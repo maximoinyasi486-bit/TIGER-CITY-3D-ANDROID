@@ -51,7 +51,7 @@
   ],
   "assets": [
     {
-      "asset_id": "asset-5eff96e86dba",
+      "asset_id": "asset-assets-buildings-military-post-runtime-military-post-fbx",
       "path": "assets/buildings/military_post/runtime/Military_Post.fbx",
       "format": "fbx",
       "size_bytes": 1873388,
@@ -71,7 +71,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-d6810698adaa",
+      "asset_id": "asset-assets-buildings-military-post-runtime-military-post-glb",
       "path": "assets/buildings/military_post/runtime/Military_Post.glb",
       "format": "glb",
       "size_bytes": 5598120,
@@ -91,7 +91,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-e89bd63835aa",
+      "asset_id": "asset-assets-catalogue-verified-models-commercial-glass-office-block-vinish-glb",
       "path": "assets/catalogue_verified/models/commercial/glass-office-block-vinish.glb",
       "format": "glb",
       "size_bytes": 1709740,
@@ -111,7 +111,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-f779fd537e9d",
+      "asset_id": "asset-assets-catalogue-verified-models-industrial-factory-grab3d-glb",
       "path": "assets/catalogue_verified/models/industrial/factory-grab3d.glb",
       "format": "glb",
       "size_bytes": 4276080,
@@ -131,7 +131,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-48a124d8bef3",
+      "asset_id": "asset-assets-catalogue-verified-models-industrial-warehouse-grab3d-glb",
       "path": "assets/catalogue_verified/models/industrial/warehouse-grab3d.glb",
       "format": "glb",
       "size_bytes": 2765668,
@@ -151,7 +151,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-625b528d9ffc",
+      "asset_id": "asset-assets-catalogue-verified-models-services-fire-station-innerscene-glb",
       "path": "assets/catalogue_verified/models/services/fire-station-innerscene.glb",
       "format": "glb",
       "size_bytes": 23699260,
@@ -171,7 +171,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-541730c897d1",
+      "asset_id": "asset-assets-catalogue-verified-models-services-hospital-building-mint-glb",
       "path": "assets/catalogue_verified/models/services/hospital-building-mint.glb",
       "format": "glb",
       "size_bytes": 2323812,
@@ -191,7 +191,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-c39d032b1996",
+      "asset_id": "asset-assets-catalogue-verified-models-transport-city-bus-grab3d-glb",
       "path": "assets/catalogue_verified/models/transport/city-bus-grab3d.glb",
       "format": "glb",
       "size_bytes": 1301920,
@@ -211,7 +211,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-8c5edf220307",
+      "asset_id": "asset-assets-catalogue-verified-models-transport-diesel-locomotive-grab3d-glb",
       "path": "assets/catalogue_verified/models/transport/diesel-locomotive-grab3d.glb",
       "format": "glb",
       "size_bytes": 2130196,
@@ -231,7 +231,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-c79477d4b7ab",
+      "asset_id": "asset-assets-catalogue-verified-models-transport-semi-truck-grab3d-glb",
       "path": "assets/catalogue_verified/models/transport/semi-truck-grab3d.glb",
       "format": "glb",
       "size_bytes": 3171648,
@@ -251,7 +251,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-f54f8d05e2ed",
+      "asset_id": "asset-assets-catalogue-verified-models-utilities-pad-transformer-innerscene-glb",
       "path": "assets/catalogue_verified/models/utilities/pad-transformer-innerscene.glb",
       "format": "glb",
       "size_bytes": 5461412,
@@ -271,7 +271,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-c143ec0d2acd",
+      "asset_id": "asset-assets-catalogue-verified-models-utilities-power-plant-innerscene-glb",
       "path": "assets/catalogue_verified/models/utilities/power-plant-innerscene.glb",
       "format": "glb",
       "size_bytes": 17691756,
@@ -291,7 +291,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-18af0b743310",
+      "asset_id": "asset-assets-catalogue-verified-models-utilities-water-tower-innerscene-glb",
       "path": "assets/catalogue_verified/models/utilities/water-tower-innerscene.glb",
       "format": "glb",
       "size_bytes": 3106984,
@@ -311,7 +311,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-6fc50cd134a2",
+      "asset_id": "asset-assets-models-buildings-hd-stadium-glb",
       "path": "assets/models/buildings_hd/stadium.glb",
       "format": "glb",
       "size_bytes": 935484,
@@ -331,7 +331,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-2ed36db4f753",
+      "asset_id": "asset-assets-models-buildings-hd-wind-farm-glb",
       "path": "assets/models/buildings_hd/wind_farm.glb",
       "format": "glb",
       "size_bytes": 1001652,
@@ -351,7 +351,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-60718bd5a862",
+      "asset_id": "asset-assets-models-buildings-commercial-glb",
       "path": "assets/models/buildings/commercial.glb",
       "format": "glb",
       "size_bytes": 11720,
@@ -371,7 +371,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-fa3a265f3667",
+      "asset_id": "asset-assets-models-buildings-factory-glb",
       "path": "assets/models/buildings/factory.glb",
       "format": "glb",
       "size_bytes": 10644,
@@ -391,7 +391,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-b84bcc03843d",
+      "asset_id": "asset-assets-models-buildings-residential-glb",
       "path": "assets/models/buildings/residential.glb",
       "format": "glb",
       "size_bytes": 31216,
@@ -411,7 +411,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-20d7d5614fdb",
+      "asset_id": "asset-assets-models-buildings-skyscraper-glb",
       "path": "assets/models/buildings/skyscraper.glb",
       "format": "glb",
       "size_bytes": 76648,
@@ -431,7 +431,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-f3827f44583c",
+      "asset_id": "asset-assets-models-coastal-assets-tiger-city-3d-assets-coastal-area-harbor-modular-wooden-pier-modular-wooden-pier-1k-gltf",
       "path": "assets/models/coastal_assets/TIGER_CITY_3D_Assets/Coastal_Area/Harbor/modular_wooden_pier/modular_wooden_pier_1k.gltf",
       "format": "gltf",
       "size_bytes": 21127,
@@ -451,7 +451,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-23e6fc521ee7",
+      "asset_id": "asset-assets-models-coastal-assets-tiger-city-3d-assets-coastal-area-harbor-ocean-buoy-ocean-buoy-1k-gltf",
       "path": "assets/models/coastal_assets/TIGER_CITY_3D_Assets/Coastal_Area/Harbor/ocean_buoy/ocean_buoy_1k.gltf",
       "format": "gltf",
       "size_bytes": 3228,
@@ -471,7 +471,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-7d8653ae431f",
+      "asset_id": "asset-assets-models-coastal-assets-tiger-city-3d-assets-coastal-area-port-overhead-crane-overhead-crane-1k-gltf",
       "path": "assets/models/coastal_assets/TIGER_CITY_3D_Assets/Coastal_Area/Port/overhead_crane/overhead_crane_1k.gltf",
       "format": "gltf",
       "size_bytes": 9310,
@@ -491,7 +491,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-4e22b9f4de97",
+      "asset_id": "asset-assets-models-coastal-assets-tiger-city-3d-assets-coastal-area-shoreline-sand-rocks-small-01-sand-rocks-small-01-1k-gltf",
       "path": "assets/models/coastal_assets/TIGER_CITY_3D_Assets/Coastal_Area/Shoreline/sand_rocks_small_01/sand_rocks_small_01_1k.gltf",
       "format": "gltf",
       "size_bytes": 2887,
@@ -511,7 +511,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-1375ec135402",
+      "asset_id": "asset-assets-models-coastal-assets-tiger-city-3d-assets-sourced-models-canal-bridge-canal-bridge-blend",
       "path": "assets/models/coastal_assets/TIGER_CITY_3D_Assets/Sourced_Models/Canal_Bridge/canal bridge.blend",
       "format": "blend",
       "size_bytes": 2759520,
@@ -531,7 +531,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-e79246896d58",
+      "asset_id": "asset-assets-models-coastal-assets-tiger-city-3d-assets-sourced-models-canal-bridge-canal-bridge-fbx",
       "path": "assets/models/coastal_assets/TIGER_CITY_3D_Assets/Sourced_Models/Canal_Bridge/canal bridge.fbx",
       "format": "fbx",
       "size_bytes": 125948,
@@ -551,7 +551,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-741f50787c2b",
+      "asset_id": "asset-assets-models-coastal-assets-tiger-city-3d-assets-sourced-models-canal-bridge-canal-bridge-obj",
       "path": "assets/models/coastal_assets/TIGER_CITY_3D_Assets/Sourced_Models/Canal_Bridge/canal bridge.obj",
       "format": "obj",
       "size_bytes": 265956,
@@ -571,7 +571,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-deaabd1e288d",
+      "asset_id": "asset-assets-models-coastal-assets-tiger-city-3d-assets-sourced-models-canal-venice-canal-tile-glb",
       "path": "assets/models/coastal_assets/TIGER_CITY_3D_Assets/Sourced_Models/Canal/venice_canal_tile.glb",
       "format": "glb",
       "size_bytes": 470996,
@@ -591,7 +591,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-9504beb27ddd",
+      "asset_id": "asset-assets-models-coastal-assets-tiger-city-3d-assets-sourced-models-coast-beach-with-waves-strip-glb",
       "path": "assets/models/coastal_assets/TIGER_CITY_3D_Assets/Sourced_Models/Coast/beach-with-waves-strip.glb",
       "format": "glb",
       "size_bytes": 13100804,
@@ -611,7 +611,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-088c0c9451e9",
+      "asset_id": "asset-assets-models-coastal-assets-tiger-city-3d-assets-sourced-models-ocean-ocean-wave-tile-glb",
       "path": "assets/models/coastal_assets/TIGER_CITY_3D_Assets/Sourced_Models/Ocean/ocean-wave-tile.glb",
       "format": "glb",
       "size_bytes": 388404,
@@ -631,7 +631,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-fb74dd07e191",
+      "asset_id": "asset-assets-models-coastal-assets-tiger-city-3d-assets-sourced-models-port-container-gantry-crane-glb",
       "path": "assets/models/coastal_assets/TIGER_CITY_3D_Assets/Sourced_Models/Port/container-gantry-crane.glb",
       "format": "glb",
       "size_bytes": 6777512,
@@ -651,7 +651,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-57775cffcd1e",
+      "asset_id": "asset-assets-models-coastal-assets-tiger-city-3d-assets-sourced-models-vegetation-coconut-palms-strangecoconuttreecurved-fbx",
       "path": "assets/models/coastal_assets/TIGER_CITY_3D_Assets/Sourced_Models/Vegetation/Coconut_Palms/StrangeCoconutTreeCurved.fbx",
       "format": "fbx",
       "size_bytes": 87596,
@@ -671,7 +671,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-7ac46ea0e469",
+      "asset_id": "asset-assets-models-coastal-assets-tiger-city-3d-assets-sourced-models-vegetation-coconut-palms-strangecoconuttreedefalt-fbx",
       "path": "assets/models/coastal_assets/TIGER_CITY_3D_Assets/Sourced_Models/Vegetation/Coconut_Palms/StrangeCoconutTreeDefalt.fbx",
       "format": "fbx",
       "size_bytes": 87484,
@@ -691,7 +691,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-7b75f01e4814",
+      "asset_id": "asset-assets-models-coastal-assets-tiger-city-3d-assets-sourced-models-vegetation-coconut-palms-strangecoconuttreeyoung-fbx",
       "path": "assets/models/coastal_assets/TIGER_CITY_3D_Assets/Sourced_Models/Vegetation/Coconut_Palms/StrangeCoconutTreeYoung.fbx",
       "format": "fbx",
       "size_bytes": 84652,
@@ -711,7 +711,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-0d78f89c65b5",
+      "asset_id": "asset-assets-models-coastal-assets-tiger-city-3d-assets-waterfront-lighthouse-lighthouse-glb",
       "path": "assets/models/coastal_assets/TIGER_CITY_3D_Assets/Waterfront/Lighthouse/lighthouse.glb",
       "format": "glb",
       "size_bytes": 8916820,
@@ -731,7 +731,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-26a894d06c0a",
+      "asset_id": "asset-assets-models-coastal-assets-tiger-city-3d-assets-waterfront-ships-cargo-ship-glb",
       "path": "assets/models/coastal_assets/TIGER_CITY_3D_Assets/Waterfront/Ships/cargo_ship.glb",
       "format": "glb",
       "size_bytes": 2417300,
@@ -751,7 +751,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-f5aa12a9b792",
+      "asset_id": "asset-assets-models-maritime-cargo-ship-glb",
       "path": "assets/models/maritime/cargo_ship.glb",
       "format": "glb",
       "size_bytes": 8536,
@@ -771,7 +771,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-178aaefe8c71",
+      "asset_id": "asset-assets-models-maritime-dutch-ship-medium-dutch-ship-medium-gltf",
       "path": "assets/models/maritime/dutch_ship_medium/dutch_ship_medium.gltf",
       "format": "gltf",
       "size_bytes": 7495,
@@ -791,7 +791,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-18f700c42fbf",
+      "asset_id": "asset-assets-models-maritime-vessel-cargo-glb",
       "path": "assets/models/maritime/vessel.cargo.glb",
       "format": "glb",
       "size_bytes": 23028,
@@ -811,7 +811,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-ef38fe40cde5",
+      "asset_id": "asset-assets-models-maritime-vessel-fishing-glb",
       "path": "assets/models/maritime/vessel.fishing.glb",
       "format": "glb",
       "size_bytes": 10960,
@@ -831,7 +831,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-0647432afa0e",
+      "asset_id": "asset-assets-models-maritime-vessel-liner-glb",
       "path": "assets/models/maritime/vessel.liner.glb",
       "format": "glb",
       "size_bytes": 33372,
@@ -851,7 +851,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-38f660e557c1",
+      "asset_id": "asset-assets-models-maritime-vessel-motorboat-glb",
       "path": "assets/models/maritime/vessel.motorboat.glb",
       "format": "glb",
       "size_bytes": 9776,
@@ -871,7 +871,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-a78ec2fdd7a3",
+      "asset_id": "asset-assets-models-maritime-vessel-sailboat-glb",
       "path": "assets/models/maritime/vessel.sailboat.glb",
       "format": "glb",
       "size_bytes": 13188,
@@ -891,7 +891,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-7b13e74e2ccb",
+      "asset_id": "asset-assets-models-maritime-vessel-tallship-glb",
       "path": "assets/models/maritime/vessel.tallship.glb",
       "format": "glb",
       "size_bytes": 32368,
@@ -911,7 +911,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-7385a759732e",
+      "asset_id": "asset-assets-models-maritime-vessel-tug-glb",
       "path": "assets/models/maritime/vessel.tug.glb",
       "format": "glb",
       "size_bytes": 14044,
@@ -931,7 +931,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-0f7582396b50",
+      "asset_id": "asset-assets-models-military-vehicles-type-hq9-glb",
       "path": "assets/models/military/vehicles/type_hq9.glb",
       "format": "glb",
       "size_bytes": 915060,
@@ -951,7 +951,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-fb41b13295d4",
+      "asset_id": "asset-assets-models-military-vehicles-type-m109a6-glb",
       "path": "assets/models/military/vehicles/type_m109a6.glb",
       "format": "glb",
       "size_bytes": 708492,
@@ -971,7 +971,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-f0ad7c295a78",
+      "asset_id": "asset-assets-models-military-vehicles-type-m1a2-glb",
       "path": "assets/models/military/vehicles/type_m1a2.glb",
       "format": "glb",
       "size_bytes": 2155960,
@@ -991,7 +991,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-46d0afb28801",
+      "asset_id": "asset-assets-models-military-vehicles-type-m777-glb",
       "path": "assets/models/military/vehicles/type_m777.glb",
       "format": "glb",
       "size_bytes": 497800,
@@ -1011,7 +1011,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-1afa4bf651bc",
+      "asset_id": "asset-assets-models-military-vehicles-type-pac3-glb",
       "path": "assets/models/military/vehicles/type_pac3.glb",
       "format": "glb",
       "size_bytes": 536768,
@@ -1031,7 +1031,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-ff82c7315dad",
+      "asset_id": "asset-assets-models-military-vehicles-type-phl03-glb",
       "path": "assets/models/military/vehicles/type_phl03.glb",
       "format": "glb",
       "size_bytes": 846964,
@@ -1051,7 +1051,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-49d21a05cdfa",
+      "asset_id": "asset-assets-models-military-vehicles-type-plz05-glb",
       "path": "assets/models/military/vehicles/type_plz05.glb",
       "format": "glb",
       "size_bytes": 1767644,
@@ -1071,7 +1071,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-0ae4f3543b2f",
+      "asset_id": "asset-assets-models-real-city-apartments-euro-apartment-glb",
       "path": "assets/models/real_city/apartments/euro_apartment.glb",
       "format": "glb",
       "size_bytes": 1935884,
@@ -1091,7 +1091,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-5543cf8a1aee",
+      "asset_id": "asset-assets-models-real-city-apartments-modern-midrise-glb",
       "path": "assets/models/real_city/apartments/modern_midrise.glb",
       "format": "glb",
       "size_bytes": 1962512,
@@ -1111,7 +1111,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-d1ef0b4d840e",
+      "asset_id": "asset-assets-models-real-city-apartments-townhouse-row-glb",
       "path": "assets/models/real_city/apartments/townhouse_row.glb",
       "format": "glb",
       "size_bytes": 2885948,
@@ -1131,7 +1131,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-a86368eb3494",
+      "asset_id": "asset-assets-models-real-city-apartments-walkup-brick-glb",
       "path": "assets/models/real_city/apartments/walkup_brick.glb",
       "format": "glb",
       "size_bytes": 2216208,
@@ -1151,7 +1151,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-b09401970fda",
+      "asset_id": "asset-assets-models-real-city-apartments-walkup-yellow-glb",
       "path": "assets/models/real_city/apartments/walkup_yellow.glb",
       "format": "glb",
       "size_bytes": 2303152,
@@ -1171,7 +1171,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-3cbc0dd5fbd3",
+      "asset_id": "asset-assets-models-real-city-civic-fire-station-glb",
       "path": "assets/models/real_city/civic/fire_station.glb",
       "format": "glb",
       "size_bytes": 1417988,
@@ -1191,7 +1191,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-a6fca6c1c147",
+      "asset_id": "asset-assets-models-real-city-civic-hospital-glb",
       "path": "assets/models/real_city/civic/hospital.glb",
       "format": "glb",
       "size_bytes": 2139904,
@@ -1211,7 +1211,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-2ed8424763d0",
+      "asset_id": "asset-assets-models-real-city-civic-police-station-glb",
       "path": "assets/models/real_city/civic/police_station.glb",
       "format": "glb",
       "size_bytes": 1842292,
@@ -1231,7 +1231,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-9ef68b5c4bf6",
+      "asset_id": "asset-assets-models-real-city-civic-school-glb",
       "path": "assets/models/real_city/civic/school.glb",
       "format": "glb",
       "size_bytes": 2135224,
@@ -1251,7 +1251,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-93b910b0c1b7",
+      "asset_id": "asset-assets-models-real-city-civic-sewage-plant-glb",
       "path": "assets/models/real_city/civic/sewage_plant.glb",
       "format": "glb",
       "size_bytes": 1368452,
@@ -1271,7 +1271,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-3bf1fe44b175",
+      "asset_id": "asset-assets-models-real-city-civic-university-glb",
       "path": "assets/models/real_city/civic/university.glb",
       "format": "glb",
       "size_bytes": 2263068,
@@ -1291,7 +1291,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-bc1813b81d02",
+      "asset_id": "asset-assets-models-real-city-civic-water-pump-glb",
       "path": "assets/models/real_city/civic/water_pump.glb",
       "format": "glb",
       "size_bytes": 1766892,
@@ -1311,7 +1311,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-cc9f1b53fa8e",
+      "asset_id": "asset-assets-models-real-city-commercial-bank-glb",
       "path": "assets/models/real_city/commercial/bank.glb",
       "format": "glb",
       "size_bytes": 1173912,
@@ -1331,7 +1331,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-ac20a1fb42fc",
+      "asset_id": "asset-assets-models-real-city-commercial-cafe-glb",
       "path": "assets/models/real_city/commercial/cafe.glb",
       "format": "glb",
       "size_bytes": 1154636,
@@ -1351,7 +1351,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-3f39f542765f",
+      "asset_id": "asset-assets-models-real-city-commercial-corner-store-glb",
       "path": "assets/models/real_city/commercial/corner_store.glb",
       "format": "glb",
       "size_bytes": 1487412,
@@ -1371,7 +1371,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-78a3751ab3fc",
+      "asset_id": "asset-assets-models-real-city-commercial-mini-mart-glb",
       "path": "assets/models/real_city/commercial/mini_mart.glb",
       "format": "glb",
       "size_bytes": 1192708,
@@ -1391,7 +1391,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-5508d5302595",
+      "asset_id": "asset-assets-models-real-city-commercial-office-glass-glb",
       "path": "assets/models/real_city/commercial/office_glass.glb",
       "format": "glb",
       "size_bytes": 1658820,
@@ -1411,7 +1411,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-5de87cdd9874",
+      "asset_id": "asset-assets-models-real-city-commercial-office-loft-glb",
       "path": "assets/models/real_city/commercial/office_loft.glb",
       "format": "glb",
       "size_bytes": 2080360,
@@ -1431,7 +1431,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-bf3fc4115690",
+      "asset_id": "asset-assets-models-real-city-commercial-office-ribbon-glb",
       "path": "assets/models/real_city/commercial/office_ribbon.glb",
       "format": "glb",
       "size_bytes": 1573720,
@@ -1451,7 +1451,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-2a7173b71113",
+      "asset_id": "asset-assets-models-real-city-commercial-office-stone-glb",
       "path": "assets/models/real_city/commercial/office_stone.glb",
       "format": "glb",
       "size_bytes": 1589360,
@@ -1471,7 +1471,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-42a31a366fa3",
+      "asset_id": "asset-assets-models-real-city-commercial-shop-row-glb",
       "path": "assets/models/real_city/commercial/shop_row.glb",
       "format": "glb",
       "size_bytes": 1778524,
@@ -1491,7 +1491,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-db72882eb51d",
+      "asset_id": "asset-assets-models-real-city-houses-house-bungalow-glb",
       "path": "assets/models/real_city/houses/house_bungalow.glb",
       "format": "glb",
       "size_bytes": 2165536,
@@ -1511,7 +1511,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-202e9894a034",
+      "asset_id": "asset-assets-models-real-city-houses-house-cottage-glb",
       "path": "assets/models/real_city/houses/house_cottage.glb",
       "format": "glb",
       "size_bytes": 2539868,
@@ -1531,7 +1531,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-29559f98ce8c",
+      "asset_id": "asset-assets-models-real-city-houses-house-gable-white-glb",
       "path": "assets/models/real_city/houses/house_gable_white.glb",
       "format": "glb",
       "size_bytes": 2346000,
@@ -1551,7 +1551,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-0d8da6d6cc9b",
+      "asset_id": "asset-assets-models-real-city-houses-house-gable-yellow-glb",
       "path": "assets/models/real_city/houses/house_gable_yellow.glb",
       "format": "glb",
       "size_bytes": 2349572,
@@ -1571,7 +1571,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-f698bc778b3d",
+      "asset_id": "asset-assets-models-real-city-houses-house-hip-brick-glb",
       "path": "assets/models/real_city/houses/house_hip_brick.glb",
       "format": "glb",
       "size_bytes": 2040920,
@@ -1591,7 +1591,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-ccc990b12f96",
+      "asset_id": "asset-assets-models-real-city-houses-house-modern-glb",
       "path": "assets/models/real_city/houses/house_modern.glb",
       "format": "glb",
       "size_bytes": 2045352,
@@ -1611,7 +1611,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-c1448a96e747",
+      "asset_id": "asset-assets-models-real-city-industrial-depot-cladded-glb",
       "path": "assets/models/real_city/industrial/depot_cladded.glb",
       "format": "glb",
       "size_bytes": 1274660,
@@ -1631,7 +1631,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-9c5bb5605d35",
+      "asset_id": "asset-assets-models-real-city-industrial-factory-brick-glb",
       "path": "assets/models/real_city/industrial/factory_brick.glb",
       "format": "glb",
       "size_bytes": 2432104,
@@ -1651,7 +1651,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-d77fc10f4773",
+      "asset_id": "asset-assets-models-real-city-industrial-factory-modern-glb",
       "path": "assets/models/real_city/industrial/factory_modern.glb",
       "format": "glb",
       "size_bytes": 1674692,
@@ -1671,7 +1671,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-1ccc89f4e511",
+      "asset_id": "asset-assets-models-real-city-industrial-factory-steel-glb",
       "path": "assets/models/real_city/industrial/factory_steel.glb",
       "format": "glb",
       "size_bytes": 1410956,
@@ -1691,7 +1691,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-501532e8d842",
+      "asset_id": "asset-assets-models-real-city-industrial-plant-food-glb",
       "path": "assets/models/real_city/industrial/plant_food.glb",
       "format": "glb",
       "size_bytes": 1299424,
@@ -1711,7 +1711,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-7c63028df305",
+      "asset_id": "asset-assets-models-real-city-industrial-storage-yard-glb",
       "path": "assets/models/real_city/industrial/storage_yard.glb",
       "format": "glb",
       "size_bytes": 889096,
@@ -1731,7 +1731,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-9341bb723c07",
+      "asset_id": "asset-assets-models-real-city-industrial-warehouse-steel-glb",
       "path": "assets/models/real_city/industrial/warehouse_steel.glb",
       "format": "glb",
       "size_bytes": 1954528,
@@ -1751,7 +1751,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-622f92cf8f49",
+      "asset_id": "asset-assets-models-real-city-industrial-workshop-sawtooth-glb",
       "path": "assets/models/real_city/industrial/workshop_sawtooth.glb",
       "format": "glb",
       "size_bytes": 1752952,
@@ -1771,7 +1771,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-9fc2cffb850b",
+      "asset_id": "asset-assets-models-real-city-skyscrapers-sky-deco-glb",
       "path": "assets/models/real_city/skyscrapers/sky_deco.glb",
       "format": "glb",
       "size_bytes": 2216728,
@@ -1791,7 +1791,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-3562fdfe5995",
+      "asset_id": "asset-assets-models-real-city-skyscrapers-sky-glass-glb",
       "path": "assets/models/real_city/skyscrapers/sky_glass.glb",
       "format": "glb",
       "size_bytes": 1544612,
@@ -1811,7 +1811,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-8e28e9bc344f",
+      "asset_id": "asset-assets-models-real-city-skyscrapers-sky-grid-glb",
       "path": "assets/models/real_city/skyscrapers/sky_grid.glb",
       "format": "glb",
       "size_bytes": 1282340,
@@ -1831,7 +1831,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-d9040fbff071",
+      "asset_id": "asset-assets-models-real-city-skyscrapers-sky-octagon-glb",
       "path": "assets/models/real_city/skyscrapers/sky_octagon.glb",
       "format": "glb",
       "size_bytes": 1738096,
@@ -1851,7 +1851,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-b1604f9d9984",
+      "asset_id": "asset-assets-models-real-city-towers-tower-brick-point-glb",
       "path": "assets/models/real_city/towers/tower_brick_point.glb",
       "format": "glb",
       "size_bytes": 3324196,
@@ -1871,7 +1871,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-5aeecf56abf5",
+      "asset_id": "asset-assets-models-real-city-towers-tower-glass-balcony-glb",
       "path": "assets/models/real_city/towers/tower_glass_balcony.glb",
       "format": "glb",
       "size_bytes": 2365736,
@@ -1891,7 +1891,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-bf6395f7a021",
+      "asset_id": "asset-assets-models-real-city-towers-tower-slab-glb",
       "path": "assets/models/real_city/towers/tower_slab.glb",
       "format": "glb",
       "size_bytes": 1965264,
@@ -1911,7 +1911,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-5650f49a926d",
+      "asset_id": "asset-assets-models-real-city-towers-tower-twin-glb",
       "path": "assets/models/real_city/towers/tower_twin.glb",
       "format": "glb",
       "size_bytes": 2679804,
@@ -1931,7 +1931,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-265e76f6d89c",
+      "asset_id": "asset-assets-models-real-city-vehicles-ambulance-glb",
       "path": "assets/models/real_city/vehicles/ambulance.glb",
       "format": "glb",
       "size_bytes": 250040,
@@ -1951,7 +1951,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-9d2424bf1ed2",
+      "asset_id": "asset-assets-models-real-city-vehicles-backhoe-yellow-glb",
       "path": "assets/models/real_city/vehicles/backhoe_yellow.glb",
       "format": "glb",
       "size_bytes": 192808,
@@ -1971,7 +1971,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-c66edfcbba81",
+      "asset_id": "asset-assets-models-real-city-vehicles-bicycle-glb",
       "path": "assets/models/real_city/vehicles/bicycle.glb",
       "format": "glb",
       "size_bytes": 100264,
@@ -1991,7 +1991,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-b83492b67542",
+      "asset_id": "asset-assets-models-real-city-vehicles-bus-glb",
       "path": "assets/models/real_city/vehicles/bus.glb",
       "format": "glb",
       "size_bytes": 329760,
@@ -2011,7 +2011,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-605d25b25607",
+      "asset_id": "asset-assets-models-real-city-vehicles-coupe-navy-glb",
       "path": "assets/models/real_city/vehicles/coupe_navy.glb",
       "format": "glb",
       "size_bytes": 333576,
@@ -2031,7 +2031,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-8b0e39dba112",
+      "asset_id": "asset-assets-models-real-city-vehicles-coupe-yellow-glb",
       "path": "assets/models/real_city/vehicles/coupe_yellow.glb",
       "format": "glb",
       "size_bytes": 333560,
@@ -2051,7 +2051,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-bcdec6303985",
+      "asset_id": "asset-assets-models-real-city-vehicles-firetruck-glb",
       "path": "assets/models/real_city/vehicles/firetruck.glb",
       "format": "glb",
       "size_bytes": 337280,
@@ -2071,7 +2071,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-88b2ac492514",
+      "asset_id": "asset-assets-models-real-city-vehicles-garbage-truck-glb",
       "path": "assets/models/real_city/vehicles/garbage_truck.glb",
       "format": "glb",
       "size_bytes": 249796,
@@ -2091,7 +2091,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-fec92637bfd5",
+      "asset_id": "asset-assets-models-real-city-vehicles-hatchback-green-glb",
       "path": "assets/models/real_city/vehicles/hatchback_green.glb",
       "format": "glb",
       "size_bytes": 330472,
@@ -2111,7 +2111,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-30859f2066dc",
+      "asset_id": "asset-assets-models-real-city-vehicles-hatchback-red-glb",
       "path": "assets/models/real_city/vehicles/hatchback_red.glb",
       "format": "glb",
       "size_bytes": 336932,
@@ -2131,7 +2131,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-a062f4c0faf4",
+      "asset_id": "asset-assets-models-real-city-vehicles-hatchback-white-glb",
       "path": "assets/models/real_city/vehicles/hatchback_white.glb",
       "format": "glb",
       "size_bytes": 333120,
@@ -2151,7 +2151,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-0b587163d377",
+      "asset_id": "asset-assets-models-real-city-vehicles-pickup-grey-glb",
       "path": "assets/models/real_city/vehicles/pickup_grey.glb",
       "format": "glb",
       "size_bytes": 301880,
@@ -2171,7 +2171,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-eb5119c8ab2e",
+      "asset_id": "asset-assets-models-real-city-vehicles-pickup-red-glb",
       "path": "assets/models/real_city/vehicles/pickup_red.glb",
       "format": "glb",
       "size_bytes": 292716,
@@ -2191,7 +2191,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-e566d2c89d0a",
+      "asset_id": "asset-assets-models-real-city-vehicles-police-glb",
       "path": "assets/models/real_city/vehicles/police.glb",
       "format": "glb",
       "size_bytes": 334704,
@@ -2211,7 +2211,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-37e9803c4044",
+      "asset_id": "asset-assets-models-real-city-vehicles-scooter-glb",
       "path": "assets/models/real_city/vehicles/scooter.glb",
       "format": "glb",
       "size_bytes": 65588,
@@ -2231,7 +2231,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-f1aafc83672b",
+      "asset_id": "asset-assets-models-real-city-vehicles-sedan-blue-glb",
       "path": "assets/models/real_city/vehicles/sedan_blue.glb",
       "format": "glb",
       "size_bytes": 343304,
@@ -2251,7 +2251,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-0e068664c1eb",
+      "asset_id": "asset-assets-models-real-city-vehicles-sedan-red-glb",
       "path": "assets/models/real_city/vehicles/sedan_red.glb",
       "format": "glb",
       "size_bytes": 343320,
@@ -2271,7 +2271,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-e6f5daf0d79e",
+      "asset_id": "asset-assets-models-real-city-vehicles-sedan-silver-glb",
       "path": "assets/models/real_city/vehicles/sedan_silver.glb",
       "format": "glb",
       "size_bytes": 343324,
@@ -2291,7 +2291,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-9526f5f0ff6a",
+      "asset_id": "asset-assets-models-real-city-vehicles-sedan-white-glb",
       "path": "assets/models/real_city/vehicles/sedan_white.glb",
       "format": "glb",
       "size_bytes": 345980,
@@ -2311,7 +2311,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-cb07e8f7d3da",
+      "asset_id": "asset-assets-models-real-city-vehicles-suv-beige-glb",
       "path": "assets/models/real_city/vehicles/suv_beige.glb",
       "format": "glb",
       "size_bytes": 341228,
@@ -2331,7 +2331,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-16f1c3374611",
+      "asset_id": "asset-assets-models-real-city-vehicles-suv-black-glb",
       "path": "assets/models/real_city/vehicles/suv_black.glb",
       "format": "glb",
       "size_bytes": 341236,
@@ -2351,7 +2351,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-1e200356dc3a",
+      "asset_id": "asset-assets-models-real-city-vehicles-suv-grey-glb",
       "path": "assets/models/real_city/vehicles/suv_grey.glb",
       "format": "glb",
       "size_bytes": 343928,
@@ -2371,7 +2371,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-5938b77a3e54",
+      "asset_id": "asset-assets-models-real-city-vehicles-taxi-glb",
       "path": "assets/models/real_city/vehicles/taxi.glb",
       "format": "glb",
       "size_bytes": 343264,
@@ -2391,7 +2391,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-dcba8272fb73",
+      "asset_id": "asset-assets-models-real-city-vehicles-truck-glb",
       "path": "assets/models/real_city/vehicles/truck.glb",
       "format": "glb",
       "size_bytes": 258284,
@@ -2411,7 +2411,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-a9a297f47e5b",
+      "asset_id": "asset-assets-models-real-city-vehicles-van-minibus-glb",
       "path": "assets/models/real_city/vehicles/van_minibus.glb",
       "format": "glb",
       "size_bytes": 319712,
@@ -2431,7 +2431,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-236174df711e",
+      "asset_id": "asset-assets-models-real-city-vehicles-van-white-glb",
       "path": "assets/models/real_city/vehicles/van_white.glb",
       "format": "glb",
       "size_bytes": 288884,
@@ -2451,7 +2451,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-3b84d3cdf0ad",
+      "asset_id": "asset-assets-models-roads-dirt-dirt-road-glb",
       "path": "assets/models/roads/dirt/dirt-road.glb",
       "format": "glb",
       "size_bytes": 2331096,
@@ -2471,7 +2471,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-93f237c4584a",
+      "asset_id": "asset-assets-models-roads-four-lane-beam-highway-bridge-glb",
       "path": "assets/models/roads/four_lane/beam-highway-bridge.glb",
       "format": "glb",
       "size_bytes": 13905076,
@@ -2491,7 +2491,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-1c7119c99ae6",
+      "asset_id": "asset-assets-models-roads-four-lane-cast-iron-street-lamp-glb",
       "path": "assets/models/roads/four_lane/cast-iron-street-lamp.glb",
       "format": "glb",
       "size_bytes": 6900232,
@@ -2511,7 +2511,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-ee6e8f33d98f",
+      "asset_id": "asset-assets-models-roads-four-lane-four-lane-divided-road-glb",
       "path": "assets/models/roads/four_lane/four-lane-divided-road.glb",
       "format": "glb",
       "size_bytes": 5435028,
@@ -2531,7 +2531,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-bf8ad5246365",
+      "asset_id": "asset-assets-models-roads-four-lane-four-way-road-intersection-glb",
       "path": "assets/models/roads/four_lane/four-way-road-intersection.glb",
       "format": "glb",
       "size_bytes": 7233768,
@@ -2551,7 +2551,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-e01109a35e39",
+      "asset_id": "asset-assets-models-roads-four-lane-horizontal-traffic-light-glb",
       "path": "assets/models/roads/four_lane/horizontal-traffic-light.glb",
       "format": "glb",
       "size_bytes": 3127984,
@@ -2571,7 +2571,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-64e5490b10be",
+      "asset_id": "asset-assets-models-transit-real-metro-car-glb",
       "path": "assets/models/transit_real/metro.car.glb",
       "format": "glb",
       "size_bytes": 20288,
@@ -2591,7 +2591,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-89a0c9234b9c",
+      "asset_id": "asset-assets-models-transit-real-subway-train-glb",
       "path": "assets/models/transit_real/subway_train.glb",
       "format": "glb",
       "size_bytes": 1893404,
@@ -2611,7 +2611,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-f59e16ce632b",
+      "asset_id": "asset-assets-models-transit-real-train-coach-glb",
       "path": "assets/models/transit_real/train_coach.glb",
       "format": "glb",
       "size_bytes": 1618764,
@@ -2631,7 +2631,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-f02b5c5da619",
+      "asset_id": "asset-assets-models-transit-real-train-locomotive-hd-glb",
       "path": "assets/models/transit_real/train_locomotive_hd.glb",
       "format": "glb",
       "size_bytes": 972864,
@@ -2651,7 +2651,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-f02b5c5da619",
+      "asset_id": "asset-assets-models-transit-real-train-locomotive-glb",
       "path": "assets/models/transit_real/train_locomotive.glb",
       "format": "glb",
       "size_bytes": 972864,
@@ -2671,7 +2671,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-c3dd3196218f",
+      "asset_id": "asset-assets-models-transit-real-train-commuter-glb",
       "path": "assets/models/transit_real/train.commuter.glb",
       "format": "glb",
       "size_bytes": 14452,
@@ -2691,7 +2691,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-1836a0bc9e4d",
+      "asset_id": "asset-assets-models-transit-real-train-double-glb",
       "path": "assets/models/transit_real/train.double.glb",
       "format": "glb",
       "size_bytes": 20384,
@@ -2711,7 +2711,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-0d475cc8abd7",
+      "asset_id": "asset-assets-models-transit-real-tram-glb",
       "path": "assets/models/transit_real/tram.glb",
       "format": "glb",
       "size_bytes": 1614300,
@@ -2731,7 +2731,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-e1fce7e762f3",
+      "asset_id": "asset-assets-models-transit-station-glb",
       "path": "assets/models/transit/station.glb",
       "format": "glb",
       "size_bytes": 10068,
@@ -2751,7 +2751,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-a3bf609e7252",
+      "asset_id": "asset-assets-models-transit-train-glb",
       "path": "assets/models/transit/train.glb",
       "format": "glb",
       "size_bytes": 31328,
@@ -2771,7 +2771,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-b83492b67542",
+      "asset_id": "asset-assets-models-vehicles-hd-vehicle-bus-glb",
       "path": "assets/models/vehicles_hd/vehicle.bus.glb",
       "format": "glb",
       "size_bytes": 329760,
@@ -2791,7 +2791,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-eb5119c8ab2e",
+      "asset_id": "asset-assets-models-vehicles-hd-vehicle-pickup-glb",
       "path": "assets/models/vehicles_hd/vehicle.pickup.glb",
       "format": "glb",
       "size_bytes": 292716,
@@ -2811,7 +2811,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-0e068664c1eb",
+      "asset_id": "asset-assets-models-vehicles-hd-vehicle-sedan-glb",
       "path": "assets/models/vehicles_hd/vehicle.sedan.glb",
       "format": "glb",
       "size_bytes": 343320,
@@ -2831,7 +2831,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-1e200356dc3a",
+      "asset_id": "asset-assets-models-vehicles-hd-vehicle-suv-glb",
       "path": "assets/models/vehicles_hd/vehicle.suv.glb",
       "format": "glb",
       "size_bytes": 343928,
@@ -2851,7 +2851,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-5938b77a3e54",
+      "asset_id": "asset-assets-models-vehicles-hd-vehicle-taxi-glb",
       "path": "assets/models/vehicles_hd/vehicle.taxi.glb",
       "format": "glb",
       "size_bytes": 343264,
@@ -2871,7 +2871,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-dcba8272fb73",
+      "asset_id": "asset-assets-models-vehicles-hd-vehicle-truck-glb",
       "path": "assets/models/vehicles_hd/vehicle.truck.glb",
       "format": "glb",
       "size_bytes": 258284,
@@ -2891,7 +2891,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-f089d1d1c71b",
+      "asset_id": "asset-assets-models-vehicles-hd-vehicle-truck-high-detail-glb",
       "path": "assets/models/vehicles_hd/vehicle.truck.high_detail.glb",
       "format": "glb",
       "size_bytes": 331708,
@@ -2911,7 +2911,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-b5e935aa098b",
+      "asset_id": "asset-assets-models-vehicles-real-vehicle-bus-glb",
       "path": "assets/models/vehicles_real/vehicle.bus.glb",
       "format": "glb",
       "size_bytes": 12140,
@@ -2931,7 +2931,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-eb5119c8ab2e",
+      "asset_id": "asset-assets-models-vehicles-real-vehicle-pickup-glb",
       "path": "assets/models/vehicles_real/vehicle.pickup.glb",
       "format": "glb",
       "size_bytes": 292716,
@@ -2951,7 +2951,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-1bc3c7801d3d",
+      "asset_id": "asset-assets-models-vehicles-real-vehicle-sedan-glb",
       "path": "assets/models/vehicles_real/vehicle.sedan.glb",
       "format": "glb",
       "size_bytes": 17832,
@@ -2971,7 +2971,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-6465c8eff8da",
+      "asset_id": "asset-assets-models-vehicles-real-vehicle-suv-glb",
       "path": "assets/models/vehicles_real/vehicle.suv.glb",
       "format": "glb",
       "size_bytes": 19388,
@@ -2991,7 +2991,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-d6c8e2002458",
+      "asset_id": "asset-assets-models-vehicles-real-vehicle-taxi-glb",
       "path": "assets/models/vehicles_real/vehicle.taxi.glb",
       "format": "glb",
       "size_bytes": 18404,
@@ -3011,7 +3011,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-08de3a4a5092",
+      "asset_id": "asset-assets-models-vehicles-real-vehicle-truck-glb",
       "path": "assets/models/vehicles_real/vehicle.truck.glb",
       "format": "glb",
       "size_bytes": 18720,
@@ -3031,7 +3031,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-6b2ea5236394",
+      "asset_id": "asset-assets-models-vehicles-bus-glb",
       "path": "assets/models/vehicles/bus.glb",
       "format": "glb",
       "size_bytes": 30700,
@@ -3051,7 +3051,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-90fa73c5fe38",
+      "asset_id": "asset-assets-models-vehicles-car-glb",
       "path": "assets/models/vehicles/car.glb",
       "format": "glb",
       "size_bytes": 26104,
@@ -3071,7 +3071,7 @@
       "evidence": []
     },
     {
-      "asset_id": "asset-32c314731730",
+      "asset_id": "asset-assets-models-vehicles-truck-glb",
       "path": "assets/models/vehicles/truck.glb",
       "format": "glb",
       "size_bytes": 22876,
