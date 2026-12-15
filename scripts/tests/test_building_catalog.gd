@@ -113,6 +113,13 @@ func _test_assignment_registry_and_placement_consistency() -> void:
 		else:
 			assert(builder in ["park", "station", "harbor", "service", "maritime"],
 				"Procedural assignment must use a documented gameplay builder: " + kind)
+		if kind == "police":
+			assert(source_type == "glb", "Police station must use its approved authored GLB source")
+			assert(builder == "glb", "Police station preview and placement must instantiate the GLB builder")
+			assert(source_path == "res://assets/models/real_city/civic/police_station.glb",
+				"Police station must resolve to its unique, provenance-documented civic GLB")
+			assert(not assignment.has("candidate_model_path"),
+				"Police station GLB must be the active canonical source, not an unused candidate")
 		var candidate_path := str(assignment.get("candidate_model_path", ""))
 		if not candidate_path.is_empty():
 			assert(ResourceLoader.exists(candidate_path), "Candidate model path is missing: " + kind + " -> " + candidate_path)
