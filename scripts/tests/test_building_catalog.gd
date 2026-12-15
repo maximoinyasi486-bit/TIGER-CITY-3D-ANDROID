@@ -212,7 +212,7 @@ func _test_assignment_registry_and_placement_consistency() -> void:
 	if not dispatch_branch_label.is_empty():
 		for catalogue_entry in BuildingCatalog.CATALOG:
 			var catalogue_kind := str(catalogue_entry.get("kind", ""))
-					if dispatch_branch_label.contains("\"" + catalogue_kind + "\""):
+			if dispatch_branch_label.contains("\"" + catalogue_kind + "\""):
 				assert(dispatch_branch_body.contains("_build_catalogue_placement_building(root, kind, item_level)"),
 					"Final explicit placement branch bypasses canonical registry for catalogue kind: " + catalogue_kind)
 	var selected_preview_start := main_source.find("func _show_asset_preview(")
