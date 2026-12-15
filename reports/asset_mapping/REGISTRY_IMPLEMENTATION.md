@@ -26,6 +26,16 @@ The registry records a stable catalogue kind, source type, source path where app
 
 Seven GLB candidates are deliberately not active assignments: `clinic` and `water` retain candidate metadata because placement uses the service builder; `hospital`, `school`, `police`, `fire_station`, and `sewage_plant` retain candidate metadata because their existing placed scene wrappers are preserved until those GLBs pass semantic/footprint inspection. The preview now uses the same scene wrapper as placement. These candidate models are not silently substituted.
 
+## Fail-closed visual construction
+
+All three catalogue routes now require a successfully constructed visual:
+- `_build_progression_building()` returns a boolean and only sets assignment metadata after the selected builder has produced renderable geometry.
+- GLB and scene assignments must instantiate the exact registered source path; the source node must contain renderable mesh geometry.
+- Procedural, service, park, station, harbor and maritime assignments must also produce renderable mesh geometry.
+- A failed build clears partial child nodes. The selected 3D preview returns null; the catalogue card displays `MODEL UNAVAILABLE`, disables its build button, and explains the failure in its tooltip.
+- `_build_catalogue_placement_building()` returns false on any failed visual build. All 12 catalogue placement calls in `_add_city_item()` check that result and queue-free the failed root before occupancy or save-list updates. A final metadata guard provides a second fail-closed check.
+- Tests reject unknown registry entries, require successful geometry for all 76 catalogue entries, compare registered source and builder metadata across card/selected preview/placement, exercise the actual `_add_city_item()` dispatch for every catalogue kind, and verify every placement call aborts on failure.
+
 ## Placement paths unified
 
 The following kinds now resolve through the same registry-backed progression builder in catalogue preview and placement:
@@ -158,12 +168,14 @@ An independent static parse of the current `_add_city_item()` match dispatch fou
 
 The Godot 4.4.1 gameplay workflow includes this catalogue test and the 76-item thumbnail rendering audit. The CI scheduling collision was corrected by giving gameplay validation and Android export separate concurrency groups.
 
-Latest application/test code commit under test: `c0b2f9760d2d4fafb10b3af70b858e61491d2771`. Later PR commits contain audit documentation and restore per-commit CI concurrency isolation; no application/test code changed after this commit.
-- Repository-wide 152-model inventory: **QUEUED**, push run [49529347350](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49529347350).
-- Godot gameplay validation, including the three-route model identity, duplicate-assignment, supported-builder and 76-branch dispatch tests: **QUEUED**, push run [49529347102](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49529347102).
-- Android export: **QUEUED**, push run [49529347171](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49529347171). An earlier Android export on `0482e7c7b21fe7ecbb49ba98589d04fe829ffc0c` passed every step (Godot import, GDScript validation, APK export and upload), run [49524261702](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49524261702). It predates the selected-preview and duplicate-path tests; artifact ZIP size was 1,009,384,836 bytes.
-- Water-motion regression: **PASS** on earlier code commit `0482e7c7b21fe7ecbb49ba98589d04fe829ffc0c`, run [49524261636](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49524261636). Current-head rerun is not yet listed.
+Latest application/test code commit under test: `01ea4f6df39ac7da7231d3da500fa50a26ceec1a` (current PR head).
+- Repository-wide 152-model inventory: **QUEUED**, PR run [49529437288](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49529437288); push duplicate [49529429768](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49529429768) is also queued.
+- General CI: **QUEUED**, run [49529437339](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49529437339).
+- Godot gameplay validation, including the three-route identity, all 76 catalogue assignments, fail-closed behavior, and actual `_add_city_item()` dispatch: **QUEUED**, run [49529437386](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49529437386).
+- Android export: **QUEUED**, run [49529437465](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49529437465).
+- Water-motion regression: **QUEUED**, run [49529438107](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49529438107).
 
+An earlier Android export on `0482e7c7b21fe7ecbb49ba98589d04fe829ffc0c` passed every step (Godot import, GDScript validation, APK export and upload), run [49524261702](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49524261702). The water-motion regression also passed on that earlier head, run [49524261636](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49524261636). Both runs predate the fail-closed changes and do not verify the current head.
 
 
 An earlier Godot gameplay run on commit `8bb0f4d0f3f81e97f7c210ff07a9bf0bd687dd82` has completed import, resource validation, the catalogue/progression regression, and the all-catalogue thumbnail render successfully. At the latest check it was still running later dashboard/gameplay/visual-audit steps. This is useful prior evidence, but it predates the latest exact-child-source assertion and thumbnail-marker isolation tests; those remain pending on the current code commit.
