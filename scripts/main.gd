@@ -19,6 +19,7 @@ const RailOperations = preload("res://scripts/rail_operations.gd")
 const RailPassengers = preload("res://scripts/rail_passengers.gd")
 const RailTimetable = preload("res://scripts/rail_timetable.gd")
 const BuildingCatalog = preload("res://scripts/building_catalog.gd")
+const AssetAssignmentRegistry = preload("res://scripts/asset_assignment_registry.gd")
 const ShipCatalog = preload("res://scripts/ship_catalog.gd")
 const MilitaryCatalog = preload("res://scripts/military_catalog.gd")
 const ShipNavigation = preload("res://scripts/ship_navigation_service.gd")
@@ -927,8 +928,8 @@ func _create_starting_district() -> void:
 	for placement in placements:
 		var kind := str(placement.kind)
 		var point := Vector3(float(placement.x), 0.0, float(placement.z))
-		_add_city_item(kind, point, false)
-		placed_items.append({"kind": kind, "x": point.x, "z": point.z, "level": 1})
+		if _add_city_item(kind, point, false):
+			placed_items.append({"kind": kind, "x": point.x, "z": point.z, "level": 1})
 	population = _count_kind("residential") * 8
 
 func _setup_camera() -> void:
@@ -1592,7 +1593,7 @@ func _add_catalog_tool(parent: Control, entry: Dictionary) -> void:
 	thumb_view.add_child(preview_root)
 	var preview_model := Node3D.new()
 	preview_model.name = "Preview_" + kind
-	_build_progression_building(preview_model, kind)
+	var preview_ok := _build_progression_building(preview_model, kind)
 	preview_root.add_child(preview_model)
 
 	var bounds := _collect_preview_bounds(preview_model)
@@ -1615,15 +1616,17 @@ func _add_catalog_tool(parent: Control, entry: Dictionary) -> void:
 
 	var button := Button.new()
 	button.name = "Build_" + kind
-	button.text = display_name + "\nLV " + str(level) + " • " + str(entry.get("cost", 0)) + " coins"
+	button.text = display_name + ("\nLV " + str(level) + " • " + str(entry.get("cost", 0)) + " coins" if preview_ok else "\nMODEL UNAVAILABLE")
 	button.custom_minimum_size = Vector2(78, 48)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.add_theme_font_size_override("font_size", 9)
 	var locked := not creative_mode and player_level < level
-	button.disabled = locked
+	button.disabled = locked or not preview_ok
 	if locked:
 		button.modulate = Color(0.58, 0.58, 0.58, 0.9)
 	button.tooltip_text = display_name + " • " + category + " • Unlock level " + str(level) + " • " + str(entry.get("cost", 0)) + " coins"
+	if not preview_ok:
+		button.tooltip_text += " • Assigned 3D model failed to load; building is disabled."
 	var category_icon_asset := "building-community"
 	if category == "Transport" or category == "Maritime":
 		category_icon_asset = "train"
@@ -2184,7 +2187,12 @@ func _spawn_catalog_ship(kind: String) -> void:
 		money -= cost
 	var lane_z := 350.0 + float(ships.size() % 3) * 18.0
 	var lane_x := -180.0 + float(ships.size() % 8) * 42.0
-	_add_city_item(kind, Vector3(lane_x, 0.0, lane_z), true)
+	if not _add_city_item(kind, Vector3(lane_x, 0.0, lane_z), true):
+		if not creative_mode:
+			money += cost
+			_refresh_stats()
+		_set_status("%s could not be deployed; no coins charged." % str(entry.get("name", kind)))
+		return
 	_set_status("%s deployed to the ocean shipping lane." % str(entry.get("name", kind)))
 	if not creative_mode:
 		_save_city(false)
@@ -2254,22 +2262,7 @@ func _show_asset_preview(kind: String) -> void:
 	var preview_root := Node3D.new()
 	preview_root.name = "AssetPreviewRoot"
 	preview_subviewport.add_child(preview_root)
-	var asset: Node3D
-	var asset_path := _asset_scene_path(kind)
-	if asset_path != "" and ResourceLoader.exists(asset_path):
-		var packed := load(asset_path) as PackedScene
-		if packed:
-			asset = packed.instantiate() as Node3D
-	elif kind.begins_with("vehicle_"):
-		asset = Node3D.new()
-		var vehicle_kind := kind.replace("vehicle_", "")
-		var vehicle_paint := Color(0.12, 0.34, 0.62) if vehicle_kind == "bus" else (Color(0.12, 0.34, 0.52) if vehicle_kind == "truck" else Color(0.72, 0.08, 0.045))
-		_build_modern_vehicle(asset, vehicle_kind, vehicle_paint)
-	elif BuildingCatalog.is_building(kind):
-		asset = Node3D.new()
-		_build_progression_building(asset, kind)
-	elif CITY_ASSET_SCENES.has(kind):
-		asset = (CITY_ASSET_SCENES[kind] as PackedScene).instantiate() as Node3D
+	var asset := _create_asset_preview_model(kind)
 	if asset == null:
 		asset_preview_title.text = kind.replace("_", " ").to_upper() + " • NO MODEL PREVIEW"
 		return
@@ -2293,6 +2286,31 @@ func _show_asset_preview(kind: String) -> void:
 	light.light_energy = 1.4
 	preview_root.add_child(light)
 	asset_preview_title.text = kind.replace("_", " ").to_upper() + " • 3D MODEL PREVIEW"
+
+
+func _create_asset_preview_model(kind: String) -> Node3D:
+	# Catalogue 3D previews must use the same registry-backed builder as the
+	# catalogue card and live placement. Do not let _asset_scene_path() override it.
+	if BuildingCatalog.is_building(kind):
+		var catalogue_asset := Node3D.new()
+		if not _build_progression_building(catalogue_asset, kind):
+			catalogue_asset.free()
+			return null
+		return catalogue_asset
+	var asset_path := _asset_scene_path(kind)
+	if asset_path != "" and ResourceLoader.exists(asset_path):
+		var packed := load(asset_path) as PackedScene
+		if packed:
+			return packed.instantiate() as Node3D
+	if kind.begins_with("vehicle_"):
+		var vehicle_asset := Node3D.new()
+		var vehicle_kind := kind.replace("vehicle_", "")
+		var vehicle_paint := Color(0.12, 0.34, 0.62) if vehicle_kind == "bus" else (Color(0.12, 0.34, 0.52) if vehicle_kind == "truck" else Color(0.72, 0.08, 0.045))
+		_build_modern_vehicle(vehicle_asset, vehicle_kind, vehicle_paint)
+		return vehicle_asset
+	if CITY_ASSET_SCENES.has(kind):
+		return (CITY_ASSET_SCENES[kind] as PackedScene).instantiate() as Node3D
+	return null
 
 func _collect_preview_bounds(node: Node3D) -> AABB:
 	# Local transforms are valid before a preview model enters the SceneTree.
@@ -2550,7 +2568,12 @@ func _place_item(kind: String, point: Vector3) -> void:
 		_set_status("Not enough coins")
 		return
 	money -= cost
-	_add_city_item(kind, point, true)
+	if not _add_city_item(kind, point, true):
+		money += cost
+		_play_sound("error")
+		_refresh_stats()
+		_set_status(kind.capitalize() + " could not be built • no coins charged")
+		return
 	_play_sound("build")
 	_refresh_stats()
 	_set_status(kind.capitalize() + " built • -" + str(cost) + " coins")
@@ -2616,7 +2639,7 @@ func _required_level(kind: String) -> int:
 func _cell_key(point: Vector3) -> String:
 	return str(roundi(point.x / GRID)) + ":" + str(roundi(point.z / GRID))
 
-func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
+func _add_city_item(kind: String, point: Vector3, record: bool) -> bool:
 	var root := Node3D.new()
 	# Canal tiles need stable, unique names: Godot silently replaces duplicate
 	# sibling names with generated @Node3D@ names, hiding them from canal audits
@@ -2647,7 +2670,9 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 		"canal":
 			_build_canal(root)
 		"harbor":
-			_build_harbor(root)
+			if not _build_catalogue_placement_building(root, kind, item_level):
+				root.queue_free()
+				return false
 		"bridge":
 			_build_bridge(root)
 		"roundabout":
@@ -2661,36 +2686,58 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 		"culvert":
 			_build_culvert(root)
 		"station":
-			_build_station(root)
+			if not _build_catalogue_placement_building(root, kind, item_level):
+				root.queue_free()
+				return false
 		"military_post":
 			_build_military_post(root)
 		"military_m1a2", "military_m109a6", "military_m777", "military_pac3", "military_hq9", "military_phl03", "military_plz05":
 			_build_military_vehicle(root, kind)
-		"hospital", "school", "school_campus", "police", "fire_station", "water_tower", "sewage_plant", "wind_turbine", "container_crane", "excavator", "bus_stop", "park_fountain", "power_transformer":
+		"hospital", "school", "police", "fire_station", "water_tower", "sewage_plant", "wind_turbine", "park_fountain":
+			if not _build_catalogue_placement_building(root, kind, item_level):
+				root.queue_free()
+				return false
+		"school_campus", "container_crane", "excavator", "bus_stop", "power_transformer":
 			_build_city_asset(root, kind)
 		"residential":
-			# Each upgrade is a visibly taller apartment tower, not a single-storey house.
-			_build_building(root, [4, 8, 12][item_level - 1], Color(0.77, 0.67, 0.48), "home", kind)
+			if not _build_catalogue_placement_building(root, kind, item_level):
+				root.queue_free()
+				return false
 			root.scale = Vector3(1.0 + 0.06 * float(item_level - 1), 1.0, 1.0 + 0.06 * float(item_level - 1))
 		"commercial":
-			# Retail blocks grow into mid-rise offices and high-rise commercial towers.
-			_build_building(root, [4, 8, 12][item_level - 1], Color(0.36, 0.61, 0.76), "shop", kind)
+			if not _build_catalogue_placement_building(root, kind, item_level):
+				root.queue_free()
+				return false
 			root.scale = Vector3(1.0 + 0.06 * float(item_level - 1), 1.0, 1.0 + 0.06 * float(item_level - 1))
 		"industrial":
-			_build_building(root, [3, 4, 5][item_level - 1], Color(0.59, 0.61, 0.62), "factory")
+			if not _build_catalogue_placement_building(root, kind, item_level):
+				root.queue_free()
+				return false
 			root.scale = Vector3(1.0 + 0.05 * float(item_level - 1), 1.0, 1.0 + 0.05 * float(item_level - 1))
-		"industrial_food", "industrial_brick", "industrial_modern", "industrial_steel", "industrial_warehouse", "industrial_depot", "industrial_workshop":
+		"industrial_food", "industrial_warehouse":
+			if not _build_catalogue_placement_building(root, kind, item_level):
+				root.queue_free()
+				return false
+		"industrial_brick", "industrial_modern", "industrial_steel", "industrial_depot", "industrial_workshop":
 			_build_industrial_model(root, kind)
 		"skyscraper":
-			_build_building(root, 12, Color(0.24, 0.38, 0.52), "tower")
+			if not _build_catalogue_placement_building(root, kind, item_level):
+				root.queue_free()
+				return false
 		"residential_midrise", "residential_highrise", "commercial_office", "mall", "industrial_advanced", "hotel", "stadium", "university", "museum", "airport", "solar_plant":
-			_build_progression_building(root, kind)
+			if not _build_catalogue_placement_building(root, kind, item_level):
+				root.queue_free()
+				return false
 		"park":
-			_build_park(root)
+			if not _build_catalogue_placement_building(root, kind, item_level):
+				root.queue_free()
+				return false
 		"tree":
 			_build_tree(root)
 		"power", "water", "clinic", "waste":
-			_build_service(root, kind)
+			if not _build_catalogue_placement_building(root, kind, item_level):
+				root.queue_free()
+				return false
 		_:
 			if kind.begins_with("ship_"):
 				_build_ship_vessel(root, kind)
@@ -2702,10 +2749,19 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 				root.set_meta("water_hull_beam", 4.2)
 				ships.append(root)
 			elif BuildingCatalog.is_building(kind):
-				_build_progression_building(root, kind)
+				if not _build_catalogue_placement_building(root, kind, item_level):
+					root.queue_free()
+					return false
 			else:
 				root.queue_free()
-				return
+				return false
+	# A failed canonical catalogue builder must not leave an invisible, occupied,
+	# or saved city item behind. Assignment metadata is set only after a complete
+	# renderable visual has been constructed successfully.
+	if BuildingCatalog.is_building(kind) and str(root.get_meta("asset_assignment_kind", "")) != kind:
+		push_error("City placement aborted because catalogue assignment failed: " + kind)
+		root.queue_free()
+		return false
 	occupied[_cell_key(point)] = true
 	if kind in ["road", "road_2lane", "road_4lane", "dirt_road", "bridge", "roundabout"]:
 		var road_key := _cell_key(point)
@@ -2742,6 +2798,7 @@ func _add_city_item(kind: String, point: Vector3, record: bool) -> void:
 	if record:
 		placed_items.append({"kind": kind, "x": point.x, "z": point.z})
 		_check_tigress_mission()
+	return true
 
 func _build_ship_vessel(root: Node3D, kind: String) -> void:
 	var entry := ShipCatalog.get_entry(kind)
@@ -3515,21 +3572,105 @@ func _build_harbor(root: Node3D) -> void:
 	root.add_child(basin)
 	# The berth is kept clear: the live navigation-controlled cargo vessel docks here.
 
-func _build_progression_building(root: Node3D, kind: String) -> void:
+func _build_progression_building(root: Node3D, kind: String, level_override: int = 1, add_identity_marker: bool = true) -> bool:
 	var profile: Dictionary = BuildingCatalog.profile(kind)
-	if profile.is_empty():
-		return
+	var assignment := AssetAssignmentRegistry.get_assignment(kind)
+	if profile.is_empty() or assignment.is_empty():
+		push_error("Catalogue asset assignment missing for kind: " + kind)
+		return false
 	var floors := int(profile.get("floors", 2))
+	var level := clampi(level_override, 1, 3)
+	# Preserve established upgrade heights while resolving the same model source
+	# used by the catalogue preview.
+	if kind == "residential":
+		floors = [4, 8, 12][level - 1]
+	elif kind == "commercial":
+		floors = [4, 8, 12][level - 1]
+	elif kind == "industrial":
+		floors = [3, 4, 5][level - 1]
 	var paint: Color = profile.get("color", Color(0.55, 0.58, 0.62))
 	var style := str(profile.get("style", "civic"))
-	if str(profile.get("category", "")) == "Maritime":
-		_build_maritime_building(root, kind, floors, paint)
-	else:
-		_build_catalogue_building(root, kind, floors, paint, style)
+	var builder := str(assignment.get("builder", ""))
+	var built := false
+	match builder:
+		"park":
+			_build_park(root)
+			built = _has_renderable_mesh(root)
+		"service":
+			_build_service(root, kind)
+			built = _has_renderable_mesh(root)
+		"station":
+			_build_station(root)
+			built = _has_renderable_mesh(root)
+		"harbor":
+			_build_harbor(root)
+			built = _has_renderable_mesh(root)
+		"maritime":
+			_build_maritime_building(root, kind, floors, paint)
+			built = _has_renderable_mesh(root)
+		"glb", "scene", "procedural_fallback":
+			built = _build_catalogue_building(root, kind, floors, paint, style)
+		_:
+			push_error("Unsupported catalogue builder for %s: %s" % [kind, builder])
+			return false
+	if not built:
+		push_error("Catalogue assignment failed to produce its required visual for: " + kind)
+		for child in root.get_children():
+			root.remove_child(child)
+			child.free()
+		return false
+	root.set_meta("asset_assignment_kind", kind)
+	root.set_meta("asset_assignment_type", str(assignment.get("source_type", "")))
+	root.set_meta("asset_assignment_source", str(assignment.get("source_path", "")))
+	root.set_meta("asset_assignment_builder", builder)
 	root.set_meta("building_kind", kind)
 	root.set_meta("building_level", int(profile.get("level", 1)))
 	root.set_meta("building_capacity", int(profile.get("capacity", 0)))
-	_add_catalogue_thumbnail_identity(root, kind)
+	if add_identity_marker and builder != "scene":
+		_add_catalogue_thumbnail_identity(root, kind)
+	return true
+
+
+func _has_renderable_mesh(node: Node) -> bool:
+	if node is MeshInstance3D and (node as MeshInstance3D).mesh != null:
+		return true
+	for child in node.get_children():
+		if _has_renderable_mesh(child):
+			return true
+	return false
+
+
+func _has_assignment_source(node: Node, expected_path: String) -> bool:
+	if node.has_meta("asset_source_path") and str(node.get_meta("asset_source_path")) == expected_path:
+		return true
+	for child in node.get_children():
+		if _has_assignment_source(child, expected_path):
+			return true
+	return false
+
+
+func _build_catalogue_placement_building(root: Node3D, kind: String, item_level: int) -> bool:
+	if not BuildingCatalog.is_building(kind):
+		return false
+	var assignment := AssetAssignmentRegistry.get_assignment(kind)
+	if assignment.is_empty():
+		push_error("Cannot place catalogue item without a canonical assignment: " + kind)
+		return false
+	var source_type := str(assignment.get("source_type", ""))
+	if source_type in ["glb", "scene"]:
+		var source_path := str(assignment.get("source_path", ""))
+		if source_path.is_empty() or not ResourceLoader.exists(source_path):
+			push_error("Cannot place catalogue item with missing assigned resource: %s (%s)" % [kind, source_path])
+			return false
+	# The catalogue identity marker is a thumbnail-only aid. Never add it to
+	# the live city object; both paths still instantiate the same registered source.
+	if not _build_progression_building(root, kind, item_level, false):
+		push_error("Placement rejected because canonical assignment did not create a valid visual: " + kind)
+		return false
+	# Preserve the original node metadata for scene-backed assets and R/C/I upgrades.
+	if source_type == "scene" or kind in ["residential", "commercial", "industrial"]:
+		root.set_meta("building_level", clampi(item_level, 1, 3))
+	return true
 
 
 func _add_catalogue_thumbnail_identity(root: Node3D, kind: String) -> void:
@@ -3557,50 +3698,57 @@ func _add_catalogue_thumbnail_identity(root: Node3D, kind: String) -> void:
 	root.add_child(marker)
 
 
-func _build_catalogue_building(root: Node3D, kind: String, floors: int, paint: Color, style: String) -> void:
-	# The placed building, card thumbnail and selected 3D preview all call this
-	# same builder. Resolve distinct authored architecture by catalogue identity.
-	var assets := {
-		"residential":"houses/house_bungalow", "residential_bungalow":"houses/house_modern",
-		"residential_cottage":"houses/house_cottage", "residential_villa":"houses/house_hip_brick",
-		"residential_townhouse":"apartments/townhouse_row", "residential_midrise":"apartments/modern_midrise",
-		"residential_walkup":"apartments/walkup_brick", "residential_highrise":"towers/tower_slab",
-		"residential_luxury_tower":"towers/tower_glass_balcony", "residential_sky_garden":"towers/tower_twin",
-		"commercial":"commercial/corner_store", "commercial_market":"commercial/shop_row",
-		"commercial_retail":"commercial/mini_mart", "commercial_office":"commercial/office_loft",
-		"mall":"commercial/office_ribbon", "commercial_finance":"commercial/bank",
-		"hotel":"commercial/office_stone", "skyscraper":"skyscrapers/sky_deco",
-		"commercial_convention":"skyscrapers/sky_grid", "commercial_tech":"skyscrapers/sky_octagon",
-		"industrial":"industrial/factory_brick", "industrial_warehouse":"industrial/warehouse_steel",
-		"industrial_food":"industrial/plant_food", "industrial_textile":"industrial/workshop_sawtooth",
-		"industrial_advanced":"industrial/factory_modern", "industrial_auto":"industrial/factory_steel",
-		"industrial_refinery":"industrial/depot_cladded", "industrial_research":"industrial/storage_yard",
-		"school":"civic/school", "education_secondary":"civic/university",
-		"education_college":"civic/university", "university":"civic/university",
-		"hospital":"civic/hospital", "clinic":"civic/hospital", "police":"civic/police_station",
-		"fire_station":"civic/fire_station", "water":"civic/water_pump", "sewage_plant":"civic/sewage_plant"
-	}
-	var relative := str(assets.get(kind, ""))
-	if relative.is_empty():
+func _build_catalogue_building(root: Node3D, kind: String, floors: int, paint: Color, style: String) -> bool:
+	# The canonical registry drives both catalogue preview and world placement.
+	var assignment := AssetAssignmentRegistry.get_assignment(kind)
+	if assignment.is_empty():
+		push_error("Cannot build catalogue visual without registry assignment: " + kind)
+		return false
+	var source_type := str(assignment.get("source_type", ""))
+	var asset_path := str(assignment.get("source_path", ""))
+	if source_type == "scene":
+		if asset_path.is_empty() or not ResourceLoader.exists(asset_path):
+			push_error("Missing assigned catalogue scene for %s: %s" % [kind, asset_path])
+			return false
+		var scene_pack := load(asset_path) as PackedScene
+		if scene_pack == null:
+			push_error("Assigned catalogue scene failed to load for %s: %s" % [kind, asset_path])
+			return false
+		var scene_asset := scene_pack.instantiate() as Node3D
+		if scene_asset == null:
+			push_error("Assigned catalogue scene is not Node3D for %s: %s" % [kind, asset_path])
+			return false
+		scene_asset.name = kind.capitalize()
+		scene_asset.set_meta("asset_source_path", asset_path)
+		scene_asset.set_meta("asset_assignment_kind", kind)
+		scene_asset.scale = Vector3.ONE * 0.34
+		_enhance_model_materials(scene_asset)
+		root.add_child(scene_asset)
+		# Scene wrappers may generate their procedural mesh children in _ready().
+		# Headless catalogue tests and off-tree previews do not trigger _ready(),
+		# so explicitly invoke the wrapper's deterministic rebuild when needed.
+		if not scene_asset.is_inside_tree() and scene_asset.has_method("_rebuild"):
+			scene_asset.call("_rebuild")
+		return _has_renderable_mesh(scene_asset)
+	if source_type != "glb":
+		# Explicit legacy procedural fallback; never claim it is an authored GLB.
 		_build_building(root, floors, paint, style, kind)
 		_add_catalogue_identity_geometry(root, kind, floors, paint)
-		return
-	var asset_path := "res://assets/models/real_city/" + relative + ".glb"
-	if not ResourceLoader.exists(asset_path):
-		push_warning("Missing catalogue GLB for %s: %s" % [kind, asset_path])
-		_build_building(root, floors, paint, style, kind)
-		_add_catalogue_identity_geometry(root, kind, floors, paint)
-		return
+		return _has_renderable_mesh(root)
+	if asset_path.is_empty() or not ResourceLoader.exists(asset_path):
+		push_error("Missing assigned catalogue GLB for %s: %s" % [kind, asset_path])
+		return false
 	var packed := load(asset_path) as PackedScene
 	if packed == null:
-		_build_building(root, floors, paint, style, kind)
-		_add_catalogue_identity_geometry(root, kind, floors, paint)
-		return
+		push_error("Assigned catalogue GLB failed to load for %s: %s" % [kind, asset_path])
+		return false
 	var model := packed.instantiate() as Node3D
 	if model == null:
-		_build_building(root, floors, paint, style, kind)
-		_add_catalogue_identity_geometry(root, kind, floors, paint)
-		return
+		push_error("Assigned catalogue GLB is not Node3D for %s: %s" % [kind, asset_path])
+		return false
+	model.name = "AssignedModel_" + kind
+	model.set_meta("asset_source_path", asset_path)
+	model.set_meta("asset_assignment_kind", kind)
 	_enhance_model_materials(model)
 	_enhance_building_materials(model, paint)
 	_box(root, Vector3(5.35, 0.22, 5.35), Vector3(0, 0.11, 0), Color(0.38, 0.39, 0.37), 0.0, 0.9)
@@ -3609,6 +3757,7 @@ func _build_catalogue_building(root: Node3D, kind: String, floors: int, paint: C
 	_ground_model_on_foundation(root, model)
 	_add_modern_building_finish(root, style, paint, _building_model_top_height(root, model))
 	_add_catalogue_identity_geometry(root, kind, floors, paint)
+	return _has_assignment_source(root, asset_path) and _has_renderable_mesh(model)
 
 
 func _add_catalogue_identity_geometry(root: Node3D, kind: String, floors: int, paint: Color) -> void:

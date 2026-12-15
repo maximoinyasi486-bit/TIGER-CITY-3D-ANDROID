@@ -3,11 +3,11 @@ name: Godot 4.4 Android build
 on:
   workflow_dispatch:
   push:
+    # Feature/fix branches are validated by pull_request once a PR exists.
+    # This avoids running the same expensive export twice for one PR commit.
     branches:
       - main
-      - 'feature/**'
       - 'autonomous/**'
-      - 'fix/**'
     paths:
       - 'scripts/**'
       - 'scenes/**'
@@ -33,8 +33,9 @@ permissions:
   contents: read
 
 concurrency:
-  group: tiger-city-import-${{ github.ref }}
-  cancel-in-progress: false
+  # A PR and its source-branch push share one key; newer commits supersede stale work.
+  group: tiger-city-android-build-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
 
 jobs:
   runner-smoke:

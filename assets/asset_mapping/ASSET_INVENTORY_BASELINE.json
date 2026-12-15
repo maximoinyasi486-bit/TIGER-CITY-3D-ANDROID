@@ -1,0 +1,3094 @@
+{
+  "schema_version": "1.0.0",
+  "inventory_source": "Git tree API",
+  "base_ref": "main",
+  "base_commit": "388cdb64fc8fb3e56b555531d07d27f2af9685d2",
+  "generated_at": "2026-12-15",
+  "inventory_method": "Tracked repository blobs with extensions glb,gltf,fbx,obj,dae,blend,3ds,stl,ply,usd,usdz,abc; .godot/import cache not included as independent source assets.",
+  "counts": {
+    "total_source_models": 152,
+    "by_format": {
+      "fbx": 5,
+      "glb": 140,
+      "gltf": 5,
+      "blend": 1,
+      "obj": 1
+    },
+    "verified": 0,
+    "failed": 0,
+    "not_verified": 152
+  },
+  "duplicate_git_blob_groups": [
+    [
+      "assets/models/real_city/vehicles/bus.glb",
+      "assets/models/vehicles_hd/vehicle.bus.glb"
+    ],
+    [
+      "assets/models/real_city/vehicles/pickup_red.glb",
+      "assets/models/vehicles_hd/vehicle.pickup.glb",
+      "assets/models/vehicles_real/vehicle.pickup.glb"
+    ],
+    [
+      "assets/models/real_city/vehicles/sedan_red.glb",
+      "assets/models/vehicles_hd/vehicle.sedan.glb"
+    ],
+    [
+      "assets/models/real_city/vehicles/suv_grey.glb",
+      "assets/models/vehicles_hd/vehicle.suv.glb"
+    ],
+    [
+      "assets/models/real_city/vehicles/taxi.glb",
+      "assets/models/vehicles_hd/vehicle.taxi.glb"
+    ],
+    [
+      "assets/models/real_city/vehicles/truck.glb",
+      "assets/models/vehicles_hd/vehicle.truck.glb"
+    ],
+    [
+      "assets/models/transit_real/train_locomotive_hd.glb",
+      "assets/models/transit_real/train_locomotive.glb"
+    ]
+  ],
+  "assets": [
+    {
+      "asset_id": "asset-assets-buildings-military-post-runtime-military-post-fbx",
+      "path": "assets/buildings/military_post/runtime/Military_Post.fbx",
+      "format": "fbx",
+      "size_bytes": 1873388,
+      "git_blob_sha": "5eff96e86dba7a5f80039f847a8ee0b597ae67b2",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-buildings-military-post-runtime-military-post-glb",
+      "path": "assets/buildings/military_post/runtime/Military_Post.glb",
+      "format": "glb",
+      "size_bytes": 5598120,
+      "git_blob_sha": "d6810698adaacd30716b382b4c71af6c2f8d63fd",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-catalogue-verified-models-commercial-glass-office-block-vinish-glb",
+      "path": "assets/catalogue_verified/models/commercial/glass-office-block-vinish.glb",
+      "format": "glb",
+      "size_bytes": 1709740,
+      "git_blob_sha": "e89bd63835aa8747371a0168a3fdde5c59dbc286",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-catalogue-verified-models-industrial-factory-grab3d-glb",
+      "path": "assets/catalogue_verified/models/industrial/factory-grab3d.glb",
+      "format": "glb",
+      "size_bytes": 4276080,
+      "git_blob_sha": "f779fd537e9d5d67064f04e3dda3723d3956bf17",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-catalogue-verified-models-industrial-warehouse-grab3d-glb",
+      "path": "assets/catalogue_verified/models/industrial/warehouse-grab3d.glb",
+      "format": "glb",
+      "size_bytes": 2765668,
+      "git_blob_sha": "48a124d8bef38a4a82d95da2b17399b5244c563b",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-catalogue-verified-models-services-fire-station-innerscene-glb",
+      "path": "assets/catalogue_verified/models/services/fire-station-innerscene.glb",
+      "format": "glb",
+      "size_bytes": 23699260,
+      "git_blob_sha": "625b528d9ffc08cd28b78badad5d412ecdecfb96",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-catalogue-verified-models-services-hospital-building-mint-glb",
+      "path": "assets/catalogue_verified/models/services/hospital-building-mint.glb",
+      "format": "glb",
+      "size_bytes": 2323812,
+      "git_blob_sha": "541730c897d1f607658d80b28a2363294bfbe158",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-catalogue-verified-models-transport-city-bus-grab3d-glb",
+      "path": "assets/catalogue_verified/models/transport/city-bus-grab3d.glb",
+      "format": "glb",
+      "size_bytes": 1301920,
+      "git_blob_sha": "c39d032b199608e1a3084bf584032b608f4da5aa",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-catalogue-verified-models-transport-diesel-locomotive-grab3d-glb",
+      "path": "assets/catalogue_verified/models/transport/diesel-locomotive-grab3d.glb",
+      "format": "glb",
+      "size_bytes": 2130196,
+      "git_blob_sha": "8c5edf220307fff6d64b833f875603ac8bad6fa8",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-catalogue-verified-models-transport-semi-truck-grab3d-glb",
+      "path": "assets/catalogue_verified/models/transport/semi-truck-grab3d.glb",
+      "format": "glb",
+      "size_bytes": 3171648,
+      "git_blob_sha": "c79477d4b7ab43c8208c09f1895a91b9b1ff22d5",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-catalogue-verified-models-utilities-pad-transformer-innerscene-glb",
+      "path": "assets/catalogue_verified/models/utilities/pad-transformer-innerscene.glb",
+      "format": "glb",
+      "size_bytes": 5461412,
+      "git_blob_sha": "f54f8d05e2eda81dde55f6b3c2ed90ffb4bacbda",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-catalogue-verified-models-utilities-power-plant-innerscene-glb",
+      "path": "assets/catalogue_verified/models/utilities/power-plant-innerscene.glb",
+      "format": "glb",
+      "size_bytes": 17691756,
+      "git_blob_sha": "c143ec0d2acd3d922ee2fae9e06c1a5a9b56605e",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-catalogue-verified-models-utilities-water-tower-innerscene-glb",
+      "path": "assets/catalogue_verified/models/utilities/water-tower-innerscene.glb",
+      "format": "glb",
+      "size_bytes": 3106984,
+      "git_blob_sha": "18af0b743310f3c83f1d78cfd33cce0b794859e2",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-buildings-hd-stadium-glb",
+      "path": "assets/models/buildings_hd/stadium.glb",
+      "format": "glb",
+      "size_bytes": 935484,
+      "git_blob_sha": "6fc50cd134a2e5e8ba2694f511a7ca5daef40aa6",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-buildings-hd-wind-farm-glb",
+      "path": "assets/models/buildings_hd/wind_farm.glb",
+      "format": "glb",
+      "size_bytes": 1001652,
+      "git_blob_sha": "2ed36db4f753a0994818ba083b00feeb9565a9ca",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-buildings-commercial-glb",
+      "path": "assets/models/buildings/commercial.glb",
+      "format": "glb",
+      "size_bytes": 11720,
+      "git_blob_sha": "60718bd5a862bb516e82f42583aa90d913e6a52a",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-buildings-factory-glb",
+      "path": "assets/models/buildings/factory.glb",
+      "format": "glb",
+      "size_bytes": 10644,
+      "git_blob_sha": "fa3a265f36673ea73d8d03975f07d186edabc1fb",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-buildings-residential-glb",
+      "path": "assets/models/buildings/residential.glb",
+      "format": "glb",
+      "size_bytes": 31216,
+      "git_blob_sha": "b84bcc03843d18a37da3de8ea81c0722d16d9ae8",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-buildings-skyscraper-glb",
+      "path": "assets/models/buildings/skyscraper.glb",
+      "format": "glb",
+      "size_bytes": 76648,
+      "git_blob_sha": "20d7d5614fdb2ecf7a27ae50260985a4abf56be0",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-coastal-assets-tiger-city-3d-assets-coastal-area-harbor-modular-wooden-pier-modular-wooden-pier-1k-gltf",
+      "path": "assets/models/coastal_assets/TIGER_CITY_3D_Assets/Coastal_Area/Harbor/modular_wooden_pier/modular_wooden_pier_1k.gltf",
+      "format": "gltf",
+      "size_bytes": 21127,
+      "git_blob_sha": "f3827f44583c072c19dbed131a7d4a072747d293",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-coastal-assets-tiger-city-3d-assets-coastal-area-harbor-ocean-buoy-ocean-buoy-1k-gltf",
+      "path": "assets/models/coastal_assets/TIGER_CITY_3D_Assets/Coastal_Area/Harbor/ocean_buoy/ocean_buoy_1k.gltf",
+      "format": "gltf",
+      "size_bytes": 3228,
+      "git_blob_sha": "23e6fc521ee7385f723f9f571753d18b676ef219",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-coastal-assets-tiger-city-3d-assets-coastal-area-port-overhead-crane-overhead-crane-1k-gltf",
+      "path": "assets/models/coastal_assets/TIGER_CITY_3D_Assets/Coastal_Area/Port/overhead_crane/overhead_crane_1k.gltf",
+      "format": "gltf",
+      "size_bytes": 9310,
+      "git_blob_sha": "7d8653ae431f8fc63e91838e6ff2e9e01871d6ed",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-coastal-assets-tiger-city-3d-assets-coastal-area-shoreline-sand-rocks-small-01-sand-rocks-small-01-1k-gltf",
+      "path": "assets/models/coastal_assets/TIGER_CITY_3D_Assets/Coastal_Area/Shoreline/sand_rocks_small_01/sand_rocks_small_01_1k.gltf",
+      "format": "gltf",
+      "size_bytes": 2887,
+      "git_blob_sha": "4e22b9f4de97996261ca79d99e93f786653ca78d",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-coastal-assets-tiger-city-3d-assets-sourced-models-canal-bridge-canal-bridge-blend",
+      "path": "assets/models/coastal_assets/TIGER_CITY_3D_Assets/Sourced_Models/Canal_Bridge/canal bridge.blend",
+      "format": "blend",
+      "size_bytes": 2759520,
+      "git_blob_sha": "1375ec135402873264b2830631494c151314883e",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-coastal-assets-tiger-city-3d-assets-sourced-models-canal-bridge-canal-bridge-fbx",
+      "path": "assets/models/coastal_assets/TIGER_CITY_3D_Assets/Sourced_Models/Canal_Bridge/canal bridge.fbx",
+      "format": "fbx",
+      "size_bytes": 125948,
+      "git_blob_sha": "e79246896d5892e357a9ea6b80d4ebeb68e23209",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-coastal-assets-tiger-city-3d-assets-sourced-models-canal-bridge-canal-bridge-obj",
+      "path": "assets/models/coastal_assets/TIGER_CITY_3D_Assets/Sourced_Models/Canal_Bridge/canal bridge.obj",
+      "format": "obj",
+      "size_bytes": 265956,
+      "git_blob_sha": "741f50787c2b72eea36fbd8a07026dcfc65f9c27",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-coastal-assets-tiger-city-3d-assets-sourced-models-canal-venice-canal-tile-glb",
+      "path": "assets/models/coastal_assets/TIGER_CITY_3D_Assets/Sourced_Models/Canal/venice_canal_tile.glb",
+      "format": "glb",
+      "size_bytes": 470996,
+      "git_blob_sha": "deaabd1e288d211ef868c046ba43f9322556d514",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-coastal-assets-tiger-city-3d-assets-sourced-models-coast-beach-with-waves-strip-glb",
+      "path": "assets/models/coastal_assets/TIGER_CITY_3D_Assets/Sourced_Models/Coast/beach-with-waves-strip.glb",
+      "format": "glb",
+      "size_bytes": 13100804,
+      "git_blob_sha": "9504beb27ddd0330b42ee32b867942b77f69c4b7",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-coastal-assets-tiger-city-3d-assets-sourced-models-ocean-ocean-wave-tile-glb",
+      "path": "assets/models/coastal_assets/TIGER_CITY_3D_Assets/Sourced_Models/Ocean/ocean-wave-tile.glb",
+      "format": "glb",
+      "size_bytes": 388404,
+      "git_blob_sha": "088c0c9451e976c469e48ad9b149267e2b8e8784",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-coastal-assets-tiger-city-3d-assets-sourced-models-port-container-gantry-crane-glb",
+      "path": "assets/models/coastal_assets/TIGER_CITY_3D_Assets/Sourced_Models/Port/container-gantry-crane.glb",
+      "format": "glb",
+      "size_bytes": 6777512,
+      "git_blob_sha": "fb74dd07e191ef38d928122bba07ff9f2853cecf",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-coastal-assets-tiger-city-3d-assets-sourced-models-vegetation-coconut-palms-strangecoconuttreecurved-fbx",
+      "path": "assets/models/coastal_assets/TIGER_CITY_3D_Assets/Sourced_Models/Vegetation/Coconut_Palms/StrangeCoconutTreeCurved.fbx",
+      "format": "fbx",
+      "size_bytes": 87596,
+      "git_blob_sha": "57775cffcd1ecb3f7b9f1fb6cd14a25f177766f1",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-coastal-assets-tiger-city-3d-assets-sourced-models-vegetation-coconut-palms-strangecoconuttreedefalt-fbx",
+      "path": "assets/models/coastal_assets/TIGER_CITY_3D_Assets/Sourced_Models/Vegetation/Coconut_Palms/StrangeCoconutTreeDefalt.fbx",
+      "format": "fbx",
+      "size_bytes": 87484,
+      "git_blob_sha": "7ac46ea0e469f30d2fb0e0a7de48f42a0f3a540c",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-coastal-assets-tiger-city-3d-assets-sourced-models-vegetation-coconut-palms-strangecoconuttreeyoung-fbx",
+      "path": "assets/models/coastal_assets/TIGER_CITY_3D_Assets/Sourced_Models/Vegetation/Coconut_Palms/StrangeCoconutTreeYoung.fbx",
+      "format": "fbx",
+      "size_bytes": 84652,
+      "git_blob_sha": "7b75f01e48142d453b7e6631abc7aba6cd621647",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-coastal-assets-tiger-city-3d-assets-waterfront-lighthouse-lighthouse-glb",
+      "path": "assets/models/coastal_assets/TIGER_CITY_3D_Assets/Waterfront/Lighthouse/lighthouse.glb",
+      "format": "glb",
+      "size_bytes": 8916820,
+      "git_blob_sha": "0d78f89c65b59476d8c2d696121340dbdc87525b",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-coastal-assets-tiger-city-3d-assets-waterfront-ships-cargo-ship-glb",
+      "path": "assets/models/coastal_assets/TIGER_CITY_3D_Assets/Waterfront/Ships/cargo_ship.glb",
+      "format": "glb",
+      "size_bytes": 2417300,
+      "git_blob_sha": "26a894d06c0a6df3f460487cb102b4f702f87aa3",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-maritime-cargo-ship-glb",
+      "path": "assets/models/maritime/cargo_ship.glb",
+      "format": "glb",
+      "size_bytes": 8536,
+      "git_blob_sha": "f5aa12a9b7927a7cb4172087a23ad0742daabbc2",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-maritime-dutch-ship-medium-dutch-ship-medium-gltf",
+      "path": "assets/models/maritime/dutch_ship_medium/dutch_ship_medium.gltf",
+      "format": "gltf",
+      "size_bytes": 7495,
+      "git_blob_sha": "178aaefe8c713899a2ba1fb57be92f9555735d26",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-maritime-vessel-cargo-glb",
+      "path": "assets/models/maritime/vessel.cargo.glb",
+      "format": "glb",
+      "size_bytes": 23028,
+      "git_blob_sha": "18f700c42fbfa1270dd74d0c55517c6bd8d514ee",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-maritime-vessel-fishing-glb",
+      "path": "assets/models/maritime/vessel.fishing.glb",
+      "format": "glb",
+      "size_bytes": 10960,
+      "git_blob_sha": "ef38fe40cde5d0a05c2c2b32ae717f4b1d4031a2",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-maritime-vessel-liner-glb",
+      "path": "assets/models/maritime/vessel.liner.glb",
+      "format": "glb",
+      "size_bytes": 33372,
+      "git_blob_sha": "0647432afa0ef187f2a677841e83b0ffefdd3dad",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-maritime-vessel-motorboat-glb",
+      "path": "assets/models/maritime/vessel.motorboat.glb",
+      "format": "glb",
+      "size_bytes": 9776,
+      "git_blob_sha": "38f660e557c1e169b89777ca34c479da2f13bfa0",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-maritime-vessel-sailboat-glb",
+      "path": "assets/models/maritime/vessel.sailboat.glb",
+      "format": "glb",
+      "size_bytes": 13188,
+      "git_blob_sha": "a78ec2fdd7a350a277e9c743a6067560b384277f",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-maritime-vessel-tallship-glb",
+      "path": "assets/models/maritime/vessel.tallship.glb",
+      "format": "glb",
+      "size_bytes": 32368,
+      "git_blob_sha": "7b13e74e2ccb3f7052da9e16f91a78ecf22e9a3f",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-maritime-vessel-tug-glb",
+      "path": "assets/models/maritime/vessel.tug.glb",
+      "format": "glb",
+      "size_bytes": 14044,
+      "git_blob_sha": "7385a759732e36bd70cd1c865a20ea2442e0b027",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-military-vehicles-type-hq9-glb",
+      "path": "assets/models/military/vehicles/type_hq9.glb",
+      "format": "glb",
+      "size_bytes": 915060,
+      "git_blob_sha": "0f7582396b5014b0f005899037559dc4b10fae4d",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-military-vehicles-type-m109a6-glb",
+      "path": "assets/models/military/vehicles/type_m109a6.glb",
+      "format": "glb",
+      "size_bytes": 708492,
+      "git_blob_sha": "fb41b13295d4eba0b2877e8903dee355c66ee96d",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-military-vehicles-type-m1a2-glb",
+      "path": "assets/models/military/vehicles/type_m1a2.glb",
+      "format": "glb",
+      "size_bytes": 2155960,
+      "git_blob_sha": "f0ad7c295a78dfdac3617bf133e5d2733eb7c514",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-military-vehicles-type-m777-glb",
+      "path": "assets/models/military/vehicles/type_m777.glb",
+      "format": "glb",
+      "size_bytes": 497800,
+      "git_blob_sha": "46d0afb28801ffe914df58c2c684817c248b1e93",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-military-vehicles-type-pac3-glb",
+      "path": "assets/models/military/vehicles/type_pac3.glb",
+      "format": "glb",
+      "size_bytes": 536768,
+      "git_blob_sha": "1afa4bf651bc99013371debf711b5b4d22a3ade2",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-military-vehicles-type-phl03-glb",
+      "path": "assets/models/military/vehicles/type_phl03.glb",
+      "format": "glb",
+      "size_bytes": 846964,
+      "git_blob_sha": "ff82c7315dadbe1409bf59509d84024c9ad6a994",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-military-vehicles-type-plz05-glb",
+      "path": "assets/models/military/vehicles/type_plz05.glb",
+      "format": "glb",
+      "size_bytes": 1767644,
+      "git_blob_sha": "49d21a05cdfa215e995fc5c93911ce16e7acf6a7",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-apartments-euro-apartment-glb",
+      "path": "assets/models/real_city/apartments/euro_apartment.glb",
+      "format": "glb",
+      "size_bytes": 1935884,
+      "git_blob_sha": "0ae4f3543b2f066878cb3db4feee41e7efe04873",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-apartments-modern-midrise-glb",
+      "path": "assets/models/real_city/apartments/modern_midrise.glb",
+      "format": "glb",
+      "size_bytes": 1962512,
+      "git_blob_sha": "5543cf8a1aeeb2304b3ba2728b44ebbbc83a24ed",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-apartments-townhouse-row-glb",
+      "path": "assets/models/real_city/apartments/townhouse_row.glb",
+      "format": "glb",
+      "size_bytes": 2885948,
+      "git_blob_sha": "d1ef0b4d840e8d865a7e3c9d1005746b139f3912",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-apartments-walkup-brick-glb",
+      "path": "assets/models/real_city/apartments/walkup_brick.glb",
+      "format": "glb",
+      "size_bytes": 2216208,
+      "git_blob_sha": "a86368eb3494bfe1752660473f68a7e726e07c18",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-apartments-walkup-yellow-glb",
+      "path": "assets/models/real_city/apartments/walkup_yellow.glb",
+      "format": "glb",
+      "size_bytes": 2303152,
+      "git_blob_sha": "b09401970fda9a5f983d8756d42584041c5a8fdc",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-civic-fire-station-glb",
+      "path": "assets/models/real_city/civic/fire_station.glb",
+      "format": "glb",
+      "size_bytes": 1417988,
+      "git_blob_sha": "3cbc0dd5fbd3ad11c135cdb619ac9ce249ea98ff",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-civic-hospital-glb",
+      "path": "assets/models/real_city/civic/hospital.glb",
+      "format": "glb",
+      "size_bytes": 2139904,
+      "git_blob_sha": "a6fca6c1c1479b27057f0fb13224641a6d6f1281",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-civic-police-station-glb",
+      "path": "assets/models/real_city/civic/police_station.glb",
+      "format": "glb",
+      "size_bytes": 1842292,
+      "git_blob_sha": "2ed8424763d05bdd6b7046924961598992735136",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-civic-school-glb",
+      "path": "assets/models/real_city/civic/school.glb",
+      "format": "glb",
+      "size_bytes": 2135224,
+      "git_blob_sha": "9ef68b5c4bf63712c3d1b084e1de794a1f16999a",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-civic-sewage-plant-glb",
+      "path": "assets/models/real_city/civic/sewage_plant.glb",
+      "format": "glb",
+      "size_bytes": 1368452,
+      "git_blob_sha": "93b910b0c1b7989dee6fc4e3a826ce891234f408",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-civic-university-glb",
+      "path": "assets/models/real_city/civic/university.glb",
+      "format": "glb",
+      "size_bytes": 2263068,
+      "git_blob_sha": "3bf1fe44b1754feccf88bd549fd91ff560719caf",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-civic-water-pump-glb",
+      "path": "assets/models/real_city/civic/water_pump.glb",
+      "format": "glb",
+      "size_bytes": 1766892,
+      "git_blob_sha": "bc1813b81d02a3f380db37d5ffe471bbf413c3a3",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-commercial-bank-glb",
+      "path": "assets/models/real_city/commercial/bank.glb",
+      "format": "glb",
+      "size_bytes": 1173912,
+      "git_blob_sha": "cc9f1b53fa8e8f5b40842acd6365aa6b0fcbde43",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-commercial-cafe-glb",
+      "path": "assets/models/real_city/commercial/cafe.glb",
+      "format": "glb",
+      "size_bytes": 1154636,
+      "git_blob_sha": "ac20a1fb42fc69e4b2a544c6164cfce632ed8381",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-commercial-corner-store-glb",
+      "path": "assets/models/real_city/commercial/corner_store.glb",
+      "format": "glb",
+      "size_bytes": 1487412,
+      "git_blob_sha": "3f39f542765fc99ac9273ab988ea59abc07a3343",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-commercial-mini-mart-glb",
+      "path": "assets/models/real_city/commercial/mini_mart.glb",
+      "format": "glb",
+      "size_bytes": 1192708,
+      "git_blob_sha": "78a3751ab3fcb91355d9f0ce5addf9a9a0809d58",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-commercial-office-glass-glb",
+      "path": "assets/models/real_city/commercial/office_glass.glb",
+      "format": "glb",
+      "size_bytes": 1658820,
+      "git_blob_sha": "5508d5302595c532f47a0f48b12cb4d3e3c991e1",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-commercial-office-loft-glb",
+      "path": "assets/models/real_city/commercial/office_loft.glb",
+      "format": "glb",
+      "size_bytes": 2080360,
+      "git_blob_sha": "5de87cdd9874fc36d84b7f0951f4490c6e81d242",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-commercial-office-ribbon-glb",
+      "path": "assets/models/real_city/commercial/office_ribbon.glb",
+      "format": "glb",
+      "size_bytes": 1573720,
+      "git_blob_sha": "bf3fc41156909fc6c0fbe0d2c3ed0133b23cc9c3",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-commercial-office-stone-glb",
+      "path": "assets/models/real_city/commercial/office_stone.glb",
+      "format": "glb",
+      "size_bytes": 1589360,
+      "git_blob_sha": "2a7173b71113a1dc9d9b6051e99e471945ff9aa9",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-commercial-shop-row-glb",
+      "path": "assets/models/real_city/commercial/shop_row.glb",
+      "format": "glb",
+      "size_bytes": 1778524,
+      "git_blob_sha": "42a31a366fa309789f8c07d69e977055b6638c8e",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-houses-house-bungalow-glb",
+      "path": "assets/models/real_city/houses/house_bungalow.glb",
+      "format": "glb",
+      "size_bytes": 2165536,
+      "git_blob_sha": "db72882eb51d616061c49568fa5de9ef6a1d46d8",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-houses-house-cottage-glb",
+      "path": "assets/models/real_city/houses/house_cottage.glb",
+      "format": "glb",
+      "size_bytes": 2539868,
+      "git_blob_sha": "202e9894a03488e02c3f59de0a1767e1b2d2e89a",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-houses-house-gable-white-glb",
+      "path": "assets/models/real_city/houses/house_gable_white.glb",
+      "format": "glb",
+      "size_bytes": 2346000,
+      "git_blob_sha": "29559f98ce8c30a53bca22da1431e05e2faeeff2",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-houses-house-gable-yellow-glb",
+      "path": "assets/models/real_city/houses/house_gable_yellow.glb",
+      "format": "glb",
+      "size_bytes": 2349572,
+      "git_blob_sha": "0d8da6d6cc9b4236e3a050d199a63d3e1052e18f",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-houses-house-hip-brick-glb",
+      "path": "assets/models/real_city/houses/house_hip_brick.glb",
+      "format": "glb",
+      "size_bytes": 2040920,
+      "git_blob_sha": "f698bc778b3db813f0c0814c2f4257e9932a2cb3",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-houses-house-modern-glb",
+      "path": "assets/models/real_city/houses/house_modern.glb",
+      "format": "glb",
+      "size_bytes": 2045352,
+      "git_blob_sha": "ccc990b12f96c8b173fa20a3a884ea97c0220f97",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-industrial-depot-cladded-glb",
+      "path": "assets/models/real_city/industrial/depot_cladded.glb",
+      "format": "glb",
+      "size_bytes": 1274660,
+      "git_blob_sha": "c1448a96e7474af9b6b6c96e5fd71c53f15e1a1f",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-industrial-factory-brick-glb",
+      "path": "assets/models/real_city/industrial/factory_brick.glb",
+      "format": "glb",
+      "size_bytes": 2432104,
+      "git_blob_sha": "9c5bb5605d35184629ed541ea0a14df7e75208c0",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-industrial-factory-modern-glb",
+      "path": "assets/models/real_city/industrial/factory_modern.glb",
+      "format": "glb",
+      "size_bytes": 1674692,
+      "git_blob_sha": "d77fc10f4773830ce5a57c0d8a5ca714ad3e5f15",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-industrial-factory-steel-glb",
+      "path": "assets/models/real_city/industrial/factory_steel.glb",
+      "format": "glb",
+      "size_bytes": 1410956,
+      "git_blob_sha": "1ccc89f4e5111e532be2b9a1737d22a7e4aeae5c",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-industrial-plant-food-glb",
+      "path": "assets/models/real_city/industrial/plant_food.glb",
+      "format": "glb",
+      "size_bytes": 1299424,
+      "git_blob_sha": "501532e8d842512e573c081d58975542020a8a1a",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-industrial-storage-yard-glb",
+      "path": "assets/models/real_city/industrial/storage_yard.glb",
+      "format": "glb",
+      "size_bytes": 889096,
+      "git_blob_sha": "7c63028df305916c7d56a84d9c448de85312c83e",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-industrial-warehouse-steel-glb",
+      "path": "assets/models/real_city/industrial/warehouse_steel.glb",
+      "format": "glb",
+      "size_bytes": 1954528,
+      "git_blob_sha": "9341bb723c07e1576039170884c7ee7607d119d0",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-industrial-workshop-sawtooth-glb",
+      "path": "assets/models/real_city/industrial/workshop_sawtooth.glb",
+      "format": "glb",
+      "size_bytes": 1752952,
+      "git_blob_sha": "622f92cf8f4911bd3e7a6bf1c9f16d6c0aa045cc",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-skyscrapers-sky-deco-glb",
+      "path": "assets/models/real_city/skyscrapers/sky_deco.glb",
+      "format": "glb",
+      "size_bytes": 2216728,
+      "git_blob_sha": "9fc2cffb850b0382643f356d003ad503f3100a81",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-skyscrapers-sky-glass-glb",
+      "path": "assets/models/real_city/skyscrapers/sky_glass.glb",
+      "format": "glb",
+      "size_bytes": 1544612,
+      "git_blob_sha": "3562fdfe5995f1402d9e34d99a2075788b047d23",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-skyscrapers-sky-grid-glb",
+      "path": "assets/models/real_city/skyscrapers/sky_grid.glb",
+      "format": "glb",
+      "size_bytes": 1282340,
+      "git_blob_sha": "8e28e9bc344f8b7a533bf859999fb34230a55efe",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-skyscrapers-sky-octagon-glb",
+      "path": "assets/models/real_city/skyscrapers/sky_octagon.glb",
+      "format": "glb",
+      "size_bytes": 1738096,
+      "git_blob_sha": "d9040fbff071d15d545626403546e3a6c1388886",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-towers-tower-brick-point-glb",
+      "path": "assets/models/real_city/towers/tower_brick_point.glb",
+      "format": "glb",
+      "size_bytes": 3324196,
+      "git_blob_sha": "b1604f9d9984c735ac9e9b58d35dce2946e4d8c9",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-towers-tower-glass-balcony-glb",
+      "path": "assets/models/real_city/towers/tower_glass_balcony.glb",
+      "format": "glb",
+      "size_bytes": 2365736,
+      "git_blob_sha": "5aeecf56abf5646e8de7d73a3e25a6c9e80db4e5",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-towers-tower-slab-glb",
+      "path": "assets/models/real_city/towers/tower_slab.glb",
+      "format": "glb",
+      "size_bytes": 1965264,
+      "git_blob_sha": "bf6395f7a021df7e4c5210298783bbf427a9809a",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-towers-tower-twin-glb",
+      "path": "assets/models/real_city/towers/tower_twin.glb",
+      "format": "glb",
+      "size_bytes": 2679804,
+      "git_blob_sha": "5650f49a926d58134fdc203d488ffefc40f5dfb5",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-vehicles-ambulance-glb",
+      "path": "assets/models/real_city/vehicles/ambulance.glb",
+      "format": "glb",
+      "size_bytes": 250040,
+      "git_blob_sha": "265e76f6d89c3cd9812851eeaa1333122da975df",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-vehicles-backhoe-yellow-glb",
+      "path": "assets/models/real_city/vehicles/backhoe_yellow.glb",
+      "format": "glb",
+      "size_bytes": 192808,
+      "git_blob_sha": "9d2424bf1ed24c53e2b4c2e0d62e5842b609fc55",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-vehicles-bicycle-glb",
+      "path": "assets/models/real_city/vehicles/bicycle.glb",
+      "format": "glb",
+      "size_bytes": 100264,
+      "git_blob_sha": "c66edfcbba815cacfec2bac2b50fcc2399427231",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-vehicles-bus-glb",
+      "path": "assets/models/real_city/vehicles/bus.glb",
+      "format": "glb",
+      "size_bytes": 329760,
+      "git_blob_sha": "b83492b6754243c9737383982aaa7c33f2a419ea",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-vehicles-coupe-navy-glb",
+      "path": "assets/models/real_city/vehicles/coupe_navy.glb",
+      "format": "glb",
+      "size_bytes": 333576,
+      "git_blob_sha": "605d25b2560731a5f62253fb4e70b4edab8df216",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-vehicles-coupe-yellow-glb",
+      "path": "assets/models/real_city/vehicles/coupe_yellow.glb",
+      "format": "glb",
+      "size_bytes": 333560,
+      "git_blob_sha": "8b0e39dba112df9badea38dc5b8d4d4882e3a644",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-vehicles-firetruck-glb",
+      "path": "assets/models/real_city/vehicles/firetruck.glb",
+      "format": "glb",
+      "size_bytes": 337280,
+      "git_blob_sha": "bcdec6303985eda9ac82622262180cd14d8ee263",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-vehicles-garbage-truck-glb",
+      "path": "assets/models/real_city/vehicles/garbage_truck.glb",
+      "format": "glb",
+      "size_bytes": 249796,
+      "git_blob_sha": "88b2ac49251423d63d6a73300d06716574f75949",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-vehicles-hatchback-green-glb",
+      "path": "assets/models/real_city/vehicles/hatchback_green.glb",
+      "format": "glb",
+      "size_bytes": 330472,
+      "git_blob_sha": "fec92637bfd5fd5133374bcbfa3250a744225f1c",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-vehicles-hatchback-red-glb",
+      "path": "assets/models/real_city/vehicles/hatchback_red.glb",
+      "format": "glb",
+      "size_bytes": 336932,
+      "git_blob_sha": "30859f2066dc299e078e9dc15879be37b7babc77",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-vehicles-hatchback-white-glb",
+      "path": "assets/models/real_city/vehicles/hatchback_white.glb",
+      "format": "glb",
+      "size_bytes": 333120,
+      "git_blob_sha": "a062f4c0faf44b6dbbf7f80a78589639e80acd27",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-vehicles-pickup-grey-glb",
+      "path": "assets/models/real_city/vehicles/pickup_grey.glb",
+      "format": "glb",
+      "size_bytes": 301880,
+      "git_blob_sha": "0b587163d3779094c33a38da7db8a414fd660856",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-vehicles-pickup-red-glb",
+      "path": "assets/models/real_city/vehicles/pickup_red.glb",
+      "format": "glb",
+      "size_bytes": 292716,
+      "git_blob_sha": "eb5119c8ab2e953c852c82160a53b8b8da2ea567",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-vehicles-police-glb",
+      "path": "assets/models/real_city/vehicles/police.glb",
+      "format": "glb",
+      "size_bytes": 334704,
+      "git_blob_sha": "e566d2c89d0a833a5ca0c320ded55b9239b2e8c0",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-vehicles-scooter-glb",
+      "path": "assets/models/real_city/vehicles/scooter.glb",
+      "format": "glb",
+      "size_bytes": 65588,
+      "git_blob_sha": "37e9803c404431977c547f498da1806a8b5381d9",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-vehicles-sedan-blue-glb",
+      "path": "assets/models/real_city/vehicles/sedan_blue.glb",
+      "format": "glb",
+      "size_bytes": 343304,
+      "git_blob_sha": "f1aafc83672b6b1317460f207699698397e4e3a3",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-vehicles-sedan-red-glb",
+      "path": "assets/models/real_city/vehicles/sedan_red.glb",
+      "format": "glb",
+      "size_bytes": 343320,
+      "git_blob_sha": "0e068664c1eb958446e77d09d27c15fc9f43ec60",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-vehicles-sedan-silver-glb",
+      "path": "assets/models/real_city/vehicles/sedan_silver.glb",
+      "format": "glb",
+      "size_bytes": 343324,
+      "git_blob_sha": "e6f5daf0d79ef88bc33b506b4f61238237bd9f4e",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-vehicles-sedan-white-glb",
+      "path": "assets/models/real_city/vehicles/sedan_white.glb",
+      "format": "glb",
+      "size_bytes": 345980,
+      "git_blob_sha": "9526f5f0ff6a14e762caa669c34239469ef7c298",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-vehicles-suv-beige-glb",
+      "path": "assets/models/real_city/vehicles/suv_beige.glb",
+      "format": "glb",
+      "size_bytes": 341228,
+      "git_blob_sha": "cb07e8f7d3da59529f4df77f6311cbe84e559f23",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-vehicles-suv-black-glb",
+      "path": "assets/models/real_city/vehicles/suv_black.glb",
+      "format": "glb",
+      "size_bytes": 341236,
+      "git_blob_sha": "16f1c3374611eac49789367cf0bc17bcddac5e35",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-vehicles-suv-grey-glb",
+      "path": "assets/models/real_city/vehicles/suv_grey.glb",
+      "format": "glb",
+      "size_bytes": 343928,
+      "git_blob_sha": "1e200356dc3a22a26b637611837c7b46ef490aae",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-vehicles-taxi-glb",
+      "path": "assets/models/real_city/vehicles/taxi.glb",
+      "format": "glb",
+      "size_bytes": 343264,
+      "git_blob_sha": "5938b77a3e54464e1ba94909099a31883be497c3",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-vehicles-truck-glb",
+      "path": "assets/models/real_city/vehicles/truck.glb",
+      "format": "glb",
+      "size_bytes": 258284,
+      "git_blob_sha": "dcba8272fb730b8e8c083a0c587229b01f67503b",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-vehicles-van-minibus-glb",
+      "path": "assets/models/real_city/vehicles/van_minibus.glb",
+      "format": "glb",
+      "size_bytes": 319712,
+      "git_blob_sha": "a9a297f47e5b90bff3ef8e13cd544c4f359f7bc0",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-real-city-vehicles-van-white-glb",
+      "path": "assets/models/real_city/vehicles/van_white.glb",
+      "format": "glb",
+      "size_bytes": 288884,
+      "git_blob_sha": "236174df711e1343e2ffe743ec1b75bc6de4bd4f",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-roads-dirt-dirt-road-glb",
+      "path": "assets/models/roads/dirt/dirt-road.glb",
+      "format": "glb",
+      "size_bytes": 2331096,
+      "git_blob_sha": "3b84d3cdf0ad1255e254fea6099db8fb558905d4",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-roads-four-lane-beam-highway-bridge-glb",
+      "path": "assets/models/roads/four_lane/beam-highway-bridge.glb",
+      "format": "glb",
+      "size_bytes": 13905076,
+      "git_blob_sha": "93f237c4584ac99f146dfb2add0cc560649449be",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-roads-four-lane-cast-iron-street-lamp-glb",
+      "path": "assets/models/roads/four_lane/cast-iron-street-lamp.glb",
+      "format": "glb",
+      "size_bytes": 6900232,
+      "git_blob_sha": "1c7119c99ae6a459673f55beba54f815c550871d",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-roads-four-lane-four-lane-divided-road-glb",
+      "path": "assets/models/roads/four_lane/four-lane-divided-road.glb",
+      "format": "glb",
+      "size_bytes": 5435028,
+      "git_blob_sha": "ee6e8f33d98fbc85dc01cd77a0b73590538d9998",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-roads-four-lane-four-way-road-intersection-glb",
+      "path": "assets/models/roads/four_lane/four-way-road-intersection.glb",
+      "format": "glb",
+      "size_bytes": 7233768,
+      "git_blob_sha": "bf8ad5246365d8f494988437c717033e13baaea2",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-roads-four-lane-horizontal-traffic-light-glb",
+      "path": "assets/models/roads/four_lane/horizontal-traffic-light.glb",
+      "format": "glb",
+      "size_bytes": 3127984,
+      "git_blob_sha": "e01109a35e39213483517fcd66162e4d3c8284d1",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-transit-real-metro-car-glb",
+      "path": "assets/models/transit_real/metro.car.glb",
+      "format": "glb",
+      "size_bytes": 20288,
+      "git_blob_sha": "64e5490b10be896a615c2a3de8cc1efaa081a28b",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-transit-real-subway-train-glb",
+      "path": "assets/models/transit_real/subway_train.glb",
+      "format": "glb",
+      "size_bytes": 1893404,
+      "git_blob_sha": "89a0c9234b9c64a16096951f2d0740ee4cf74741",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-transit-real-train-coach-glb",
+      "path": "assets/models/transit_real/train_coach.glb",
+      "format": "glb",
+      "size_bytes": 1618764,
+      "git_blob_sha": "f59e16ce632b9461fc092e2384d3e2d83a35ca85",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-transit-real-train-locomotive-hd-glb",
+      "path": "assets/models/transit_real/train_locomotive_hd.glb",
+      "format": "glb",
+      "size_bytes": 972864,
+      "git_blob_sha": "f02b5c5da61916348253dda52f563b7cd922870e",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-transit-real-train-locomotive-glb",
+      "path": "assets/models/transit_real/train_locomotive.glb",
+      "format": "glb",
+      "size_bytes": 972864,
+      "git_blob_sha": "f02b5c5da61916348253dda52f563b7cd922870e",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-transit-real-train-commuter-glb",
+      "path": "assets/models/transit_real/train.commuter.glb",
+      "format": "glb",
+      "size_bytes": 14452,
+      "git_blob_sha": "c3dd3196218f0707528773aa556711f067eca374",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-transit-real-train-double-glb",
+      "path": "assets/models/transit_real/train.double.glb",
+      "format": "glb",
+      "size_bytes": 20384,
+      "git_blob_sha": "1836a0bc9e4dd6c60094c55c54eb3c5382da6224",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-transit-real-tram-glb",
+      "path": "assets/models/transit_real/tram.glb",
+      "format": "glb",
+      "size_bytes": 1614300,
+      "git_blob_sha": "0d475cc8abd73240c6d6b58a6d1e6e4883e7d662",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-transit-station-glb",
+      "path": "assets/models/transit/station.glb",
+      "format": "glb",
+      "size_bytes": 10068,
+      "git_blob_sha": "e1fce7e762f32e0e9586153d3ffae8f65bed7452",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-transit-train-glb",
+      "path": "assets/models/transit/train.glb",
+      "format": "glb",
+      "size_bytes": 31328,
+      "git_blob_sha": "a3bf609e7252e5867af072343aea478d1122023d",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-vehicles-hd-vehicle-bus-glb",
+      "path": "assets/models/vehicles_hd/vehicle.bus.glb",
+      "format": "glb",
+      "size_bytes": 329760,
+      "git_blob_sha": "b83492b6754243c9737383982aaa7c33f2a419ea",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-vehicles-hd-vehicle-pickup-glb",
+      "path": "assets/models/vehicles_hd/vehicle.pickup.glb",
+      "format": "glb",
+      "size_bytes": 292716,
+      "git_blob_sha": "eb5119c8ab2e953c852c82160a53b8b8da2ea567",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-vehicles-hd-vehicle-sedan-glb",
+      "path": "assets/models/vehicles_hd/vehicle.sedan.glb",
+      "format": "glb",
+      "size_bytes": 343320,
+      "git_blob_sha": "0e068664c1eb958446e77d09d27c15fc9f43ec60",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-vehicles-hd-vehicle-suv-glb",
+      "path": "assets/models/vehicles_hd/vehicle.suv.glb",
+      "format": "glb",
+      "size_bytes": 343928,
+      "git_blob_sha": "1e200356dc3a22a26b637611837c7b46ef490aae",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-vehicles-hd-vehicle-taxi-glb",
+      "path": "assets/models/vehicles_hd/vehicle.taxi.glb",
+      "format": "glb",
+      "size_bytes": 343264,
+      "git_blob_sha": "5938b77a3e54464e1ba94909099a31883be497c3",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-vehicles-hd-vehicle-truck-glb",
+      "path": "assets/models/vehicles_hd/vehicle.truck.glb",
+      "format": "glb",
+      "size_bytes": 258284,
+      "git_blob_sha": "dcba8272fb730b8e8c083a0c587229b01f67503b",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-vehicles-hd-vehicle-truck-high-detail-glb",
+      "path": "assets/models/vehicles_hd/vehicle.truck.high_detail.glb",
+      "format": "glb",
+      "size_bytes": 331708,
+      "git_blob_sha": "f089d1d1c71beeccd221d4c5e959eaf77daa7037",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-vehicles-real-vehicle-bus-glb",
+      "path": "assets/models/vehicles_real/vehicle.bus.glb",
+      "format": "glb",
+      "size_bytes": 12140,
+      "git_blob_sha": "b5e935aa098b8cecbabaa1b2900ad1cc1fd1e2aa",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-vehicles-real-vehicle-pickup-glb",
+      "path": "assets/models/vehicles_real/vehicle.pickup.glb",
+      "format": "glb",
+      "size_bytes": 292716,
+      "git_blob_sha": "eb5119c8ab2e953c852c82160a53b8b8da2ea567",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-vehicles-real-vehicle-sedan-glb",
+      "path": "assets/models/vehicles_real/vehicle.sedan.glb",
+      "format": "glb",
+      "size_bytes": 17832,
+      "git_blob_sha": "1bc3c7801d3dbb5d3cb49985d5a55cdb9e4a29f4",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-vehicles-real-vehicle-suv-glb",
+      "path": "assets/models/vehicles_real/vehicle.suv.glb",
+      "format": "glb",
+      "size_bytes": 19388,
+      "git_blob_sha": "6465c8eff8da7e47e0c93496f6743b88757cbe04",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-vehicles-real-vehicle-taxi-glb",
+      "path": "assets/models/vehicles_real/vehicle.taxi.glb",
+      "format": "glb",
+      "size_bytes": 18404,
+      "git_blob_sha": "d6c8e20024583f0493de5457f2e4d645e475fe3b",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-vehicles-real-vehicle-truck-glb",
+      "path": "assets/models/vehicles_real/vehicle.truck.glb",
+      "format": "glb",
+      "size_bytes": 18720,
+      "git_blob_sha": "08de3a4a509253ac7184d9a2bdcbc16caaf60096",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-vehicles-bus-glb",
+      "path": "assets/models/vehicles/bus.glb",
+      "format": "glb",
+      "size_bytes": 30700,
+      "git_blob_sha": "6b2ea5236394c8e35e9d6d520853838368c270cd",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-vehicles-car-glb",
+      "path": "assets/models/vehicles/car.glb",
+      "format": "glb",
+      "size_bytes": 26104,
+      "git_blob_sha": "90fa73c5fe382f213850aca3dad79c324b914b3e",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    },
+    {
+      "asset_id": "asset-assets-models-vehicles-truck-glb",
+      "path": "assets/models/vehicles/truck.glb",
+      "format": "glb",
+      "size_bytes": 22876,
+      "git_blob_sha": "32c314731730fd1cab8ecfab9fd1849cf6fc4628",
+      "sha256": null,
+      "semantic_assignment": "NOT_VERIFIED",
+      "catalogue_target": null,
+      "scene_targets": [],
+      "gameplay_targets": [],
+      "manifestations": {
+        "catalogue_thumbnail": "NOT_VERIFIED",
+        "preview_3d": "NOT_VERIFIED",
+        "scene_runtime": "NOT_VERIFIED",
+        "gameplay": "NOT_VERIFIED"
+      },
+      "status": "NOT_VERIFIED",
+      "evidence": []
+    }
+  ]
+}

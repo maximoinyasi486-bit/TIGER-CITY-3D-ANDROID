@@ -1,4 +1,5 @@
 name: Water motion regression
+
 on:
   pull_request:
     paths:
@@ -9,17 +10,24 @@ on:
   push:
     branches:
       - main
-      - "feature/**"
     paths:
       - "scripts/main.gd"
       - "shaders/canal_water.gdshader"
       - "tests/water_motion_regression.gd"
       - ".github/workflows/water-motion-regression.yml"
 
+concurrency:
+  group: tiger-city-water-motion-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
 jobs:
   water-motion:
     name: Verify multi-frame ocean waves and vessel rocking
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4

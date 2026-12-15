@@ -1,0 +1,43 @@
+name: Repository-wide 3D asset inventory
+
+on:
+  # Pull requests provide the single validation event for feature branches.
+  # Use workflow_dispatch for an intentional standalone inventory run.
+  pull_request:
+    branches: [main]
+    paths:
+      - "assets/**"
+      - "tools/asset_mapping/**"
+      - ".github/workflows/asset-mapping-inventory.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tiger-city-asset-inventory-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  inventory:
+    name: Inventory and structural audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout PR source
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run deterministic inventory audit
+        run: python tools/asset_mapping/audit_inventory.py
+      - name: Upload inventory evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: repository-3d-asset-inventory
+          path: |
+            reports/asset_mapping/ASSET_INVENTORY_AUDIT.json
+            reports/asset_mapping/ASSET_INVENTORY_AUDIT.md
+          if-no-files-found: error

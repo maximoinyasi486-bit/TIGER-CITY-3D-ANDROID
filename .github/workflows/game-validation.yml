@@ -5,9 +5,7 @@ on:
   push:
     branches:
       - main
-      - 'feature/**'
       - 'autonomous/**'
-      - 'fix/**'
     paths:
       - 'scripts/**'
       - 'tests/**'
@@ -35,8 +33,9 @@ permissions:
   contents: write
 
 concurrency:
-  group: tiger-city-import-${{ github.ref }}
-  cancel-in-progress: false
+  # PR events and source-branch pushes share one key; newer commits supersede stale runs.
+  group: tiger-city-game-validation-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
 
 jobs:
   validate:
@@ -293,9 +292,13 @@ jobs:
         timeout-minutes: 15
         run: |
           set -euo pipefail
-          log_file="$(mktemp)"
+          # Keep the complete renderer output as a stable artifact. A temporary
+          # mktemp log disappears after the runner exits, making a failing
+          # BuildingCard_<kind> diagnostic impossible to investigate later.
+          log_file="/tmp/tiger-city-building-catalogue-thumbnail-audit.log"
+          rm -f "$log_file" /tmp/tiger-city-building-catalogue-thumbnails.png /tmp/tiger-city-building-catalogue-failure-*.png
           timeout --signal=TERM --kill-after=15s 600s env LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a godot --audio-driver Dummy --path . --script res://scripts/building_catalog_thumbnail_audit.gd 2>&1 | tee "$log_file"
-          if grep -E 'SCRIPT ERROR:|Assertion failed|Parse Error:|Compile Error:|Failed to load script|Condition "!is_inside_tree\(\)"|BUILDING_CATALOGUE_THUMBNAIL_AUDIT_FAILED' "$log_file"; then
+          if grep -E 'SCRIPT ERROR:|Assertion failed|Parse Error:|Compile Error:|Failed to load script|Condition "!is_inside_tree\\(\\)"|BUILDING_CATALOGUE_THUMBNAIL_AUDIT_FAILED' "$log_file"; then
             echo "Catalogue thumbnail renderer reported an error."
             exit 1
           fi
@@ -447,6 +450,8 @@ jobs:
             /tmp/tiger-city-visual-audit-*.png
             /tmp/tiger-city-visual-audit-*-report.json
             /tmp/tiger-city-building-catalogue-thumbnails.png
+            /tmp/tiger-city-building-catalogue-failure-*.png
+            /tmp/tiger-city-building-catalogue-thumbnail-audit.log
           if-no-files-found: warn
           retention-days: 14
 
