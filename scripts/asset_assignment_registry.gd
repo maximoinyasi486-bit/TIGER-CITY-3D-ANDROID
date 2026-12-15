@@ -377,12 +377,11 @@ const ASSIGNMENTS := {
     "candidate_model_path": "res://assets/models/real_city/civic/hospital.glb"
   },
   "police": {
-    "source_type": "scene",
-    "builder": "scene",
-    "source_path": "res://assets/scenes/police.tscn",
+    "source_type": "glb",
+    "builder": "glb",
+    "source_path": "res://assets/models/real_city/civic/police_station.glb",
     "verification_status": "NOT_VERIFIED",
-    "reason": "Preserve the current placed scene visual until the candidate GLB is semantically inspected and approved.",
-    "candidate_model_path": "res://assets/models/real_city/civic/police_station.glb"
+    "reason": "Connected as the canonical police-station model: upstream civic source and MIT provenance are documented in assets/model_licenses/GRIDFALL-ZONES-CIVIC-SOURCES.md. Runtime catalogue/placement appearance remains pending visual verification."
   },
   "fire_station": {
     "source_type": "scene",
