@@ -36,6 +36,20 @@ The following kinds now resolve through the same registry-backed progression bui
 
 The legacy residential/commercial/industrial upgrade height arrays are retained and passed into the shared builder. Scene-backed previews and placements both omit the synthetic catalogue identity marker, preserving the authored scene silhouette; placement also preserves the existing 0.34 scale and node names. Non-catalogue items such as `school_campus`, `container_crane`, `excavator`, `bus_stop`, and `power_transformer` keep their existing dedicated scene route.
 
+## Root-cause impact review
+
+The base-branch source was compared before changing dispatch. It contained multiple independent preview/placement routes:
+
+- Residential/commercial/industrial placement built procedural buildings while the catalogue preview loaded authored GLBs.
+- Civic preview used GLBs for several services while placement instantiated existing `assets/scenes/*.tscn` wrappers.
+- `clinic` and `water` previews selected candidate GLBs while actual placement used the established service builder.
+- `station` and `harbor` used dedicated placement builders, while their catalogue previews followed the generic catalogue/maritime builders.
+- Park and utility entries also had separate preview and placement construction paths.
+
+The registry now records the active runtime source and builder strategy that both routes use. Existing scene wrappers and gameplay-specific builders are retained rather than replacing them with uninspected candidate GLBs. For the R/C/I zones, the previous level-dependent floor arrays and placed-object level metadata are retained; the existing placement scale adjustments remain in `_add_city_item()`.
+
+This is a routing-consistency correction, not a semantic sign-off for all 152 source models. It does not certify the candidate GLBs or the procedural/legacy geometry as production-quality final assets.
+
 ## Regression coverage added
 
 `scripts/tests/test_building_catalog.gd` now checks:
