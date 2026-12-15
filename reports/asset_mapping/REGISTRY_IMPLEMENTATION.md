@@ -62,7 +62,16 @@ This is a routing-consistency correction, not a semantic sign-off for all 152 so
 6. Live placement does not receive the thumbnail-only identity marker.\n7. The placement dispatch function calls the canonical placement helper and does not bypass it with a direct progression-builder call.
 8. Existing maritime geometry assertions remain for port facilities; harbor is checked against its dedicated berth builder, which is now shared by preview and placement.
 
-The existing Godot 4.4.1 workflow already runs this catalogue test and the 76-item thumbnail rendering audit. A CI scheduling defect was also found: gameplay validation and Android export shared the same concurrency group, so one queued workflow could cancel the other. Their groups are now isolated by workflow name. Gameplay validation run [49521510259](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49521510259) is running; Android export run [49521516977](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49521516977) passed its runner-startup job and has its export job queued. No Godot test or Android export PASS is claimed yet.
+The Godot 4.4.1 gameplay workflow includes this catalogue test and the 76-item thumbnail rendering audit. The CI scheduling collision was corrected by giving gameplay validation and Android export separate concurrency groups.
+
+Latest code commit under test: `29131a4a1ae10ee5851391b67a2b66f952d309a5` (PR head additionally has a documentation-only follow-up).
+- Repository CI: **PASS**, run [49523238693](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49523238693).
+- Repository-wide 152-model inventory: **PASS**, run [49523235616](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49523235616). It reports 145 structural PASS, 7 NOT_VERIFIED due format-specific parsing, zero missing/new inventory entries, and all 152 semantic/manifestation states still NOT_VERIFIED.
+- Godot gameplay validation: **PENDING** on the code commit, run [49523235586](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49523235586). Earlier PR-triggered attempts were cancelled while waiting behind older runs; no Godot gameplay PASS is claimed.
+- Android export: **PENDING** on the code commit, run [49523235733](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49523235733). An earlier Android export on commit `7bb3ec0b68ff62fb6ad67a47bc92e9532c560dce` passed all export steps, but it predates the latest registry tests and is not treated as latest-head proof. Its uploaded debug artifact ZIP was 1,009,384,408 bytes; APK-size optimization remains a separate concern.
+- Water-motion regression: **IN PROGRESS**, run [49523238760](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49523238760).
+
+Do not infer a Godot gameplay or latest-head Android PASS from the earlier successful run.
 
 ## Safety and remaining gates
 
