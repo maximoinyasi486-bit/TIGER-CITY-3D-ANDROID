@@ -3564,6 +3564,9 @@ func _build_catalogue_placement_building(root: Node3D, kind: String, item_level:
 	if not BuildingCatalog.is_building(kind):
 		return false
 	_build_progression_building(root, kind, item_level)
+	# The original R/C/I placement path stored the actual upgrade tier on the node.
+	if kind in ["residential", "commercial", "industrial"]:
+		root.set_meta("building_level", clampi(item_level, 1, 3))
 	return true
 
 
