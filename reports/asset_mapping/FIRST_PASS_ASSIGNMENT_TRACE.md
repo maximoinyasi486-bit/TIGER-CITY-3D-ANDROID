@@ -23,6 +23,19 @@ The updated CI inventory job scanned all tracked text-source files supported by 
 
 The CI scan intentionally treats text matches as candidates only. It does not resolve every constructed path or prove a resource is loaded; in particular, the catalogue's `assets/models/real_city/` prefix + relative dictionary values need explicit resolver-aware tracing. It also does not inspect model geometry or execute Godot. Therefore, the 118 figure is not a count of correctly assigned assets.
 
+## Later inventory scan — supersedes the first-pass reference totals
+
+A later successful audit after adding the canonical 76-kind registry supersedes the initial 118/152 text-reference count above:
+
+- Latest inspected inventory run: [49524262031](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49524262031), artifact ID `16870546514`.
+- 152/152 tracked source models; zero missing and zero new.
+- 127/152 have at least one literal path/basename reference candidate; 25/152 have no such match.
+- 145 structural PASS; 7 format-specific NOT_VERIFIED.
+- 7 duplicate SHA-256 groups.
+- All 152 semantic identities and runtime manifestations remain NOT_VERIFIED.
+
+The later scan still treats literal hits as candidates, not proof of resource loading or correct model identity. See `REGISTRY_IMPLEMENTATION.md` for the 76-kind registry and the 25 no-text-reference candidates.
+
 ## Critical catalogue finding
 
 `_add_catalog_tool()` creates each catalogue card viewport and calls `_build_progression_building(preview_model, kind)`. Ordinary catalogue previews then use `_build_catalogue_building()`. Its model dictionary has only 38 entries for 76 catalogue kinds. For unmapped kinds, the code falls back to procedural geometry via `_build_building()` and `_add_catalogue_identity_geometry()`; it does not load a dedicated source GLB for that kind. The unique rooftop identity marker and extra geometry can make rendered thumbnails different without proving each item has its own authored 3D model.
