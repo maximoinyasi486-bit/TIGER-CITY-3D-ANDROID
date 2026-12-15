@@ -158,26 +158,26 @@ An independent static parse of the current `_add_city_item()` match dispatch fou
 `scripts/tests/test_building_catalog.gd` now checks:
 
 1. The registry has exactly the same 76 keys as the catalogue, with no missing or orphan entries.
-2. Active GLB/scene paths and all seven retained candidate-model paths are present in the project resources.
+2. Every registry source type is paired with an allowed builder strategy; active GLB/scene paths and all seven retained candidate-model paths exist in project resources.
 3. No assignment is marked semantically or runtime verified without evidence.
 4. Each catalogue kind's card preview, selected 3D preview, and placement dispatcher resolve the same assignment key, source type, source path, and builder.
-5. The actual `_add_city_item()` world-placement match is executed for all 76 catalogue kinds; each resulting city node must carry the same registry key/type/path/builder and instantiate the exact GLB/scene source or render geometry for a documented procedural assignment. For GLB/scene entries, the test also inspects metadata on the actual instantiated child node and requires its `asset_source_path` to equal the registry path in all three paths.
-5. All three catalogue paths produce model geometry or instantiate the assigned scene; the existing 76-item thumbnail renderer validates visible output for catalogue cards.
+5. The actual `_add_city_item()` world-placement match is executed for all 76 catalogue kinds; each resulting city node must carry the same registry key/type/path/builder and instantiate the exact GLB/scene source or render geometry for a documented procedural assignment.
+6. The 76-item thumbnail renderer validates visible catalogue output; failed preview construction disables that catalogue button and exposes an unavailable-model message.
 7. Live placement does not receive the thumbnail-only identity marker.
-8. The `_add_city_item()` catalogue branches fail closed and cannot silently route a rejected assignment to legacy scene/procedural builders.
-9. The placement dispatch function calls the canonical placement helper and does not bypass it with a direct progression-builder call.
-10. Existing maritime geometry assertions remain for port facilities; harbor is checked against its dedicated berth builder, which is now shared by preview and placement.
+8. Failed placement returns before occupancy or save-state mutation; no legacy scene/procedural fallback may silently override a failed canonical assignment.
+9. Static dispatch assertions ensure every explicit catalogue branch calls the canonical placement helper and selected 3D preview cannot bypass the registry.
+10. Existing maritime geometry assertions remain for port facilities; harbor is checked against its dedicated berth builder, shared by preview and placement.
 
 The Godot 4.4.1 gameplay workflow includes this catalogue test and the 76-item thumbnail rendering audit. The CI scheduling collision was corrected by giving gameplay validation and Android export separate concurrency groups.
 
-Latest application/test code commit under test: `01ea4f6df39ac7da7231d3da500fa50a26ceec1a` (current PR head).
-- Repository-wide 152-model inventory: **QUEUED**, PR run [49529437288](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49529437288); push duplicate [49529429768](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49529429768) is also queued.
-- General CI: **QUEUED**, run [49529437339](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49529437339).
-- Godot gameplay validation, including the three-route identity, all 76 catalogue assignments, fail-closed behavior, and actual `_add_city_item()` dispatch: **QUEUED**, run [49529437386](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49529437386).
-- Android export: **QUEUED**, run [49529437465](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49529437465).
-- Water-motion regression: **QUEUED**, run [49529438107](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49529438107).
+Latest application/test code commit under test: `c0b2f9760d2d4fafb10b3af70b858e61491d2771`. Later commits change only audit documentation and workflow scheduling.
+- Repository-wide 152-model inventory: **IN PROGRESS**, push run [49529863988](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49529863988); PR duplicate [49529875908](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49529875908) is queued.
+- Godot gameplay validation, including actual `_add_city_item()` dispatch for all 76 kinds: **QUEUED**, PR run [49529875872](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49529875872).
+- Android export: **QUEUED**, push run [49529864091](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49529864091); PR duplicate [49529875846](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49529875846) is queued.
+- Water-motion regression: no current-head result yet. Earlier PASS on code commit `0482e7c7b21fe7ecbb49ba98589d04fe829ffc0c`, run [49524261636](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49524261636), predates the latest registry tests.
+- CI run coalescing is now keyed by GitHub ref (separate push and PR refs), preventing older commits on the same ref from blocking current validation without cancelling the push run against its PR duplicate.
 
-An earlier Android export on `0482e7c7b21fe7ecbb49ba98589d04fe829ffc0c` passed every step (Godot import, GDScript validation, APK export and upload), run [49524261702](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49524261702). The water-motion regression also passed on that earlier head, run [49524261636](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49524261636). Both runs predate the fail-closed changes and do not verify the current head.
+
 
 
 An earlier Godot gameplay run on commit `8bb0f4d0f3f81e97f7c210ff07a9bf0bd687dd82` passed import, resource validation, catalogue/progression tests and the 76-item thumbnail render, then was cancelled during later dashboard/visual-audit steps. It predates the latest three-route, duplicate-path, supported-builder and explicit-branch assertions; no final gameplay/screenshot PASS is claimed from that run.
