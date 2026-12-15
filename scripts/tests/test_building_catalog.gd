@@ -189,8 +189,10 @@ func _test_assignment_registry_and_placement_consistency() -> void:
 	assert(card_preview_start >= 0 and card_preview_end > card_preview_start,
 		"Could not inspect catalogue card preview builder")
 	var card_preview_source := main_source.substr(card_preview_start, card_preview_end - card_preview_start)
-	assert(card_preview_source.contains("_build_progression_building(preview_model, kind)"),
-		"Catalogue card thumbnails must use the canonical registry-backed progression builder")
+	assert(card_preview_source.contains("var preview_ok := _build_progression_building(preview_model, kind)"),
+		"Catalogue card must capture canonical visual construction success")
+	assert(card_preview_source.contains("button.disabled = locked or not preview_ok"),
+		"Catalogue card must disable building when its assigned preview visual fails")
 	var placement_start := main_source.find("func _add_city_item(")
 	var placement_end := main_source.find("\nfunc ", placement_start + 10)
 	assert(placement_start >= 0 and placement_end > placement_start,
