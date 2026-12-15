@@ -3574,10 +3574,10 @@ func _build_catalogue_placement_building(root: Node3D, kind: String, item_level:
 		if source_path.is_empty() or not ResourceLoader.exists(source_path):
 			push_error("Cannot place catalogue item with missing assigned resource: %s (%s)" % [kind, source_path])
 			return false
-	var is_scene_assignment := str(assignment.get("builder", "")) == "scene"
-	_build_progression_building(root, kind, item_level, not is_scene_assignment)
-	# Preserve the original node metadata and avoid adding preview-only identity markers
-	# to scene-backed city assets whose placed visuals are being kept unchanged.
+	# The catalogue identity marker is a thumbnail-only aid. Never add it to
+	# the live city object; both paths still instantiate the same registered source.
+	_build_progression_building(root, kind, item_level, false)
+	# Preserve the original node metadata for scene-backed assets and R/C/I upgrades.
 	if is_scene_assignment or kind in ["residential", "commercial", "industrial"]:
 		root.set_meta("building_level", clampi(item_level, 1, 3))
 	return true
