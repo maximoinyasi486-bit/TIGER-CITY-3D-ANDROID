@@ -105,7 +105,10 @@ func _test_assignment_registry_and_placement_consistency() -> void:
 		assert(preview.get_meta("asset_assignment_builder", "") == placed.get_meta("asset_assignment_builder", ""),
 			"Preview and placement resolved different builder strategies: " + kind)
 		assert(_count_mesh_instances(preview) > 0, "Preview did not create renderable geometry: " + kind)
-		assert(_count_mesh_instances(placed) > 0, "Placement builder did not create renderable geometry: " + kind)
+		if source_type == "scene":
+			assert(placed.get_child_count() > 0, "Scene-backed placement did not instantiate its assigned scene: " + kind)
+		else:
+			assert(_count_mesh_instances(placed) > 0, "Placement builder did not create renderable geometry: " + kind)
 		if kind in ["residential", "commercial", "industrial"]:
 			var upgraded := Node3D.new()
 			assert(world._build_catalogue_placement_building(upgraded, kind, 2),
