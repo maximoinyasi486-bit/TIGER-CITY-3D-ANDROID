@@ -35,8 +35,9 @@ permissions:
   contents: write
 
 concurrency:
-  group: tiger-city-game-validation-${{ github.ref }}-${{ github.sha }}
-  cancel-in-progress: false
+  # Coalesce stale commits per source branch; keep only the newest pending validation.
+  group: tiger-city-game-validation-${{ github.event.pull_request.head.ref || github.ref_name }}
+  cancel-in-progress: true
 
 jobs:
   validate:
