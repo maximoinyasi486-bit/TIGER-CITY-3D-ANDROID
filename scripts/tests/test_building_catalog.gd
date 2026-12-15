@@ -219,6 +219,15 @@ func _test_assignment_registry_and_placement_consistency() -> void:
 		"World placement must not bypass the canonical assignment dispatcher")
 	assert(placement_source.contains("if not _build_catalogue_placement_building"),
 		"Catalogue placement must abort when canonical visual construction fails")
+	var purchase_start := main_source.find("func _place_item(")
+	var purchase_end := main_source.find("\nfunc ", purchase_start + 10)
+	assert(purchase_start >= 0 and purchase_end > purchase_start,
+		"Could not inspect the paid construction transaction")
+	var purchase_source := main_source.substr(purchase_start, purchase_end - purchase_start)
+	var failed_add_pos := purchase_source.find("if not _add_city_item(kind, point, true):")
+	var refund_pos := purchase_source.find("money += cost", failed_add_pos)
+	assert(failed_add_pos >= 0 and refund_pos > failed_add_pos and purchase_source.contains("no coins charged"),
+		"A failed canonical placement must refund the purchase and report that no coins were charged")
 	assert(placement_source.contains("elif BuildingCatalog.is_building(kind)"),
 		"Unlisted catalogue kinds must reach the canonical placement dispatcher")
 	var placement_guard_pos := placement_source.find("if BuildingCatalog.is_building(kind) and str(root.get_meta(\"asset_assignment_kind\", \"\")) != kind:")
