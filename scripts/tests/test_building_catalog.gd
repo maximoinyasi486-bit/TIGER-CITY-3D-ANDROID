@@ -204,6 +204,11 @@ func _test_assignment_registry_and_placement_consistency() -> void:
 		"Catalogue placement must fail closed instead of falling back to a different legacy builder")
 	assert(placement_source.contains("elif BuildingCatalog.is_building(kind)"),
 		"Unlisted catalogue kinds must reach the canonical placement dispatcher")
+	var placement_guard_pos := placement_source.find("if BuildingCatalog.is_building(kind) and str(root.get_meta(\"asset_assignment_kind\", \"\")) != kind:")
+	var occupancy_write_pos := placement_source.find("occupied[_cell_key(point)] = true")
+	var save_write_pos := placement_source.find("placed_items.append({\"kind\": kind")
+	assert(placement_guard_pos >= 0 and occupancy_write_pos > placement_guard_pos and save_write_pos > placement_guard_pos,
+		"Failed catalogue assignment must abort before occupancy or save-state mutation")
 	var placement_lines := placement_source.split("\n")
 	for placement_index in range(placement_lines.size()):
 		if placement_lines[placement_index].contains("_build_catalogue_placement_building(root, kind, item_level)"):
