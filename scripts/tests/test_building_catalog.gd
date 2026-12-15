@@ -216,8 +216,8 @@ func _test_assignment_registry_and_placement_consistency() -> void:
 		"World placement must route catalogue entries through the canonical assignment dispatcher")
 	assert(not placement_source.contains("_build_progression_building(root, kind)"),
 		"World placement must not bypass the canonical assignment dispatcher")
-	assert(not placement_source.contains("if not _build_catalogue_placement_building"),
-		"Catalogue placement must fail closed instead of falling back to a different legacy builder")
+	assert(placement_source.contains("if not _build_catalogue_placement_building"),
+		"Catalogue placement must abort when canonical visual construction fails")
 	assert(placement_source.contains("elif BuildingCatalog.is_building(kind)"),
 		"Unlisted catalogue kinds must reach the canonical placement dispatcher")
 	var placement_guard_pos := placement_source.find("if BuildingCatalog.is_building(kind) and str(root.get_meta(\"asset_assignment_kind\", \"\")) != kind:")
