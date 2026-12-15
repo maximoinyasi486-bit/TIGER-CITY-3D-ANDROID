@@ -34,7 +34,7 @@ The following kinds now resolve through the same registry-backed progression bui
 - Scene-backed civic/service kinds: `hospital`, `school`, `police`, `fire_station`, `sewage_plant`, `water_tower`, `wind_turbine`, and `park_fountain`. Five corresponding GLBs remain candidates for later semantic and footprint review.
 - Service, park, station, harbor, maritime, industrial variants, and all remaining progression catalogue kinds.
 
-The legacy residential/commercial/industrial upgrade height arrays are retained and passed into the shared builder. Scene-backed placement does not receive the catalogue-only identity marker, preserving the existing placed scene visuals and node names. Non-catalogue items such as `school_campus`, `container_crane`, `excavator`, `bus_stop`, and `power_transformer` keep their existing dedicated scene route.
+The legacy residential/commercial/industrial upgrade height arrays are retained and passed into the shared builder. Scene-backed previews and placements both omit the synthetic catalogue identity marker, preserving the authored scene silhouette; placement also preserves the existing 0.34 scale and node names. Non-catalogue items such as `school_campus`, `container_crane`, `excavator`, `bus_stop`, and `power_transformer` keep their existing dedicated scene route.
 
 ## Regression coverage added
 
@@ -44,7 +44,7 @@ The legacy residential/commercial/industrial upgrade height arrays are retained 
 2. GLB and scene paths are present in the project resources.
 3. No assignment is marked semantically or runtime verified without evidence.
 4. Each catalogue kind's preview and placement dispatcher resolve the same assignment key, source type, source path, and builder.
-5. Both builder paths produce renderable geometry.
+5. Both builder paths produce model geometry or instantiate the assigned scene; the existing 76-item thumbnail renderer validates visible output for scene-backed previews.
 6. The placement dispatch function calls the canonical placement helper and does not bypass it with a direct progression-builder call.
 7. Existing maritime geometry assertions remain for port facilities; harbor is checked against its dedicated berth builder, which is now shared by preview and placement.
 
