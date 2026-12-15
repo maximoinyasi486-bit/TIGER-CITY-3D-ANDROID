@@ -283,7 +283,8 @@ func _test_actual_catalogue_world_dispatch() -> void:
 		var assignment := AssetAssignmentRegistry.get_assignment(kind)
 		var before_count := world.city_items.get_child_count()
 		var point := Vector3(float(index % 8) * MainScene.GRID, 0.0, float(index / 8) * MainScene.GRID)
-		world._add_city_item(kind, point, false)
+		assert(world._add_city_item(kind, point, false),
+			"Real world dispatch returned failure for catalogue kind: " + kind)
 		assert(world.city_items.get_child_count() == before_count + 1,
 			"Real world dispatch failed to create a placed node for catalogue kind: " + kind)
 		var placed := world.city_items.get_child(world.city_items.get_child_count() - 1) as Node3D
@@ -325,7 +326,8 @@ func _test_failed_catalogue_assignment_does_not_mutate_city_state() -> void:
 	var cell := world._cell_key(point)
 	var saved_count := world.placed_items.size()
 	AssetAssignmentRegistry.ASSIGNMENTS[kind]["source_path"] = "res://__missing_registry_failure_fixture__.glb"
-	world._add_city_item(kind, point, true)
+	var added := world._add_city_item(kind, point, true)
+	assert(not added, "Missing canonical model path must return placement failure")
 	assert(not world.occupied.has(cell),
 		"Failed canonical placement must not mark its grid cell occupied")
 	assert(world.placed_items.size() == saved_count,
