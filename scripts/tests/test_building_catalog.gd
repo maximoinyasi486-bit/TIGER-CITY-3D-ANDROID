@@ -102,6 +102,16 @@ func _test_assignment_registry_and_placement_consistency() -> void:
 				"Procedural assignment must state why it remains a fallback: " + kind)
 		var preview := Node3D.new()
 		world._build_progression_building(preview, kind, 1)
+		var selected_preview := world._create_asset_preview_model(kind)
+		assert(selected_preview != null, "Selected 3D preview failed to instantiate catalogue kind: " + kind)
+		assert(selected_preview.get_meta("asset_assignment_kind", "") == preview.get_meta("asset_assignment_kind", ""),
+			"Selected 3D preview resolved a different assignment key: " + kind)
+		assert(selected_preview.get_meta("asset_assignment_type", "") == preview.get_meta("asset_assignment_type", ""),
+			"Selected 3D preview resolved a different source type: " + kind)
+		assert(selected_preview.get_meta("asset_assignment_source", "") == preview.get_meta("asset_assignment_source", ""),
+			"Selected 3D preview resolved a different source path: " + kind)
+		assert(selected_preview.get_meta("asset_assignment_builder", "") == preview.get_meta("asset_assignment_builder", ""),
+			"Selected 3D preview resolved a different builder strategy: " + kind)
 		var placed := Node3D.new()
 		assert(world._build_catalogue_placement_building(placed, kind, 1),
 			"Placement dispatcher rejected catalogue kind: " + kind)
@@ -117,11 +127,14 @@ func _test_assignment_registry_and_placement_consistency() -> void:
 			"Preview-only identity marker must not be added to the live city object: " + kind)
 		if source_type in ["glb", "scene"]:
 			assert(_find_asset_source(preview) == source_path,
-				"Preview did not instantiate the exact registered model/scene resource: " + kind)
+				"Catalogue preview did not instantiate the exact registered model/scene resource: " + kind)
+			assert(_find_asset_source(selected_preview) == source_path,
+				"Selected 3D preview did not instantiate the exact registered model/scene resource: " + kind)
 			assert(_find_asset_source(placed) == source_path,
 				"Placement did not instantiate the exact registered model/scene resource: " + kind)
 		else:
-			assert(_count_mesh_instances(preview) > 0, "Preview did not create renderable geometry: " + kind)
+			assert(_count_mesh_instances(preview) > 0, "Catalogue preview did not create renderable geometry: " + kind)
+			assert(_count_mesh_instances(selected_preview) > 0, "Selected 3D preview did not create renderable geometry: " + kind)
 			assert(_count_mesh_instances(placed) > 0, "Placement builder did not create renderable geometry: " + kind)
 		if kind in ["residential", "commercial", "industrial"]:
 			var upgraded := Node3D.new()
@@ -133,6 +146,7 @@ func _test_assignment_registry_and_placement_consistency() -> void:
 				"RCI upgrade changed the registered source model: " + kind)
 			upgraded.free()
 		preview.free()
+		selected_preview.free()
 		placed.free()
 	assert(seen.size() == BuildingCatalog.CATALOG.size(),
 		"Every catalogue entry must have exactly one canonical registry assignment")
