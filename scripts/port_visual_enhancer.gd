@@ -10,19 +10,27 @@ func _on_node_added(node: Node) -> void:
 	if node is Node3D:
 		call_deferred("_try_enhance_port", node)
 
-func _try_enhance_port(node: Node3D) -> void:
-	if not is_instance_valid(node) or _enhanced_nodes.has(node.get_instance_id()):
+func _try_enhance_port(candidate: Variant) -> void:
+	# call_deferred() transports Object arguments as Variants. Keep this
+	# deferred callback untyped at its boundary, then validate and cast once.
+	# This avoids Godot's runtime Object-to-Object typed-argument conversion
+	# failure when the autoload observes nodes being added during scene setup.
+	if not is_instance_valid(candidate) or not candidate is Node3D:
 		return
-	var kind := str(node.get_meta("port_kind", ""))
-	if kind.is_empty() and node.name == "Harbor":
+	var port_root := candidate as Node3D
+	var instance_id := port_root.get_instance_id()
+	if _enhanced_nodes.has(instance_id):
+		return
+	var kind := str(port_root.get_meta("port_kind", ""))
+	if kind.is_empty() and port_root.name == "Harbor":
 		kind = "harbor"
-	if kind.is_empty() and node.has_meta("building_kind"):
-		var building_kind := str(node.get_meta("building_kind", ""))
+	if kind.is_empty() and port_root.has_meta("building_kind"):
+		var building_kind := str(port_root.get_meta("building_kind", ""))
 		if building_kind.begins_with("port_"):
 			kind = building_kind
 	if kind.is_empty():
 		return
-	build_port_facility(node, kind)
+	build_port_facility(port_root, kind)
 
 func build_port_facility(root: Node3D, kind: String) -> void:
 	if _enhanced_nodes.has(root.get_instance_id()):
