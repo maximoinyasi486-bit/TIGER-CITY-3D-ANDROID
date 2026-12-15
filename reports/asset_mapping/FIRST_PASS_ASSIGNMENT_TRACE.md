@@ -251,3 +251,8 @@ The literal-reference pass checked: `scripts/main.gd`, `scripts/building_catalog
 3. Inspect each model's actual geometry, materials, dimensions, orientation, and semantic identity.
 4. Run Godot 4.4.1 import and automated scene/preview tests; capture per-model screenshots and runtime logs.
 5. Verify placement/gameplay manifestation and regressions before changing any status from NOT_VERIFIED.
+
+
+## Superseded by canonical registry
+
+This first-pass ledger records the code mapping before the shared registry was implemented. Its 38-entry explicit GLB dictionary is a historical source-trace snapshot, not the current active assignment count. The canonical registry now contains 76/76 kinds with 31 GLB, 8 scene, 14 procedural, and 23 legacy-builder assignments. Five civic GLBs remain candidate paths while the existing scene wrappers are retained to protect placed footprints and visuals. See [REGISTRY_IMPLEMENTATION.md](REGISTRY_IMPLEMENTATION.md). All registry statuses remain NOT_VERIFIED pending Godot runtime and semantic evidence.
