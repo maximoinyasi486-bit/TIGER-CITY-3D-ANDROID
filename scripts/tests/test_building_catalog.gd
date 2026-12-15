@@ -236,7 +236,7 @@ func _assert_no_null_surface_materials(node: Node, context: String) -> void:
 				var active_material := mesh_instance.get_active_material(surface_index)
 				assert(active_material != null,
 					"Null surface material remains in catalogue preview %s (node %s, mesh %s, surface %d)" % [
-						context, str(mesh_instance.get_path()), str(mesh_instance.mesh.resource_path), surface_index])
+						context, _node_label(mesh_instance), str(mesh_instance.mesh.resource_path), surface_index])
 				_material_surface_count += 1
 				if mesh_instance.mesh.surface_get_material(surface_index) == null and mesh_instance.get_surface_override_material(surface_index) != null:
 					_material_fallback_count += 1
