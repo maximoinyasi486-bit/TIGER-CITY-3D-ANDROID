@@ -158,7 +158,7 @@ An independent static parse of the current `_add_city_item()` match dispatch fou
 
 The Godot 4.4.1 gameplay workflow includes this catalogue test and the 76-item thumbnail rendering audit. The CI scheduling collision was corrected by giving gameplay validation and Android export separate concurrency groups.
 
-Latest code commit under test: `c7e24f8fca0ee1a0096da572e31369996be815fd` (current PR head adds documentation only).
+Latest application/test code commit under test: `c7e24f8fca0ee1a0096da572e31369996be815fd`. The current PR head adds audit documentation and restores the existing per-commit CI concurrency isolation; no application/test code changed after that commit.
 - Repository-wide 152-model inventory: **QUEUED**, push run [49527564595](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49527564595).
 - General CI: **QUEUED**, PR run [49527577424](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49527577424).
 - Godot gameplay validation, including the three-route model identity, duplicate-assignment and 76-branch dispatch tests: **PENDING**, push run [49527564552](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49527564552).
