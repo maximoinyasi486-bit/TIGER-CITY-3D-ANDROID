@@ -175,6 +175,13 @@ func _test_assignment_registry_and_placement_consistency() -> void:
 	assert(duplicate_glb_groups[known_university_path].size() == 3,
 		"University GLB reuse group changed; update semantic review and acceptance criteria")
 	var main_source := FileAccess.get_file_as_string("res://scripts/main.gd")
+	var card_preview_start := main_source.find("func _add_catalog_tool(")
+	var card_preview_end := main_source.find("\nfunc ", card_preview_start + 10)
+	assert(card_preview_start >= 0 and card_preview_end > card_preview_start,
+		"Could not inspect catalogue card preview builder")
+	var card_preview_source := main_source.substr(card_preview_start, card_preview_end - card_preview_start)
+	assert(card_preview_source.contains("_build_progression_building(preview_model, kind)"),
+		"Catalogue card thumbnails must use the canonical registry-backed progression builder")
 	var placement_start := main_source.find("func _add_city_item(")
 	var placement_end := main_source.find("\nfunc ", placement_start + 10)
 	assert(placement_start >= 0 and placement_end > placement_start,
