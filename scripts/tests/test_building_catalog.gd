@@ -113,6 +113,8 @@ func _test_assignment_registry_and_placement_consistency() -> void:
 			"Preview and placement resolved different source paths: " + kind)
 		assert(preview.get_meta("asset_assignment_builder", "") == placed.get_meta("asset_assignment_builder", ""),
 			"Preview and placement resolved different builder strategies: " + kind)
+		assert(placed.find_child("CatalogueIdentity_" + kind, true, false) == null,
+			"Preview-only identity marker must not be added to the live city object: " + kind)
 		if source_type in ["glb", "scene"]:
 			assert(_find_asset_source(preview) == source_path,
 				"Preview did not instantiate the exact registered model/scene resource: " + kind)
