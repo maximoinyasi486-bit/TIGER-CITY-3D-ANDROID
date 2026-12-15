@@ -46,6 +46,10 @@ func _test_building_profiles() -> void:
 func _test_all_catalogue_thumbnail_models() -> void:
 	# Every catalogue entry must produce its own renderable preview model.
 	var world := MainScene.new()
+	var rejected := Node3D.new()
+	assert(not world._build_catalogue_placement_building(rejected, "not_a_catalogue_kind", 1),
+		"Placement dispatcher must reject unknown catalogue kinds")
+	rejected.free()
 	var seen := {}
 	for entry in BuildingCatalog.CATALOG:
 		var kind := str(entry.get("kind", ""))
