@@ -1,5 +1,4 @@
 extends RefCounted
-class_name AssetAssignmentRegistry
 ## Single source of truth for catalogue preview and placed-building visual assignment.
 ## Every assignment remains NOT_VERIFIED until semantic/runtime evidence is recorded.
 const ASSIGNMENTS := {
