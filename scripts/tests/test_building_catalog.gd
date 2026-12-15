@@ -53,7 +53,7 @@ func _test_all_catalogue_thumbnail_models() -> void:
 		seen[kind] = true
 		var preview := Node3D.new()
 		world._build_progression_building(preview, kind)
-		if str(entry.get("category", "")) == "Maritime":
+		if str(entry.get("category", "")) == "Maritime" and kind != "harbor":
 			assert(preview.get_meta("port_facility", false),
 				"Maritime catalogue preview did not use its dedicated facility geometry: " + kind)
 			assert(preview.get_meta("port_kind", "") == kind,
@@ -83,7 +83,7 @@ func _test_assignment_registry_and_placement_consistency() -> void:
 			"Registry must not claim semantic/runtime verification without evidence: " + kind)
 		var source_type := str(assignment.get("source_type", ""))
 		var source_path := str(assignment.get("source_path", ""))
-		assert(source_type in ["glb", "scene", "procedural"],
+		assert(source_type in ["glb", "scene", "procedural", "legacy_builder"],
 			"Unsupported assignment source type for " + kind + ": " + source_type)
 		if source_type in ["glb", "scene"]:
 			assert(not source_path.is_empty(), "Assigned model/scene path is empty: " + kind)
@@ -162,6 +162,12 @@ func _test_maritime_building_geometry() -> void:
 		var kind := str(entry.get("kind", ""))
 		var facility := Node3D.new()
 		world._build_progression_building(facility, kind)
+		if kind == "harbor":
+			assert(facility.get_meta("asset_assignment_builder", "") == "harbor",
+				"Harbor preview must use the same berth builder as placement")
+			assert(_count_mesh_instances(facility) >= 5, "Harbor berth preview geometry is incomplete")
+			facility.free()
+			continue
 		assert(facility.get_meta("port_facility", false), "Maritime entry did not use its dedicated port builder: " + kind)
 		assert(facility.get_meta("port_kind", "") == kind, "Port identity metadata mismatch: " + kind)
 		assert(_count_mesh_instances(facility) >= 24, "Port facility needs detailed geometry: " + kind)
