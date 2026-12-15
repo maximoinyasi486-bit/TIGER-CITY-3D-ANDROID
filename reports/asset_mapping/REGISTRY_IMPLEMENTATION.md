@@ -124,6 +124,10 @@ The failure is observable in runtime code: `_build_ship_vessel()` queues the pla
 
 Seven generic `vessel.*.glb` files exist nearby, but binary inspection shows they are very small proxy-style models (two near/far nodes, four primitives, two untextured materials each). They are not accepted as production substitutes for tanker, ferry, bulk carrier or yacht without visual/semantic review. No ship model paths were changed in this registry task. This is a separate **FAIL / BLOCKED** item for the full 152-model mapping.
 
+## Static dispatch coverage check
+
+An independent static parse of the current `_add_city_item()` match dispatch found all 76 catalogue kinds accounted for: 32 kinds have explicit match branches and every one calls `_build_catalogue_placement_building()`; the other 44 reach the `elif BuildingCatalog.is_building(kind)` canonical fallback. No explicit catalogue branch bypasses the registry, and no catalogue branch contains a legacy fallback condition.
+
 ## Regression coverage added
 
 `scripts/tests/test_building_catalog.gd` now checks:
