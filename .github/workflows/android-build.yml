@@ -33,7 +33,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: tiger-city-android-build-${{ github.ref }}
+  group: tiger-city-android-build-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
