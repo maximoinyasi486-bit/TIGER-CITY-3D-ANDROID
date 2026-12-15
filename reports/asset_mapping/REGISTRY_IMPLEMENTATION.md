@@ -96,7 +96,7 @@ All eight GLBs have valid GLB v2 headers and parseable JSON chunks in this inspe
 `scripts/tests/test_building_catalog.gd` now checks:
 
 1. The registry has exactly the same 76 keys as the catalogue, with no missing or orphan entries.
-2. GLB and scene paths are present in the project resources.
+2. Active GLB/scene paths and all seven retained candidate-model paths are present in the project resources.
 3. No assignment is marked semantically or runtime verified without evidence.
 4. Each catalogue kind's card preview, selected 3D preview, and placement dispatcher resolve the same assignment key, source type, source path, and builder. For GLB/scene entries, the test also inspects metadata on the actual instantiated child node and requires its `asset_source_path` to equal the registry path in all three paths.
 5. Both builder paths produce model geometry or instantiate the assigned scene; the existing 76-item thumbnail renderer validates visible output for scene-backed previews.
