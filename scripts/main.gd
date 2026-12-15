@@ -1593,7 +1593,7 @@ func _add_catalog_tool(parent: Control, entry: Dictionary) -> void:
 	thumb_view.add_child(preview_root)
 	var preview_model := Node3D.new()
 	preview_model.name = "Preview_" + kind
-	_build_progression_building(preview_model, kind)
+	var preview_ok := _build_progression_building(preview_model, kind)
 	preview_root.add_child(preview_model)
 
 	var bounds := _collect_preview_bounds(preview_model)
@@ -1616,13 +1616,15 @@ func _add_catalog_tool(parent: Control, entry: Dictionary) -> void:
 
 	var button := Button.new()
 	button.name = "Build_" + kind
-	button.text = display_name + "\nLV " + str(level) + " • " + str(entry.get("cost", 0)) + " coins"
+	button.text = display_name + ("\nLV " + str(level) + " • " + str(entry.get("cost", 0)) + " coins" if preview_ok else "\nMODEL UNAVAILABLE")
 	button.custom_minimum_size = Vector2(78, 48)
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.add_theme_font_size_override("font_size", 9)
 	var locked := not creative_mode and player_level < level
-	button.disabled = locked
-	if locked:
+	button.disabled = locked or not preview_ok
+	if not preview_ok:
+		button.tooltip_text = display_name + " • Assigned 3D model failed to load; building is disabled."
+	elif locked:
 		button.modulate = Color(0.58, 0.58, 0.58, 0.9)
 	button.tooltip_text = display_name + " • " + category + " • Unlock level " + str(level) + " • " + str(entry.get("cost", 0)) + " coins"
 	var category_icon_asset := "building-community"
