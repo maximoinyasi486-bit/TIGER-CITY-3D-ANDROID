@@ -18,13 +18,13 @@ The registry records a stable catalogue kind, source type, source path where app
 
 | Registry source type | Count | Meaning |
 |---|---:|---|
-| `glb` | 36 | Existing explicit GLB candidate paths used by both preview and placement |
-| `scene` | 3 | Existing scene wrappers for water tower, wind turbine, and park fountain, used by both paths |
+| `glb` | 31 | Existing explicit GLB candidate paths used by both preview and placement |
+| `scene` | 8 | Existing placement scene wrappers for civic services, water tower, wind turbine, and park fountain, used by both paths |
 | `procedural` | 14 | Explicit gameplay builders (service, park, station, harbor, and maritime facilities) |
 | `legacy_builder` | 23 | Existing generic builder fallback retained without inventing an authored model assignment |
 | **Total** | **76** | One registry record per catalogue kind |
 
-Two earlier GLB candidates (`clinic` and `water`) are not selected as active sources because actual placement uses the service builder. They are retained as `candidate_model_path` metadata for later semantic review, not silently substituted.
+Seven GLB candidates are deliberately not active assignments: `clinic` and `water` retain candidate metadata because placement uses the service builder; `hospital`, `school`, `police`, `fire_station`, and `sewage_plant` retain candidate metadata because their existing placed scene wrappers are preserved until those GLBs pass semantic/footprint inspection. The preview now uses the same scene wrapper as placement. These candidate models are not silently substituted.
 
 ## Placement paths unified
 
@@ -35,7 +35,7 @@ The following kinds now resolve through the same registry-backed progression bui
 - Scene-backed kinds: `water_tower`, `wind_turbine`, and `park_fountain`.
 - Service, park, station, harbor, maritime, industrial variants, and all remaining progression catalogue kinds.
 
-The legacy residential/commercial/industrial upgrade height arrays are retained and passed into the shared builder. Non-catalogue items such as `school_campus`, `container_crane`, `excavator`, `bus_stop`, and `power_transformer` keep their existing dedicated scene route.
+The legacy residential/commercial/industrial upgrade height arrays are retained and passed into the shared builder. Scene-backed placement does not receive the catalogue-only identity marker, preserving the existing placed scene visuals and node names. Non-catalogue items such as `school_campus`, `container_crane`, `excavator`, `bus_stop`, and `power_transformer` keep their existing dedicated scene route.
 
 ## Regression coverage added
 
@@ -49,7 +49,7 @@ The legacy residential/commercial/industrial upgrade height arrays are retained 
 6. The placement dispatch function calls the canonical placement helper and does not bypass it with a direct progression-builder call.
 7. Existing maritime geometry assertions remain for port facilities; harbor is checked against its dedicated berth builder, which is now shared by preview and placement.
 
-The existing Godot 4.4.1 workflow already runs this catalogue test and the 76-item thumbnail rendering audit. The test changes have been committed, but **no Godot test result is claimed yet**: the latest gameplay workflow is awaiting execution. Android export is also not verified.
+The existing Godot 4.4.1 workflow already runs this catalogue test and the 76-item thumbnail rendering audit. A CI scheduling defect was also found: gameplay validation and Android export shared the same concurrency group, so one queued workflow could cancel the other. Their groups are now isolated by workflow name. Gameplay validation run [49521510259](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49521510259) is running; Android export run [49521516977](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49521516977) passed its runner-startup job and has its export job queued. No Godot test or Android export PASS is claimed yet.
 
 ## Safety and remaining gates
 
