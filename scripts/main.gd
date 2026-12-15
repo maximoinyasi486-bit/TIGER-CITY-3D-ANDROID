@@ -3557,7 +3557,7 @@ func _build_progression_building(root: Node3D, kind: String, level_override: int
 	root.set_meta("building_kind", kind)
 	root.set_meta("building_level", int(profile.get("level", 1)))
 	root.set_meta("building_capacity", int(profile.get("capacity", 0)))
-	if add_identity_marker:
+	if add_identity_marker and str(assignment.get("builder", "")) != "scene":
 		_add_catalogue_thumbnail_identity(root, kind)
 
 
