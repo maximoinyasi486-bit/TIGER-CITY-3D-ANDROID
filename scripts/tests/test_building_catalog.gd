@@ -238,8 +238,8 @@ func _test_assignment_registry_and_placement_consistency() -> void:
 	var placement_lines := placement_source.split("\n")
 	for placement_index in range(placement_lines.size()):
 		if placement_lines[placement_index].contains("_build_catalogue_placement_building(root, kind, item_level)"):
-			assert(placement_index > 0 and placement_lines[placement_index - 1].strip_edges().begins_with("if not _build_catalogue_placement_building"),
-				"Failed catalogue visual construction must abort placement before occupancy/save recording")
+			assert(placement_lines[placement_index].strip_edges().begins_with("if not _build_catalogue_placement_building"),
+				"Every catalogue placement call must check failure and abort before occupancy/save recording")
 	var dispatch_branch_label := ""
 	var dispatch_branch_body := ""
 	for dispatch_line in placement_source.split("\n"):
