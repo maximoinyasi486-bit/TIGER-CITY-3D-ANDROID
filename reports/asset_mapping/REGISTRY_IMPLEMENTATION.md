@@ -148,12 +148,13 @@ An independent static parse of the current `_add_city_item()` match dispatch fou
 1. The registry has exactly the same 76 keys as the catalogue, with no missing or orphan entries.
 2. Active GLB/scene paths and all seven retained candidate-model paths are present in the project resources.
 3. No assignment is marked semantically or runtime verified without evidence.
-4. Each catalogue kind's card preview, selected 3D preview, and placement dispatcher resolve the same assignment key, source type, source path, and builder. For GLB/scene entries, the test also inspects metadata on the actual instantiated child node and requires its `asset_source_path` to equal the registry path in all three paths.
+4. Each catalogue kind's card preview, selected 3D preview, and placement dispatcher resolve the same assignment key, source type, source path, and builder.
+5. The actual `_add_city_item()` world-placement match is executed for all 76 catalogue kinds; each resulting city node must carry the same registry key/type/path/builder and instantiate the exact GLB/scene source or render geometry for a documented procedural assignment. For GLB/scene entries, the test also inspects metadata on the actual instantiated child node and requires its `asset_source_path` to equal the registry path in all three paths.
 5. All three catalogue paths produce model geometry or instantiate the assigned scene; the existing 76-item thumbnail renderer validates visible output for catalogue cards.
-6. Live placement does not receive the thumbnail-only identity marker.
-7. The `_add_city_item()` catalogue branches fail closed and cannot silently route a rejected assignment to legacy scene/procedural builders.
-8. The placement dispatch function calls the canonical placement helper and does not bypass it with a direct progression-builder call.
-9. Existing maritime geometry assertions remain for port facilities; harbor is checked against its dedicated berth builder, which is now shared by preview and placement.
+7. Live placement does not receive the thumbnail-only identity marker.
+8. The `_add_city_item()` catalogue branches fail closed and cannot silently route a rejected assignment to legacy scene/procedural builders.
+9. The placement dispatch function calls the canonical placement helper and does not bypass it with a direct progression-builder call.
+10. Existing maritime geometry assertions remain for port facilities; harbor is checked against its dedicated berth builder, which is now shared by preview and placement.
 
 The Godot 4.4.1 gameplay workflow includes this catalogue test and the 76-item thumbnail rendering audit. The CI scheduling collision was corrected by giving gameplay validation and Android export separate concurrency groups.
 
@@ -177,3 +178,8 @@ Do not infer a Godot gameplay or latest-head Android PASS from the earlier succe
 - The eight scene wrappers and 37 non-GLB builder assignments are explicit compatibility decisions, not evidence that they meet the final authored-model quality requirement.
 - After Godot 4.4.1 tests pass, capture preview and placed-object screenshots, inspect representative and edge-case models, and run save/reload and gameplay regression checks.
 - Do not promote any registry status from `NOT_VERIFIED` until the corresponding evidence is attached.
+
+
+## Actual world-dispatch test added
+
+The catalogue regression now calls `_add_city_item()` for every one of the 76 catalogue kinds at distinct grid positions. It inspects the resulting child node, requiring registry metadata to match the canonical assignment and, for GLB/scene entries, requiring the actual instantiated child `asset_source_path` to equal the registry path. Procedural entries must produce renderable geometry. This closes the gap left by testing `_build_catalogue_placement_building()` directly without exercising the real `match kind` dispatch. The new test has not yet completed under Godot 4.4.1; status remains pending until CI returns.
