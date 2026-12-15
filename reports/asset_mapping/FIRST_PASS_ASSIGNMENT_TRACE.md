@@ -9,6 +9,20 @@
 - Model files resolved through the catalogue's dynamic directory prefix + mapping dictionary: **35**.
 - Source files without a literal or dynamic mapping in this first-pass scope: **49**.
 
+
+## Repository-wide text-reference scan — CI evidence
+
+The updated CI inventory job scanned all tracked text-source files supported by the audit script (82 files in this checkout) and emitted the full per-asset reference-candidate ledger in its artifact:
+
+- [CI run 49518694312](https://github.com/maximoinyasi486-bit/TIGER-CITY-3D-ANDROID/actions/runs/49518694312)
+- Artifact: `repository-3d-asset-inventory` (artifact ID `16868331641`)
+- 152/152 source models found; structural status remains 145 PASS / 7 NOT_VERIFIED.
+- 118/152 model files had at least one literal full-path or basename text match; 34/152 had no such text match.
+- Candidate reference sources were concentrated in `scripts/main.gd` (95 matches), `GO-WAY-MODEL-MANIFEST.json` (26), `coastal_asset_library.gd` (11), the coastal asset manifest (10), and `military_catalog.gd` (8), with smaller counts in other files.
+- The 11 files under `assets/catalogue_verified/models/` are among the 34 with no literal path/basename text match in the full scan. They remain unassigned candidates pending explicit loader wiring and visual inspection.
+
+The CI scan intentionally treats text matches as candidates only. It does not resolve every constructed path or prove a resource is loaded; in particular, the catalogue's `assets/models/real_city/` prefix + relative dictionary values need explicit resolver-aware tracing. It also does not inspect model geometry or execute Godot. Therefore, the 118 figure is not a count of correctly assigned assets.
+
 ## Critical catalogue finding
 
 `_add_catalog_tool()` creates each catalogue card viewport and calls `_build_progression_building(preview_model, kind)`. Ordinary catalogue previews then use `_build_catalogue_building()`. Its model dictionary has only 38 entries for 76 catalogue kinds. For unmapped kinds, the code falls back to procedural geometry via `_build_building()` and `_add_catalogue_identity_geometry()`; it does not load a dedicated source GLB for that kind. The unique rooftop identity marker and extra geometry can make rendered thumbnails different without proving each item has its own authored 3D model.
