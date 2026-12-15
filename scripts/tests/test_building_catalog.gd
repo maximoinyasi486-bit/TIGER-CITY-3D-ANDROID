@@ -106,6 +106,15 @@ func _test_assignment_registry_and_placement_consistency() -> void:
 			"Preview and placement resolved different builder strategies: " + kind)
 		assert(_count_mesh_instances(preview) > 0, "Preview did not create renderable geometry: " + kind)
 		assert(_count_mesh_instances(placed) > 0, "Placement builder did not create renderable geometry: " + kind)
+		if kind in ["residential", "commercial", "industrial"]:
+			var upgraded := Node3D.new()
+			assert(world._build_catalogue_placement_building(upgraded, kind, 2),
+				"RCI upgrade placement dispatcher rejected " + kind)
+			assert(upgraded.get_meta("building_level", 0) == 2,
+				"RCI placement lost its upgrade tier metadata: " + kind)
+			assert(upgraded.get_meta("asset_assignment_source", "") == source_path,
+				"RCI upgrade changed the registered source model: " + kind)
+			upgraded.free()
 		preview.free()
 		placed.free()
 	assert(seen.size() == BuildingCatalog.CATALOG.size(),
