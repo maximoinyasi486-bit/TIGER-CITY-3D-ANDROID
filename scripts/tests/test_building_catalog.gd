@@ -43,10 +43,11 @@ func _test_catalog_integrity() -> void:
 func _test_acquired_catalogue_models() -> void:
 	var world := MainScene.new()
 	var seen_paths := {}
-	for kind_variant in MainScene.ACQUIRED_CATALOGUE_MODELS:
-		var kind := str(kind_variant)
-		var path := str(MainScene.ACQUIRED_CATALOGUE_MODELS[kind])
-		assert(BuildingCatalog.is_building(kind), "Acquired model maps to unknown catalogue kind: " + kind)
+		for kind_variant in MainScene.ACQUIRED_CATALOGUE_MODELS:
+			var kind := str(kind_variant)
+			var path := str(MainScene.ACQUIRED_CATALOGUE_MODELS[kind])
+			print("ACQUIRED_CATALOGUE_BEGIN kind=%s path=%s" % [kind, path])
+			assert(BuildingCatalog.is_building(kind), "Acquired model maps to unknown catalogue kind: " + kind)
 		assert(not seen_paths.has(path), "Acquired catalogue kinds must not share GLB paths: " + path)
 		seen_paths[path] = kind
 		assert(ResourceLoader.exists(path), "Acquired catalogue GLB is missing: " + path)
@@ -56,9 +57,10 @@ func _test_acquired_catalogue_models() -> void:
 		world._build_progression_building(preview, kind)
 		assert(_count_mesh_instances(preview) > 0, "Acquired catalogue model has no visible mesh: " + kind)
 		_assert_no_null_surface_materials(preview, kind)
-		assert(preview.find_child("CatalogueIdentity_" + kind, true, false) == null,
-			"Acquired model must not use a synthetic thumbnail identity marker: " + kind)
-		preview.free()
+			assert(preview.find_child("CatalogueIdentity_" + kind, true, false) == null,
+				"Acquired model must not use a synthetic thumbnail identity marker: " + kind)
+			preview.free()
+			print("ACQUIRED_CATALOGUE_END kind=%s" % kind)
 	# Keep this count aligned with the audited one-model-per-building catalogue.
 	# CI runs this scene/material check with Xvfb and explicit GL Compatibility/OpenGL3, never Dummy.
 # ACQUIRED_CATALOGUE_MODELS currently contains 48 independently mapped production assets.

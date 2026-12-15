@@ -2360,7 +2360,10 @@ func _show_asset_preview(kind: String) -> void:
 	var radius := maxf(bounds.size.length() * 0.5, 1.0)
 	var camera_preview := Camera3D.new()
 	camera_preview.position = center + Vector3(radius * 1.45, radius * 0.9, radius * 1.65)
-	camera_preview.look_at(center, Vector3.UP)
+	# The camera is intentionally configured before it is added to the preview
+	# tree. `look_at()` requires a tree-bound node in Godot 4.4.1, while this
+	# variant is explicitly safe for detached nodes and produces the same view.
+	camera_preview.look_at_from_position(camera_preview.position, center, Vector3.UP)
 	camera_preview.near = 0.01
 	camera_preview.far = maxf(500.0, radius * 10.0)
 	camera_preview.fov = 42.0
