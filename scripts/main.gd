@@ -3516,7 +3516,7 @@ func _build_harbor(root: Node3D) -> void:
 	root.add_child(basin)
 	# The berth is kept clear: the live navigation-controlled cargo vessel docks here.
 
-func _build_progression_building(root: Node3D, kind: String, level_override: int = 1) -> void:
+func _build_progression_building(root: Node3D, kind: String, level_override: int = 1, add_identity_marker: bool = true) -> void:
 	var profile: Dictionary = BuildingCatalog.profile(kind)
 	var assignment := AssetAssignmentRegistry.get_assignment(kind)
 	if profile.is_empty() or assignment.is_empty():
@@ -3557,15 +3557,19 @@ func _build_progression_building(root: Node3D, kind: String, level_override: int
 	root.set_meta("building_kind", kind)
 	root.set_meta("building_level", int(profile.get("level", 1)))
 	root.set_meta("building_capacity", int(profile.get("capacity", 0)))
-	_add_catalogue_thumbnail_identity(root, kind)
+	if add_identity_marker:
+		_add_catalogue_thumbnail_identity(root, kind)
 
 
 func _build_catalogue_placement_building(root: Node3D, kind: String, item_level: int) -> bool:
 	if not BuildingCatalog.is_building(kind):
 		return false
-	_build_progression_building(root, kind, item_level)
-	# The original R/C/I placement path stored the actual upgrade tier on the node.
-	if kind in ["residential", "commercial", "industrial"]:
+	var assignment := AssetAssignmentRegistry.get_assignment(kind)
+	var is_scene_assignment := str(assignment.get("builder", "")) == "scene"
+	_build_progression_building(root, kind, item_level, not is_scene_assignment)
+	# Preserve the original node metadata and avoid adding preview-only identity markers
+	# to scene-backed city assets whose placed visuals are being kept unchanged.
+	if is_scene_assignment or kind in ["residential", "commercial", "industrial"]:
 		root.set_meta("building_level", clampi(item_level, 1, 3))
 	return true
 
