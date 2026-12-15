@@ -35,8 +35,9 @@ permissions:
   contents: write
 
 concurrency:
-  # Coalesce stale commits per source branch; keep only the newest pending validation.
-  group: tiger-city-game-validation-${{ github.ref }}
+  # Reuse the previous import group once to cancel its stale queued backlog.
+  # Android export has its own group, so the two latest jobs can run independently.
+  group: tiger-city-import-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
